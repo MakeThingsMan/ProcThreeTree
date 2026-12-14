@@ -577,6 +577,9 @@ nav button.active:hover {
   padding: 0 var(--pad) 18px;
   border-bottom: 1px solid var(--line);
 }
+#habit > details {
+  margin-bottom: 14px;
+}
 #habit select {
   width: 50%;
 }

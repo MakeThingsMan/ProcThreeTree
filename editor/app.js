@@ -1464,6 +1464,13 @@ function inspector() {
       ],
       selectDetail,
     )
+    if (!recipe.asset && !recipe.planes) {
+      const advanced = document.createElement('details')
+      advanced.innerHTML = `<summary>${svg('SlidersHorizontal')}Advanced mesh${svg('ChevronDown')}</summary>`
+      habit.append(advanced)
+      field(advanced, 'Along curve', 'curveRes', 0.01, '×')
+      field(advanced, 'Ring profile', 'ringRes', 0.01, '×')
+    }
     choice(
       habit,
       'Texture size',

@@ -6,12 +6,14 @@ export function junction(parent, t, points, radius) {
   if (!(t > 0.05 && t < 0.97)) return
   const { path, sides, wood } = parent
   const row = t * (path.length - 1)
-  const i = Math.round(row)
-  const tangent = path[i + 1]
-    .clone()
-    .sub(path[i - 1])
-    .normalize()
-  const radial = (s) => new V().fromArray(wood.pos, 3 * (i * (sides + 1) + s)).sub(path[i])
+  const i = Math.max(1, Math.min(path.length - 2, Math.round(row)))
+  const tangent = path[i + 1].clone().sub(path[i - 1])
+  if (tangent.lengthSq() < 1e-12) return
+  tangent.normalize()
+  // Typed arrays reject fractional indices (they read as undefined → NaN).
+  // ringRes can yield side counts that are not divisible by 2 or 4.
+  const radial = (s) =>
+    new V().fromArray(wood.pos, 3 * (i * (sides + 1) + Math.round(s))).sub(path[i])
   const x = radial(0)
   const r =
     (x.length() +
@@ -20,8 +22,11 @@ export function junction(parent, t, points, radius) {
       radial((3 * sides) / 4).length()) /
     4
   if (radius > 0.95 * r || radius < 0.06 * r) return
+  if (x.lengthSq() < 1e-12 || !Number.isFinite(r)) return
   x.normalize()
-  const y = tangent.clone().cross(x).normalize()
+  const y = tangent.clone().cross(x)
+  if (y.lengthSq() < 1e-12) return
+  y.normalize()
   for (let k = 1; k <= (points.length - 1) * 0.6; k++) {
     const d = points[k].clone().sub(points[0])
     const out = d.clone().addScaledVector(tangent, -d.dot(tangent))

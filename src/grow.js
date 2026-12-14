@@ -46,6 +46,12 @@ const samplePath = (points, t) => {
     i = min(points.length - 2, Math.floor(x))
   return points[i].clone().lerp(points[i + 1], x - i)
 }
+// Generic limb taper used when capping child radii so tip forks never outgrow
+// the parent at the attach point. Trunk bole specials are intentionally omitted.
+function taperRadius(base, t, level) {
+  const collar = level && level < 3 ? 1 + 0.28 * Math.exp(-t * 15) : 1
+  return base * collar * (0.027 + 0.973 * pow(1 - t, level ? 0.86 : 0.76))
+}
 // Write floats directly into resizable buffers, avoiding boxed JS arrays and
 // the final double-to-float copy on dense canopies.
 class Batch {
@@ -233,11 +239,17 @@ export function grow(input = {}) {
     ivory = false,
     root,
   ) {
+    const curve = p.curveRes ?? 1,
+      ring = p.ringRes ?? 1
+    segments = max(2, Math.round(segments * curve))
+    sides = max(3, Math.round(sides * ring))
     const points = [origin],
       rough = p.twist * (level === 0 ? 0.017 : 0.075)
     const length = delta.length(),
       phase = r() * PI
-    const lateral = delta.clone().cross(up).normalize()
+    const lateral = delta.clone().cross(up)
+    if (lateral.lengthSq() < 1e-12) lateral.set(1, 0, 0)
+    else lateral.normalize()
     const pathSmooth = p.trunkSmooth ?? 1
     const noiseAmt = (p.trunkNoise ?? 0) * (level === 0 ? 1 : level === 1 ? 0.35 : 0)
     const noiseScale = p.trunkNoiseScale ?? 1
@@ -309,11 +321,11 @@ export function grow(input = {}) {
       // A shrub's root collar is less than 3% of its height. Resample
       // after growth so reducing its tessellation never changes the seed.
       if (bush) {
-        segments = rows === 3 ? 16 : 8
-        sides = rows === 3 ? 28 : 16
+        segments = max(2, Math.round((rows === 3 ? 16 : 8) * curve))
+        sides = max(3, Math.round((rows === 3 ? 28 : 16) * ring))
       } else {
         segments *= rows === 3 ? 4 : 2
-        sides = rows === 3 ? 104 : 64
+        sides = max(3, Math.round((rows === 3 ? 104 : 64) * ring))
       }
       let rings
       if (pathSmooth >= 1) {
@@ -373,15 +385,18 @@ export function grow(input = {}) {
       }
     }
     for (let i = 0; i <= segments; i++) {
-      const t = i / segments,
-        dir = points[min(i + 1, segments)]
-          .clone()
-          .sub(points[max(0, i - 1)])
-          .normalize()
+      const t = i / segments
+      const dir = points[min(i + 1, segments)].clone().sub(points[max(0, i - 1)])
+      if (dir.lengthSq() < 1e-12) dir.set(0, 1, 0)
+      else dir.normalize()
       if (i) distance += points[i].distanceTo(points[i - 1])
       if (Math.abs(axis.dot(dir)) > 0.98) axis.copy(up)
-      axis.addScaledVector(dir, -axis.dot(dir)).normalize()
+      axis.addScaledVector(dir, -axis.dot(dir))
+      if (axis.lengthSq() < 1e-12) axis.set(1, 0, 0)
+      else axis.normalize()
       const other = dir.clone().cross(axis)
+      if (other.lengthSq() < 1e-12) other.set(0, 0, 1)
+      else other.normalize()
       const collar = level && level < 3 ? 1 + 0.28 * Math.exp(-t * 15) : 1
       let rad =
         radius *
@@ -1943,7 +1958,15 @@ export function grow(input = {}) {
     if (bristle && (!p.growth || p.development > 0.5) && (i % 4 === 0 || (i % 3 === 0 && u > 0.64))) {
       const prong = radial(a - 0.6).multiplyScalar(h * 0.089)
       prong.y = h * (0.12 + 0.08 * r())
-      limb(at(main, 0.68), prong, radius * 0.38, 7, 6, 2, -0.07)
+      limb(
+        at(main, 0.68),
+        prong,
+        Math.min(radius * 0.38, taperRadius(radius, 0.68, 1) * 0.9),
+        7,
+        6,
+        2,
+        -0.07,
+      )
       continue
     }
     if (organ === 'redbud') flowers(main, base, 1.19)
@@ -1991,7 +2014,8 @@ export function grow(input = {}) {
               ? 0.35
               : 0.17
       const forkStart = fork ? (form.fill ? 0.19 : 0.43) : begin
-      const anchor = at(main, forkStart + (1 - forkStart) * v)
+      const tAttach = forkStart + (1 - forkStart) * v
+      const anchor = at(main, tAttach)
       // The last fork continues the parent axis. The others grow out to either side.
       const phi =
         a +
@@ -2047,10 +2071,12 @@ export function grow(input = {}) {
       if (fork)
         forkDir.y = extension * (0.68 + 0.63 * p.lift + 0.65 * r() - fork.edge * (0.47 + 0.41 * v))
       if (swept) forkDir.x += extension * 0.64
+      const forkWant = radius * (0.46 - 0.26 * v)
+      const forkRad = Math.min(forkWant, taperRadius(radius, tAttach, 1) * 0.9)
       const branch = limb(
         anchor,
         forkDir,
-        radius * (0.46 - 0.26 * v),
+        forkRad,
         6,
         7,
         2,
@@ -2156,10 +2182,15 @@ export function grow(input = {}) {
         }
         // A branching shoot carries foliage right to its end.
         // Leave a woody tip instead of tapering this support to a point.
+        const shootWant = max(
+          conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale,
+          radius * 0.061,
+        )
+        const shootRad = Math.min(shootWant, taperRadius(forkRad, q, 2) * 0.9)
         const shoot = limb(
           origin,
           step,
-          max(conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale, radius * 0.061),
+          shootRad,
           willow || silverBirch ? 8 : 3,
           3,
           3,

@@ -16,10 +16,11 @@ export function stemDiameter(wood, at = 1.3) {
     let y = 0
     for (let j = 0; j < sides; j++) y += p.getY(start + j) / sides
     let sum = 0
-    for (let j = 0; j < sides / 2; j++) {
+    const half = Math.floor(sides / 2)
+    for (let j = 0; j < half; j++) {
       sum += a
         .fromBufferAttribute(p, start + j)
-        .distanceTo(b.fromBufferAttribute(p, start + j + sides / 2))
+        .distanceTo(b.fromBufferAttribute(p, start + j + half))
     }
     const diameter = (2 * sum) / sides
     if (row && at >= y0 && at <= y && y > y0) {
