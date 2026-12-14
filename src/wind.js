@@ -79,12 +79,21 @@ export function windShader(material, state, height, attribute = '', sway = true)
         `
       #include <begin_vertex>
       if(tgStrength>0.){
-        vec2 tgWind=tgBreeze;
-        float tgOffset=dot(modelMatrix[3].xz,vec2(.21,.33));
+        mat4 tgMat=modelMatrix;
         #ifdef USE_INSTANCING
-          tgOffset+=dot(instanceMatrix[3].xz,vec2(.21,.33));
-          tgWind=vec2(dot(tgBreeze,normalize(instanceMatrix[0].xz)),dot(tgBreeze,normalize(instanceMatrix[2].xz)));
+          tgMat=tgMat*instanceMatrix;
         #endif
+        float tgOffset=dot(tgMat[3].xz,vec2(.21,.33));
+        vec2 tgX=tgMat[0].xz,tgZ=tgMat[2].xz;
+        float tgXL=length(tgX),tgZL=length(tgZ);
+        // Invert the projected basis before applying local sway. Normalising
+        // the solved vector keeps the authored amplitude under uniform scale.
+        float tgDet=tgX.x*tgZ.y-tgX.y*tgZ.x;
+        vec2 tgWind=tgBreeze;
+        if(tgXL>1e-5 && tgZL>1e-5 && abs(tgDet)>1e-5*tgXL*tgZL){
+          tgWind=normalize(vec2(dot(tgBreeze,vec2(tgZ.y,-tgZ.x)),
+                                dot(tgBreeze,vec2(-tgX.y,tgX.x))))*sign(tgDet);
+        }
         float tgGust=sin(tgAngle(1.72)+tgOffset+dot(position.xz,vec2(.35,.22)));
         ${
           sway
