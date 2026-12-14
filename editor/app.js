@@ -1622,6 +1622,7 @@ function inspector() {
     field(branch, 'Upward growth', 'lift')
     field(branch, 'Twist', 'twist')
     field(branch, 'Irregularity', 'irregularity')
+    field(branch, 'Tip radius', 'tipRadius')
     const leaves = section(root, 'Foliage', 'Leaf')
     field(leaves, 'Density', 'density')
     if (recipe.leafOpacity != null) field(leaves, 'Leaf opacity', 'leafOpacity', 1, '%')

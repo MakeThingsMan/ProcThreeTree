@@ -49,9 +49,10 @@ const samplePath = (points, t) => {
 }
 // Generic limb taper used when capping child radii so tip forks never outgrow
 // the parent at the attach point. Trunk bole specials are intentionally omitted.
-function taperRadius(base, t, level) {
+function taperRadius(base, t, level, tip = 0.027) {
   const collar = level && level < 3 ? 1 + 0.28 * Math.exp(-t * 15) : 1
-  return base * collar * (0.027 + 0.973 * pow(1 - t, level ? 0.86 : 0.76))
+  const tipFloor = max(0, min(1, tip))
+  return base * collar * (tipFloor + (1 - tipFloor) * pow(1 - t, level ? 0.86 : 0.76))
 }
 // Write floats directly into resizable buffers, avoiding boxed JS arrays and
 // the final double-to-float copy on dense canopies.
@@ -94,6 +95,13 @@ class Batch {
     this.idx[i++] = c
     this.idx[i] = d
     this.triangles += 2
+  }
+  tri(a, b, c) {
+    let i = this.triangles * 3
+    this.idx[i++] = a
+    this.idx[i++] = b
+    this.idx[i] = c
+    this.triangles += 1
   }
   geometry() {
     const g = new T.BufferGeometry()
@@ -389,6 +397,8 @@ function growBase(recipe) {
         if (s) wood.quad(a - 1, a, a + sides + 1, a + sides)
       }
     }
+    // Branches/forks/shoots use tipRadius; trunk keeps the classic near-point tip.
+    const tipFloor = level ? max(0.01, min(0.5, p.tipRadius ?? 0.027)) : 0.027
     for (let i = 0; i <= segments; i++) {
       const t = i / segments
       const dir = points[min(i + 1, segments)].clone().sub(points[max(0, i - 1)])
@@ -408,7 +418,7 @@ function growBase(recipe) {
         collar *
         (palm && !level
           ? 0.93 - 0.29 * t + 0.13 * cos(t * 8) + 0.038 * sin(t * 80)
-          : 0.027 + 0.973 * pow(1 - t, level ? 0.86 : oak ? 0.89 : 0.76))
+          : tipFloor + (1 - tipFloor) * pow(1 - t, level ? 0.86 : oak ? 0.89 : 0.76))
       if (form && !level) rad = radius * boleRadius(form, p.start, t)
       if (endRatio) rad = radius * endRatio + rad * (1 - endRatio)
       if (!level && date) rad = radius * (1.07 - 0.23 * t + 0.35 * t ** 10 + 0.172 * (1 - t) ** 9)
@@ -554,6 +564,49 @@ function growBase(recipe) {
           wood.quad(a, a + 1, b, b - 1)
         }
       }
+    }
+    // Close open tips on branches/forks/shoots so a raised tipRadius does not
+    // leave hollow cylinder ends. Caps sit outside lodGrids (full mesh only).
+    // Planar UVs in the tip plane sample a small bark patch (end-grain look)
+    // instead of collapsing the circumferential wrap into a starburst.
+    if (level) {
+      const tipDir = points[segments].clone().sub(points[max(0, segments - 1)])
+      if (tipDir.lengthSq() < 1e-12) tipDir.set(0, 1, 0)
+      else tipDir.normalize()
+      const tipAxis = axis.clone().addScaledVector(tipDir, -axis.dot(tipDir))
+      if (tipAxis.lengthSq() < 1e-12) tipAxis.copy(up).addScaledVector(tipDir, -up.dot(tipDir))
+      if (tipAxis.lengthSq() < 1e-12) tipAxis.set(1, 0, 0)
+      else tipAxis.normalize()
+      const tipOther = tipDir.clone().cross(tipAxis)
+      if (tipOther.lengthSq() < 1e-12) tipOther.set(0, 0, 1)
+      else tipOther.normalize()
+      const ringStart = start + (extra + segments) * (sides + 1)
+      const tipTint = new T.Color()
+      tipTint.fromArray(wood.tint, ringStart * 3)
+      tipTint.multiplyScalar(0.82)
+      const centre = points[segments].clone().addScaledVector(tipDir, radius * tipFloor * 0.04)
+      const rim0 = new V().fromArray(wood.pos, ringStart * 3)
+      const tipRad = max(1e-5, rim0.distanceTo(centre))
+      // Keep the island small so bark grain stays dense across the face.
+      const uvScale = 0.18
+      const u0 = phase + 0.41 + 0.07 * sin(phase * 5.1)
+      const v0 = distance / tileHeight + phase + 0.11
+      const rimStart = wood.count
+      const offset = new V()
+      for (let s = 0; s <= sides; s++) {
+        const pos = new V().fromArray(wood.pos, (ringStart + s) * 3)
+        offset.copy(pos).sub(centre)
+        wood.vertex(
+          pos,
+          tipDir,
+          u0 + (uvScale * tipAxis.dot(offset)) / tipRad,
+          v0 + (uvScale * tipOther.dot(offset)) / tipRad,
+          tipTint,
+        )
+      }
+      const centreIdx = wood.count
+      wood.vertex(centre, tipDir, u0, v0, tipTint)
+      for (let s = 0; s < sides; s++) wood.tri(centreIdx, rimStart + s, rimStart + s + 1)
     }
     if (join) fitJunction(join, start, sides, points, tileHeight, joints)
     return points
@@ -1966,7 +2019,7 @@ function growBase(recipe) {
       limb(
         at(main, 0.68),
         prong,
-        Math.min(radius * 0.38, taperRadius(radius, 0.68, 1) * 0.9),
+        Math.min(radius * 0.38, taperRadius(radius, 0.68, 1, p.tipRadius ?? 0.027) * 0.9),
         7,
         6,
         2,
@@ -2077,7 +2130,7 @@ function growBase(recipe) {
         forkDir.y = extension * (0.68 + 0.63 * p.lift + 0.65 * r() - fork.edge * (0.47 + 0.41 * v))
       if (swept) forkDir.x += extension * 0.64
       const forkWant = radius * (0.46 - 0.26 * v)
-      const forkRad = Math.min(forkWant, taperRadius(radius, tAttach, 1) * 0.9)
+      const forkRad = Math.min(forkWant, taperRadius(radius, tAttach, 1, p.tipRadius ?? 0.027) * 0.9)
       const branch = limb(
         anchor,
         forkDir,
@@ -2191,7 +2244,7 @@ function growBase(recipe) {
           conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale,
           radius * 0.061,
         )
-        const shootRad = Math.min(shootWant, taperRadius(forkRad, q, 2) * 0.9)
+        const shootRad = Math.min(shootWant, taperRadius(forkRad, q, 2, p.tipRadius ?? 0.027) * 0.9)
         const shoot = limb(
           origin,
           step,
