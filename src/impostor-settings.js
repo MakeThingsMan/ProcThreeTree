@@ -25,6 +25,7 @@ export const impostorDefaults = Object.freeze({
   backlight: 0,
   specular: 1,
   roughnessBias: 0,
+  fade: 1,
   channels: 'packed',
 })
 export const impostorLimits = {
@@ -44,6 +45,7 @@ export const impostorLimits = {
   backlight: [0, 1, 0.01],
   specular: [0, 3, 0.01],
   roughnessBias: [-0.75, 0.75, 0.01],
+  fade: [0, 1, 0.01],
 }
 export const impostorChoices = {
   supersample: [1, 2, 3, 4],
@@ -98,7 +100,7 @@ export const diagnosticViews = Object.freeze([
 export function displayParameters(
   system,
   settings,
-  { fast = false, adaptive = false, debug = 'lit' } = {},
+  { fast = false, adaptive = false, debug = 'lit', receiveShadow = false } = {},
 ) {
   const s = impostorSettings(settings)
   const view = diagnosticViews.indexOf(debug)
@@ -113,6 +115,7 @@ export function displayParameters(
     (multiRow(system) && s.blend === 'nearest')
   const correction = nearest || s.parallax === 'none' ? 0 : s.parallax === 'single' ? 1 : s.iterations
   const defines = {
+    ...(receiveShadow && { TG_RECEIVE_SHADOW: 1 }),
     ...(nearest && { FAST_VIEW: 1 }),
     ...(!nearest && multiRow(system) && (adaptive || s.blend === 'adaptive') && { ADAPTIVE_VIEW: 1 }),
     ...(!nearest && multiRow(system) && !adaptive && s.blend === 'bilinear' && { BILINEAR_VIEW: 1 }),
@@ -135,6 +138,7 @@ export function displayParameters(
     backlight: s.backlight,
     specularScale: s.specular,
     roughnessBias: s.roughnessBias,
+    fade: s.fade,
     diagnostic: view,
   }
   return { defines, uniforms }

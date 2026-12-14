@@ -319,8 +319,10 @@ test('adaptive forests share near matrices, preserve zero-green tints, coalesce 
     system: 'nearest',
     target: { textures: [null, null] },
   }
-  const forest = assembleForest(plan, [model], [atlas], { nearBudget: 16 })
+  const forest = assembleForest(plan, [model], [atlas], { nearBudget: 16, impostorReceiveShadow: true })
   const batch = forest.batches[0]
+  assert.equal(batch.far.receiveShadow, true)
+  assert.equal(batch.far.material.defines.TG_RECEIVE_SHADOW, 1)
   assert.ok(batch.spatial && batch.spatial.cells.length > 1)
   assert.equal(batch.near.length, 2)
   assert.equal(batch.near[0].instanceMatrix, batch.near[1].instanceMatrix)

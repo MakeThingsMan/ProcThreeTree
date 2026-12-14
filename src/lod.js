@@ -353,7 +353,7 @@ export function createTreeLODChain(tree, atlas, options = {}) {
   group.plan = plan
   for (const level of plan.levels) {
     const mesh = level.impostor
-      ? createImpostor(atlas, { castShadow: options.castShadow })
+      ? createImpostor(atlas, { castShadow: options.castShadow, receiveShadow: options.receiveShadow })
       : level.factor === 1
         ? tree
         : createMeshLOD(tree, level.factor)

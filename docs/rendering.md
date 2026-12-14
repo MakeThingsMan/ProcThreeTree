@@ -221,6 +221,10 @@ scene.add(group)
 
 Use uniform positive scale, rotation and translation. Split large forests into spatial batches for frustum culling. The LOD helper switches a single tree with 10% hysteresis. For an instanced forest, the host chooses which transforms belong in each distance band.
 
+### Directional shadows and fading
+
+Use `createImpostor(atlas, { receiveShadow: true })` to sample directional shadows at the reconstructed surface. Enable the renderer shadow map and set the light to cast shadows. Call `mesh.setFade(0.5)` for half coverage using a 4 × 4 ordered pattern shared by the colour and shadow passes. A value of 1 restores full coverage. Set `impostorReceiveShadow: true` on a WebGL forest for its distant trees.
+
 ### Optional BC3 compression
 
 Call `compressImpostorAtlas(renderer, baked)` on a WebGL bake with a total texture width divisible by four. Store its `encodedColour` and `encodedSurface` bytes with the original atlas metadata and the returned `colourFormat` (`bc3` or `rgba8`). The colour map uses a quarter of its original space on S3TC devices. The uncompressed surface preserves depth and normal precision. Dispose the bake and the returned atlas separately after their last use.
@@ -319,7 +323,7 @@ The development entry point is `editor/index.html`. Use `npm run dev` for local 
 
 The default oak has 38,277 leaf cards and 216,196 triangles. At four nominal tree heights in a 256² framebuffer, five views gave silhouette intersection-over-union of 0.750–0.903 and mean absolute RGB differences of 13.0–19.2 on the 0–255 scale over overlapping pixels. The fixture also checks an intersecting plane, sun changes, atlas reload, LOD transitions and one 200-triangle draw for 100 instances. These are correctness checks on one specimen. Hardware timing and quality comparisons with SmartImposter remain unmeasured.
 
-- Target WebGLRenderer with standard depth, a Y-up scene and a camera matching the selected capture layout. Use `sphere` or `latitude` below the horizon. WebGPU, reverse/log depth, point-light shadows and receiving scene shadows on the impostor are unsupported.
+- Use WebGLRenderer with standard or reversed depth, a Y-up scene and a camera matching the selected capture layout. Use `sphere` or `latitude` below the horizon. Logarithmic depth, WebGPU impostors and point-light shadows remain unsupported.
 - All surfaces are procedural approximations. No scanned assets are included. The fitted collars overlap the trunk and are not watertight unions. Leaf clusters and simplified lighting can look different at close range. Wind is a mesh preview and the atlas captures the rest pose.
 - Each view stores one depth layer. Hidden surfaces, glancing angles and thin leaves can soften, pop or reveal holes. Keep the mesh near the camera. No hardware ray tracing, reconstruction or BC texture compression is required.
 - The library constructor and the synchronous baking API run on the calling thread. Cache repeated variants. Large atlas readbacks and GLB/ZIP exports can still stall the editor.

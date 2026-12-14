@@ -78,6 +78,8 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | detail | 0.12 | Geometry factor above 0 and up to 1. Use 1 for the full source geometry. |
 | resolution | 256 | Procedural texture size in pixels per side |
 | meshlets | true | false to skip, or an object with maxVertices and maxTriangles |
+| nearBudget | 80 | Maximum visible near meshes across adaptive batches. Zero keeps all woody trees as impostors. |
+| impostorReceiveShadow | false | Sample directional shadows at the reconstructed surface of distant trees |
 
 ### Large stands in WebGL2
 
@@ -86,6 +88,7 @@ Pass a standard Three.js WebGLRenderer to get the same distance switching as the
 ```js
 const grove = createForest('boreal', { count: 10000, seed: 734, renderer })
 scene.add(grove)
+grove.prewarm(renderer, camera, scene) // Optional. Compile near materials with scene lighting.
 
 function renderFrame() {
   grove.updateLOD?.(camera)

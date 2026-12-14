@@ -89,8 +89,8 @@ function captureMaterial(mesh, settings, unlit) {
 }
 // Render into one reusable supersampled tile. The persistent MRT has no depth attachment.
 function beginBake(renderer, tree, options) {
-  if (renderer.capabilities.reversedDepthBuffer || renderer.capabilities.logarithmicDepthBuffer)
-    throw Error('Use a standard WebGL depth buffer')
+  if (renderer.capabilities.logarithmicDepthBuffer)
+    throw Error('Logarithmic depth buffer is not supported')
   const info = atlasInfo(options),
     { grid, tile, size, bytes } = info
   const settings = impostorSettings(options)
@@ -231,7 +231,14 @@ export async function bakeImpostorAsync(renderer, tree, options = {}) {
 // The same textures serve every placement. Transforms may use different scale factors along each axis.
 export function createImpostor(
   atlas,
-  { matrices, fast = false, castShadow = false, adaptive = false, debug = 'lit' } = {},
+  {
+    matrices,
+    fast = false,
+    castShadow = false,
+    receiveShadow = false,
+    adaptive = false,
+    debug = 'lit',
+  } = {},
 ) {
   const { center, radius, target, grid, tile } = atlas
   const geometry = new T.PlaneGeometry(2 * radius, 2 * radius)
@@ -241,6 +248,7 @@ export function createImpostor(
     fast,
     adaptive,
     debug,
+    receiveShadow,
   })
   const material = new T.ShaderMaterial({
     lights: true,
@@ -274,6 +282,17 @@ export function createImpostor(
   mesh.name = 'Tree impostor'
   material.shadowSide = T.DoubleSide
   mesh.castShadow = castShadow
+  mesh.receiveShadow = receiveShadow
+  mesh.onBeforeRender = () => {
+    if (mesh.receiveShadow === Boolean(material.defines.TG_RECEIVE_SHADOW)) return
+    if (mesh.receiveShadow) material.defines.TG_RECEIVE_SHADOW = 1
+    else delete material.defines.TG_RECEIVE_SHADOW
+    material.needsUpdate = true
+  }
+  mesh.setFade = (value) => {
+    if (!Number.isFinite(value)) throw RangeError('Invalid impostor fade')
+    material.uniforms.fade.value = T.MathUtils.clamp(value, 0, 1)
+  }
   mesh.customDepthMaterial = new T.ShaderMaterial({
     uniforms: material.uniforms,
     defines: { ...material.defines, DEPTH_ONLY: 1 },
@@ -285,8 +304,8 @@ export function createImpostor(
   mesh.updateImpostor = (values, view = 'lit') => {
     const next = displayParameters(
       atlas.system ?? 'depth',
-      { ...atlas.settings, ...values },
-      { fast, adaptive, debug: view },
+      { ...atlas.settings, fade: material.uniforms.fade.value, ...values },
+      { fast, adaptive, debug: view, receiveShadow: mesh.receiveShadow },
     )
     if (JSON.stringify(material.defines) !== JSON.stringify(next.defines)) {
       material.defines = next.defines
