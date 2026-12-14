@@ -183,6 +183,55 @@ export function floor(scene, sun, renderer) {
   }
   return { grid, shadow, adjust }
 }
+
+const FIGURE_HEIGHT = 1.8
+
+export function createScaleFigure(scene) {
+  const mesh = new T.Mesh(
+    new T.PlaneGeometry(1, FIGURE_HEIGHT),
+    new T.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      toneMapped: false,
+    }),
+  )
+  mesh.name = 'scaleFigure'
+  mesh.visible = false
+  mesh.frustumCulled = false
+  mesh.castShadow = false
+  mesh.receiveShadow = false
+  mesh.position.y = FIGURE_HEIGHT / 2
+  scene.add(mesh)
+  let width = FIGURE_HEIGHT * 0.3
+  let lastTree = null
+  function place(tree) {
+    if (!tree) return
+    lastTree = tree
+    const box = tree.bounds ?? new T.Box3().setFromObject(tree)
+    mesh.position.set(box.max.x + 0.35 + width / 2, FIGURE_HEIGHT / 2, 0)
+  }
+  const loader = new T.TextureLoader()
+  loader.load(new URL('./images/human-silhouette.png', import.meta.url).href, (texture) => {
+    texture.colorSpace = T.SRGBColorSpace
+    texture.anisotropy = 4
+    const image = texture.image
+    width = FIGURE_HEIGHT * (image.width / image.height)
+    mesh.geometry.dispose()
+    mesh.geometry = new T.PlaneGeometry(width, FIGURE_HEIGHT)
+    mesh.material.map = texture
+    mesh.material.needsUpdate = true
+    if (lastTree) place(lastTree)
+  })
+  return {
+    mesh,
+    setVisible(on) {
+      mesh.visible = on
+    },
+    place,
+  }
+}
+
 export function axes(camera) {
   const items = ['X', 'Y', 'Z'].map((axis, i) => {
     const v = new T.Vector3().setComponent(i, 1).applyQuaternion(camera.quaternion.clone().invert())

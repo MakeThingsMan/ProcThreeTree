@@ -238,6 +238,9 @@ export function grow(input = {}) {
     const length = delta.length(),
       phase = r() * PI
     const lateral = delta.clone().cross(up).normalize()
+    const pathSmooth = p.trunkSmooth ?? 1
+    const noiseAmt = (p.trunkNoise ?? 0) * (level === 0 ? 1 : level === 1 ? 0.35 : 0)
+    const noiseScale = p.trunkNoiseScale ?? 1
     for (let i = 1; i <= segments; i++) {
       const t = i / segments,
         pt = origin.clone().addScaledVector(delta, t)
@@ -249,6 +252,14 @@ export function grow(input = {}) {
       const f = (level ? 1 : p.bend) * length * rough * 0.32
       pt.addScaledVector(new V(r(), r() * 0.6, r()), f)
       if (!level) pt.x += length * (sin(8 * t + phase) - sin(phase)) * 0.022 * p.bend
+      if (noiseAmt) {
+        // Deterministic crooks from the limb phase — no extra RNG draws.
+        const crook = length * noiseAmt * 0.085
+        const u = t * noiseScale
+        pt.addScaledVector(radial(phase + 11 * u), crook * sin(7 * u + phase))
+        pt.addScaledVector(lateral, crook * 0.72 * (sin(13 * u + phase * 1.7) - sin(phase * 1.7)))
+        pt.y += crook * 0.28 * sin(9 * u + phase * 0.6)
+      }
       if (form && !root && level < 3) {
         // Change direction between forks, keeping the ends on the same
         // attachment graph for wind, growth and the lower detail meshes.
@@ -280,17 +291,21 @@ export function grow(input = {}) {
     }
     if (root) return root(points)
     // Smooth the control polygon without moving either attachment.
-    if (level < 3) {
+    // pathSmooth 0 keeps the raw crooks; 1 matches the previous Laplacian.
+    if (level < 3 && pathSmooth > 0) {
       const previous = points.map((q) => q.clone())
-      for (let i = 1; i < segments; i++)
-        points[i]
+      for (let i = 1; i < segments; i++) {
+        const smoothed = previous[i]
+          .clone()
           .multiplyScalar(0.48)
           .addScaledVector(previous[i - 1], 0.26)
           .addScaledVector(previous[i + 1], 0.26)
+        if (pathSmooth >= 1) points[i].copy(smoothed)
+        else points[i].copy(previous[i]).lerp(smoothed, pathSmooth)
+      }
     }
     if (!level) {
       // Sample the same growth curve more densely for the furrowed silhouette.
-      const path = new T.CatmullRomCurve3(points)
       // A shrub's root collar is less than 3% of its height. Resample
       // after growth so reducing its tessellation never changes the seed.
       if (bush) {
@@ -300,7 +315,32 @@ export function grow(input = {}) {
         segments *= rows === 3 ? 4 : 2
         sides = rows === 3 ? 104 : 64
       }
-      const rings = path.getPoints(segments)
+      let rings
+      if (pathSmooth >= 1) {
+        rings = new T.CatmullRomCurve3(points).getPoints(segments)
+      } else {
+        // Blend linear polyline samples with Catmull–Rom for a float continuum.
+        const catmull = new T.CatmullRomCurve3(points).getPoints(segments)
+        const linear = []
+        let total = 0
+        const spans = []
+        for (let i = 1; i < points.length; i++) {
+          const d = points[i].distanceTo(points[i - 1])
+          spans.push(d)
+          total += d
+        }
+        for (let i = 0; i <= segments; i++) {
+          const target = total * (i / segments)
+          let walked = 0,
+            s = 0
+          while (s < spans.length - 1 && walked + spans[s] < target) walked += spans[s++]
+          const span = spans[s] || 1e-6
+          const u = Math.min(1, Math.max(0, (target - walked) / span))
+          linear.push(points[s].clone().lerp(points[s + 1], u))
+        }
+        if (pathSmooth <= 0) rings = linear
+        else rings = linear.map((pt, i) => pt.lerp(catmull[i], pathSmooth))
+      }
       points.splice(0, points.length, ...rings)
     }
     let axis = new V(1, 0, 0),

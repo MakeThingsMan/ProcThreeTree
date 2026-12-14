@@ -77,6 +77,7 @@ import {
   GalleryVerticalEnd,
   Focus,
   Boxes,
+  PersonStanding,
 } from 'lucide'
 const icons = {
   Sparkles,
@@ -156,6 +157,7 @@ const icons = {
   GalleryVerticalEnd,
   Focus,
   Boxes,
+  PersonStanding,
 }
 // Each Lucide icon has fixed markup. Reuse the string across panels and cards.
 const markup = new Map()

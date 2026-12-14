@@ -76,7 +76,7 @@ import {
 import { pathPreview } from './trace/preview.js'
 import { skyNames, groundNames } from './trace/renderer.js'
 import { generator } from './generate.js'
-import { studioLights, frame, floor, axes } from './studio.js'
+import { studioLights, frame, floor, createScaleFigure, axes } from './studio.js'
 import { foliagePass } from './foliage-pass.js'
 import { svg } from './icons.js'
 import {
@@ -129,7 +129,8 @@ controls.enableDamping = true
 controls.dampingFactor = 0.13
 controls.maxPolarAngle = Math.PI * 0.504
 const studio = studioLights(scene),
-  ground = floor(scene, studio.sun, renderer)
+  ground = floor(scene, studio.sun, renderer),
+  scaleFigure = createScaleFigure(scene)
 const params = new URLSearchParams(location.search)
 const startOnBark = ['bark', 'join'].includes(params.get('view'))
 const initialLight = { angle: -48, elevation: startOnBark ? 17 : 48, power: 3.55, sky: 1.59 }
@@ -732,7 +733,10 @@ function resetView(span) {
 function relight() {
   const lighting = path.active ? traceLight : light
   studio.update({ ...light, ...lighting }, $('stage').dataset.env)
-  if (tree) ground.adjust(tree, lighting.angle, lighting.elevation)
+  if (tree) {
+    ground.adjust(tree, lighting.angle, lighting.elevation)
+    scaleFigure.place(tree)
+  }
   invalidate()
 }
 function rebuild(fit = false) {
@@ -1562,6 +1566,9 @@ function inspector() {
     field(trunk, 'Height', 'height', kind === 'shrub' ? 0.01 : 0.1, 'm')
     field(trunk, 'Base radius', 'radius', kind === 'shrub' ? 0.001 : 0.01, 'm')
     field(trunk, 'Bend', 'bend')
+    field(trunk, 'Trunk noise', 'trunkNoise')
+    field(trunk, 'Noise scale', 'trunkNoiseScale')
+    field(trunk, 'Path smooth', 'trunkSmooth')
     field(trunk, 'Lean', 'lean')
     if (kind === 'tree' && supportsSurfaceRoots(recipe.species, recipe.habit)) {
       const roots = section(root, 'Roots', 'GitFork')
@@ -1798,6 +1805,11 @@ toggle('wind', (on) => {
 })
 toggle('spin', (on) => (controls.autoRotate = on))
 toggle('grid', (on) => (ground.grid.visible = on))
+toggle('scaleFigure', (on) => {
+  scaleFigure.setVisible(on)
+  if (on && tree) scaleFigure.place(tree)
+  invalidate()
+})
 toggle('wire', (on) => {
   if (tree) for (const child of tree.children) child.material.wireframe = on
 })
