@@ -81,6 +81,27 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | nearBudget | 80 | Maximum visible near meshes across adaptive batches. Zero keeps all woody trees as impostors. |
 | impostorReceiveShadow | false | Sample directional shadows at the reconstructed surface of distant trees |
 
+### WebGPU forests
+
+Use the optional `threejs-tree-gen/webgpu` entry point with Three.js 0.187.0. The meshlet pipeline requires a native WebGPU renderer.
+
+```js
+import { MeshletDrawingPipeline } from 'three/addons/pipelines/MeshletDrawingPipeline.js'
+import { createWebGPUForest } from 'threejs-tree-gen/webgpu'
+
+await renderer.init()
+const meshlet = !!renderer.backend.isWebGPUBackend
+if (meshlet) renderer.drawingPipeline = new MeshletDrawingPipeline()
+const grove = createWebGPUForest('boreal', { count: 2000, seed: 734, meshlet })
+scene.add(grove)
+renderer.setAnimationLoop(ms => {
+  grove.updateWind(ms / 1000, 0.7, { direction: 35 })
+  renderer.render(scene, camera)
+})
+```
+
+The forest instances real meshes and shares transforms across bark and leaves. Opaque cutouts use two sets of faces in meshlet mode. Blended leaves use the standard draw path. For a single editable tree, call `upgradeTreeToWebGPU(tree, { meshlet })` once before rendering. The tree retains the original leaf layout for attachment queries, skeletons and lower levels of detail. Dispose the tree or forest when finished. The optional `npm run test:webgpu` check needs a WebGPU device and a Chromium executable in `CHROME`.
+
 ### Large stands in WebGL2
 
 Pass a standard Three.js WebGLRenderer to get the same distance switching as the editor. For stands with woody plants and more than 240 instances, each shared woody model gets a 5 × 5 atlas of 128 px views with colour, normals and depth. The renderer draws a two-triangle impostor per distant tree and promotes up to 80 nearby trees to the selected mesh quality. Each instance transforms the camera into its own local coordinates. Larger impostors blend up to three depth-corrected views. Small, distant trees sample the closest capture. Turning or zooming the camera updates the visible mesh selection using the transformed crown bounds. A 15% margin limits repeated switching. The shadow pass continues to use the impostors. Transitions use a hard switch and can be visible.

@@ -2,7 +2,7 @@ import { shadeGeometry } from './shader/bake.js'
 import { mountPoint } from './attachments.js'
 import { sortLeafDraw } from './leaf-opacity.js'
 import { leafWind } from './leaf-wind.js'
-import { reducedLeafWriter } from './leaf-transforms.js'
+import { proceduralModel, reducedLeafWriter } from './leaf-transforms.js'
 import * as T from 'three'
 import { isPatchMesh, cardLayouts } from './plants/catalog.js'
 import { cardGeometry } from './grow.js'
@@ -243,6 +243,7 @@ function writer(source, counts, stone = false) {
 // The caller owns only the new geometry. All levels share source PBR textures,
 // materials and wind uniforms, including the branch collar shader.
 export function createMeshLOD(tree, factor) {
+  tree = proceduralModel(tree)
   if (!(Number.isFinite(factor) && factor > 0 && factor < 1)) throw RangeError('Invalid mesh detail')
   const counts = grids(tree, factor)
   const bark = writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
@@ -307,6 +308,7 @@ export function planTreeLODs(
   { profile = 'full', count = 3, system = 'depth', thresholds, hysteresis = 8 } = {},
 ) {
   validateLODOptions({ profile, count, system, thresholds, hysteresis })
+  tree = proceduralModel(tree)
   const [first, floor] = profiles[profile]
   const switches = count - 1 + Number(system !== 'none')
   const complexity = T.MathUtils.clamp((tree.stats.triangles / 100000) ** 0.22, 0.7, 1.35)

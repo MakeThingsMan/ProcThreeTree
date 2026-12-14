@@ -3,7 +3,10 @@
   "version": "2.14.0",
   "license": "MIT",
   "type": "module",
-  "exports": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./webgpu": "./src/webgpu.js"
+  },
   "files": [
     "src"
   ],
@@ -16,6 +19,7 @@
     "test:bridge": "node test/bridge.js",
     "test:branches": "node test/branch-editor.js",
     "test:shader": "node test/shader-editor.js",
+    "test:webgpu": "node test/webgpu-gpu.js",
     "test:sprites": "node test/sprite-editor.js",
     "test:guide": "node test/guide.js",
     "guide:shots": "node scripts/guide-shots.js",
