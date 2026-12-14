@@ -221,6 +221,12 @@ scene.add(group)
 
 Use uniform positive scale, rotation and translation. Split large forests into spatial batches for frustum culling. The LOD helper switches a single tree with 10% hysteresis. For an instanced forest, the host chooses which transforms belong in each distance band.
 
+### Optional BC3 compression
+
+Call `compressImpostorAtlas(renderer, baked)` on a WebGL bake with a total texture width divisible by four. Store its `encodedColour` and `encodedSurface` bytes with the original atlas metadata and the returned `colourFormat` (`bc3` or `rgba8`). The colour map uses a quarter of its original space on S3TC devices. The uncompressed surface preserves depth and normal precision. Dispose the bake and the returned atlas separately after their last use.
+
+Pass `{ renderer }` as the fourth argument to `loadAtlas` to decode saved BC3 data to RGBA8 on devices without texture compression. Without a renderer, BC3 data stays compressed and requires a compatible device.
+
 ## Bake and runtime
 
 The design draws on [SmartImposter](https://github.com/SamG-Coder/SmartImposter). The bake rasterises the exact procedural mesh with its UVs, vertex colours, normals, roughness and leaf cutouts into a hemi-octahedral grid by default. It reuses one temporary tile with 2×2 supersampling by default. A resolve pass stores two coverage-weighted RGBA8 textures with no persistent depth attachment or mip chain.
