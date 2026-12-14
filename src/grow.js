@@ -54,6 +54,11 @@ function taperRadius(base, t, level, tip = 0.027) {
   const tipFloor = max(0, min(1, tip))
   return base * collar * (tipFloor + (1 - tipFloor) * pow(1 - t, level ? 0.86 : 0.76))
 }
+// Levels 1–2 mesh with collar 1.28 at t=0. Cap the child base argument so the
+// first ring stays ≤ fraction of the parent's smooth radius at the attach.
+function childOriginCap(parentAt, fraction = 0.9) {
+  return (parentAt * fraction) / 1.28
+}
 // Write floats directly into resizable buffers, avoiding boxed JS arrays and
 // the final double-to-float copy on dense canopies.
 class Batch {
@@ -1618,6 +1623,69 @@ function growBase(recipe) {
   if (joshua) rosette(at(trunk, 1), 0, 0)
   const bough = form && scaffold(p, form, trunk, { at, limb, radial, r })
   const offset = r() * PI
+  // Sparse broken stubs on the trunk. Height band is full-trunk (can sit above
+  // crown start beside live branches) and never replaces crown laterals.
+  // Dedicated RNG so unseeded crowns keep their existing branch stream.
+  const tip = p.tipRadius ?? 0.027
+  const stubs = p.deadStubs
+  if (!bush && !palm && stubs) {
+    const amount = max(0, min(1, stubs.amount ?? 0))
+    const bandLo = max(0, min(1, stubs.low ?? 0))
+    const bandHi = max(bandLo, min(1, stubs.high ?? 1))
+    const stubScale = max(0.25, min(3, stubs.scale ?? 1))
+    if (amount > 0.001) {
+      const stubRng = random((p.seed | 0) + 7919)
+      const boleBot = max(0.03, bandLo * 0.98)
+      const boleTop = max(boleBot + 0.01, min(0.98, bandHi * 0.98))
+      // Amount maps to a clear count (~8 at mid, ~32 at full) so 100% is dense.
+      const count = Math.max(1, Math.round(2 + amount * 30))
+      for (let s = 0; s < count; s++) {
+        const along = boleBot + (boleTop - boleBot) * ((s + 0.15 + stubRng() * 0.7) / count)
+        const start = at(trunk, along)
+        const ang = offset + s * 2.39996 + stubRng() * 1.1
+        const size = stubScale * (0.7 + 0.6 * stubRng())
+        // Wide length range + mixed pitch (up, level, drooping) so stubs do not
+        // read as a ring of identical upward sticks.
+        const reach =
+          h * p.spread * size * (0.035 + 0.22 * stubRng() ** 1.35) * (1 - 0.22 * along)
+        const pitch = stubRng() * 2 - 1
+        const delta = radial(ang).multiplyScalar(reach * (0.72 + 0.45 * stubRng()))
+        delta.y =
+          reach *
+          (pitch < -0.25
+            ? -0.55 - 0.55 * stubRng()
+            : pitch < 0.35
+              ? -0.12 + 0.35 * stubRng()
+              : 0.25 + 0.7 * stubRng())
+        const want =
+          p.radius * size * (0.12 + 0.26 * (1 - along)) * (0.55 + 0.55 * stubRng())
+        const rad = Math.min(want, childOriginCap(taperRadius(p.radius, along, 0, tip)))
+        const arch = -0.08 + 0.22 * stubRng()
+        const stub = limb(start, delta, rad, 5, 6, 1, arch, 0.45 + 0.2 * stubRng())
+        if (stubRng() < 0.72) {
+          const shards = 1 + Math.floor(stubRng() * 2)
+          for (let j = 0; j < shards; j++) {
+            const shard = delta
+              .clone()
+              .normalize()
+              .multiplyScalar(rad * (0.55 + 1.8 * stubRng()))
+              .addScaledVector(radial(ang + j * 1.7 + stubRng()), rad * (0.25 + 0.45 * stubRng()))
+            shard.y += rad * (stubRng() * 2 - 1)
+            limb(
+              at(stub, 0.88 + 0.1 * stubRng()),
+              shard,
+              rad * (0.18 + 0.12 * stubRng()),
+              3,
+              4,
+              2,
+              0,
+              0.45,
+            )
+          }
+        }
+      }
+    }
+  }
   for (let i = 0; i < p.branches; i++) {
     // A different sequence from the whorl angle avoids removing a whole
     // sector on juvenile crowns.
@@ -2019,7 +2087,10 @@ function growBase(recipe) {
       limb(
         at(main, 0.68),
         prong,
-        Math.min(radius * 0.38, taperRadius(radius, 0.68, 1, p.tipRadius ?? 0.027) * 0.9),
+        Math.min(
+          radius * 0.38,
+          childOriginCap(taperRadius(radius, 0.68, 1, p.tipRadius ?? 0.027)),
+        ),
         7,
         6,
         2,
@@ -2129,8 +2200,13 @@ function growBase(recipe) {
       if (fork)
         forkDir.y = extension * (0.68 + 0.63 * p.lift + 0.65 * r() - fork.edge * (0.47 + 0.41 * v))
       if (swept) forkDir.x += extension * 0.64
-      const forkWant = radius * (0.46 - 0.26 * v)
-      const forkRad = Math.min(forkWant, taperRadius(radius, tAttach, 1, p.tipRadius ?? 0.027) * 0.9)
+      // Linear by attach rank, with mild independent thinning so a skinny fork
+      // can appear near the parent base; hard-capped so the origin ring fits.
+      const forkWant = radius * (0.46 - 0.26 * v) * (0.55 + 0.45 * rng())
+      const forkRad = Math.min(
+        forkWant,
+        childOriginCap(taperRadius(radius, tAttach, 1, p.tipRadius ?? 0.027)),
+      )
       const branch = limb(
         anchor,
         forkDir,
@@ -2244,7 +2320,10 @@ function growBase(recipe) {
           conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale,
           radius * 0.061,
         )
-        const shootRad = Math.min(shootWant, taperRadius(forkRad, q, 2, p.tipRadius ?? 0.027) * 0.9)
+        const shootRad = Math.min(
+          shootWant,
+          childOriginCap(taperRadius(forkRad, q, 2, p.tipRadius ?? 0.027)),
+        )
         const shoot = limb(
           origin,
           step,

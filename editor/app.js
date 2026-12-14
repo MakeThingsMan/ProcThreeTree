@@ -44,6 +44,7 @@ import {
 } from './projects.js'
 import { projectsPanel } from './recovery.js'
 import { epiphytePanel, epiphytesFromURL } from './epiphytes.js'
+import { deadStubPanel, deadStubsFromURL } from './dead-stubs.js'
 import { growthPanel, growthFromURL } from './growth.js'
 import {
   hasPatchMesh,
@@ -1628,17 +1629,24 @@ function inspector() {
     if (recipe.leafOpacity != null) field(leaves, 'Leaf opacity', 'leafOpacity', 1, '%')
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
-    if (kind === 'tree')
+    if (kind === 'tree') {
+      const rebuildSoon = (done) => {
+        clearTimeout(pending)
+        if (done) return rebuild()
+        pending = setTimeout(() => rebuild(), 110)
+      }
+      deadStubPanel(root, recipe, {
+        begin: record,
+        commit: flush,
+        change: rebuildSoon,
+      })
       epiphytePanel(root, recipe, {
         count: tree?.children[1].geometry.userData.epiphytes?.length,
         begin: record,
         commit: flush,
-        change(done) {
-          clearTimeout(pending)
-          if (done) return rebuild()
-          pending = setTimeout(() => rebuild(), 110)
-        },
+        change: rebuildSoon,
       })
+    }
   } else if (tab === 'mat') {
     if (recipe.asset === 'nature') {
       const surface = section(root, 'Surface', 'Leaf')
@@ -2186,6 +2194,7 @@ recipe = rules({
   shader: Object.hasOwn(shaderPresets, params.get('shader')) ? params.get('shader') : undefined,
   growth: growthFromURL(params),
   epiphytes: epiphytesFromURL(params),
+  deadStubs: deadStubsFromURL(params),
   ...variantRecipe(initialItem, $('plantVariant').value),
   ...(params.get('view') !== 'forest' && /^\d{1,6}$/.test(requestedSeed)
     ? { seed: Number(requestedSeed) }
@@ -2418,6 +2427,7 @@ connectStudio({
         if (
           key !== 'growth' &&
           key !== 'epiphytes' &&
+          key !== 'deadStubs' &&
           String(next[key]).toLowerCase() !== String(patch[key]).toLowerCase()
         )
           throw RangeError('Unsupported value for ' + key)

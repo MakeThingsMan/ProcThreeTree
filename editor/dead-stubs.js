@@ -1,0 +1,75 @@
+import {
+  deadStubSettings,
+  deadStubLimits,
+  deadStubDefaults,
+} from '../src/dead-stub-settings.js'
+import { slider } from './controls.js'
+import { svg } from './icons.js'
+
+export function deadStubsFromURL(params) {
+  if (!params.has('deadStubs')) return
+  const settings = {}
+  for (const key of Object.keys(deadStubLimits)) {
+    const param = 'deadStub' + key[0].toUpperCase() + key.slice(1)
+    if (params.has(param)) settings[key] = Number(params.get(param))
+  }
+  try {
+    return deadStubSettings(Object.keys(settings).length ? settings : true)
+  } catch {
+    return undefined
+  }
+}
+
+export function deadStubPanel(root, target, { change, begin, commit }) {
+  const panel = document.createElement('section')
+  panel.className = 'growth'
+  panel.innerHTML = `<button class="growthToggle" role="switch" id="deadStubs" aria-checked="${!!target.deadStubs}">${svg('GitFork')}Dead stubs<span></span></button><div class="site"></div>`
+  root.append(panel)
+  const toggle = panel.firstElementChild,
+    site = panel.lastElementChild
+  const draft = { ...(target.deadStubs ?? deadStubDefaults) }
+  site.hidden = !target.deadStubs
+  toggle.onclick = () => {
+    begin?.()
+    site.hidden = !site.hidden
+    toggle.setAttribute('aria-checked', String(!site.hidden))
+    if (site.hidden) delete target.deadStubs
+    else target.deadStubs = { ...draft }
+    change(true)
+  }
+  function set(key, value, done) {
+    if (done && draft[key] !== value) begin?.()
+    draft[key] = value
+    if (draft.low > draft.high) {
+      if (key === 'low') draft.high = draft.low
+      else draft.low = draft.high
+    }
+    target.deadStubs = { ...draft }
+    change(done)
+  }
+  for (const [key, name, step, unit, multiplier] of [
+    ['amount', 'Amount', 1, '%', 100],
+    ['low', 'Lowest on bole', 1, '%', 100],
+    ['high', 'Highest on bole', 1, '%', 100],
+    ['scale', 'Scale', 0.01, '×', 1],
+  ]) {
+    slider(
+      site,
+      name,
+      key,
+      step,
+      unit,
+      draft,
+      deadStubLimits[key],
+      (v, done) => set(key, +v, done),
+      begin,
+      commit,
+      undefined,
+      multiplier,
+    )
+  }
+  const hint = document.createElement('p')
+  hint.textContent =
+    'Bare breaks on the trunk. Lowest and highest are fractions of full trunk height, so the band can run above crown start beside live branches. Scale sets the typical size; each stub still varies around it.'
+  site.append(hint)
+}

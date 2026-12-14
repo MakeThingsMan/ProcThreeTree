@@ -18,6 +18,7 @@ import { naturePresets, isNature, natureLimits, natureRecipe } from './nature/ca
 import { countryNature } from './plants/countries/index.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { epiphyteSettings } from './epiphyte-settings.js'
+import { deadStubSettings } from './dead-stub-settings.js'
 import { growthSettings } from './growth-settings.js'
 import {
   bushPresets,
@@ -2431,6 +2432,8 @@ function baseRecipe(input) {
   }
   if (!plantKind[species] && input.epiphytes != null && input.epiphytes !== false)
     r.epiphytes = epiphyteSettings(input.epiphytes)
+  if (!plantKind[species] && input.deadStubs != null && input.deadStubs !== false)
+    r.deadStubs = deadStubSettings(input.deadStubs)
   if (!plantKind[species] && input.growth != null && input.growth !== false)
     r.growth = growthSettings(input.growth)
   return r
