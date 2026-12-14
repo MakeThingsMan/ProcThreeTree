@@ -1,3 +1,4 @@
+import { shadeGeometry } from './shader/bake.js'
 import { peelBark } from './peeling.js'
 import { leafRecorder } from './leaf-transforms.js'
 import { coarse, customOrgan, organShape } from './designer.js'
@@ -145,6 +146,10 @@ export function cardGeometry(recipe) {
 const patchGrowers = { flower: growFlowers, crop: growCrop, fern: growFern, grass: growTussock }
 export function grow(input = {}) {
   const recipe = rules(input)
+  const result = growBase(recipe)
+  return recipe.shader ? shadeGeometry(recipe.shader, result) : result
+}
+function growBase(recipe) {
   if (recipe.asset === 'nature')
     return { wood: emptyBark(new Batch(1)), ...growNature(recipe, new Batch(8192), random(recipe.seed)) }
   if (recipe.asset === 'rock')

@@ -1,8 +1,8 @@
 # WebMCP in TreeGen Studio
 
-The [editor bridges](engines.md#local-calls) expose the same registry on loopback. For `treegen_export`, use `objFile` for one OBJ or `obj` for a ZIP with materials. In Forest view, use `forestGLB` for the instanced stand and terrain or `forestBuffers` for the meshlet archive. Other model formats include `fbx`, `engine` and `nanite`. The tool opens **Export → Misc** automatically for `leafTransforms`, `usdz`, `ply`, `stl` and `ptt`. [Leaf transforms](custom-leaves.md) is available for trees and shrubs with procedural foliage. Use `treegen_pack` or `treegen_nanite` through the bridge for direct binary transfers.
+The [editor bridges](engines.md#local-calls) expose the same registry on loopback. For `treegen_export`, use `objFile` for one OBJ or `obj` for a ZIP with materials. In Forest view, use `forestGLB` for the instanced stand and terrain or `forestBuffers` for the meshlet archive. Other model formats include `fbx`, `engine` and `nanite`. The tool opens **Export → Misc** automatically for `shaderGraph`, `leafTransforms`, `usdz`, `ply`, `stl` and `ptt`. [Leaf transforms](custom-leaves.md) is available for trees and shrubs with procedural foliage. Use `treegen_pack` or `treegen_nanite` through the bridge for direct binary transfers.
 
-Open the [tool panel](https://samg-coder.github.io/ProcThreeTree/?view=webmcp&v=2.12.1) directly or choose **Workspace → WebMCP tools**. On a phone use **Projects → WebMCP**. The panel shows registration status and lets you search tool names, descriptions and input schemas. Close the panel before asking an agent to edit a model.
+Open the [tool panel](https://samg-coder.github.io/ProcThreeTree/?view=webmcp&v=2.13.0) directly or choose **Workspace → WebMCP tools**. On a phone use **Projects → WebMCP**. The panel shows registration status and lets you search tool names, descriptions and input schemas. Close the panel before asking an agent to edit a model.
 
 A browser with WebMCP and a compatible agent can call these tools while the editor tab is open. Try asking the agent to “Find Bearberry, grow a vase-shaped bush 0.8 metres high with seed 42, then bake an eight-view ring impostor and prepare the GLB.”
 
@@ -17,6 +17,8 @@ Studio registers with [the browser's WebMCP API](https://developer.chrome.com/do
 | `treegen_state` | Inspect the current model, view, wind, LOD, forest or grass settings and busy state. Pass `study: true` for measurements and a same-seed preset comparison. |
 | `treegen_controls` | Read the available parameters and bounds for the active species. |
 | `treegen_edit` | Change a group of recipe fields as one undoable edit. Use metres and hex colours. |
+| `treegen_shader` | Inspect the current graph, list nodes and styles, validate a graph or compile its GLSL. |
+| `treegen_set_shader` | Apply a preset or graph, patch node inputs and parameters, change output settings or clear the style. |
 | `treegen_growth` | Simulate age, water, soil, sunlight, terrain, fertility and prevailing wind. |
 | `treegen_wind` | Preview sway and leaf flutter on a flexible mesh. Optional `flutterHz` sets a primary rate from 0 to 12 Hz. |
 | `treegen_lod` | Set the LOD profile, level count, collision type and bundle format. |
@@ -29,6 +31,8 @@ Studio registers with [the browser's WebMCP API](https://developer.chrome.com/do
 | `treegen_export` | Focus the requested export in the editor for the user to confirm. |
 | `treegen_themes` | List the theme IDs and current preference. |
 | `treegen_set_theme` | Set the editor appearance. |
+
+With **Shader graph** open, the two shader tools work on the draft. Use **Apply style** to save the result to the model. Outside the graph window, each change is a model history entry. Request `treegen_export` with `format: 'shaderGraph'` for the JSON and GLSL ZIP. See [editing a graph with WebMCP](shader-graph.md#webmcp-and-local-javascript).
 
 Only use a trusted browser agent. A connected agent can read the current recipe and change the visible editor. A project URL embeds the recipe in its fragment. Treat the link like the recipe when sharing it. The tools have no arbitrary script, filesystem, network request or message-sending command. File downloads require the user's final click. Normal editor recovery and storage still apply.
 

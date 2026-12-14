@@ -1,3 +1,6 @@
+import { shaderEditor } from './shader/editor.js'
+import { shaderPresets } from '../src/shader/presets.js'
+import { graphArchive } from './shader/files.js'
 import { sources } from '../src/studies/sources.js'
 import { studyButton, reviewStudy } from './studies.js'
 import { leafDocument } from './leaf-files.js'
@@ -757,6 +760,11 @@ function rebuild(fit = false) {
         tree = result.tree
         scene.add(tree)
       }
+      $('shaderGraph').disabled = !tree.recipe.shader
+      $('styleGraph').classList.toggle('lit', !!tree.recipe.shader)
+      $('styleGraph').title = tree.recipe.shader
+        ? 'Shader graph · ' + tree.recipe.shader.name
+        : 'Shader graph'
       $('shaderWind').disabled = $('rig').disabled = isRigid(tree.recipe)
       $('leafTransforms').disabled = !tree.children[1].geometry.leafFrames?.length
       $('rig').title = $('rig').disabled ? 'Choose a tree or flexible plant for a skeleton' : ''
@@ -876,7 +884,12 @@ $('shuffle').onclick = () => apply({ ...recipe, seed: Math.floor(Math.random() *
 $('seed').onchange = (e) => apply({ ...recipe, seed: +e.target.value })
 const library = setupLibrary(params, openAsset, () => woods.filtersChanged())
 setupTreePrompt((next) => {
-  apply({ ...presetOpacity(next.species), detail: specimenDetail(next.species), ...next })
+  apply({
+    shader: recipe.shader,
+    ...presetOpacity(next.species),
+    detail: specimenDetail(next.species),
+    ...next,
+  })
   $('library').classList.remove('open')
 })
 setupWorkspace(main, library)
@@ -891,6 +904,7 @@ function openAsset(item) {
   apply({
     species: name,
     ...presetOpacity(name),
+    shader: recipe.shader,
     ...(item.isTree && recipe.epiphytes && { epiphytes: recipe.epiphytes }),
     ...(item.isTree && recipe.growth && { growth: recipe.growth }),
     ...variantRecipe(item, $('plantVariant').value),
@@ -980,12 +994,16 @@ function previews() {
       ['albedo', 'Albedo'],
       ['normal', 'Normal'],
       ['orm', 'ORM'],
-      ...(container.dataset.kind === 'bark' ? [['height', 'Height']] : []),
+      ...(container.dataset.kind === 'bark' || recipe.shader ? [['height', 'Height']] : []),
     ]) {
       const cell = document.createElement('button')
       const texture = k === 'height' ? maps.orm : maps[k]
       const filenameStem =
-        k === 'height' ? (recipe.asset === 'rock' ? 'stone-height' : 'bark-height') : texture.name
+        k === 'height'
+          ? recipe.asset === 'rock'
+            ? 'stone-height'
+            : container.dataset.kind + '-height'
+          : texture.name
       const image = texture.image
       const thumb = document.createElement('canvas')
       thumb.width = thumb.height = 176
@@ -1392,6 +1410,14 @@ function inspector() {
   root.replaceChildren()
   for (const id of ['shape', 'mat', 'imp', 'scene']) $(id + 'Tab').classList.toggle('active', id === tab)
   if (tab === 'scene') return scenePanel(root)
+  if (tab === 'mat' || (recipe.shader && tab === 'shape')) {
+    const button = document.createElement('button')
+    button.className = 'grassLaunch shaderLaunch'
+    button.innerHTML = svg('GitFork')
+    button.append(document.createTextNode(recipe.shader?.name ?? 'Shader graph'))
+    button.onclick = openShader
+    root.append(button)
+  }
   const kind = assetKind[recipe.species] ?? 'tree'
   const card = isCard(recipe.species)
   if (kind === 'grass' && (tab === 'shape' || tab === 'mat')) {
@@ -1898,7 +1924,7 @@ async function enterForest(file, initialSeed, initialCount) {
   if (barkView || plantFocus) resetView()
   for (const key of ['spin', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
   $('lightPanel').hidden = $('viewMenu').hidden = true
-  woods.enter(file, initialSeed, initialCount)
+  woods.enter(file, initialSeed, initialCount, recipe.shader)
 }
 $('forest').onclick = () => {
   if (!woods.active) return enterForest()
@@ -1941,6 +1967,18 @@ $('file').onchange = async (e) => {
     e.target.value = ''
   }
 }
+let shaderWindow
+async function openShader() {
+  if (!(await ready()) || document.body.inert || document.querySelector('dialog[open]')) return
+  if (woods.active) return notify('Open a single model to edit a shader, then return to Forest.')
+  shaderWindow = shaderEditor(tree, {
+    apply: (shader) => changeRecipe({ ...recipe, shader }),
+    close: () => {
+      shaderWindow = null
+    },
+  })
+}
+$('styleGraph').onclick = $('shaderWorkspace').onclick = openShader
 const exportRig = rigPanel(notify)
 $('rig').onclick = async () => {
   closeExportMenu()
@@ -1970,6 +2008,7 @@ $('roblox').onclick = async () => {
 const modelFormats = ['glb', 'shaderWind', 'gltf', 'obj', 'objFile', 'ptt', ...meshFormats]
 for (const action of [
   ...modelFormats,
+  'shaderGraph',
   'leafTransforms',
   'engine',
   'nanite',
@@ -1989,7 +2028,9 @@ for (const action of [
     document.body.inert = true
     try {
       const name = filename()
-      if (action === 'engine') download(enginePack(tree, settings(), windSettings), name + '.treegen')
+      if (action === 'shaderGraph') download(graphArchive(tree.recipe.shader), name + '-shader.zip')
+      else if (action === 'engine')
+        download(enginePack(tree, settings(), windSettings), name + '.treegen')
       else if (action === 'leafTransforms')
         download(JSON.stringify(leafDocument(tree, settings())), name + '-leaves.json')
       else if (action === 'nanite') {
@@ -2122,6 +2163,7 @@ const requestedSeed = params.get('seed')
 recipe = rules({
   species: initialItem?.name,
   ...presetOpacity(initialItem?.name),
+  shader: Object.hasOwn(shaderPresets, params.get('shader')) ? params.get('shader') : undefined,
   growth: growthFromURL(params),
   epiphytes: epiphytesFromURL(params),
   ...variantRecipe(initialItem, $('plantVariant').value),
@@ -2325,11 +2367,20 @@ async function changeRecipe(next) {
 }
 connectStudio({
   themes,
+  getShader: () =>
+    shaderWindow
+      ? { draft: true, shader: shaderWindow.read() }
+      : { draft: false, shader: woods.active ? woods.project()?.config.shader : recipe.shader },
+  setShader: (shader, opts) =>
+    shaderWindow
+      ? shaderWindow.set(shader)
+      : modelAction(opts, () => changeRecipe({ ...recipe, shader })),
   state: studioState,
   select: ({ name }, seed, opts) =>
     modelAction(opts, () =>
       changeRecipe({
         species: name,
+        shader: recipe.shader,
         ...presetOpacity(name),
         detail: specimenDetail(name),
         ...(seed !== undefined && { seed }),
@@ -2367,7 +2418,7 @@ connectStudio({
       tags: [],
       plantKind: kind,
       species,
-      config,
+      config: { ...config, shader: recipe.shader },
       preset,
     })
     signal?.throwIfAborted()
@@ -2481,4 +2532,5 @@ connectEngine(async (nanite) => {
   return enginePack(tree, { ...settings(), nanite }, windSettings)
 })
 if (params.get('view') === 'webmcp' && !location.hash) $('openTools').click()
+if (params.get('view') === 'shader' && !location.hash) openShader()
 if (params.get('view') === 'settings' && !location.hash) $('openSettings').click()

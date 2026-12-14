@@ -100,6 +100,7 @@ export function applyBarkShader(shader, recipe) {
       .replace('#include <normal_fragment_begin>', '')
       .replace('#include <map_fragment>', '#include <normal_fragment_begin>\n' + trace)
       .replace('#include <normal_fragment_maps>', normal)
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * barkPacked.b;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * barkPacked.g;')
       .replace('#include <lights_fragment_begin>', lights)
       .replace('#include <aomap_fragment>', ao)

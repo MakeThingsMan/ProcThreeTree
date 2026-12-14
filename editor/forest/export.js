@@ -104,5 +104,5 @@ export async function forestGLB(forest, { ground, progress } = {}) {
     geometry.setAttribute('normal', geometry.attributes.normal.clone())
     tangentSpace(geometry)
   }
-  return new GLTFExporter().parseAsync(group, { binary: true })
+  return new GLTFExporter().parseAsync(group, { binary: true, includeCustomExtensions: true })
 }

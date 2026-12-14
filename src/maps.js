@@ -1,3 +1,5 @@
+import { shaderSize } from './shader/schema.js'
+import { shadeMaps } from './shader/bake.js'
 import { customOrgan, organShape } from './designer.js'
 import { gumBlossom } from './plants/australian-trees.js'
 import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
@@ -23,7 +25,7 @@ const mix = (a, b, k) => a + (b - a) * k
 export function generateMaps(input = {}, kind = 'bark') {
   const p = conditionMaterial(growthParameters(rules(input))),
     wood = kind === 'bark' || kind === 'stone',
-    n = (wood && p.barkResolution) || p.resolution,
+    n = shaderSize(p, wood ? 'bark' : 'leaf'),
     field = p.asset === 'rock' ? null : noiseSource(p.seed + 13)
   // Keep a stable two-material API without synthesising unused bark for cutouts.
   if ((wood && (p.planes || p.asset === 'nature')) || (!wood && p.asset === 'rock'))
@@ -68,6 +70,8 @@ export function generateMaps(input = {}, kind = 'bark') {
       normal[i * 4 + 3] = 255
     }
   if (wood) bakeCavities(height, orm, n)
+  // ORM alpha carries the height field independently of the leaf cutout.
+  else for (let i = 0; i < height.length; i++) orm[i * 4 + 3] = 255 * sat(height[i])
   if (!wood && p.epiphytes) {
     // Reserve the last eighth for vertex-coloured epiphytes. The same
     // square texture and two material slots work in all mesh exporters.
@@ -84,6 +88,7 @@ export function generateMaps(input = {}, kind = 'bark') {
       for (let k = n * rows * 4; k < map.length; k += 4) map.set(sample, k)
     }
   }
+  if (p.shader) shadeMaps(p.shader, wood ? 'bark' : 'leaf', { albedo, normal, orm, n })
   return createMaps({ albedo, normal, orm }, n, p.asset === 'rock' ? 'stone' : kind)
 }
 // Compare the height with the surrounding surface at three physical scales.

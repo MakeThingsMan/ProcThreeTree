@@ -1,3 +1,4 @@
+import { shadeGeometry } from './shader/bake.js'
 import { mountPoint } from './attachments.js'
 import { sortLeafDraw } from './leaf-opacity.js'
 import { leafWind } from './leaf-wind.js'
@@ -231,6 +232,7 @@ export function createMeshLOD(tree, factor) {
   // Detailed petals are not a regular card grid. Reconstruct the patch
   // from its seed and use the cutouts in the same material.
   const cards = isPatchMesh(tree.recipe) ? cardGeometry(tree.recipe) : null
+  if (cards && tree.recipe.shader) shadeGeometry(tree.recipe.shader, cards)
   if (cards) leafWind(cards.foliage, cards.leaves, tree.recipe)
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)
   const frames = tree.children[1].geometry.leafFrames

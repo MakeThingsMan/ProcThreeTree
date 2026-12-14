@@ -1,3 +1,4 @@
+import { shaderTools } from './shader/tools.js'
 import { compareStudy, studyReference } from '../src/studies/index.js'
 import { svg } from './icons.js'
 import './tools.css'
@@ -78,10 +79,13 @@ export function studioTools({
   forest,
   project,
   exportModel,
+  getShader,
+  setShader,
   lod,
   history,
 }) {
   return createToolRegistry([
+    ...shaderTools(getShader, setShader),
     {
       name: 'treegen_search',
       description:
@@ -237,6 +241,7 @@ export function studioTools({
           'atlas',
           'rig',
           'shaderWind',
+          'shaderGraph',
           'roblox',
           'snap',
           'forestBuffers',

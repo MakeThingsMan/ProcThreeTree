@@ -118,6 +118,7 @@ export const viewFragment =
 uniform sampler2D pigment,details;
 uniform float yaw,pitch,parallaxScale,cutoff,softness,brightness,saturation,backlight,specularScale,roughnessBias;
 uniform int diagnostic;
+uniform bool graphUnlit;
 uniform mat4 projectionMatrix;
 uniform vec3 ambientLightColor;
 #if NUM_DIR_LIGHTS > 0
@@ -330,7 +331,7 @@ void main(){
     diagnostic==5?vec3(rough):frameSum/coverage;
    gl_FragColor=vec4(debugColor,1.);return;
  }
- gl_FragColor=vec4(base*light*.31831+spec*specularScale,1.);
+ gl_FragColor=vec4(graphUnlit?base:base*light*.31831+spec*specularScale,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  #include <fog_fragment>

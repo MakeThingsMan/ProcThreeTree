@@ -1,6 +1,6 @@
 {
   "name": "threejs-tree-gen",
-  "version": "2.12.1",
+  "version": "2.13.0",
   "license": "MIT",
   "type": "module",
   "exports": "./src/index.js",
@@ -14,6 +14,7 @@
     "build:blender": "node scripts/blender-bridge.js",
     "fixture": "node scripts/engine-fixture.js",
     "test:bridge": "node test/bridge.js",
+    "test:shader": "node test/shader-editor.js",
     "test:sprites": "node test/sprite-editor.js",
     "test:guide": "node test/guide.js",
     "guide:shots": "node scripts/guide-shots.js",

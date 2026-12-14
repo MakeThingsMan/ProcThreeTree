@@ -23,6 +23,53 @@ const leafLight = T.ShaderChunk.lights_fragment_begin.replace(
   $2`,
 )
 
+// The graph preview and the generated mesh share the same thin-leaf lighting.
+export function applyLeafLighting(shader, p) {
+  shader.uniforms.leafTransmission = {
+    get value() {
+      return p.transmission ?? 1
+    },
+  }
+  shader.uniforms.undersideMix = {
+    get value() {
+      return p.shader?.output?.unlit ? 0 : (p.undersideMix ?? 0)
+    },
+  }
+  const under = new T.Color()
+  shader.uniforms.underColour = {
+    get value() {
+      return under.set(p.underside ?? '#ffffff')
+    },
+  }
+  shader.fragmentShader =
+    'uniform float leafTransmission, undersideMix; uniform vec3 underColour;\n' +
+    shader.fragmentShader
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+   if(!gl_FrontFacing && undersideMix>0.) {
+     float brightness=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+     diffuseColor.rgb=mix(diffuseColor.rgb,underColour*sqrt(max(0.,brightness)),undersideMix);
+   }`,
+      )
+      .replace('#include <lights_fragment_begin>', leafLight)
+      // Smoothed crown normals can point past the viewer even after
+      // Three flips the back face. Fade only the direct highlight
+      // as it crosses that horizon, leaving transmitted light intact.
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        reflectedLight.directSpecular *= smoothstep(0., .5, dot(geometryNormal, geometryViewDir));`,
+      )
+      .replace(
+        '#include <alphatest_fragment>',
+        `#include <alphatest_fragment>
+        #ifdef USE_ALPHATEST
+          diffuseColor.a = opacity;
+        #endif`,
+      )
+}
+
 export class ThreeJSTreeGen extends T.Group {
   constructor(input = {}, prepared = {}) {
     super()
@@ -50,10 +97,13 @@ export class ThreeJSTreeGen extends T.Group {
     this.rebuildGeometry = (next) => {
       const spec = rules({ ...this.recipe, ...next })
       const effective = growthParameters(spec)
+      if (JSON.stringify(spec.shader) !== JSON.stringify(this.recipe.shader))
+        throw Error('Material changes require a new tree')
       if (
         p.asset === 'rock' &&
         Object.keys(p).some(
-          (key) => !['height', 'depth', 'width', 'detail'].includes(key) && effective[key] !== p[key],
+          (key) =>
+            !['height', 'depth', 'width', 'detail', 'shader'].includes(key) && effective[key] !== p[key],
         )
       )
         throw Error('Material changes require a new rock')
@@ -109,62 +159,36 @@ export class ThreeJSTreeGen extends T.Group {
       const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(this.recipe, kind))
       const material = new T.MeshStandardMaterial({
         name: kind,
+        toneMapped: !p.shader?.output?.unlit,
         map: maps.albedo,
         normalMap: maps.normal,
         roughnessMap: maps.orm,
+        metalness: 1,
+        metalnessMap: maps.orm,
         aoMap: maps.orm,
         side: T.DoubleSide,
         alphaTest: isLeaf ? 0.43 : 0,
         vertexColors: true,
       })
       material.onBeforeCompile = (shader) => {
+        // The graph may contain its own volume lighting and painted shadows.
+        // Preserve depth, cutouts, fog and wind in unlit mode.
+        shader.uniforms.graphUnlit = {
+          get value() {
+            return +(p.shader?.output?.unlit === true)
+          },
+        }
+        shader.fragmentShader =
+          'uniform float graphUnlit;\n' +
+          shader.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            'if(graphUnlit>0.5) outgoingLight=diffuseColor.rgb;\n#include <opaque_fragment>',
+          )
         if (p.asset === 'rock') return
         if (!isLeaf) {
           if (!p.asset) applyBarkShader(shader, p)
         } else {
-          shader.uniforms.leafTransmission = {
-            get value() {
-              return p.transmission ?? 1
-            },
-          }
-          shader.uniforms.undersideMix = {
-            get value() {
-              return p.undersideMix ?? 0
-            },
-          }
-          const under = new T.Color()
-          shader.uniforms.underColour = {
-            get value() {
-              return under.set(p.underside ?? '#ffffff')
-            },
-          }
-          shader.fragmentShader =
-            'uniform float leafTransmission, undersideMix; uniform vec3 underColour;\n' +
-            shader.fragmentShader
-              .replace(
-                '#include <map_fragment>',
-                `#include <map_fragment>
-           if(!gl_FrontFacing && undersideMix>0.) {
-             float brightness=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-             diffuseColor.rgb=mix(diffuseColor.rgb,underColour*sqrt(max(0.,brightness)),undersideMix);
-           }`,
-              )
-              .replace('#include <lights_fragment_begin>', leafLight)
-              // Smoothed crown normals can point past the viewer even after
-              // Three flips the back face. Fade only the direct highlight
-              // as it crosses that horizon, leaving transmitted light intact.
-              .replace(
-                '#include <lights_fragment_end>',
-                `#include <lights_fragment_end>
-                reflectedLight.directSpecular *= smoothstep(0., .5, dot(geometryNormal, geometryViewDir));`,
-              )
-              .replace(
-                '#include <alphatest_fragment>',
-                `#include <alphatest_fragment>
-                #ifdef USE_ALPHATEST
-                  diffuseColor.a = opacity;
-                #endif`,
-              )
+          applyLeafLighting(shader, p)
         }
       }
       material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind)
@@ -200,6 +224,12 @@ export class ThreeJSTreeGen extends T.Group {
       Object.assign(target, source)
     }
     this.name = recipe.species
+    for (const { material } of this.children) {
+      if (material.toneMapped !== !recipe.shader?.output?.unlit) {
+        material.toneMapped = !recipe.shader?.output?.unlit
+        material.needsUpdate = true
+      }
+    }
     if (recipe.asset !== 'rock') setLeafOpacity(this.children[1].material, effective.leafOpacity)
   }
   dispose() {

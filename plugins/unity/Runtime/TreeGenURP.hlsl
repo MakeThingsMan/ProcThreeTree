@@ -2,7 +2,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 CBUFFER_START(UnityPerMaterial)
     float4 _Motion, _Shape, _Underside;
-    float _Leaf, _Opacity, _Transmission;
+    float _Leaf, _Opacity, _Transmission, _GraphUnlit;
 CBUFFER_END
 #include "TreeGenWind.hlsl"
 TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);

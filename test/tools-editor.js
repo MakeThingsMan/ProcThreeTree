@@ -34,7 +34,7 @@ window.addEventListener('load', async () => {
     return typeof result === 'string' ? JSON.parse(result) : result
   }
   $('openTools').click()
-  check($('toolList').children.length === 17, 'Tool inspector')
+  check($('toolList').children.length === 19, 'Tool inspector')
   $('closeTools').click()
   const response = await call('search', { kind: 'bush', search: 'Bearberry' })
   const { id } = response.assets.find((item) => item.name === 'Bearberry')

@@ -107,6 +107,7 @@ export function createTracer(renderer, tree, data) {
       barkORM: bark.orm,
       leafColor: leaf.albedo,
       leafOpacity: tree.recipe.leafOpacity ?? 1,
+      graphUnlit: !!tree.recipe.shader?.output?.unlit,
       leafNormal: leaf.normal,
       leafORM: leaf.orm,
       panorama: panorama ?? leaf.albedo,

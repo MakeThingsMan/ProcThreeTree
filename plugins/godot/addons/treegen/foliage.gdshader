@@ -5,6 +5,7 @@ uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D orm_map : filter_linear_mipmap_anisotropic;
 uniform bool leaf;
+uniform bool graph_unlit;
 uniform float opacity = 1.0;
 uniform vec4 underside;
 uniform float transmission = 1.0;
@@ -27,14 +28,26 @@ void vertex() {
 	VERTEX += inverse(mat3(MODEL_MATRIX))*delta*motion.x*min(2.,length(flow));
 }
 
+// Vertex colours and the underside uniform are linear in the engine pack.
+// Compatibility shades in sRGB. Multiply pigment and tint in linear space.
+vec3 pigment_linear(vec3 c) {
+	return mix(pow((c+0.055)/1.055,vec3(2.4)),c/12.92,lessThanEqual(c,vec3(0.04045)));
+}
+
+vec3 pigment_srgb(vec3 c) {
+	return mix(1.055*pow(c,vec3(1./2.4))-0.055,12.92*c,lessThanEqual(c,vec3(0.0031308)));
+}
+
 void fragment() {
 	vec4 base = texture(albedo_map, UV);
+	if (OUTPUT_IS_SRGB) base.rgb = pigment_linear(base.rgb);
 	vec3 orm = texture(orm_map, UV).rgb;
-	if (leaf && !FRONT_FACING) {
+	if (!graph_unlit && leaf && !FRONT_FACING) {
 		float luminance = dot(base.rgb,vec3(.2126,.7152,.0722));
 		base.rgb = mix(base.rgb,underside.rgb*sqrt(luminance),underside.w);
 	}
 	ALBEDO = base.rgb*COLOR.rgb;
+	if (OUTPUT_IS_SRGB) ALBEDO = pigment_srgb(ALBEDO);
 	if (leaf && base.a<.43) discard;
 	if (leaf && opacity<1. && fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711,.005838))))>=opacity) discard;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
@@ -43,4 +56,11 @@ void fragment() {
 	ROUGHNESS = orm.g;
 	METALLIC = orm.b;
 	BACKLIGHT = leaf ? ALBEDO*.25*transmission : vec3(0.);
+	if (graph_unlit) {
+		EMISSION = ALBEDO;
+		ALBEDO = vec3(0.);
+		BACKLIGHT = vec3(0.);
+		METALLIC = 0.;
+		SPECULAR = 0.;
+	}
 }

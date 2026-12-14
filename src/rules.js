@@ -1,3 +1,4 @@
+import { shaderGraph } from './shader/schema.js'
 import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
 import { australianDefaults } from './plants/australian-trees.js'
@@ -2336,8 +2337,8 @@ export const options = {
   leafSource: ['native', ...sources.sort()],
   barkSource: ['native', ...sources],
   habit: plantVariants.tree,
-  resolution: [128, 256, 512, 1024, 2048],
-  barkResolution: [0, 256, 512, 1024, 2048],
+  resolution: [128, 256, 512, 1024, 2048, 4096],
+  barkResolution: [0, 256, 512, 1024, 2048, 4096],
 }
 export function plantLimits(species, key) {
   if (isNature(species)) return natureLimits[key]
@@ -2358,6 +2359,11 @@ export function barkPreset(species, barkSource) {
 }
 
 export function rules(input = {}) {
+  const result = baseRecipe(input)
+  if (input.shader != null && input.shader !== false) result.shader = shaderGraph(input.shader)
+  return result
+}
+function baseRecipe(input) {
   if (isNature(input.species)) return natureRecipe(input, options)
   if (isRock(input.species)) return rockRules(input, options)
   const name = resolveSpecies(input.species)

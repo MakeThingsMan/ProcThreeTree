@@ -1,3 +1,4 @@
+import { shaderKey, shaderSize } from '../src/shader/schema.js'
 import { geometryKeys, leafMapKeys, barkMapKeys } from '../src/designer.js'
 import { conditionMaterial } from '../src/conditions.js'
 import { autumnMix } from '../src/autumn.js'
@@ -17,6 +18,15 @@ const fields = {
 }
 export const parts = Object.keys(fields)
 export function partKey(part, recipe) {
+  const base =
+    sourceKey(part, recipe) +
+    (part !== 'geometry' && recipe.shader?.output?.[part + 'Size']
+      ? '|size:' + shaderSize(recipe, part)
+      : '')
+  const key = shaderKey(recipe.shader, part === 'geometry' ? 'vertex' : part)
+  return key ? base + '|shader:' + key : base
+}
+function sourceKey(part, recipe) {
   if (recipe.asset === 'rock') {
     if (part === 'leaf') return 'stone-empty'
     const keys =
