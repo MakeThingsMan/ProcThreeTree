@@ -206,6 +206,7 @@ export function setupPickers() {
   window.visualViewport?.addEventListener('resize', reposition)
   window.visualViewport?.addEventListener('scroll', reposition)
   function enhance(s) {
+    if (s.closest('#shaderDialog')) return
     if (s.parentElement?.classList.contains('choiceFace')) return
     const box = document.createElement('span')
     box.className = 'choiceFace'

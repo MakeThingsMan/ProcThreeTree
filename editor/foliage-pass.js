@@ -105,8 +105,20 @@ export function foliagePass(renderer) {
       source.addEventListener('dispose', () => material.dispose())
     }
     // The editor keeps the same source material on seed and species changes.
-    for (const key of ['opacity', 'alphaTest', 'map', 'normalMap', 'aoMap', 'roughnessMap'])
+    for (const key of [
+      'opacity',
+      'alphaTest',
+      'map',
+      'normalMap',
+      'aoMap',
+      'roughnessMap',
+      'metalnessMap',
+    ])
       material[key] = source[key]
+    if (material.toneMapped !== source.toneMapped) {
+      material.toneMapped = source.toneMapped
+      material.needsUpdate = true
+    }
     return material
   }
   return function draw(scene, camera, model) {

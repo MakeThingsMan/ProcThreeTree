@@ -50,7 +50,7 @@ try {
     assert.equal((await request('treegen_state', {}, { Origin: 'https://example.org' })).status, 403)
     assert.equal((await request('treegen_edit', { bad: 1 })).status, 422)
     assert.equal((await request('treegen_missing')).status, 422)
-    assert.ok((await call('treegen_list')).length >= 17)
+    assert.ok((await call('treegen_list')).length >= 19)
     const initial = (await call('treegen_state')).model
     assert.equal(initial.species, 'English Oak')
     assert.equal(initial.seed, 413)
@@ -76,6 +76,16 @@ try {
       assert.ok(
         nano.nanite && nano.levels.length === 1 && nano.levels[0].parts[1].i > h.levels[0].parts[1].i,
       )
+    }
+    if (!process.argv.includes('--serve')) {
+      const catalog = await call('treegen_shader', { catalog: true })
+      assert.ok(catalog.nodes.canopy)
+      await call('treegen_set_shader', { preset: 'anime' })
+      await call('treegen_set_shader', { stage: 'vertex', node: 'steps', params: { steps: 4 } })
+      const styled = header(await call('treegen_pack'))
+      assert.equal(styled.recipe.shader.output.unlit, true)
+      assert.equal(styled.recipe.shader.vertex.find((n) => n.id === 'steps').params.steps, 4)
+      await call('treegen_set_shader', { clear: true })
     }
     console.log('PASS local RPC', engine, pack.length)
     if (engine === 'unity' && !process.argv.includes('--serve')) {

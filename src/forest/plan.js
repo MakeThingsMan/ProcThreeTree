@@ -1,3 +1,4 @@
+import { shaderGraph } from '../shader/schema.js'
 import { footprints } from '../nature/footprints.js'
 import { epiphyteSettings } from '../epiphyte-settings.js'
 import { growthSettings } from '../growth-settings.js'
@@ -50,6 +51,7 @@ export function forestSettings(input) {
   }
   if (input.epiphytes != null && input.epiphytes !== false)
     config.epiphytes = epiphyteSettings(input.epiphytes)
+  if (input.shader) config.shader = shaderGraph(input.shader)
   if (input.growth != null && input.growth !== false) config.growth = growthSettings(input.growth)
   return config
 }
@@ -295,6 +297,7 @@ export function planForest(query = {}, options = {}) {
       species: item.name,
       ...variantRecipe(item, config.variant),
       ...(item.isTree && config.epiphytes && { epiphytes: config.epiphytes }),
+      ...(config.shader && { shader: config.shader }),
       ...(item.isTree && config.growth && { growth: config.growth }),
       ...(['grass', 'flower', 'crop', 'fern'].includes(item.kind) &&
         config.planes && { planes: config.planes }),

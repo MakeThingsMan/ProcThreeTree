@@ -35,16 +35,17 @@ export function createToolRegistry(definitions) {
       if (!Object.hasOwn(properties, key)) throw TypeError('Unknown parameter ' + key)
       const rule = properties[key]
       const ok =
-        rule.type === 'integer'
-          ? Number.isSafeInteger(value)
-          : rule.type === 'number'
-            ? Number.isFinite(value)
-            : (rule.type === 'boolean' || rule.type === 'string') && typeof value === rule.type
+        rule.type === 'object'
+          ? value !== null && typeof value === 'object' && !Array.isArray(value)
+          : rule.type === 'integer'
+            ? Number.isSafeInteger(value)
+            : rule.type === 'number'
+              ? Number.isFinite(value)
+              : (rule.type === 'boolean' || rule.type === 'string') && typeof value === rule.type
       if (
         !ok ||
         (rule.enum && !rule.enum.includes(value)) ||
-        value < rule.minimum ||
-        value > rule.maximum ||
+        (typeof value === 'number' && (value < rule.minimum || value > rule.maximum)) ||
         (typeof value === 'string' &&
           (value.length > rule.maxLength || (rule.pattern && !new RegExp(rule.pattern).test(value))))
       )

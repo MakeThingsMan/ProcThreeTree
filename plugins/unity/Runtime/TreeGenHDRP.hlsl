@@ -9,7 +9,7 @@
 
 CBUFFER_START(UnityPerMaterial)
     float4 _Motion, _Shape, _Underside;
-    float _Leaf, _Opacity, _Transmission;
+    float _Leaf, _Opacity, _Transmission, _GraphUnlit;
 CBUFFER_END
 #include "TreeGenWind.hlsl"
 TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -56,7 +56,7 @@ void GetSurfaceAndBuiltinData(FragInputs input, float3 V, inout PositionInputs p
     if (!input.isFrontFace)
     {
         n.z = -n.z;
-        if (_Leaf>.5)
+        if (_GraphUnlit<.5 && _Leaf>.5)
             base.rgb=lerp(base.rgb,_Underside.rgb*sqrt(dot(base.rgb,float3(.2126,.7152,.0722))),_Underside.w);
     }
     ZERO_INITIALIZE(SurfaceData,s);
@@ -71,6 +71,14 @@ void GetSurfaceAndBuiltinData(FragInputs input, float3 V, inout PositionInputs p
     s.tangentWS = normalize(input.tangentToWorld[0]);
     InitBuiltinData(posInput,1,s.normalWS,-s.normalWS,input.texCoord1,0,b);
     b.emissiveColor = s.baseColor*_Leaf*_Transmission*.075;
+    if (_GraphUnlit>.5)
+    {
+        b.emissiveColor = s.baseColor;
+        s.baseColor = 0;
+        s.metallic = 1;
+        s.specularOcclusion = 0;
+        s.perceptualSmoothness = 1;
+    }
     PostInitBuiltinData(V,posInput,s,b);
 }
 

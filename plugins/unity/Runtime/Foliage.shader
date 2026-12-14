@@ -11,6 +11,7 @@ Shader "TreeGen/Foliage"
         _Opacity ("Coverage", Range(0,1)) = 1
         _Underside ("Linear underside RGB and mix", Vector) = (1,1,1,0)
         _Transmission ("Leaf transmission", Float) = 1
+        _GraphUnlit ("Use baked lighting", Float) = 0
     }
     SubShader
     {
@@ -97,12 +98,13 @@ Shader "TreeGen/Foliage"
                 pigment = SRGBToLinear(pigment);
                 #endif
                 half signFace = IS_FRONT_VFACE(face, 1., -1.);
-                if (_Leaf>.5 && signFace<0)
+                if (_GraphUnlit<.5 && _Leaf>.5 && signFace<0)
                     pigment=lerp(pigment,_Underside.rgb*sqrt(dot(pigment,half3(.2126,.7152,.0722))),_Underside.w);
                 pigment *= i.tint;
                 #ifdef UNITY_COLORSPACE_GAMMA
                 pigment = LinearToSRGB(pigment);
                 #endif
+                if (_GraphUnlit>.5) return half4(pigment,1);
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = pigment;
                 s.normalTS = normalize(SAMPLE_TEXTURE2D(_NormalMap,sampler_NormalMap,i.uv).xyz*2-1);
@@ -175,7 +177,7 @@ Shader "TreeGen/Foliage"
         #pragma multi_compile_instancing
         sampler2D _MainTex, _NormalMap, _ORM;
         float4 _Motion, _Shape;
-        float _Leaf, _Opacity, _Transmission;
+        float _Leaf, _Opacity, _Transmission, _GraphUnlit;
         float4 _Underside;
         #include "TreeGenWind.hlsl"
 
@@ -202,7 +204,7 @@ Shader "TreeGen/Foliage"
             #ifdef UNITY_COLORSPACE_GAMMA
                 pigment=GammaToLinearSpace(pigment);
             #endif
-            if (_Leaf>.5 && IN.facing<0)
+            if (_GraphUnlit<.5 && _Leaf>.5 && IN.facing<0)
                 pigment=lerp(pigment,_Underside.rgb*sqrt(dot(pigment,half3(.2126,.7152,.0722))),_Underside.w);
             pigment*=IN.color.rgb;
             o.Albedo=pigment;
@@ -215,6 +217,13 @@ Shader "TreeGen/Foliage"
             o.Smoothness=1-orm.g;
             o.Specular=lerp(half3(.04,.04,.04),o.Albedo,orm.b);
             o.Emission=o.Albedo*_Leaf*_Transmission*.075;
+            if (_GraphUnlit>.5) {
+                o.Emission=o.Albedo;
+                o.Albedo=0;
+                o.Specular=0;
+                o.Smoothness=0;
+                o.Occlusion=0;
+            }
             o.Alpha=1;
         }
         ENDCG

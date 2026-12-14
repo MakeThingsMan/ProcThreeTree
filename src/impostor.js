@@ -66,7 +66,7 @@ export function atlasInfo(options = {}) {
     peakBytes: bytes + scratchBytes,
   }
 }
-function captureMaterial(mesh, settings) {
+function captureMaterial(mesh, settings, unlit) {
   const m = mesh.material
   return new T.ShaderMaterial({
     glslVersion: T.GLSL3,
@@ -80,7 +80,7 @@ function captureMaterial(mesh, settings) {
       leafOpacity: { value: m.opacity },
       captureCutoff: { value: settings.captureCutoff },
       normalStrength: { value: settings.normalStrength },
-      occlusion: { value: settings.occlusion },
+      occlusion: { value: unlit ? 0 : settings.occlusion },
     },
     vertexShader: captureVertex,
     fragmentShader: captureFragment,
@@ -111,7 +111,9 @@ function beginBake(renderer, tree, options) {
     const attr = mesh.geometry.attributes.position
     for (let i = 0; i < attr.count; i++)
       radius = Math.max(radius, center.distanceToSquared(pos.fromBufferAttribute(attr, i)))
-    capture.add(new T.Mesh(mesh.geometry, captureMaterial(mesh, settings)))
+    capture.add(
+      new T.Mesh(mesh.geometry, captureMaterial(mesh, settings, tree.recipe?.shader?.output?.unlit)),
+    )
   }
   radius = (Math.sqrt(radius) * tile) / (tile - 2 * settings.padding)
   const camera = new T.OrthographicCamera(-radius, radius, radius, -radius, radius, 3 * radius)
@@ -180,7 +182,15 @@ function beginBake(renderer, tree, options) {
   }
   function finish() {
     target.viewport.set(0, 0, size, size)
-    return { target, center, radius, ...info, settings, dispose: () => target.dispose() }
+    return {
+      target,
+      center,
+      radius,
+      ...info,
+      settings,
+      unlit: !!tree.recipe?.shader?.output?.unlit,
+      dispose: () => target.dispose(),
+    }
   }
   return { draw, release, finish, views: info.views }
 }
@@ -233,12 +243,14 @@ export function createImpostor(
   })
   const material = new T.ShaderMaterial({
     lights: true,
+    toneMapped: !atlas.unlit,
     fog: true,
     defines,
     uniforms: {
       ...Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])),
       ...T.UniformsUtils.clone(T.UniformsLib.lights),
       ...T.UniformsUtils.clone(T.UniformsLib.fog),
+      graphUnlit: { value: !!atlas.unlit },
       pigment: { value: target.textures[0] },
       details: { value: target.textures[1] },
       center: { value: center },
@@ -330,6 +342,7 @@ export function loadAtlas(metadata, colour, surface) {
     target: { textures },
     center: new T.Vector3().fromArray(metadata.center),
     radius: metadata.radius,
+    unlit: !!metadata.recipe?.shader?.output?.unlit,
     dispose: () => textures.forEach((t) => t.dispose()),
   }
 }

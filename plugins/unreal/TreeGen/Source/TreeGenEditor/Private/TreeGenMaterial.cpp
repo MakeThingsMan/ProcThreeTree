@@ -76,7 +76,14 @@ UMaterial* Material(const FString& Path, UTexture2D** Maps, bool Leaf, float Opa
     if (Nanite) Mat->SetUsageByFlag(MATUSAGE_Nanite, true);
     Mat->BlendMode = Leaf ? BLEND_Masked : BLEND_Opaque;
     Mat->OpacityMaskClipValue = .43f;
-    if (Leaf) Mat->SetShadingModel(MSM_TwoSidedFoliage);
+    const TSharedPtr<FJsonObject>* Graph = nullptr;
+    const TSharedPtr<FJsonObject>* Output = nullptr;
+    bool Unlit = false;
+    if (Recipe.TryGetObjectField(TEXT("shader"), Graph) && Graph && Graph->IsValid()
+        && (*Graph)->TryGetObjectField(TEXT("output"), Output) && Output && Output->IsValid())
+        (*Output)->TryGetBoolField(TEXT("unlit"), Unlit);
+    if (Unlit) Mat->SetShadingModel(MSM_Unlit);
+    else if (Leaf) Mat->SetShadingModel(MSM_TwoSidedFoliage);
     auto* D = Mat->GetEditorOnlyData();
     auto Sample = [&](int32 Index, EMaterialSamplerType Type)
     {
@@ -89,12 +96,13 @@ UMaterial* Material(const FString& Path, UTexture2D** Maps, bool Leaf, float Opa
     auto* Tint = Node<UMaterialExpressionMultiply>(Mat, -330, -490);
     Tint->A.Connect(0, Base);
     Tint->B.Connect(0, Node<UMaterialExpressionVertexColor>(Mat, -720, -710));
-    D->BaseColor.Connect(0, Tint);
+    if (Unlit) D->EmissiveColor.Connect(0, Tint);
+    else D->BaseColor.Connect(0, Tint);
     if (Leaf)
     {
         FString Hex;
         double Mix = 0;
-        if (Recipe.TryGetStringField(TEXT("underside"), Hex) && Recipe.TryGetNumberField(TEXT("undersideMix"), Mix) && Mix > 0)
+        if (!Unlit && Recipe.TryGetStringField(TEXT("underside"), Hex) && Recipe.TryGetNumberField(TEXT("undersideMix"), Mix) && Mix > 0)
         {
             const FLinearColor Color = FLinearColor::FromSRGBColor(FColor::FromHex(Hex));
             auto* Pigment = Node<UMaterialExpressionCustom>(Mat, -510, -950);
@@ -110,7 +118,7 @@ UMaterial* Material(const FString& Path, UTexture2D** Maps, bool Leaf, float Opa
             Tint->A.Connect(0, Pigment);
         }
         D->OpacityMask.Connect(4, Base);
-        D->SubsurfaceColor.Connect(0, Tint);
+        if (!Unlit) D->SubsurfaceColor.Connect(0, Tint);
         if (Opacity < 1.f)
         {
             auto* Coverage = Node<UMaterialExpressionMultiply>(Mat, -330, -340);
@@ -120,11 +128,14 @@ UMaterial* Material(const FString& Path, UTexture2D** Maps, bool Leaf, float Opa
             D->OpacityMask.Connect(0, Coverage);
         }
     }
-    D->Normal.Connect(0, Sample(1, SAMPLERTYPE_Normal));
-    auto* ORM = Sample(2, SAMPLERTYPE_Masks);
-    D->AmbientOcclusion.Connect(1, ORM);
-    D->Roughness.Connect(2, ORM);
-    D->Metallic.Connect(3, ORM);
+    if (!Unlit)
+    {
+        D->Normal.Connect(0, Sample(1, SAMPLERTYPE_Normal));
+        auto* ORM = Sample(2, SAMPLERTYPE_Masks);
+        D->AmbientOcclusion.Connect(1, ORM);
+        D->Roughness.Connect(2, ORM);
+        D->Metallic.Connect(3, ORM);
+    }
     if (!Wind.GetBoolField(TEXT("rigid")))
     {
         Mat->MaxWorldPositionOffsetDisplacement = 65.f;

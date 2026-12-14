@@ -8,6 +8,7 @@ uniform sampler2D boxes,faces,attributes,barkColor,barkNormal,barkORM,leafColor,
 uniform int nodeCount, bark, vertices, iteration, skyMode, floorMode, bounces;
 uniform float skyPower, sunPower, sunSize, skyRotation, groundPower, epsilon;
 uniform float transmission, indirect, leafOpacity;
+uniform bool graphUnlit;
 uniform vec3 sunDir;
 uniform vec2 resolution;
 uniform mat4 camWorld, invProj;
@@ -133,9 +134,9 @@ vec3 decode(vec2 e){
   n.xy-=sign(n.xy)*max(0.,-n.z);
   return normalize(n);
 }
-struct Surface{vec3 albedo;vec3 n;vec3 geometric;float rough;bool leaf;};
+struct Surface{vec3 albedo;vec3 n;vec3 geometric;float rough;float metal;bool leaf;};
 Surface materialAt(Hit hit,vec3 d,vec3 p){
-  if(hit.tri==-2)return Surface(min(vec3(.98),ground(p)*groundPower),vec3(0,1,0),vec3(0,1,0),.91,false);
+  if(hit.tri==-2)return Surface(min(vec3(.98),ground(p)*groundPower),vec3(0,1,0),vec3(0,1,0),.91,0.,false);
   vec4 a=readAt(faces,hit.tri),b=readAt(faces,hit.tri+1),c=readAt(faces,hit.tri+2);
   ivec3 id=ivec3(a.w,b.w,c.w);
   bool leaf=id.x>=bark;
@@ -148,22 +149,22 @@ Surface materialAt(Hit hit,vec3 d,vec3 p){
   vec3 n=normalize(decode(A.zw)*w.x+decode(B.zw)*w.y+decode(C.zw)*w.z);
   if(dot(n,geo)<0.)n=-n;
   vec3 albedo,normal;
-  vec2 orm;
+  vec3 orm;
   if(leaf){
     albedo=textureLod(leafColor,uv,0.).rgb;
     normal=textureLod(leafNormal,uv,0.).rgb;
-    orm=textureLod(leafORM,uv,0.).rg;
+    orm=textureLod(leafORM,uv,0.).rgb;
   }else{
     albedo=textureLod(barkColor,uv,0.).rgb;
     normal=textureLod(barkNormal,uv,0.).rgb;
-    orm=textureLod(barkORM,uv,0.).rg;
+    orm=textureLod(barkORM,uv,0.).rgb;
     if(tint.w>0.){
       ivec3 extra=id+2*vertices;
       vec2 j=attrib(extra.x).xy*w.x+attrib(extra.y).xy*w.y+attrib(extra.z).xy*w.z;
       float f=smoothstep(0.,1.,tint.w);
       albedo=mix(albedo,textureLod(barkColor,j,0.).rgb,f);
       normal=mix(normal,textureLod(barkNormal,j,0.).rgb,f);
-      orm=mix(orm,textureLod(barkORM,j,0.).rg,f);
+      orm=mix(orm,textureLod(barkORM,j,0.).rgb,f);
     }
   }
   vec2 du=B.xy-A.xy,dv=C.xy-A.xy;
@@ -176,15 +177,16 @@ Surface materialAt(Hit hit,vec3 d,vec3 p){
     n=normalize(mat3(t,bitangent,n)*(normal*2.-1.));
   }
   if(dot(n,d)>-.001)n=geo;
-  return Surface(clamp(albedo*mix(tint.rgb,sqrt(max(tint.rgb,vec3(0.))),.78)*mix(1.,orm.r,.28)*(leaf?1.36:1.16),0.,.98),n,geo,orm.g,leaf);
+  if(graphUnlit)return Surface(albedo*tint.rgb,n,geo,1.,0.,leaf);
+  return Surface(clamp(albedo*mix(tint.rgb,sqrt(max(tint.rgb,vec3(0.))),.78)*mix(1.,orm.r,.28)*(leaf?1.36:1.16),0.,.98),n,geo,orm.g,orm.b,leaf);
 }
 // Smith masking for a GGX microfacet distribution. The same distribution
 // is used for the explicit sun connection and indirect glossy paths.
 float masking(float cosine,float a2){
   return 2.*cosine/(cosine+sqrt(a2+(1.-a2)*cosine*cosine));
 }
-float fresnel(float cosine){
-  return .04+.96*pow(clamp(1.-cosine,0.,1.),5.);
+vec3 fresnel(float cosine,vec3 f0){
+  return f0+(1.-f0)*pow(clamp(1.-cosine,0.,1.),5.);
 }
 vec3 radiance(vec3 origin,vec3 dir){
   vec3 total=vec3(0),weight=vec3(1);
@@ -194,6 +196,7 @@ vec3 radiance(vec3 origin,vec3 dir){
     if(hit.tri==-1){total+=weight*sky(dir,depth==0);break;}
     vec3 p=origin+dir*hit.t;
     Surface m=materialAt(hit,dir,p);
+    if(graphUnlit && hit.tri>=0){total+=weight*m.albedo;break;}
     if(hit.tri==-2 && depth==0){
       float fog=smoothstep(42.,370.,hit.t);
       total+=weight*sky(dir,true)*fog;
@@ -202,8 +205,9 @@ vec3 radiance(vec3 origin,vec3 dir){
     }
     // Split thin foliage between reflected light, diffuse backlighting and
     // the forward component applied to shadow connections. Wood is opaque.
-    float through=m.leaf?transmission:0.;
-    vec3 diffuse=.96*m.albedo*(1.-through);
+    float through=m.leaf?transmission*(1.-m.metal):0.;
+    vec3 f0=mix(vec3(.04),m.albedo,m.metal);
+    vec3 diffuse=.96*m.albedo*(1.-through)*(1.-m.metal);
     vec3 back=.96*through*.55*mix(m.albedo,sqrt(m.albedo),.52);
     vec3 offset=m.geometric*epsilon*2.;
     vec3 v=-dir;
@@ -222,7 +226,7 @@ vec3 radiance(vec3 origin,vec3 dir){
           vec3 h=normalize(l+v);
           float nh=max(0.,dot(m.n,h));
           float denom=1.+nh*nh*(a2-1.);
-          float spec=a2*fresnel(dot(v,h))*masking(nv,a2)*masking(nl,a2)/(4.*nv*denom*denom);
+          vec3 spec=a2*fresnel(dot(v,h),f0)*masking(nv,a2)*masking(nl,a2)/(4.*nv*denom*denom);
           response=diffuse*nl+spec;
         }
         total+=weight*visibility*sun*(sunPower/PI)*response;
@@ -231,7 +235,7 @@ vec3 radiance(vec3 origin,vec3 dir){
     if(depth>=bounces || indirect==0.)break;
     // Apply the user gain once, regardless of how many surfaces the path visits.
     if(depth==0)weight*=indirect;
-    float glossy=clamp(fresnel(nv)+.06*(1.-m.rough),.05,.48);
+    float glossy=clamp(dot(fresnel(nv,f0),vec3(.2126,.7152,.0722))+.06*(1.-m.rough),.05,.48+.48*m.metal);
     if(randomFloat()<glossy){
       float u=randomFloat();
       vec3 h=around(m.n,sqrt(u*a2/(1.+(a2-1.)*u)));
@@ -239,7 +243,7 @@ vec3 radiance(vec3 origin,vec3 dir){
       dir=reflect(-v,h);
       float no=max(0.,dot(m.n,dir));
       if(vh<=0.||no<=0.||dot(dir,m.geometric)<=0.)break;
-      weight*=fresnel(vh)*masking(nv,a2)*masking(no,a2)*vh/
+      weight*=fresnel(vh,f0)*masking(nv,a2)*masking(no,a2)*vh/
         max(1.e-7,nv*dot(m.n,h)*glossy);
       origin=p+offset;
     }else{

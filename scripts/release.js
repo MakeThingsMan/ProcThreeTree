@@ -41,13 +41,15 @@ archive('TreeGen.zip', {
 const guide = {}
 mkdirSync(join(output, 'docs/screens'), { recursive: true })
 const shots = readdirSync('docs/screens')
-  .filter((file) => /^[a-z-]+\.(?:png|jpg)$/.test(file))
+  .filter((file) => /^[a-z-]+\.(?:png|jpg|webp)$/.test(file))
   .sort()
 for (const entry of [
   'index.html',
   'treegen.svg',
   'guide.css',
   'guide.js',
+  'shader-graph.md',
+  'woodland-oak.json',
   ...shots.map((s) => 'screens/' + s),
 ]) {
   const path = 'docs/' + entry

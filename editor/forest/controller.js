@@ -413,7 +413,9 @@ export function forestController({
       savedPool = undefined
       schedule()
     },
-    enter(file, initialSeed, initialCount) {
+    enter(file, initialSeed, initialCount, shader) {
+      if (shader && !file) config.shader = shader
+      else delete config.shader
       ground = file?.ground
       if (file) {
         const { tags, species, preset: qualityName, config: settings } = file

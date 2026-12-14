@@ -1,3 +1,24 @@
+# TreeGen Studio 2.13.0
+
+[Open Realism](https://samg-coder.github.io/ProcThreeTree/?view=shader&species=English+Oak&seed=42&shader=realism&v=2.13.0) · [Open Anime](https://samg-coder.github.io/ProcThreeTree/?view=shader&species=English+Oak&seed=42&shader=anime&v=2.13.0) · [Graph tutorial](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.13.0/docs/shader-graph.md) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.13.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.13.0/TreeGen-Engines.zip)
+
+## Shader graph
+
+Open **Workspace → Shader graph** to edit foliage, bark and vertex deformation together. Start from one of [nine editable examples](https://samg-coder.github.io/ProcThreeTree/docs/screens/shader-examples.webp) or choose **New**.
+
+- Connect 48 node types. Share values, adjust colour ramps, preview material channels and compare the original under four lighting setups.
+- **Realism** samples foliage density in 13 directions to estimate sky visibility. **Anime** maps canopy exposure into cel bands and uses unlit colour. [Download the Woodland daylight oak project](https://samg-coder.github.io/ProcThreeTree/docs/woodland-oak.json).
+- Set foliage and bark resolution independently up to 4096 × 4096. Edit albedo, normals, occlusion, roughness, metallic and height.
+- Save the graph with a project. Use **Export → Misc → Shader graph** for JSON and GLSL. WebMCP supports inspection, validation and edits with `treegen_shader` and `treegen_set_shader`.
+
+## Exports and importers
+
+GLB and glTF include the graph in model extras alongside baked vertex colours, geometry and materials. Unlit graphs use `KHR_materials_unlit`. The updated Godot, Unity and Unreal plugins read the baked style and retain wind data. Use the matching plugins from this release. To change nodes, edit the project in Studio and re-export.
+
+Tested the Woodland example with a GLB reload and Godot 4.8 Forward+ lighting and wind. Separate import tests covered Unity Built-in, Unreal Engine 5.9 including Nanite, and Godot Compatibility and Forward+. The Unity URP and HDRP changes have not been visually verified.
+
+[Changes since 2.12.1](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.12.1...v2.13.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.13.0/SHA256SUMS)
+
 # TreeGen Studio 2.12.1
 
 [Download the 2D projects](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.1/TreeGen-2D-projects.zip) · [Setup instructions](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.12.1/examples/sprites/README.md) · [Sprite guide](https://samg-coder.github.io/ProcThreeTree/docs/#sprites) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.1/TreeGen.zip)

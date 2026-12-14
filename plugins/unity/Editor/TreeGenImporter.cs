@@ -22,7 +22,9 @@ namespace TreeGen
             public Capsule[] capsules;
             public Level[] levels;
         }
-        [Serializable] class Recipe { public string underside; public float undersideMix,transmission; }
+        [Serializable] class Recipe { public string underside; public float undersideMix,transmission; public Style shader; }
+        [Serializable] class Style { public GraphOutput output; }
+        [Serializable] class GraphOutput { public bool unlit; }
         [Serializable] class Wind { public float strength, speed, direction, flutter, flutterHz; public bool rigid; }
         [Serializable] class Surface { public string name; public float opacity; public Map[] maps; }
         [Serializable] class Map { public int width, height; }
@@ -117,6 +119,7 @@ namespace TreeGen
                     mat.SetVector("_Underside",new Vector4(c.r,c.g,c.b,h.recipe.undersideMix));
                 }
                 mat.SetFloat("_Transmission",h.recipe.transmission);
+                mat.SetFloat("_GraphUnlit",h.recipe.shader?.output?.unlit==true ? 1f : 0f);
                 var w=h.wind;
                 mat.SetVector("_Motion",new Vector4(w.rigid ? 0 : w.strength, w.speed,w.flutter,w.flutterHz));
                 var a=w.direction*Mathf.Deg2Rad;

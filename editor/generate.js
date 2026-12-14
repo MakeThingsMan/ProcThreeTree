@@ -110,7 +110,13 @@ export function generator() {
           const { albedo, normal, orm } = (tree.maps[name] = prepared[name])
           for (const pass of [mesh.customDepthMaterial, mesh.customDistanceMaterial])
             if (pass) pass.map = albedo
-          Object.assign(mesh.material, { map: albedo, normalMap: normal, aoMap: orm, roughnessMap: orm })
+          Object.assign(mesh.material, {
+            map: albedo,
+            normalMap: normal,
+            aoMap: orm,
+            roughnessMap: orm,
+            metalnessMap: orm,
+          })
         }
       }
     }

@@ -53,6 +53,7 @@ try {
       'roots',
       'detail',
       'formats',
+      'shader-graph',
       'sprites',
       'videos',
       'engines',
@@ -70,6 +71,16 @@ try {
       const section = page.locator(target)
       const bounds = await section.boundingBox()
       assert.ok(bounds.y >= 0 && bounds.y < 240, 'unreachable ' + anchor + ' ' + bounds.y)
+      if (anchor === 'shader-graph') {
+        await section.locator('img').evaluate((img) => img.decode())
+        for (const file of ['anime-canopy', 'shader-examples', 'woodland-daylight']) {
+          await section.locator('a[href$="' + file + '.webp"]').evaluate(async (a) => {
+            const image = new Image()
+            image.src = a.href
+            await image.decode()
+          })
+        }
+      }
       if (anchor === 'videos') {
         await section.locator('img').evaluate((img) => img.decode())
         const videos = await section

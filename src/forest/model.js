@@ -19,6 +19,13 @@ export function createForestModel(input, { detail = 0.12, resolution = 256, mesh
           leafSize: p.leafSize * 1.13,
           density: p.density * 1.09,
         }
+  // Forest variants share the forest texture budget. Keep full-resolution
+  // overrides in the project for the individual model editor.
+  if (recipe.shader?.output) {
+    for (const key of ['leafSize', 'barkSize']) {
+      if (recipe.shader.output[key] > resolution) recipe.shader.output[key] = resolution
+    }
+  }
   const tree = new ThreeJSTreeGen({ ...recipe, resolution })
   try {
     if (detail < 1 && !p.planes) {

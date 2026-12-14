@@ -84,6 +84,9 @@ func read_tree(path: String) -> Node3D:
 			image.generate_mipmaps(j==1)
 			mat.set_shader_parameter(["albedo_map","normal_map","orm_map"][j],ImageTexture.create_from_image(image))
 		mat.set_shader_parameter("leaf",m.name=="leaf")
+		var graph = h.recipe.get("shader")
+		if graph is Dictionary and graph.get("output") is Dictionary:
+			mat.set_shader_parameter("graph_unlit", graph.output.get("unlit",false) == true)
 		mat.set_shader_parameter("opacity",m.opacity)
 		var under := Color.from_string(h.recipe.get("underside", "#ffffff"),Color.WHITE).srgb_to_linear()
 		mat.set_shader_parameter("underside",Vector4(under.r,under.g,under.b,h.recipe.get("undersideMix",0.)))

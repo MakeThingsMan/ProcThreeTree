@@ -1,3 +1,4 @@
+import { shaderFiles } from './shader/files.js'
 import { zipSync, strToU8 } from 'fflate'
 import source from '../src/wind.js?raw'
 import { glb } from './export.js'
@@ -38,6 +39,7 @@ motion to the skeleton and layers flutter on top of the leaf weights.
     {
       'model.glb': new Uint8Array(await glb(model)),
       'wind.js': strToU8(source),
+      ...shaderFiles(model.recipe.shader),
       'README.md': strToU8(readme),
     },
     { level: 1 },

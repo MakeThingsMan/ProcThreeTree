@@ -1,3 +1,4 @@
+import { shaderFiles } from './shader/files.js'
 import { mapNames, unpackAtlasMap } from './atlas-maps.js'
 import { gltfGeometry, objSnapshot, skinGeometry, visibleGeometry } from './model-export.js'
 import { plantProject } from './projects.js'
@@ -24,10 +25,11 @@ export function canvasFrom({ data, width, height }, flip = false, channel = '') 
       image.data.set(data.subarray(y * width * 4, (y + 1) * width * 4), (height - 1 - y) * width * 4)
   } else image.data.set(data)
   // Separate the packed height before the canvas premultiplies its pixels.
-  if (channel === 'orm' || channel === 'height' || channel === 'rgb') {
+  const plane = ['ao', 'roughness', 'metallic', 'height'].indexOf(channel)
+  if (channel === 'orm' || plane >= 0 || channel === 'rgb') {
     const bytes = image.data
     for (let i = 0; i < bytes.length; i += 4) {
-      if (channel === 'height') bytes[i] = bytes[i + 1] = bytes[i + 2] = bytes[i + 3]
+      if (plane >= 0) bytes[i] = bytes[i + 1] = bytes[i + 2] = bytes[i + plane]
       bytes[i + 3] = 255
     }
   }
@@ -50,6 +52,7 @@ export function exportGroup(tree, collision, canvasTextures = true, cutout = fal
   // A scene keeps skinned meshes and their root bone as siblings.
   const group = tree.skeleton ? new T.Scene() : new T.Group()
   group.name = tree.name
+  if (tree.recipe?.shader) group.userData.treegenShader = tree.recipe.shader
   if (tree.skeleton) {
     const root = tree.skeleton.bones[0]
     group.children.push(root)
@@ -73,6 +76,10 @@ export function exportGroup(tree, collision, canvasTextures = true, cutout = fal
       map.colorSpace = src.colorSpace
       mat[k] = map
     }
+    if (mat.metalnessMap) mat.metalnessMap = mat.roughnessMap
+    if (tree.recipe?.shader?.output?.unlit) {
+      mat.userData.gltfExtensions = { KHR_materials_unlit: {} }
+    }
     mat.wireframe = false
     converted.set(material, mat)
     return mat
@@ -91,7 +98,11 @@ export function exportGroup(tree, collision, canvasTextures = true, cutout = fal
 }
 export async function glb(tree, binary = true, collision = null, animations = []) {
   const group = exportGroup(tree, collision, true, exportCutout())
-  const data = await new GLTFExporter().parseAsync(group, { binary, animations })
+  const data = await new GLTFExporter().parseAsync(group, {
+    binary,
+    animations,
+    includeCustomExtensions: true,
+  })
   return binary ? data : JSON.stringify(data)
 }
 
@@ -103,7 +114,7 @@ export async function customLeafGLB(source, leaves) {
   copy.count = leaves.leafIds.length
   group.add(copy)
   try {
-    return await new GLTFExporter().parseAsync(group, { binary: true })
+    return await new GLTFExporter().parseAsync(group, { binary: true, includeCustomExtensions: true })
   } finally {
     copy.dispose()
   }
@@ -128,7 +139,10 @@ export async function meshFile(tree, format) {
   }
 }
 async function textureEntries(tree, separateOpacity = false) {
-  const files = { 'recipe.json': strToU8(JSON.stringify(plantProject(tree.recipe), null, 2)) }
+  const files = {
+    'recipe.json': strToU8(JSON.stringify(plantProject(tree.recipe), null, 2)),
+    ...shaderFiles(tree.recipe.shader),
+  }
   for (const [part, maps] of Object.entries(tree.maps)) {
     if (tree.recipe.asset === 'rock' && part === 'leaf') continue
     if ((tree.recipe.planes || tree.recipe.asset === 'nature') && part === 'bark') continue
@@ -140,8 +154,17 @@ async function textureEntries(tree, separateOpacity = false) {
         await blob.arrayBuffer(),
       )
     }
+    if (tree.recipe.shader) {
+      const prefix = tree.recipe.asset === 'rock' ? 'stone' : part
+      for (const channel of ['ao', 'roughness', 'metallic', 'height']) {
+        const canvas = canvasFrom(maps.orm.image, true, channel)
+        const blob = await png(canvas)
+        canvas.width = canvas.height = 1
+        files[prefix + '-' + channel + '.png'] = new Uint8Array(await blob.arrayBuffer())
+      }
+    }
   }
-  if (tree.recipe.planes || tree.recipe.asset === 'nature') return files
+  if (tree.recipe.shader || tree.recipe.planes || tree.recipe.asset === 'nature') return files
   const height = await png(canvasFrom(tree.maps.bark.orm.image, true, 'height'))
   files[tree.recipe.asset === 'rock' ? 'stone-height.png' : 'bark-height.png'] = new Uint8Array(
     await height.arrayBuffer(),
@@ -229,7 +252,7 @@ async function objMaterials(tree) {
 Kd 1 1 1
 map_Kd ${part}-albedo.png
 norm ${part}-normal.png
-${part === 'leaf' ? 'd ' + (tree.recipe.leafOpacity ?? 1) + '\nmap_d leaf-opacity.png' : ''}
+${tree.recipe.shader ? 'map_Pr ' + part + '-roughness.png\nmap_Pm ' + part + '-metallic.png\nmap_Ka ' + part + '-ao.png\ndisp ' + part + '-height.png\n' : ''}${part === 'leaf' ? 'd ' + (tree.recipe.leafOpacity ?? 1) + '\nmap_d leaf-opacity.png' : ''}
 `,
       )
       .join('\n'),
