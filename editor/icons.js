@@ -1,5 +1,10 @@
 import {
   createElement,
+  PencilLine,
+  Spline,
+  Trash2,
+  Plus,
+  GitBranch,
   Sparkles,
   Eye,
   EyeOff,
@@ -79,6 +84,11 @@ import {
   Boxes,
 } from 'lucide'
 const icons = {
+  PencilLine,
+  Spline,
+  Trash2,
+  Plus,
+  GitBranch,
   Sparkles,
   Eye,
   EyeOff,

@@ -1,0 +1,343 @@
+#tools #drawBranches {
+  gap: 6px;
+  width: auto;
+  padding-inline: 10px;
+  font-size: 12px;
+  color: var(--accent);
+}
+#tools #drawBranches:not(:disabled):not(:hover) {
+  background: var(--soft);
+}
+body.forest :is(#drawBranches, #drawWorkspace),
+body.drawing #tools,
+body.drawing #inspector > :not(#branchEditor, .panelBar, .resizeGrip),
+body.drawing .top > :not(.mobile) {
+  display: none;
+}
+#branchInk {
+  pointer-events: none;
+}
+body.drawing #viewport canvas:not(#branchInk) {
+  cursor: crosshair;
+}
+body.drawing #viewport canvas.pencilOrbit {
+  cursor: grab;
+}
+body.drawing #viewport canvas.pencilShape {
+  cursor: move;
+}
+#pencilHud,
+#pencilBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 12px);
+  font-size: 12px;
+}
+#pencilBar,
+#pencilHint,
+#pencilGround {
+  box-shadow:
+    0 3px 15px #15281c15,
+    0 1px 3px #15281c0d;
+  border: 1px solid var(--line);
+  background: var(--float);
+  backdrop-filter: blur(16px);
+  border-radius: 12px;
+}
+#pencilHud {
+  top: 19px;
+  gap: 8px;
+  pointer-events: none;
+}
+#pencilHint {
+  padding: 10px 14px;
+  color: var(--label);
+  text-align: center;
+  font-weight: 540;
+  line-height: 1.45;
+}
+#pencilGround {
+  pointer-events: auto;
+  color: var(--accent);
+  font-weight: 620;
+  min-height: 39px;
+}
+#pencilBar {
+  padding: 6px;
+  bottom: 22px;
+  gap: 3px;
+}
+#pencilBar button {
+  padding: 0 9px;
+  gap: 6px;
+  min-height: 35px;
+}
+#pencilBar button:has(span) {
+  font-weight: 620;
+}
+#pencilBar i {
+  margin: 0 3px;
+}
+#pencilBar [aria-pressed='true'],
+#pencilPresets [aria-pressed='true'],
+#pencilList [aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--soft);
+}
+#branchEditor {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pencilSection {
+  padding: 13px var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+#branchEditor h1 {
+  font-size: 21px;
+  font-weight: 655;
+  letter-spacing: -0.75px;
+}
+#pencilSpecies,
+#pencilGuide,
+.pencilHeading span,
+#pencilList small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#pencilSpecies {
+  margin: 3px 0 13px;
+}
+#pencilGuide {
+  margin: 8px 0 0;
+  text-wrap: pretty;
+}
+#branchEditor button {
+  font-size: 12px;
+  padding: 0 9px;
+  gap: 6px;
+}
+#pencilNew,
+#pencilCrown {
+  width: 100%;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  font-weight: 630;
+  min-height: 36px;
+}
+#pencilCrown {
+  margin-top: 10px;
+}
+.pencilHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 22px;
+  margin-bottom: 10px;
+}
+.pencilHeading strong {
+  font-weight: 635;
+}
+#branchEditor #pencilDeselect {
+  min-height: 25px;
+  padding: 2px 6px;
+  color: var(--accent);
+}
+#pencilDeselect svg {
+  width: 14px;
+}
+#pencilPresets,
+#pencilActions {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+}
+#pencilPresets button,
+#pencilActions button {
+  border: 1px solid var(--line);
+}
+#pencilPresets button {
+  flex-direction: column;
+  min-height: 63px;
+  gap: 5px;
+  font-weight: 595;
+  transition: none;
+}
+#pencilPresets button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+#pencilPresets svg {
+  width: 22px;
+  height: 22px;
+}
+#pencilActions {
+  grid-template-columns: 1fr 1fr 38px;
+  margin-top: 10px;
+}
+#pencilActions:has(#pencilCut[hidden]) {
+  grid-template-columns: 1fr;
+}
+#pencilActions #pencilCut:hover {
+  background: #c0412515;
+  color: #c04125;
+}
+#pencilFields label {
+  display: grid;
+  grid-template-columns: 76px minmax(36px, 1fr) 43px;
+  align-items: center;
+  min-height: 33px;
+  gap: 9px;
+  color: var(--label);
+  font-size: 12px;
+}
+#pencilFields input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#pencilFields input {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+#pencilFields output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  font-weight: 570;
+}
+#pencilList button {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline-start: calc(8px + var(--indent) * 13px);
+}
+#pencilList small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+#pencilList {
+  display: grid;
+  gap: 3px;
+}
+#pencilList svg {
+  width: 15px;
+}
+body.drawing #busy {
+  top: auto;
+  bottom: 83px;
+}
+@media (min-width: 881px) {
+  @container (min-width:530px) {
+    #pencilHud {
+      left: 18px;
+      transform: none;
+    }
+  }
+}
+@media (max-width: 1250px) {
+  #tools #drawBranches span {
+    display: none;
+  }
+}
+@container (max-width:670px) {
+  #tools #drawBranches span {
+    display: none;
+  }
+  #pencilGround {
+    display: none;
+  }
+  body.drawing #gizmo {
+    display: none;
+  }
+  #pencilBar button {
+    padding: 0 6px;
+  }
+  #pencilBar button span {
+    display: none;
+  }
+}
+@container (max-width:530px) {
+  #tools #drawBranches {
+    width: 30px;
+    padding-inline: 0;
+  }
+  #tools {
+    gap: 1px;
+    padding: 4px;
+  }
+  #tools #styleGraph {
+    padding-inline: 6px;
+  }
+  #pencilBar {
+    bottom: 14px;
+  }
+  #pencilBar button {
+    padding: 0 5px;
+  }
+  #pencilBar i {
+    margin-inline: 1px;
+  }
+}
+@media (max-width: 880px) {
+  body.drawing #gizmo,
+  body.drawing #mode {
+    display: none;
+  }
+  body.drawing #viewport {
+    bottom: 0;
+  }
+  #pencilHud {
+    top: 10px;
+    left: auto;
+    right: 10px;
+    transform: none;
+    flex-direction: column-reverse;
+    max-width: calc(100% - 113px);
+    align-items: flex-end;
+  }
+  #pencilGround {
+    display: flex;
+    min-height: 31px;
+  }
+  #pencilHint {
+    padding: 7px 10px;
+  }
+  #pencilBar {
+    bottom: 13px;
+  }
+  #pencilBar button span {
+    display: none;
+  }
+}
+@media (max-width: 539px) {
+  #tools #drawBranches {
+    padding-inline: 4px;
+  }
+  #tools #styleGraph,
+  #tools #drawBranches,
+  #tools button {
+    width: 29px;
+    padding: 0;
+  }
+  #pencilBar button {
+    padding: 0 6px;
+  }
+  #pencilBar i {
+    display: none;
+  }
+}
+@media (max-width: 364px) {
+  #tools #styleGraph,
+  #tools #drawBranches,
+  #tools button {
+    width: 26px;
+  }
+  #pencilBar button {
+    padding-inline: 4px;
+  }
+}

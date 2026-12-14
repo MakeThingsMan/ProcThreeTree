@@ -50,6 +50,7 @@ try {
     }
     for (const anchor of [
       'describe',
+      'draw',
       'roots',
       'detail',
       'formats',
@@ -71,6 +72,11 @@ try {
       const section = page.locator(target)
       const bounds = await section.boundingBox()
       assert.ok(bounds.y >= 0 && bounds.y < 240, 'unreachable ' + anchor + ' ' + bounds.y)
+      if (anchor === 'draw') {
+        await section.locator('img').evaluate((img) => img.decode())
+        assert.equal(await section.locator('a[download]').getAttribute('href'), 'drawn-english-oak.json')
+        assert.ok(existsSync('dist/site/docs/drawn-english-oak.json'))
+      }
       if (anchor === 'shader-graph') {
         await section.locator('img').evaluate((img) => img.decode())
         for (const file of ['anime-canopy', 'shader-examples', 'woodland-daylight']) {

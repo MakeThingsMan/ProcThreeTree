@@ -87,6 +87,9 @@ function sourceKey(part, recipe) {
         part === 'bark' && k === 'resolution' ? recipe.barkResolution || recipe.resolution : recipe[k],
       )
       .join('|') +
+    (part === 'geometry' && recipe.branchSketch
+      ? '|sketch:' + JSON.stringify(recipe.branchSketch)
+      : '') +
     (part === 'geometry' && recipe.growth ? '|' + JSON.stringify(recipe.growth) : '') +
     (recipe.epiphytes && part !== 'bark'
       ? '|mounts' + (part === 'geometry' ? JSON.stringify(recipe.epiphytes) : '')
@@ -101,6 +104,7 @@ export function packGeometry(g, transfer) {
     meshlets:
       g.meshlets && Object.fromEntries(Object.entries(g.meshlets).map(([key, a]) => [key, transfer(a)])),
     bounds: [...min, ...max],
+    branchLayout: g.branchLayout,
     lodGrids: g.lodGrids && transfer(g.lodGrids),
     rigLinks: g.rigLinks && transfer(g.rigLinks),
     leafFrames: g.leafFrames && transfer(g.leafFrames),
@@ -149,6 +153,7 @@ export function hydrate(part, recipe, data) {
     attribs,
     meshlets,
     userData,
+    branchLayout,
     lodGrids,
     rigLinks,
     rigDetails,
@@ -157,6 +162,7 @@ export function hydrate(part, recipe, data) {
     const g = new T.BufferGeometry()
     for (const [name, array, n] of attribs) g.setAttribute(name, new T.BufferAttribute(array, n))
     if (meshlets) g.meshlets = meshlets
+    if (branchLayout) g.branchLayout = branchLayout
     if (lodGrids) g.lodGrids = lodGrids
     if (rigLinks) g.rigLinks = rigLinks
     if (leafFrames) g.leafFrames = leafFrames

@@ -93,6 +93,8 @@ export function readProject(input) {
   return plantProject(rules(input), readLOD(input.lod))
 }
 
+// Editable strokes can exceed the link budget in indented JSON.
+export const maxProjectFileSize = 512 * 1024
 export const maxProjectSize = 65536
 export function projectURL(project) {
   const base =

@@ -138,6 +138,7 @@ function weighted(source) {
   const g = new T.BufferGeometry().setIndex(source.index)
   g.lodGrids = source.lodGrids
   g.rigLinks = source.rigLinks
+  g.branchLayout = source.branchLayout
   g.leafFrames = source.leafFrames
   g.userData = source.userData
   for (const [key, attr] of Object.entries(source.attributes))

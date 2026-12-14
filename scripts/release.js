@@ -50,6 +50,7 @@ for (const entry of [
   'guide.js',
   'shader-graph.md',
   'woodland-oak.json',
+  'drawn-english-oak.json',
   ...shots.map((s) => 'screens/' + s),
 ]) {
   const path = 'docs/' + entry

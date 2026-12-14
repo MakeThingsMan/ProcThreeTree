@@ -181,7 +181,7 @@ export function floor(scene, sun, renderer) {
     sun.shadow.camera.updateProjectionMatrix()
     renderer.shadowMap.needsUpdate = true
   }
-  return { grid, shadow, adjust }
+  return { grid, shadow, contact, adjust }
 }
 export function axes(camera) {
   const items = ['X', 'Y', 'Z'].map((axis, i) => {

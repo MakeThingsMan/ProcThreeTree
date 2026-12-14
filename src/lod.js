@@ -49,7 +49,20 @@ function grids(tree, factor, emit, emitLeaf) {
     vertices += (h + 1) * (w + 1)
     triangles += 2 * h * w
   }
-  const { lodGrids: wood, rigLinks, userData } = tree.children[0].geometry
+  const { lodGrids: wood, rigLinks, userData, branchLayout } = tree.children[0].geometry
+  // Retain the exact path that carries each drawn joint, even when the
+  // artist grafted to a fine twig normally omitted at distant LODs.
+  const hosts = new Set()
+  const strokes = branchLayout?.stems
+  if (tree.recipe.branchSketch && strokes) {
+    for (const grid of Object.keys(strokes)) {
+      let parent = rigLinks[grid * 3]
+      while (parent >= 0 && !hosts.has(parent)) {
+        hosts.add(parent)
+        parent = rigLinks[parent * 3]
+      }
+    }
+  }
   const crown = tree.children[1].geometry
   const anchors =
     emit && (crown.userData?.coniferShoots || crown.userData?.anchorShoots) && crown.rigLinks
@@ -69,10 +82,14 @@ function grids(tree, factor, emit, emitLeaf) {
       level = wood[i + 2]
     // Fine shoots disappear first. Preserve the main branch skeleton and
     // continue walking the original grid offsets even for omitted twigs.
-    if (!distant || level < 3) {
+    const host = hosts.has(i / 3)
+    if (!distant || level < 3 || host) {
       // The six rock charts share edges even where a row meets a column.
       const stone = tree.recipe.asset === 'rock'
       let h = Math.min(rows, Math.max(stone ? 2 : (minRows[level] ?? 1), Math.round(rows * step)))
+      if (host) h = rows
+      else if (strokes?.[i / 3] || (!i && tree.recipe.branchSketch?.trunk))
+        h = Math.min(rows, Math.max(h, Math.ceil(rows * 0.36), 7))
       let w = stone ? h : Math.min(cols, Math.max(minSides[level] ?? 3, Math.round(cols * step)))
       if (tree.recipe.surfaceRoots && userData?.rootFocus && rigLinks[i] < 0) {
         // Preserve the ground seam, opposite crest and centre fork anchor.

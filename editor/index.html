@@ -31,6 +31,7 @@
           <button id="toggleInspector">@PanelRight Inspector @Check</button>
           <button id="openSettings" aria-haspopup="dialog">@Settings Settings</button>
           <hr />
+          <button id="drawWorkspace">@PencilLine Draw branches</button>
           <button id="shaderWorkspace" aria-haspopup="dialog">@GitFork Shader graph</button>
           <button id="openTools" aria-haspopup="dialog">@Waypoints WebMCP tools</button>
           <button id="grassTiles" aria-haspopup="dialog">@Leaf Grass tiles &amp; ground</button>
@@ -391,15 +392,64 @@
           <button id="wire" title="Wireframe">@Combine</button>
           <button id="light" title="Lighting">@Sun</button>
           <button id="wind" title="Wind preview">@Wind</button><i></i>
+          <button id="drawBranches" title="Draw branches (B)" aria-label="Draw branches" aria-pressed="false">@PencilLine <span>Draw</span></button>
           <button id="styleGraph" title="Shader graph" aria-label="Shader graph" aria-haspopup="dialog">@GitFork <span>Shader graph</span></button>
           <button id="spin" title="Turntable">@Rotate3d</button>
           <button id="full" title="Toggle sidebars (H)">@Maximize</button>
+        </div>
+        <div id="pencilHud" hidden>
+          <button id="pencilGround" title="Draw a tree from the ground">@Sprout <span>Start from ground</span></button>
+          <div id="pencilHint" role="status"></div>
+        </div>
+        <div id="pencilBar" role="group" aria-label="Branch tools" hidden>
+          <button id="pencilDraw" title="Grow a branch (B)" aria-label="Draw mode">@PencilLine <span>Draw</span></button>
+          <button id="pencilShape" title="Reshape drawn strokes (V)" aria-label="Shape mode">@Spline <span>Shape</span></button>
+          <i></i>
+          <button id="pencilWood" title="Show wood only (X)" aria-label="Show wood only">@EyeOff</button>
+          <button id="pencilFrame" title="Frame tree (F)" aria-label="Frame tree">@Scan</button>
+          <button id="pencilUndo" title="Undo" aria-label="Undo branch edit">@Undo2</button>
+          <button id="pencilRedo" title="Redo" aria-label="Redo branch edit">@Redo2</button>
+          <i></i>
+          <button id="pencilDone" class="primary" title="Finish drawing (Esc)">@Check Done</button>
         </div>
         <div id="toast" role="status" hidden></div>
         <div id="busy" hidden>Generating</div>
       </section>
       <aside id="inspector">
         <h2 class="panelBar">@GripVertical Inspector</h2>
+        <section id="branchEditor" aria-label="Draw branches" hidden>
+          <div class="pencilSection">
+            <h1>Draw branches</h1>
+            <div id="pencilSpecies"></div>
+            <button id="pencilNew">@Sprout Start from ground</button>
+            <p id="pencilGuide"></p>
+          </div>
+          <div class="pencilSection" id="pencilBrush">
+            <div class="pencilHeading"><strong>Next stroke</strong><span id="pencilUnits"></span></div>
+            <div id="pencilPresets" role="group" aria-label="Branch brush">
+              <button data-brush="leafy">@TreeDeciduous Leafy</button>
+              <button data-brush="twig">@GitBranch Twig</button>
+              <button data-brush="bare">@Spline Bare</button>
+            </div>
+          </div>
+          <div id="pencilDetail" class="pencilSection">
+            <div class="pencilHeading">
+              <strong id="pencilSelected">Brush settings</strong>
+              <button id="pencilDeselect">@Plus New stroke</button>
+            </div>
+            <div id="pencilFields"></div>
+            <button id="pencilCrown">@TreeDeciduous Grow crown</button>
+            <div id="pencilActions">
+              <button id="pencilWhorl" title="Add two rotated copies of the entire fork around its parent">@Rotate3d Fan out</button>
+              <button id="pencilVary" title="Regrow the side shoots">@Shuffle Vary</button>
+              <button id="pencilCut" title="Cut this branch and its children (Delete)" aria-label="Cut branch">@Trash2</button>
+            </div>
+          </div>
+          <div class="pencilSection" id="pencilTree">
+            <div class="pencilHeading"><strong>Drawn branches</strong><span id="pencilCount"></span></div>
+            <div id="pencilList"></div>
+          </div>
+        </section>
         <div id="forestPanel">
           <div class="forestIntro">
             <h1>Forest generator</h1>

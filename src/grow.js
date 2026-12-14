@@ -3,6 +3,7 @@ import { peelBark } from './peeling.js'
 import { leafRecorder } from './leaf-transforms.js'
 import { coarse, customOrgan, organShape } from './designer.js'
 import { conditionShape, fracture, deposit, topple } from './conditions.js'
+import { growSketch, strokeCurve } from './branch-growth.js'
 import { attachPlants } from './attachments.js'
 import { growNature } from './nature/geometry.js'
 import { growFern } from './plants/fern-geometry.js'
@@ -161,6 +162,9 @@ function growBase(recipe) {
     }
   if (isCard(recipe.species)) return cardGeometry(recipe)
   const p = specimen(growthParameters(recipe))
+  const drawnTrunk = p.branchSketch?.trunk
+  if (drawnTrunk) p.radius *= drawnTrunk.width
+  const sketchAxes = p.branchSketch ? [] : null
   const form = p.habit === 'pollarded' ? null : australianCrowns[p.species]
   const grounded = supportsSurfaceRoots(p.species, p.habit)
   const babul = p.species === 'Babul'
@@ -237,13 +241,14 @@ function growBase(recipe) {
     endRatio = 0,
     ivory = false,
     root,
+    guide,
   ) {
-    const points = [origin],
+    const points = guide ?? [origin],
       rough = p.twist * (level === 0 ? 0.017 : 0.075)
     const length = delta.length(),
       phase = r() * PI
     const lateral = delta.clone().cross(up).normalize()
-    for (let i = 1; i <= segments; i++) {
+    for (let i = 1; !guide && i <= segments; i++) {
       const t = i / segments,
         pt = origin.clone().addScaledVector(delta, t)
       pt.y += length * arch * sin(t * PI)
@@ -285,7 +290,7 @@ function growBase(recipe) {
     }
     if (root) return root(points)
     // Smooth the control polygon without moving either attachment.
-    if (level < 3) {
+    if (!guide && level < 3) {
       const previous = points.map((q) => q.clone())
       for (let i = 1; i < segments; i++)
         points[i]
@@ -326,6 +331,7 @@ function growBase(recipe) {
     const id = grids.length / 3
     const link = origins.get(origin)
     branches.push(link?.id ?? 0, link?.t ?? 0, extra)
+    if (sketchAxes) sketchAxes[id] = { line: points, radius }
     paths.set(points, id)
     origins.set(points.at(-1), { id, t: 1 })
     grids.push(segments + extra, sides, level)
@@ -344,7 +350,7 @@ function growBase(recipe) {
           .sub(points[max(0, i - 1)])
           .normalize()
       if (i) distance += points[i].distanceTo(points[i - 1])
-      if (Math.abs(axis.dot(dir)) > 0.98) axis.copy(up)
+      if (Math.abs(axis.dot(dir)) > 0.98) axis.copy(guide && Math.abs(dir.y) > 0.9 ? forward : up)
       axis.addScaledVector(dir, -axis.dot(dir)).normalize()
       const other = dir.clone().cross(axis)
       const collar = level && level < 3 ? 1 + 0.28 * Math.exp(-t * 15) : 1
@@ -393,6 +399,7 @@ function growBase(recipe) {
       // Sequoias retain a thick bole well above the lowest branches.
       if (!level && p.species === 'Giant Sequoia') rad = radius * (1 - 0.97 * t ** 1.9)
       if (!level && redwood) rad = radius * (1 - 0.97 * t ** 1.35)
+      if (guide && !level) rad = radius * (drawnTrunk.taper + (1 - drawnTrunk.taper) * pow(1 - t, 0.84))
       const flare = level ? 0 : p.flare * Math.exp(-t * (bald ? 11 : 20))
       // Frame a real ring below the crown, even for leaning and swollen trunks.
       if (!level && i === Math.round(segments * min(0.16, max(0.085, p.start * 0.6))))
@@ -644,8 +651,9 @@ function growBase(recipe) {
   if (p.habit === 'charred') stemHeight *= 0.85
   const leader = new V(h * p.lean * (bush ? 0.14 : 1), h * stemHeight, h * (p.leanZ ?? 0))
   if (coast) leader.addScaledVector(coast, h * 0.24 * p.coastalExposure)
+  const base = new V()
   const trunk = limb(
-    new V(),
+    base,
     leader,
     p.radius,
     36,
@@ -653,6 +661,9 @@ function growBase(recipe) {
     0,
     0,
     p.habit === 'pollarded' ? 0.62 : bush?.caudex ? 0.42 : 0,
+    false,
+    null,
+    drawnTrunk && strokeCurve(base, drawnTrunk, h, true).points,
   )
   if (p.habit === 'uprooted') {
     const rootRng = random(p.seed + 719)
@@ -767,8 +778,9 @@ function growBase(recipe) {
   }
   // A birch clump shares one root collar. Distribute the crown over all
   // three leaders without consuming the foliage stream.
+  const firstLimb = grids.length / 3
   const leaders = [trunk]
-  if (greyMangrove) {
+  if (!drawnTrunk && greyMangrove) {
     const angle = r() * PI
     for (const a of [angle, angle + 2.87]) {
       const step = radial(a).multiplyScalar(h * p.spread * 0.45)
@@ -776,7 +788,7 @@ function growBase(recipe) {
       leaders.push(limb(at(trunk, 0.115), step, p.radius * 0.71, 15, 12, 1, -0.12))
     }
   }
-  if (feather?.canes) {
+  if (!drawnTrunk && feather?.canes) {
     // Stagger the heights of the young shoots in clumping palms.
     for (let k = 1; k < feather.canes; k++) {
       const step = radial(k * 2.4 + 0.2 * r()).multiplyScalar(h * p.spread * (0.29 + 0.24 * rng()))
@@ -784,7 +796,7 @@ function growBase(recipe) {
       leaders.push(limb(at(trunk, 0.01), step, p.radius * 0.84, 16, 9, 1, -0.11, 0.82))
     }
   }
-  if (birch || alder || acai || andean || mountainBirch) {
+  if (!drawnTrunk && (birch || alder || acai || andean || mountainBirch)) {
     for (const a of [0.27, 3.26]) {
       if (riverBirch || himalayan) {
         const side = radial(a + (riverBirch ? 0.56 : 0.29) * r())
@@ -809,7 +821,7 @@ function growBase(recipe) {
         leaders.push(limb(at(trunk, 0.017), delta, p.radius * 0.79, 24, 16, 1, -0.038, acai ? 0.78 : 0))
     }
   }
-  if (doum) {
+  if (!drawnTrunk && doum) {
     // Two generations of forks carry independent fans.
     leaders.length = 0
     const angle = r() * PI
@@ -1116,7 +1128,7 @@ function growBase(recipe) {
   }
   const sprayBase = new V(),
     tangent = new V()
-  function spray(line, cluster, tint, multiplier = 1) {
+  function spray(line, cluster, tint, multiplier = 1, start = 0) {
     const count = Math.round(
       (p.density / p.leafSpacing) *
         (nativeBoughs && (giant || dawn)
@@ -1148,7 +1160,10 @@ function growBase(recipe) {
       shootV.crossVectors(tangent, shootU)
     }
     const localTint = tint * (1 + j() * (conifer ? 0.09 : 0.21))
-    const first = tipSpray ? 0.68 : sprig && pineShoots ? 0.24 : gumLeaves ? 0.18 : 0.045
+    const first = Math.max(
+      start,
+      tipSpray ? 0.68 : sprig && pineShoots ? 0.24 : gumLeaves ? 0.18 : 0.045,
+    )
     for (let i = 0; i < count; i++) {
       // Longleaf needles concentrate in terminal tufts, leaving the lower shoot bare.
       const along =
@@ -1507,10 +1522,10 @@ function growBase(recipe) {
         aloeFork(end, a + sign * (0.97 + 0.27 * r()), span * 0.612, radius * 0.72, depth - 1)
     } else rosette(end, 0.24, a)
   }
-  if (joshua) rosette(at(trunk, 1), 0, 0)
-  const bough = form && scaffold(p, form, trunk, { at, limb, radial, r })
+  if (!drawnTrunk && joshua) rosette(at(trunk, 1), 0, 0)
+  const bough = !drawnTrunk && form && scaffold(p, form, trunk, { at, limb, radial, r })
   const offset = r() * PI
-  for (let i = 0; i < p.branches; i++) {
+  for (let i = 0; !drawnTrunk && i < p.branches; i++) {
     // A different sequence from the whorl angle avoids removing a whole
     // sector on juvenile crowns.
     const rank = (i * 0.754877666) % 1
@@ -2182,7 +2197,7 @@ function growBase(recipe) {
       }
     }
   }
-  if (fruit && p.species === 'Cannonball Tree' && reproductive) {
+  if (!drawnTrunk && fruit && p.species === 'Cannonball Tree' && reproductive) {
     // The woody fruit stalks emerge directly from the main trunk.
     // Keep woody attachment points stable when the foliage density changes.
     const stalks = 30
@@ -2205,6 +2220,34 @@ function growBase(recipe) {
           true,
         )
     }
+  }
+  const branchLayout = { first: firstLimb, end: grids.length / 3, stems: {}, height: h }
+  if (p.branchSketch) {
+    const originalVertices = wood.count + foliage.count
+    growSketch(p, branchLayout, branches, sketchAxes, {
+      limb,
+      at,
+      stream(id, variation) {
+        const seed = p.seed ^ Math.imul(id + 13, 104729) ^ Math.imul(variation + 37, 2654435761)
+        rng = random(seed)
+        leafRand = random(seed + 893)
+        return random(seed + 1123)
+      },
+      leaves(line, multiplier, start) {
+        if (wood.count + foliage.count - originalVertices > 1250000)
+          throw Error('Too many drawn shoots. Reduce side shoots or foliage on long branches.')
+        if (curvedFans) {
+          if (!p.density) return
+          const dir = line.at(-1).clone().sub(line[0]).normalize()
+          const side = dir
+            .clone()
+            .cross(Math.abs(dir.y) > 0.94 ? forward : up)
+            .normalize()
+          fanBlade(at(line, 1), dir, side, h * 0.073 * multiplier, 1)
+        } else spray(line, line[Math.floor(line.length / 2)], 1.06, multiplier, start)
+      },
+    })
+    branchLayout.end = grids.length / 3
   }
   // Integrate canopy density in a coarse voxel field, then shade all vertices.
   const N = 48,
@@ -2231,6 +2274,7 @@ function growBase(recipe) {
       for (let k = 0; k < 3; k++) batch.tint[i + k] *= ao
     }
   const trunkMesh = wood.geometry()
+  trunkMesh.branchLayout = branchLayout
   trunkMesh.lodGrids = Uint16Array.from(grids)
   trunkMesh.rigLinks = Float32Array.from(branches)
   const joint = new T.BufferAttribute(new Float32Array(wood.count * 3), 3)
