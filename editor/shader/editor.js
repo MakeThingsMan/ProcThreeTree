@@ -503,7 +503,8 @@ export function shaderEditor(tree, actions) {
       field.dataset.param = key
       bar.setAttribute('aria-label', cap(key))
       field.setAttribute('aria-label', cap(key) + ' value')
-      let start
+      let start,
+        accepted = n.params[key]
       function change(el) {
         const value = color ? el.value : Number(el.value)
         if (color ? !/^#[\da-f]{6}$/i.test(value) : !el.value || !el.validity.valid) return
@@ -513,6 +514,7 @@ export function shaderEditor(tree, actions) {
           graph = structuredClone(graph)
         }
         const node = find()
+        accepted = value
         node.params[key] = value
         activePreset = null
         if (el === bar) field.value = value
@@ -523,12 +525,10 @@ export function shaderEditor(tree, actions) {
       }
       for (const f of [bar, field]) {
         f.oninput = () => change(f)
-        f.onchange = () => {
-          f.value = find().params[key]
-          start = null
-        }
-        f.onblur = () => {
-          if (find()) f.value = find().params[key]
+        // Changing groups can replace the inspector before blur fires.
+        // Restore this control's last valid value, independent of selection.
+        f.onchange = f.onblur = () => {
+          f.value = accepted
           start = null
         }
       }

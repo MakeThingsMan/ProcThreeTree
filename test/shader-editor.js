@@ -50,7 +50,26 @@ try {
   const graph = async () => (await call('shader')).graph
   const read = (obj, key) => JSON.parse(strFromU8(obj[key]))
   const glb = (data) => JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)))
-  const pixels = () => p.evaluate(() => document.querySelector('#sgPreview').toDataURL().length)
+  // Preview compilation is debounced. Software renderers can take several
+  // seconds per frame. Wait for actual new RGBA data, including alpha.
+  async function nextFrame(previous) {
+    const deadline = Date.now() + 60000
+    do {
+      const hash = await p.evaluate(async () => {
+        const canvas = document.querySelector('#sgPreview')
+        const gl = canvas.getContext('webgl2')
+        const w = gl.drawingBufferWidth,
+          h = gl.drawingBufferHeight
+        const rgba = new Uint8Array(w * h * 4)
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, rgba)
+        if (!rgba.some((v, i) => i % 4 === 3 && v)) return false
+        return new Uint8Array(await crypto.subtle.digest('SHA-256', rgba)).join('-')
+      })
+      if (hash && !previous.has(hash)) return hash
+      await p.waitForTimeout(120)
+    } while (Date.now() < deadline)
+    assert.fail('Preview did not change for ' + (await graph()).name)
+  }
   await p.goto(
     pathToFileURL(resolve('dist/TreeGen.html')).href + '?view=shader&species=English+Oak&seed=42',
   )
@@ -63,27 +82,31 @@ try {
   const frames = new Set()
   for (const name of library.presets) {
     await click('[data-preset="' + name + '"]')
-    await p.waitForTimeout(235)
-    frames.add(await pixels())
+    frames.add(await nextFrame(frames))
     assert.deepEqual(errors, [])
+    console.log('Rendered', name)
   }
   assert.equal(frames.size, library.presets.length)
-  console.log('Rendered', frames.size, 'presets')
   await click('[data-preset="realism"]')
   await p.waitForFunction(() => document.querySelector('#sgName').value === 'Woodland daylight')
-  await p.waitForTimeout(230)
+  const daylightFrame = await nextFrame(new Set([[...frames].at(-1)]))
   const daylight = await graph()
-  const lighting = new Set()
-  for (const value of ['overcast', 'backlight', 'evening', 'daylight']) {
+  const lighting = new Set([daylightFrame])
+  for (const value of ['overcast', 'backlight', 'evening']) {
     await p.selectOption('#sgLight', value)
-    await p.evaluate(
-      () =>
-        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
-    )
-    lighting.add(await pixels())
+    lighting.add(await nextFrame(lighting))
   }
   assert.equal(lighting.size, 4)
+  await p.selectOption('#sgLight', 'daylight')
+  lighting.delete(daylightFrame)
+  assert.equal(await nextFrame(lighting), daylightFrame)
   assert.deepEqual(await graph(), daylight)
+  await click('[data-preset="anime"]')
+  await click('[data-node="vertex:canopy"] .sg-title')
+  await p.fill('#sgProps [data-param="lights"]', '#ffce76')
+  await p.selectOption('#sgGo', 'tree')
+  assert.equal((await graph()).vertex.find((n) => n.id === 'canopy').params.lights, '#ffce76')
+  assert.deepEqual(errors, [])
   await click('[data-preset="anime"]')
   await click('#sgBefore')
   await p.waitForFunction(() => document.querySelector('#sgStatus').textContent === 'Original model')
