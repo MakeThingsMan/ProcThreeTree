@@ -15,6 +15,20 @@ On desktop, drag **Asset library** or **Inspector** by its title bar to float th
 
 The browser remembers panel sizes, positions, visibility, library view and sort order locally when storage is available. Drawer widths are independent of the desktop arrangement.
 
+## Adjust the trunk and mesh
+
+Open **Advanced mesh** in the shape inspector. **Along curve** sets the number of segments along each limb. **Ring profile** sets the number of sides around it. Both accept 0.25× to 2×. Start at 1×, reduce one slider at a time and check the silhouette in wireframe. These controls keep the seed, leaf positions and drawn endpoints fixed.
+
+Use **Trunk noise** for bends, **Noise scale** for their frequency and **Path smooth** to soften them. **Tip radius** is the fraction of the branch base radius retained at its tip. Increasing it closes the wider ends in both full and reduced meshes.
+
+On a generated tree with woody branches, switch on **Dead stubs**. Set **Lowest on bole** and **Highest on bole** to position broken branches along the trunk. Adjust **Amount** for the count and **Scale** for their size. The **Human scale** button shows a 1.8 m figure in the viewport. The figure stays out of model exports.
+
+The same settings are available through `treegen_edit`. For example, select English Oak and pass `{"curveRes":1.25,"ringRes":1.1,"tipRadius":0.12,"deadStubs":{"amount":0.3,"low":0.1,"high":0.45,"scale":0.6}}`. Call `treegen_controls` to check which fields apply to the selected model.
+
+The editor accepts one to 56 main branches and one to 10 forks per branch. Density goes up to 1.8. Increasing both mesh controls to 2× can roughly quadruple the number of wood triangles. Use **Balanced** when shaping large trees.
+
+MiloAchille contributed the trunk controls and [human scale reference](https://github.com/SamG-Coder/ProcThreeTree/pull/11).
+
 ## Draw branches
 
 Choose an upright tree or woody shrub. Press **B**, use the pencil in the viewport, or choose **Workspace → Draw branches**. The editor pauses wind and turntable motion while you work.

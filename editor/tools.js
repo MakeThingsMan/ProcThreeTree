@@ -8,6 +8,8 @@ import { natureLimits } from '../src/nature/catalog.js'
 import { rockLimits } from '../src/rocks/catalog.js'
 import { impostorLimits, impostorChoices, impostorSystems } from '../src/impostor-settings.js'
 import { growthLimits, soils, terrain } from '../src/growth-settings.js'
+import { deadStubLimits } from '../src/dead-stub-settings.js'
+import { supportsDeadStubs } from './dead-stubs.js'
 import { createToolRegistry } from '../src/webmcp.js'
 import { assetCatalog, assetVariants, findAssets } from '../src/catalog.js'
 
@@ -36,7 +38,7 @@ const editable = {
   leafSource: donor,
   barkSource: donor,
   height: number(0.001, 150),
-  radius: number(0.002, 1),
+  radius: number(0.002, limits.radius[1]),
   spread: number(0.01, 3),
   leaf: color,
   autumnColour: color,
@@ -44,12 +46,20 @@ const editable = {
   bark: color,
   underside: color,
   variant: { type: 'string', maxLength: 40 },
+  deadStubs: {
+    type: 'object',
+    description: 'Broken branches on a generated trunk. Set amount to 0 to remove them.',
+    properties: fields(deadStubLimits, ([lo, hi]) => number(lo, hi)),
+    additionalProperties: false,
+  },
 }
 function controls({ model }) {
   const item = assetCatalog.find((asset) => asset.name === model.species)
   return fields(
     Object.fromEntries(
-      Object.entries(editable).filter(([key]) => Object.hasOwn(model, key) || key === 'variant'),
+      Object.entries(editable).filter(([key]) =>
+        key === 'deadStubs' ? supportsDeadStubs(model) : Object.hasOwn(model, key) || key === 'variant',
+      ),
     ),
     (schema, key) => {
       if (key === 'variant') return choice(item.variants)
@@ -102,15 +112,13 @@ export function studioTools({
         return {
           total: matches.length,
           offset,
-          assets: matches
-            .slice(offset, offset + limit)
-            .map(({ id, name, botanicalName, kind }) => ({
-              id,
-              name,
-              botanicalName,
-              kind,
-              reference: studyReference(name).match,
-            })),
+          assets: matches.slice(offset, offset + limit).map(({ id, name, botanicalName, kind }) => ({
+            id,
+            name,
+            botanicalName,
+            kind,
+            reference: studyReference(name).match,
+          })),
         }
       },
     },

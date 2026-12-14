@@ -85,6 +85,13 @@ try {
   await p.goto(base)
   await wait()
   const original = await state()
+  assert.ok((await call('controls')).deadStubs)
+  await button('#scaleFigure')
+  await button('#deadStubs')
+  assert.equal((await state()).deadStubs.amount, 0.5)
+  await button('#deadStubs')
+  await button('#scaleFigure')
+  assert.deepEqual(await state(), original)
   await button('#wind')
   await press('b')
   await p.locator('#pencilBar').waitFor()
@@ -202,6 +209,8 @@ try {
   await slider('width', 1.25)
   await button('#pencilDone')
   assert.equal(await p.locator('#panel input[aria-label="Bend"]').count(), 0)
+  assert.equal(await p.locator('#deadStubs').count(), 0)
+  assert.equal((await call('controls')).deadStubs, undefined)
   const scale = p.locator('#panel input[aria-label="Scale height"]')
   await scale.evaluate((el) => {
     el.value = '12'

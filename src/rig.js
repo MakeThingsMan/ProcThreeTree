@@ -138,6 +138,7 @@ function weighted(source) {
   // Share read-only surface data. The caller's geometry and materials remain static.
   const g = new T.BufferGeometry().setIndex(source.index)
   g.lodGrids = source.lodGrids
+  if (source.tipCaps) g.tipCaps = source.tipCaps
   g.rigLinks = source.rigLinks
   g.branchLayout = source.branchLayout
   g.leafFrames = source.leafFrames

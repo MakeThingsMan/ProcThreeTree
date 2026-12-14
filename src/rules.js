@@ -19,6 +19,7 @@ import { naturePresets, isNature, natureLimits, natureRecipe } from './nature/ca
 import { countryNature } from './plants/countries/index.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { epiphyteSettings } from './epiphyte-settings.js'
+import { deadStubSettings } from './dead-stub-settings.js'
 import { growthSettings } from './growth-settings.js'
 import {
   bushPresets,
@@ -35,6 +36,8 @@ import { resolveSpecies } from './plants/kutch.js'
 const base = {
   seed: 334,
   detail: 'balanced',
+  curveRes: 1,
+  ringRes: 1,
   barkType: 'furrowed',
   weathering: 0.38,
   spots: 0.3,
@@ -44,6 +47,9 @@ const base = {
   height: 10,
   radius: 0.36,
   bend: 0.46,
+  trunkNoise: 0,
+  trunkNoiseScale: 4,
+  trunkSmooth: 1,
   flare: 0.65,
   surfaceRoots: 0,
   branches: 17,
@@ -52,6 +58,7 @@ const base = {
   lift: 0.43,
   twist: 0.54,
   forks: 7,
+  tipRadius: 0.027,
   density: 1,
   leafSize: 0.22,
   droop: 0.12,
@@ -2270,24 +2277,32 @@ export const limits = {
   coastalExposure: [0, 1],
   windAngle: [0, 360],
   seed: [0, 999999],
-  lean: [-0.4, 0.4],
-  irregularity: [0, 1],
+  curveRes: [0.25, 2],
+  ringRes: [0.25, 2],
+  lean: [-1, 1],
+  irregularity: [0, 2],
   weathering: [0, 1],
   spots: [0, 1],
-  height: [3, 30],
-  radius: [0.08, 0.9],
-  bend: [0, 1],
-  flare: [0, 1.5],
+  height: [1, 100],
+  radius: [0.02, 2.5],
+  bend: [0, 2],
+  trunkNoise: [0, 2],
+  trunkNoiseScale: [0.25, 8],
+  trunkSmooth: [0, 1],
+  flare: [0, 2.5],
   surfaceRoots: [0, 1],
-  branches: [5, 56],
-  start: [0.04, 0.65],
-  spread: [0.08, 0.8],
-  lift: [0, 1],
-  twist: [0, 1],
-  forks: [3, 10],
+  // Keep the combined crown limits bounded. Each fork can add multiple
+  // shoots, their leaf grids and independent wind data at close-up detail.
+  branches: [1, 56],
+  start: [0.02, 0.85],
+  spread: [0.05, 1.5],
+  lift: [0, 1.5],
+  twist: [0, 2],
+  forks: [1, 10],
+  tipRadius: [0.01, 0.5],
   density: [0, 1.8],
-  leafSize: [0.08, 0.4],
-  droop: [0, 1],
+  leafSize: [0.04, 0.8],
+  droop: [0, 2],
   ridges: [0.1, 2],
   barkScale: [0.45, 2.5],
   scars: [0, 1],
@@ -2424,6 +2439,8 @@ function baseRecipe(input) {
   }
   if (!plantKind[species] && input.epiphytes != null && input.epiphytes !== false)
     r.epiphytes = epiphyteSettings(input.epiphytes)
+  if (!plantKind[species] && input.deadStubs != null && input.deadStubs !== false)
+    r.deadStubs = deadStubSettings(input.deadStubs)
   if (!plantKind[species] && input.growth != null && input.growth !== false)
     r.growth = growthSettings(input.growth)
   return r

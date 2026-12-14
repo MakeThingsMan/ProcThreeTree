@@ -44,6 +44,7 @@ import {
 } from './projects.js'
 import { projectsPanel } from './recovery.js'
 import { epiphytePanel, epiphytesFromURL } from './epiphytes.js'
+import { deadStubPanel, deadStubsFromURL, supportsDeadStubs } from './dead-stubs.js'
 import { growthPanel, growthFromURL } from './growth.js'
 import {
   hasPatchMesh,
@@ -80,7 +81,8 @@ import {
 import { pathPreview } from './trace/preview.js'
 import { skyNames, groundNames } from './trace/renderer.js'
 import { generator } from './generate.js'
-import { studioLights, frame, floor, axes } from './studio.js'
+import { studioLights, frame, floor, createScaleFigure, axes } from './studio.js'
+import silhouette from './images/human-silhouette.png?inline'
 import { foliagePass } from './foliage-pass.js'
 import { svg } from './icons.js'
 import {
@@ -133,7 +135,8 @@ controls.enableDamping = true
 controls.dampingFactor = 0.13
 controls.maxPolarAngle = Math.PI * 0.504
 const studio = studioLights(scene),
-  ground = floor(scene, studio.sun, renderer)
+  ground = floor(scene, studio.sun, renderer),
+  scaleFigure = createScaleFigure(scene, silhouette, invalidate)
 const params = new URLSearchParams(location.search)
 const startOnBark = ['bark', 'join'].includes(params.get('view'))
 const initialLight = { angle: -48, elevation: startOnBark ? 17 : 48, power: 3.55, sky: 1.59 }
@@ -663,7 +666,7 @@ function modelSpan() {
 }
 function overview(aspect, span = modelSpan()) {
   scaleMenu.value = String(span)
-  controls.target.copy(frame(tree, camera, aspect, span))
+  controls.target.copy(frame(tree, camera, aspect, span, scaleFigure.place(tree)))
   const distance = controls.getDistance()
   controls.minDistance = Math.min(tree.parameters.height * 0.08, distance * 0.25)
   controls.maxDistance = Math.max(tree.parameters.height * 32, distance * 4)
@@ -737,7 +740,10 @@ function resetView(span) {
 function relight() {
   const lighting = path.active ? traceLight : light
   studio.update({ ...light, ...lighting }, $('stage').dataset.env)
-  if (tree) ground.adjust(tree, lighting.angle, lighting.elevation)
+  if (tree) {
+    ground.adjust(tree, lighting.angle, lighting.elevation)
+    scaleFigure.place(tree)
+  }
   invalidate()
 }
 function rebuild(fit = false) {
@@ -1494,6 +1500,13 @@ function inspector() {
       ],
       selectDetail,
     )
+    if (!recipe.asset && !recipe.planes) {
+      const advanced = document.createElement('details')
+      advanced.innerHTML = `<summary>${svg('SlidersHorizontal')}Advanced mesh${svg('ChevronDown')}</summary>`
+      habit.append(advanced)
+      field(advanced, 'Along curve', 'curveRes', 0.01, '×')
+      field(advanced, 'Ring profile', 'ringRes', 0.01, '×')
+    }
     choice(
       habit,
       'Texture size',
@@ -1609,6 +1622,9 @@ function inspector() {
     field(trunk, 'Base radius', 'radius', kind === 'shrub' ? 0.001 : 0.01, 'm')
     if (!sketch?.trunk) {
       field(trunk, 'Bend', 'bend')
+      field(trunk, 'Trunk noise', 'trunkNoise')
+      field(trunk, 'Noise scale', 'trunkNoiseScale')
+      field(trunk, 'Path smooth', 'trunkSmooth')
       field(trunk, 'Lean', 'lean')
     }
     if (kind === 'tree' && supportsSurfaceRoots(recipe.species, recipe.habit)) {
@@ -1631,23 +1647,32 @@ function inspector() {
       field(branch, 'Upward growth', 'lift')
       field(branch, 'Twist', 'twist')
       field(branch, 'Irregularity', 'irregularity')
+      field(branch, 'Tip radius', 'tipRadius', 0.001)
     }
     const leaves = section(root, 'Foliage', 'Leaf')
     field(leaves, 'Density', 'density')
     if (recipe.leafOpacity != null) field(leaves, 'Leaf opacity', 'leafOpacity', 1, '%')
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
-    if (kind === 'tree')
+    if (kind === 'tree') {
+      const rebuildSoon = (done) => {
+        clearTimeout(pending)
+        if (done) return rebuild()
+        pending = setTimeout(() => rebuild(), 110)
+      }
+      if (supportsDeadStubs(recipe))
+        deadStubPanel(root, recipe, {
+          begin: record,
+          commit: flush,
+          change: rebuildSoon,
+        })
       epiphytePanel(root, recipe, {
         count: tree?.children[1].geometry.userData.epiphytes?.length,
         begin: record,
         commit: flush,
-        change(done) {
-          clearTimeout(pending)
-          if (done) return rebuild()
-          pending = setTimeout(() => rebuild(), 110)
-        },
+        change: rebuildSoon,
       })
+    }
   } else if (tab === 'mat') {
     if (recipe.asset === 'nature') {
       const surface = section(root, 'Surface', 'Leaf')
@@ -1848,6 +1873,12 @@ toggle('wind', (on) => {
 })
 toggle('spin', (on) => (controls.autoRotate = on))
 toggle('grid', (on) => (ground.grid.visible = on))
+toggle('scaleFigure', (on) => {
+  scaleFigure.setVisible(on)
+  if (!tree) return
+  scaleFigure.place(tree)
+  if (fitOnResize && scaleMenu.value === '0' && !pair.active && !woods.active) resetView()
+})
 toggle('wire', (on) => {
   if (tree) for (const child of tree.children) child.material.wireframe = on
 })
@@ -2232,6 +2263,7 @@ recipe = rules({
   shader: Object.hasOwn(shaderPresets, params.get('shader')) ? params.get('shader') : undefined,
   growth: growthFromURL(params),
   epiphytes: epiphytesFromURL(params),
+  deadStubs: deadStubsFromURL(params),
   ...variantRecipe(initialItem, $('plantVariant').value),
   ...(params.get('view') !== 'forest' && /^\d{1,6}$/.test(requestedSeed)
     ? { seed: Number(requestedSeed) }
@@ -2477,12 +2509,15 @@ connectStudio({
       if (variant !== undefined && !item.variants.includes(variant))
         throw RangeError('Unknown variant for this model')
       const patch = { ...settings, ...variantRecipe(item, variant) }
+      if (patch.deadStubs && !supportsDeadStubs(recipe))
+        throw RangeError('Select a generated tree with woody branches for dead stubs')
       const next = rules({ ...recipe, ...patch })
       if (!Object.keys(patch).length) throw Error('Specify at least one model change')
       for (const key of Object.keys(patch))
         if (
           key !== 'growth' &&
           key !== 'epiphytes' &&
+          key !== 'deadStubs' &&
           String(next[key]).toLowerCase() !== String(patch[key]).toLowerCase()
         )
           throw RangeError('Unsupported value for ' + key)

@@ -26,6 +26,7 @@ export {
   epiphyteOptions,
   epiphyteSettings,
 } from './epiphyte-settings.js'
+export { deadStubDefaults, deadStubLimits, deadStubSettings } from './dead-stub-settings.js'
 export { createTreeColliders } from './colliders.js'
 
 export { rockPresets, rockLimits, rockVariants, isRock } from './rocks/catalog.js'

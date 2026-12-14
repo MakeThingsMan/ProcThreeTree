@@ -7,7 +7,12 @@ export function stemDiameter(wood, at = 1.3) {
   if (!grids?.length || grids[2] !== 0) return null
   const [rows, sides] = grids
   const p = wood.attributes.position
-  if (!sides || sides % 2 || p.count < (rows + 1) * (sides + 1)) return null
+  if (sides < 3 || p.count < (rows + 1) * (sides + 1)) return null
+  // Odd rings have no opposing pairs. Average every longest chord and
+  // compensate for the half-step angle between it and a diameter.
+  const half = Math.floor(sides / 2)
+  const samples = sides % 2 ? sides : half
+  const chord = sides % 2 ? Math.cos(Math.PI / (2 * sides)) : 1
   let previous, y0
   const a = new Vector3(),
     b = new Vector3()
@@ -16,12 +21,12 @@ export function stemDiameter(wood, at = 1.3) {
     let y = 0
     for (let j = 0; j < sides; j++) y += p.getY(start + j) / sides
     let sum = 0
-    for (let j = 0; j < sides / 2; j++) {
+    for (let j = 0; j < samples; j++) {
       sum += a
         .fromBufferAttribute(p, start + j)
-        .distanceTo(b.fromBufferAttribute(p, start + j + sides / 2))
+        .distanceTo(b.fromBufferAttribute(p, start + ((j + half) % sides)))
     }
-    const diameter = (2 * sum) / sides
+    const diameter = sum / (samples * chord)
     if (row && at >= y0 && at <= y && y > y0) {
       const k = (at - y0) / (y - y0)
       return previous * (1 - k) + diameter * k

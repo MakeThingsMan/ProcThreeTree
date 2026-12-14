@@ -12,7 +12,7 @@ import { generateMaps, createMaps } from '../src/maps.js'
 // vertex tint must invalidate geometry as well as the corresponding texture.
 const fields = {
   geometry:
-    'species seed habit variant planes coastalExposure windAngle detail bark barkType barkScale scars development leanZ height radius bend lean flare surfaceRoots branches start spread lift twist forks irregularity density leafSize droop shape leaf tips variation weathering',
+    'species seed habit variant planes coastalExposure windAngle detail curveRes ringRes bark barkType barkScale scars development leanZ height radius bend trunkNoise trunkNoiseScale trunkSmooth lean flare surfaceRoots branches start spread lift twist forks tipRadius irregularity density leafSize droop shape leaf tips variation weathering',
   bark: 'species seed resolution barkResolution bark barkType barkDevelopment ridges roughness weathering lichen scars',
   leaf: 'species seed resolution shape leaf tips spots veins',
 }
@@ -93,7 +93,8 @@ function sourceKey(part, recipe) {
     (part === 'geometry' && recipe.growth ? '|' + JSON.stringify(recipe.growth) : '') +
     (recipe.epiphytes && part !== 'bark'
       ? '|mounts' + (part === 'geometry' ? JSON.stringify(recipe.epiphytes) : '')
-      : '')
+      : '') +
+    (recipe.deadStubs && part === 'geometry' ? '|stubs' + JSON.stringify(recipe.deadStubs) : '')
   )
 }
 
@@ -106,6 +107,7 @@ export function packGeometry(g, transfer) {
     bounds: [...min, ...max],
     branchLayout: g.branchLayout,
     lodGrids: g.lodGrids && transfer(g.lodGrids),
+    tipCaps: g.tipCaps && transfer(g.tipCaps),
     rigLinks: g.rigLinks && transfer(g.rigLinks),
     leafFrames: g.leafFrames && transfer(g.leafFrames),
     rigDetails: g.rigDetails && transfer(g.rigDetails),
@@ -155,6 +157,7 @@ export function hydrate(part, recipe, data) {
     userData,
     branchLayout,
     lodGrids,
+    tipCaps,
     rigLinks,
     rigDetails,
     leafFrames,
@@ -164,6 +167,7 @@ export function hydrate(part, recipe, data) {
     if (meshlets) g.meshlets = meshlets
     if (branchLayout) g.branchLayout = branchLayout
     if (lodGrids) g.lodGrids = lodGrids
+    if (tipCaps) g.tipCaps = tipCaps
     if (rigLinks) g.rigLinks = rigLinks
     if (leafFrames) g.leafFrames = leafFrames
     if (rigDetails) g.rigDetails = rigDetails

@@ -44,12 +44,12 @@ function grids(tree, factor, emit, emitLeaf) {
   let triangles = 0,
     vertices = 0,
     leaves = 0
-  function grid(start, rows, cols, h, w, scale = 1, support, translation) {
-    emit?.(start, rows, cols, h, w, scale, support, translation)
+  function grid(start, rows, cols, h, w, scale = 1, support, translation, cap) {
+    emit?.(start, rows, cols, h, w, scale, support, translation, cap)
     vertices += (h + 1) * (w + 1)
-    triangles += 2 * h * w
+    triangles += 2 * h * w + (cap ? w - 2 : 0)
   }
-  const { lodGrids: wood, rigLinks, userData, branchLayout } = tree.children[0].geometry
+  const { lodGrids: wood, rigLinks, userData, branchLayout, tipCaps } = tree.children[0].geometry
   // Retain the exact path that carries each drawn joint, even when the
   // artist grafted to a fine twig normally omitted at distant LODs.
   const hosts = new Set()
@@ -99,7 +99,7 @@ function grids(tree, factor, emit, emitLeaf) {
       }
       if (supports && level === 1) supports[i / 3] = { h, w }
       if (anchors) anchors.paths[i / 3] = { start, rows, cols, h }
-      grid(start, rows, cols, h, w)
+      grid(start, rows, cols, h, w, 1, undefined, undefined, tipCaps?.[i / 3])
     }
     start += (rows + 1) * (cols + 1)
   }
@@ -207,7 +207,7 @@ function writer(source, counts, stone = false) {
   g.setIndex(new T.BufferAttribute(idx, 1))
   let cursor = 0,
     vertex = 0
-  function write(start, rows, cols, h, w, scale, support, translation) {
+  function write(start, rows, cols, h, w, scale, support, translation, cap) {
     const anchor = (start + 1) * 3
     for (let y = 0; y <= h; y++) {
       const row = start + (stone ? gridIndex(y, rows, h) : Math.round((y * rows) / h)) * (cols + 1)
@@ -234,6 +234,14 @@ function writer(source, counts, stone = false) {
           idx[cursor++] = id
           idx[cursor++] = id - 1
         }
+      }
+    }
+    if (cap) {
+      const rim = vertex - (w + 1)
+      for (let x = 1; x < w - 1; x++) {
+        idx[cursor++] = rim
+        idx[cursor++] = rim + x
+        idx[cursor++] = rim + x + 1
       }
     }
   }

@@ -31,7 +31,7 @@ export function studioLights(scene) {
   }
 }
 
-export function frame(tree, camera, aspect = 1, span = 0) {
+export function frame(tree, camera, aspect = 1, span = 0, figure) {
   const box = tree.bounds,
     center = box.getCenter(new T.Vector3()),
     extent = box.getSize(new T.Vector3())
@@ -75,6 +75,15 @@ export function frame(tree, camera, aspect = 1, span = 0) {
       point.fromBufferAttribute(pos, i).sub(center)
       points.push(point.dot(right), point.dot(up), point.dot(view))
     }
+  }
+  if (figure) {
+    // The reference faces the camera with its origin at the feet. Include
+    // its projected rectangle when fitting, even for a low shrub.
+    point.copy(figure.position).sub(center)
+    const x = point.dot(right),
+      y = point.dot(up),
+      z = point.dot(view)
+    points.push(x - figure.scale.x / 2, y, z, x + figure.scale.x / 2, y + figure.scale.y, z)
   }
   let cx = 0,
     cy = 0,
@@ -183,6 +192,46 @@ export function floor(scene, sun, renderer) {
   }
   return { grid, shadow, contact, adjust }
 }
+
+const FIGURE_HEIGHT = 1.8
+
+export function createScaleFigure(scene, url, invalidate) {
+  // A billboard remains legible when orbiting. Keep it in the preview scene
+  // so bounds, exports and the procedural model never include the reference.
+  const mesh = new T.Sprite(new T.SpriteMaterial({ depthWrite: false, toneMapped: false }))
+  mesh.name = 'scaleFigure'
+  mesh.visible = false
+  mesh.center.set(0.5, 0)
+  mesh.scale.set(0.62, FIGURE_HEIGHT, 1)
+  scene.add(mesh)
+  let right = 0,
+    enabled = false
+  function place(tree) {
+    if (tree) {
+      const box = tree.bounds ?? new T.Box3().setFromObject(tree)
+      right = Math.min(box.max.x, Math.max(2 * (tree.parameters.radius ?? 0), box.max.y * 0.23))
+    }
+    mesh.position.set(right + 0.35 + mesh.scale.x / 2, 0, 0)
+    return enabled ? mesh : undefined
+  }
+  new T.TextureLoader().load(url, (map) => {
+    map.colorSpace = T.SRGBColorSpace
+    mesh.material.map = map
+    mesh.material.needsUpdate = true
+    mesh.scale.set(FIGURE_HEIGHT * (map.image.width / map.image.height), FIGURE_HEIGHT, 1)
+    place()
+    mesh.visible = enabled
+    if (enabled) invalidate()
+  })
+  return {
+    setVisible(on) {
+      enabled = on
+      mesh.visible = enabled && !!mesh.material.map
+    },
+    place,
+  }
+}
+
 export function axes(camera) {
   const items = ['X', 'Y', 'Z'].map((axis, i) => {
     const v = new T.Vector3().setComponent(i, 1).applyQuaternion(camera.quaternion.clone().invert())
