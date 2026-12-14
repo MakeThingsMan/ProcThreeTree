@@ -1,3 +1,4 @@
+import { branchSketch } from './branch-sketch.js'
 import { shaderGraph } from './shader/schema.js'
 import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
@@ -2373,6 +2374,10 @@ export function barkPreset(species, barkSource) {
 
 export function rules(input = {}) {
   const result = baseRecipe(input)
+  if (input.branchSketch != null && !result.asset && !result.planes) {
+    const sketch = branchSketch(input.branchSketch)
+    if (sketch.trunk || sketch.branches.length) result.branchSketch = sketch
+  }
   if (input.shader != null && input.shader !== false) result.shader = shaderGraph(input.shader)
   return result
 }

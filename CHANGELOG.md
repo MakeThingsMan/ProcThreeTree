@@ -1,3 +1,18 @@
+# TreeGen Studio 2.14.0
+
+[Draw an English Oak from the ground](https://samg-coder.github.io/ProcThreeTree/?view=draw&ground&species=English+Oak&seed=17&v=2.14.0) · [Drawing guide](https://samg-coder.github.io/ProcThreeTree/docs/#draw) · [Editable oak project](https://samg-coder.github.io/ProcThreeTree/docs/drawn-english-oak.json) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/TreeGen-Engines.zip)
+
+## Draw branches
+
+Press **B** on a tree. Click wood to sprout a branch, drag to draw a curve, or choose **Start from ground** and draw the trunk first. Scroll during a stroke to control depth.
+
+- Choose **Leafy**, **Twig** or **Bare**. Adjust thickness, tip width, side shoots, shoot length and foliage per stroke.
+- Press **V** to bend a limb or extend its tip. Drag the white base onto another stem to move the whole fork. **Fan out** adds two rotated copies with their children.
+- Choose **Grow crown** to fill a drawn trunk. Press **X** to inspect the wood. Save the JSON project to keep the strokes editable.
+- Mesh exports include the new bark and foliage. Lower detail levels retain the stems that support drawn branches, including fine twigs.
+
+The [example oak](https://samg-coder.github.io/ProcThreeTree/docs/screens/draw-branches.webp) has a drawn trunk, seven editable branches and 52,958 generated leaves. A project supports up to 96 drawn branches. Shape and cut tools edit drawn strokes. Generated limbs can serve as attachment points.
+
 # TreeGen Studio 2.13.0
 
 [Open Realism](https://samg-coder.github.io/ProcThreeTree/?view=shader&species=English+Oak&seed=42&shader=realism&v=2.13.0) · [Open Anime](https://samg-coder.github.io/ProcThreeTree/?view=shader&species=English+Oak&seed=42&shader=anime&v=2.13.0) · [Graph tutorial](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.13.0/docs/shader-graph.md) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.13.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.13.0/TreeGen-Engines.zip)

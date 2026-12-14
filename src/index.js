@@ -1,6 +1,7 @@
 export { foliageProfile, foliageProfiles } from './foliage.js'
 export { simulateGrowth } from './growth.js'
 export { growthDefaults, growthLimits, growthSettings } from './growth-settings.js'
+export { branchSketch } from './branch-sketch.js'
 export { grow } from './grow.js'
 export { getLeafTransforms, createLeafInstances } from './leaf-transforms.js'
 export { generateMaps } from './maps.js'

@@ -38,7 +38,7 @@ import {
   projectURL,
   defaults,
   linkedProject,
-  maxProjectSize,
+  maxProjectFileSize,
   plantProject,
   readProject,
 } from './projects.js'
@@ -57,6 +57,7 @@ import { forestController } from './forest/controller.js'
 import { section, slider, choice, cardOptions } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import * as T from 'three'
+import { branchEditor } from './branches/index.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   options,
@@ -223,7 +224,7 @@ $('trueScale').onclick = () => {
   pair.scale(true)
   resetView(0)
 }
-let timeline
+let timeline, pencil
 let current = Promise.resolve(),
   fitRequested = false
 const ready = async () => {
@@ -348,7 +349,7 @@ function recapture(done = true) {
   bakeTimer = setTimeout(ensureAtlas, done ? 120 : 350)
 }
 function showMesh(level) {
-  if (pair.active) return
+  if (pair.active || pencil?.active) return
   if (!tree || path.active || barkView) return
   if (!level && lod.profile === 'full') return
   level ??= planTreeLODs(tree, lod).levels[0]
@@ -362,6 +363,7 @@ function showMesh(level) {
   stats()
 }
 function meshMode(drop = false, keepTrace = false) {
+  if (!keepTrace) pencil?.done()
   if (!keepTrace && pair.active) {
     pair.close()
     resetView()
@@ -765,6 +767,7 @@ function rebuild(fit = false) {
         tree = result.tree
         scene.add(tree)
       }
+      pencil?.refresh(tree)
       $('shaderGraph').disabled = !tree.recipe.shader
       $('styleGraph').classList.toggle('lit', !!tree.recipe.shader)
       $('styleGraph').title = tree.recipe.shader
@@ -829,6 +832,7 @@ function rebuild(fit = false) {
         notify('Generation failed. ' + e.message)
         if (tree) {
           recipe = { ...tree.recipe }
+          pencil?.refresh(tree)
           syncLibrary()
           inspector()
         }
@@ -843,6 +847,7 @@ function flush() {
 function history() {
   $('undo').disabled = !undo.length
   $('redo').disabled = !redo.length
+  pencil?.history()
 }
 const snapshotEdit = () => ({ recipe: { ...recipe }, settings: settings() })
 function record() {
@@ -860,7 +865,7 @@ function apply(next, save = true) {
   const clean = rules(next)
   if (save) record()
   recipe = clean
-  rebuild(true)
+  rebuild(!pencil?.active || tree?.recipe.species !== clean.species)
   syncLibrary()
   inspector()
   history()
@@ -910,6 +915,9 @@ function openAsset(item) {
     species: name,
     ...presetOpacity(name),
     shader: recipe.shader,
+    ...(pencil?.active &&
+      item.isTree &&
+      recipe.branchSketch?.trunk && { branchSketch: recipe.branchSketch }),
     ...(item.isTree && recipe.epiphytes && { epiphytes: recipe.epiphytes }),
     ...(item.isTree && recipe.growth && { growth: recipe.growth }),
     ...variantRecipe(item, $('plantVariant').value),
@@ -1510,6 +1518,18 @@ function inspector() {
       },
     )
     root.append(habit)
+    const sketch = recipe.branchSketch
+    if (sketch) {
+      const edit = document.createElement('button')
+      edit.id = 'editDrawing'
+      edit.innerHTML = svg('PencilLine') + 'Edit drawing <span></span>'
+      const count = sketch.branches.length
+      edit.querySelector('span').textContent =
+        (sketch.trunk ? 'Trunk · ' : '') + count + (count === 1 ? ' branch' : ' branches')
+      edit.disabled = recipe.habit === 'uprooted'
+      edit.onclick = () => pencil.start()
+      root.append(edit)
+    }
     if (!recipe.asset && !recipe.planes) {
       const custom = document.createElement('button')
       custom.id = 'customLeaves'
@@ -1591,19 +1611,21 @@ function inspector() {
         },
       })
     }
-    if (recipe.species === 'Monterey Cypress') {
+    if (!sketch?.trunk && recipe.species === 'Monterey Cypress') {
       const coast = section(root, 'Coastal growth', 'Wind')
       field(coast, 'Exposure', 'coastalExposure')
       field(coast, 'Wind direction', 'windAngle', 1, '°')
     }
     const trunk = section(root, kind === 'shrub' ? 'Stems' : 'Trunk', 'TreeDeciduous')
-    field(trunk, 'Height', 'height', kind === 'shrub' ? 0.01 : 0.1, 'm')
+    field(trunk, sketch?.trunk ? 'Scale height' : 'Height', 'height', kind === 'shrub' ? 0.01 : 0.1, 'm')
     field(trunk, 'Base radius', 'radius', kind === 'shrub' ? 0.001 : 0.01, 'm')
-    field(trunk, 'Bend', 'bend')
-    field(trunk, 'Trunk noise', 'trunkNoise')
-    field(trunk, 'Noise scale', 'trunkNoiseScale')
-    field(trunk, 'Path smooth', 'trunkSmooth')
-    field(trunk, 'Lean', 'lean')
+    if (!sketch?.trunk) {
+      field(trunk, 'Bend', 'bend')
+      field(trunk, 'Trunk noise', 'trunkNoise')
+      field(trunk, 'Noise scale', 'trunkNoiseScale')
+      field(trunk, 'Path smooth', 'trunkSmooth')
+      field(trunk, 'Lean', 'lean')
+    }
     if (kind === 'tree' && supportsSurfaceRoots(recipe.species, recipe.habit)) {
       const roots = section(root, 'Roots', 'GitFork')
       field(roots, 'Root flare', 'flare')
@@ -1615,15 +1637,17 @@ function inspector() {
       $('inspectRoots').onclick = () => inspectWood('roots')
       barkButton()
     } else field(trunk, 'Root flare', 'flare')
-    const branch = section(root, 'Branches', 'GitFork')
-    field(branch, 'Branches', 'branches', 1)
-    field(branch, 'Forks per branch', 'forks', 1)
-    field(branch, 'Crown start', 'start')
-    field(branch, 'Spread', 'spread')
-    field(branch, 'Upward growth', 'lift')
-    field(branch, 'Twist', 'twist')
-    field(branch, 'Irregularity', 'irregularity')
-    field(branch, 'Tip radius', 'tipRadius')
+    if (!sketch?.trunk) {
+      const branch = section(root, 'Branches', 'GitFork')
+      field(branch, 'Branches', 'branches', 1)
+      field(branch, 'Forks per branch', 'forks', 1)
+      field(branch, 'Crown start', 'start')
+      field(branch, 'Spread', 'spread')
+      field(branch, 'Upward growth', 'lift')
+      field(branch, 'Twist', 'twist')
+      field(branch, 'Irregularity', 'irregularity')
+      field(branch, 'Tip radius', 'tipRadius')
+    }
     const leaves = section(root, 'Foliage', 'Leaf')
     field(leaves, 'Density', 'density')
     if (recipe.leafOpacity != null) field(leaves, 'Leaf opacity', 'leafOpacity', 1, '%')
@@ -1969,6 +1993,7 @@ function snapshot() {
   return woods.active ? woods.project() : plantProject({ ...recipe }, settings())
 }
 async function openProject(project) {
+  pencil?.done()
   if (project.kind === 'treegen-forest') return enterForest(project)
   record()
   diagnostic = 'lit'
@@ -1987,7 +2012,7 @@ $('file').onchange = async (e) => {
   try {
     const file = e.target.files[0]
     if (!file) return
-    if (file.size > maxProjectSize) throw Error('Choose a recipe smaller than 64 KiB.')
+    if (file.size > maxProjectFileSize) throw Error('Choose a recipe up to 512 KiB.')
     await openProject(readProject(JSON.parse(await file.text())))
   } catch (error) {
     notify(error instanceof SyntaxError ? 'Choose a valid TreeGen JSON file.' : error.message)
@@ -1995,8 +2020,48 @@ $('file').onchange = async (e) => {
     e.target.value = ''
   }
 }
+let resumeSpin, resumeWind
+pencil = branchEditor({
+  camera,
+  controls,
+  canvas: renderer.domElement,
+  model: () => tree,
+  ready,
+  notify,
+  invalidate() {
+    renderer.shadowMap.needsUpdate = true
+    invalidate()
+  },
+  enter() {
+    meshMode()
+    if (barkView || plantFocus) resetView(0)
+    resumeSpin = controls.autoRotate
+    resumeWind = wind
+    if (resumeSpin) $('spin').click()
+    if (resumeWind) $('wind').click()
+    $('workspaceMenu').hidden = $('lightPanel').hidden = $('viewMenu').hidden = true
+    fitOnResize = false
+  },
+  exit() {
+    // Drawing commits replace the recipe. Rebind sliders to that new object.
+    inspector()
+    showMesh()
+    if (resumeSpin) $('spin').click()
+    if (resumeWind && !$('wind').disabled) $('wind').click()
+    stats()
+    renderer.shadowMap.needsUpdate = true
+    invalidate()
+  },
+  commit(branchSketch) {
+    const next = rules({ ...recipe, branchSketch })
+    record()
+    recipe = next
+    rebuild()
+  },
+})
 let shaderWindow
 async function openShader() {
+  pencil.done()
   if (!(await ready()) || document.body.inert || document.querySelector('dialog[open]')) return
   if (woods.active) return notify('Open a single model to edit a shader, then return to Forest.')
   shaderWindow = shaderEditor(tree, {
@@ -2018,7 +2083,8 @@ const exportRoblox = robloxPanel(notify)
 const openSprites = spritePanel(renderer, scene, notify)
 $('sprites').onclick = async () => {
   closeExportMenu()
-  if (!(await ready()) || document.body.inert || woods.active || document.querySelector('dialog[open]')) return
+  if (!(await ready()) || document.body.inert || woods.active || document.querySelector('dialog[open]'))
+    return
   timeline?.pause()
   openSprites(tree, filename(), { camera, wind, windSettings, effects: effects.snapshot() })
 }
@@ -2257,6 +2323,20 @@ history()
 function renderSpecimen() {
   const model = quad ?? chain?.children[chain.currentLevel] ?? preview ?? tree
   const [wood, crown] = tree.children
+  if (pencil.active && (pencil.blank || pencil.wood)) {
+    const previousWood = wood.visible,
+      previousCrown = crown.visible,
+      contact = ground.contact.visible
+    try {
+      crown.visible = false
+      if (pencil.blank) ground.contact.visible = wood.visible = false
+      return drawMesh(scene, camera, tree)
+    } finally {
+      wood.visible = previousWood
+      crown.visible = previousCrown
+      ground.contact.visible = contact
+    }
+  }
   const g = crown.geometry
   const range =
     plantFocus &&
@@ -2281,7 +2361,12 @@ function renderSpecimen() {
 const lastAxisRotation = new T.Quaternion(0, 0, 0, 0)
 function effectsAvailable() {
   return (
-    !!tree && !path.active && !woods.active && !pair.active && (!(quad || chain) || diagnostic === 'lit')
+    !!tree &&
+    !pencil?.active &&
+    !path.active &&
+    !woods.active &&
+    !pair.active &&
+    (!(quad || chain) || diagnostic === 'lit')
   )
 }
 function render(t, delta) {
@@ -2563,4 +2648,5 @@ connectEngine(async (nanite) => {
 })
 if (params.get('view') === 'webmcp' && !location.hash) $('openTools').click()
 if (params.get('view') === 'shader' && !location.hash) openShader()
+if (params.get('view') === 'draw' && !location.hash) pencil.start(params.has('ground'))
 if (params.get('view') === 'settings' && !location.hash) $('openSettings').click()
