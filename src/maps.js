@@ -277,7 +277,25 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           serration * 0.3
         // Bur oak has deep central sinuses below a broad terminal lobe.
         if (profile.waist) outline *= 0.82 + 0.27 * f - 0.54 * exp(-((f - 0.49) ** 2) * 155)
-        if (profile.pointed) {
+        lateral = f - 0.147 * x + 0.017 * side
+        if (profile.deepSinus) {
+          // Measure depth inward from the margin, keeping the bases of
+          // opposing U-shaped sinuses close to the midrib.
+          const axis =
+            f -
+            (profile.sweep + 0.185 * (f - 0.28)) * x -
+            (0.31 - 0.56 * f + 0.072 * side + 0.055 * sin(13 * f + variant + side)) / ribs
+          const phase = 2 * PI * axis * ribs
+          const sinus = 0.5 - 0.5 * cos(phase)
+          const teeth = 0.184 * pow(0.5 + 0.5 * cos(4 * phase + side * 0.3), 4) * (1 - sinus)
+          const edge = 0.88 - profile.depth * pow(sinus, 1.28) * 0.87 + teeth
+          outline = edge * pow(lobes, 0.53) * (0.89 + 0.24 * f)
+          if (f > 0.69) {
+            const tip = (1 - f) * 3.9 + 0.125 * Math.exp(-((f - 0.939) ** 2) * 3100)
+            outline = Math.min(tip, Math.max(outline, 0.33 * sin((PI * (f - 0.69)) / 0.31)))
+          }
+          lateral = axis
+        } else if (profile.pointed) {
           const wave =
             (f - 0.19 * x) * PI * (profile.lobes ? 2 * profile.lobes : 8.6) + 0.43 * side + 0.2 * variant
           outline =
@@ -286,7 +304,6 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
               0.084 * cos(3 * wave)) *
             pow(lobes, 0.44)
         }
-        lateral = f - 0.147 * x + 0.017 * side
       }
       if (!form && (p.shape === 'wattle' || p.shape === 'lance' || p.shape === 'frond'))
         outline = 0.9 * pow(lobes, 0.63) * (0.99 + 0.18 * sin(f * PI * 2)) + serration * 0.26
