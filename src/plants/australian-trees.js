@@ -69,7 +69,7 @@ export const eucalypts = {
   'Red Bloodwood': g(woodland, 0.14, 2.55),
   Marri: g(spreading, 0.13, 3.45),
   'Dwarf Apple': g(thicket, 0.1),
-  'Rough-barked Apple': g(spreading, 0.12),
+  'Rough-barked Apple': g(spreading, 0.12, 2.85),
   'Yellow Tingle': g(tall, 0.11),
 }
 export function gumBlossom(p) {
