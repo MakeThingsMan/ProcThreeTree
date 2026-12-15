@@ -174,6 +174,17 @@ function grids(tree, factor, emit, emitLeaf) {
       emitLeaf?.(i, scale, support)
       leaves++
     }
+    // Dogwood cymes follow the blade grids: stalk, then five pedicel/drupes.
+    let offset = total * stride
+    for (let i = 0; i < (crown.userData.fruitClusters ?? 0); i++) {
+      grid(offset, 1, 4, 1, 3)
+      offset += 10
+      for (let j = 0; j < 5; j++) {
+        grid(offset, 1, 4, 1, 3)
+        grid(offset + 10, 4, 6, 3, 4)
+        offset += 45
+      }
+    }
   }
   // Move each entire plant with its support when a branch loses bends.
   for (const site of crown.userData?.epiphytes ?? []) {

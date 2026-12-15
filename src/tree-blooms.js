@@ -1,3 +1,4 @@
+import { woodyLeaves } from './plants/woody.js'
 const fruitProfiles = {
   'Indian Gooseberry': ['gooseberry', 0.19, 0.178],
   'Surinam Cherry': ['ribbed', 0.425, 0.343],
@@ -77,6 +78,49 @@ export function treeBloom(
       )
       tube(start, tip, len * 0.005, len * 0.003, colour, 3)
       bead(tip, dir, len * 0.009, len * 0.017, r > 0.6 ? anther : pollen, 4, 3)
+    }
+    return
+  }
+  if (p.species === 'Serviceberry' && p.season?.seedFrac) {
+    for (let i = 0; i < 6; i++) {
+      const end = shift(shift(start, dir, len * (.12 + i * .1)), around(i * 2.4), len * .15)
+      tube(start, end, .012 * len, .008 * len, green)
+      bead(end, dir, len * .11, len * .12, colour, 6, 4)
+    }
+    return
+  }
+  // Cane templates are built at unit length, then scaled to the actual shoot.
+  const elder = p.species === 'American Elderberry'
+  const choke = p.species === 'Black Chokeberry'
+  if (form === 'bloom' && p.species === 'Staghorn Sumac') {
+    // A tapered spike with overlapping tufts of drupes, not a flat flower.
+    const tip = shift(base, dir, len * 0.96)
+    tube(start, tip, len * 0.18, len * 0.036, colour, 8)
+    const count = compact ? 22 : 42
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count
+      const axis = shift(start, dir, len * 0.74 * t)
+      const q = shift(axis, around(turn * i), len * (0.155 - 0.12 * t))
+      const size = len * (0.087 - 0.045 * t)
+      bead(q, dir, size, size * 1.55, colour.clone().multiplyScalar(1.2 + 0.35 * sin(i)), 5, 3)
+    }
+    return
+  }
+  if (form === 'bloom' && (elder || choke || p.species === 'Ninebark')) {
+    // Lift the dome clear of the last leaves; hang fruit on a longer stalk.
+    const count = choke ? 12 : elder ? 43 : 24
+    const radius = len * (elder ? 0.42 : choke ? 0.21 : 0.164)
+    const size = len * (elder ? 0.066 : choke ? 0.062 : 0.045)
+    const fork = shift(start, dir, len * (elder ? 0.36 : choke ? 0.65 : 0.49))
+    if (!elder) colour.multiplyScalar(choke ? 0.3 : 1.65)
+    tube(start, fork, 0.012 * len, 0.009 * len, green, 4)
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count
+      const rise = elder ? 0.24 - 0.05 * t : choke ? 0.33 - 0.19 * t : 0.22 - 0.13 * t
+      const q = shift(shift(fork, dir, len * rise), around(i * turn), radius * Math.sqrt(t))
+      tube(fork, q, len * 0.005, len * 0.003, green, 3)
+      // Small adjoining floret groups read as one broad, nearly level cyme.
+      bead(q, dir, size, size * (choke ? 1 : elder ? 0.62 : 0.85), colour, compact ? (choke ? 6 : 4) : 7, compact ? (choke ? 3 : 2) : 4)
     }
     return
   }

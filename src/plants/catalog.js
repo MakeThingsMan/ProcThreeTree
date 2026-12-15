@@ -1,3 +1,5 @@
+import { woodyTrees, woodyShrubs } from './woody.js'
+import { michiganRows, michiganCover } from './michigan.js'
 import {
   countryPlants,
   countryRows,
@@ -142,20 +144,22 @@ const trees = {
   ...landscapeTrees,
   ...regionTrees,
   ...floraTrees,
+  ...woodyTrees,
   ...kutchTrees,
   ...colombiaTrees,
   ...countryTrees,
 }
-const allPlants = plantRows.concat(bushRows, kutchRows, colombiaRows, countryRows)
+const allPlants = plantRows.concat(bushRows, kutchRows, colombiaRows, countryRows, michiganRows)
 export const plantKind = Object.fromEntries(
   allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
 export const hasPatchMesh = (name) =>
   ['flower', 'crop', 'fern'].includes(plantKind[name]) ||
+  !!michiganCover[name]?.tuft ||
   Object.hasOwn(colombiaGrass, name) ||
   Object.hasOwn(meadowGrasses, name)
-export const isPatchMesh = (p) => p.detail === 'closeup' && hasPatchMesh(p.species)
-export const isTreeMesh = (p) => !p.asset && p.detail === 'closeup' && !plantKind[p.species]
+export const isPatchMesh = (p) => (p.detail === 'closeup' || !!p.phenology) && (p.prairieMesh || hasPatchMesh(p.species))
+export const isTreeMesh = (p) => !p.asset && p.detail === 'closeup' && (!plantKind[p.species] || Object.hasOwn(woodyShrubs, p.species))
 export const meshAtlas = (p) => isPatchMesh(p) || isTreeMesh(p)
 export const fruitShape = (s) => s === 'apple' || s === 'citrus'
 export const floweringShape = (s) =>
@@ -175,6 +179,7 @@ export const floweringShape = (s) =>
 export const isCard = (name) => ['grass', 'flower', 'crop', 'fern'].includes(plantKind[name])
 
 export const shrubs = {
+  ...woodyShrubs,
   ...kutchShrubs,
   ...countryShrubs,
   ...floraShrubs,
@@ -224,6 +229,7 @@ function card(height, spread, leaf, tips, form, count, size, core) {
   return { height, spread, leaf, tips, form, count, size, core }
 }
 export const cover = {
+  ...michiganCover,
   ...kutchGrasses,
   ...colombiaGrass,
   ...countryFlowers,
@@ -353,4 +359,9 @@ export const colombiaPresets = Object.fromEntries(
 )
 export const kutchPresets = Object.fromEntries(
   kutchRows.map((row, i) => plantPreset(row, plantRows.length + bushRows.length + i)),
+)
+
+// Freeze the original plant-row offset; public asset IDs move with upstream releases.
+export const michiganPresets = Object.fromEntries(
+  michiganRows.map((row, i) => plantPreset(row, 307 + i)),
 )

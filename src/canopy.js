@@ -1,3 +1,4 @@
+import { nativeLeaf, folded, compound } from './plants/native-leaves.js'
 import { organShape, customOrgan } from './designer.js'
 import { Vector3 as V, Color } from 'three'
 import { bladeContours } from './maps.js'
@@ -19,6 +20,9 @@ const offset = (p, axis, distance) => p.clone().addScaledVector(axis, distance)
 // second material, a second draw, or advancing either of the growth RNGs.
 export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
   const data = { bladeStride: stride }
+  // Score the exposed face from the elevated foliage inspection angle.
+  const inspection = p.leafImages && p.species === 'Sassafras (Michigan)'
+    ? new V(.4, .8, 1).normalize() : view
   const form = organShape(p)
   const profile = foliageProfile(p)
   const organRecipe = customOrgan(p)
@@ -55,7 +59,10 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
     if (fan) s.fromArray(crown.pos, 3 * (tip + 24)).sub(point(tip - 24))
     else s.fromArray(crown.pos, 3 * (k + 2)).sub(edge.fromArray(crown.pos, 3 * k))
     normal.crossVectors(s, d).normalize()
-    const score = b.dot(view) + 0.55 * d.dot(view) + d.length() * 0.84 * abs(normal.dot(view))
+    const lobed = nativeLeaf(p)?.veins === 'trinerved' && tile === 2
+    const alignment = abs(normal.dot(inspection))
+    const score = (lobed ? p.height : 0) + b.dot(inspection) + 0.55 * d.dot(inspection)
+      + d.length() * (inspection === view ? 0.84 : 3.2) * alignment
     if (!best[organ] || score > best[organ].score) best[organ] = { i, score }
     if (!fan) candidates.push(i)
     if (organ) organs.push(i)
@@ -137,6 +144,12 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
       start = detail.triangles * 3
     const { base, dir, len, green } = item
     if (item.organ) treeBloom(brush, organRecipe, item)
+    else if (nativeLeaf(p)?.leaflets) compound(detail,brush,nativeLeaf(p),item)
+    else if (nativeLeaf(p)) {
+      const spec = nativeLeaf(p)
+      folded(detail, spec, base, dir, item.side, len, item.width, item.tint, item.tile)
+      brush.tube(base, offset(base, dir, len * spec.petiole), len * 0.009, len * 0.006, green, 5)
+    }
     else if (conifer) meshConifer(detail, brush, plan(item.tile), item)
     else if (profile.pairs || profile.scales) spray(brush, p, profile, item)
     else if (profile.fingers || p.shape === 'raceme') fingers(brush, profile, item)

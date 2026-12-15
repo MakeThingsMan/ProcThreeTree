@@ -1,14 +1,17 @@
 import { ThreeJSTreeGen } from '../tree.js'
+import { michiganPresets } from '../plants/catalog.js'
+import { slicedModel } from './slices.js'
 import { rules } from '../rules.js'
 import { createMeshLOD } from '../lod.js'
 import { buildMeshlets, expandMeshlets } from './meshlets.js'
 
 // Spend detail on the silhouette. Reducing fork count before growth avoids
 // allocating thousands of tiny shoots that will never cover a pixel.
-export function createForestModel(input, { detail = 0.12, resolution = 256, meshlets = true } = {}) {
+export function createForestModel(input, { detail = 0.12, resolution = 256, meshlets = true, prairieMesh = false } = {}) {
   if (!Number.isFinite(detail) || detail <= 0 || detail > 1)
     throw RangeError('Expected forest detail in (0, 1]')
   const p = rules(input)
+  if (p.detail === 'closeup') detail = 1
   const recipe =
     detail === 1 || p.planes || p.asset
       ? p
@@ -26,9 +29,10 @@ export function createForestModel(input, { detail = 0.12, resolution = 256, mesh
       if (recipe.shader.output[key] > resolution) recipe.shader.output[key] = resolution
     }
   }
-  const tree = new ThreeJSTreeGen({ ...recipe, resolution })
+  const sliced = !recipe.shader && !p.phenology && !prairieMesh && detail < 1 && Object.hasOwn(michiganPresets, p.species)
+  const tree = sliced ? slicedModel({ ...p, resolution }) : new ThreeJSTreeGen({ ...recipe, resolution })
   try {
-    if (detail < 1 && !p.planes) {
+    if (!sliced && detail < 1 && !p.planes) {
       const reduced = createMeshLOD(tree, detail)
       for (const [i, mesh] of tree.children.entries()) {
         mesh.geometry.dispose()

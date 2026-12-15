@@ -1,0 +1,36 @@
+{
+  "kind": "treegen-forest",
+  "version": 1,
+  "preset": "game",
+  "tags": [],
+  "species": [
+    "Pennsylvania Sedge",
+    "Foamflower",
+    "Trout Lily",
+    "Dutchman's Breeches",
+    "Solomon's Seal",
+    "Northern Bush-honeysuckle"
+  ],
+  "config": {
+    "count": 180,
+    "spacing": 1.12,
+    "grouping": 0.81,
+    "variation": 0.89,
+    "variants": 2,
+    "speciesLimit": 6,
+    "trail": false,
+    "relief": 0,
+    "bed": "wood"
+  },
+  "ground": {
+    "preset": "woodland",
+    "height": 0.08,
+    "density": 84,
+    "green": "#566534",
+    "tips": "#93a859",
+    "dryness": 0.19,
+    "patchiness": 0.59,
+    "quality": "mobile",
+    "wind": 0
+  }
+}

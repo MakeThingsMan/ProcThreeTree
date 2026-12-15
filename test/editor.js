@@ -44,8 +44,8 @@ window.addEventListener('load', async () => {
   // Request the rest explicitly so we still validate every embedded WebP.
   for (const img of thumbnails) img.loading = 'eager'
   await Promise.all(thumbnails.map((img) => img.decode()))
-  check(document.images.length === 1444, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 1444, 'Duplicate thumbnails')
+  check(document.images.length === 1544, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 1544, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -137,7 +137,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 1444 &&
+        dates.length === 1544 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -169,7 +169,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1444 &&
+    mobileCounts.length === 1544 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -492,10 +492,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 1444, 'Clear filters')
+  check(+el('count').textContent === 1544, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 1444, 'Specimen tags inactive')
+  check(+el('count').textContent < 1544, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   for (const [id, total] of [
     ['countryOptions', 14],
@@ -739,7 +739,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'tree')
   choose('plantVariant', 'storm')
-  check(+el('count').textContent === 686, 'Tree conditions')
+  check(+el('count').textContent === 693, 'Tree conditions')
   el('trees').firstElementChild.click()
   await idle()
   el('save').click()

@@ -23,6 +23,7 @@ const designs = {
   'Bald Cypress': ['alternate', 0.51, 17, 0.94, 0.98, 13],
   'Giant Sequoia': ['sequoia', 0.84, 12, 1.96, 1.38, 16],
   'Western Larch': ['larch', 0.63, 35, 0.72, 0.96, 7],
+  'Northern White Cedar': ['fan', 0.34, 4.7, 1.2, 1.07, 11],
   'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
   'Italian Cypress': ['cypress', 0.342, 4.7, 1.06, 0.97, 10],
   'Monterey Cypress': ['cypress', 0.486, 5.5, 1.22, 1.22, 12],

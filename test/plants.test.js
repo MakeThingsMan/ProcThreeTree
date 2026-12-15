@@ -21,12 +21,12 @@ import { partKey } from '../editor/parts.js'
 
 test('plant types combine with regions, traits and compatible variants', () => {
   for (const [kind, count] of Object.entries({
-    tree: 686,
-    shrub: 181,
-    grass: 93,
-    flower: 92,
+    tree: 693,
+    shrub: 194,
+    grass: 99,
+    flower: 163,
     crop: 32,
-    fern: 16,
+    fern: 19,
   })) {
     const matches = findSpecies({ kind })
     assert.equal(matches.length, count)

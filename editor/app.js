@@ -26,6 +26,7 @@ import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
 import { setupThemes } from './themes.js'
 import { rememberTree } from './scene-recovery.js'
+import { phenologyId } from '../src/phenology.js'
 import { modelEffects } from './effects.js'
 import { spritePanel } from './sprites/panel.js'
 import { setupLibrary } from './library.js'
@@ -1501,6 +1502,24 @@ function renderInspector() {
     root.append(launch)
   }
   if (tab === 'shape') {
+    if (phenologyId(recipe.species)) {
+      const row = document.createElement('label')
+      row.innerHTML = '<input type="checkbox" id="calendarOn"> Day of year <input type="number" min="1" max="365" aria-label="Day of year">'
+      const [toggle, day] = row.querySelectorAll('input')
+      toggle.checked = !!recipe.phenology
+      day.disabled = !toggle.checked
+      day.value = recipe.phenology?.day ?? 191
+      toggle.onchange = day.onchange = () => {
+        if (!day.value || !day.checkValidity()) day.value = recipe.phenology?.day ?? 191
+        record()
+        day.disabled = !toggle.checked
+        if (toggle.checked) recipe.phenology = { day: +day.value }
+        else delete recipe.phenology
+        flush()
+        rebuild(false)
+      }
+      root.append(row)
+    }
     const habit = document.createElement('div')
     habit.id = 'habit'
     if (kind !== 'tree') {

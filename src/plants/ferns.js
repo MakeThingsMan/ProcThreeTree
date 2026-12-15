@@ -31,8 +31,14 @@ export const fernRows = profiles.map(([name, latin, regions, habitats, traits]) 
   habitats,
   'understorey shade ' + traits,
 ])
+// Listed in michiganRows instead of fernRows to preserve intervening IDs.
+const nativeFronds = [
+  ['Sensitive Fern',,,,, 'sensitive', .55, 1.05, '#79ab41', '#b2ca61', 3, .36, 7, .22],
+  ['Cinnamon Fern',,,,, 'ostrich', 1.24, .76, '#598134', '#b0c455', 15, .24, 25, .12],
+  ['Christmas Fern',,,,, 'sword', .55, 1.09, '#1e5036', '#4c733a', 17, .22, 19, .108],
+]
 export const fernCover = Object.fromEntries(
-  profiles.map(([name, , , , , form, height, spread, leaf, tips, count, stipe, pairs, width]) => [
+  profiles.concat(nativeFronds).map(([name, , , , , form, height, spread, leaf, tips, count, stipe, pairs, width]) => [
     name,
     { form, height, spread, leaf, tips, count, stipe, pairs, width },
   ]),

@@ -1,7 +1,7 @@
 import Planner from './planner.js?worker&inline'
 import { planForest } from '../../src/forest/plan.js'
 import { bakeImpostor } from '../../src/impostor.js'
-import { forestAtlasOptions } from '../../src/forest/render.js'
+import { forestAtlasOptions, plantCard, bakePlant, needsForestAtlas } from '../../src/forest/render.js'
 import ForestWorker from './worker.js?worker&inline'
 import { createForestModel } from '../../src/forest/model.js'
 import { ThreeJSTreeGen } from '../../src/tree.js'
@@ -22,6 +22,7 @@ export function modelCache() {
     pending = Promise.resolve()
   const cache = new Map()
   const atlases = new Map()
+  const cards = new Map()
   let stopPlanning
   function plan(tags, options) {
     if (options.count <= 4096 || local) return planForest(tags, options)
@@ -60,18 +61,25 @@ export function modelCache() {
       }
     })
   }
-  async function bake(renderer, models, progress) {
+  async function bake(renderer, models, plan, options, progress) {
     const id = revision,
       result = []
     for (const [index, tree] of models.entries()) {
-      if (!tree || tree.recipe.planes) continue
-      if (!atlases.has(tree)) {
+      if (!tree) continue
+      const card = plantCard(plan.models[index], options)
+      if (!card && (tree.recipe.planes || !needsForestAtlas(plan))) continue
+      const store = card ? cards : atlases
+      if (!store.has(tree)) {
         progress(index + 1, models.length)
-        await new Promise(requestAnimationFrame)
+        // Small plant atlases need only nine views; yield between pairs.
+        if (!card || index % 2 === 0) await new Promise(requestAnimationFrame)
         if (id !== revision) return
-        atlases.set(tree, bakeImpostor(renderer, tree, forestAtlasOptions))
+        store.set(
+          tree,
+          card ? bakePlant(renderer, tree) : bakeImpostor(renderer, tree, forestAtlasOptions),
+        )
       }
-      result[index] = atlases.get(tree)
+      result[index] = store.get(tree)
     }
     return result
   }
@@ -114,6 +122,8 @@ export function modelCache() {
       if (!keep.has(tree)) {
         atlases.get(tree)?.dispose()
         atlases.delete(tree)
+        cards.get(tree)?.dispose()
+        cards.delete(tree)
         tree.dispose()
         cache.delete(key)
       }
@@ -126,6 +136,8 @@ export function modelCache() {
       revision++
     },
     load(plan, options, progress) {
+      // The fixed prairie is viewed both vertically and from within the grasses.
+      if (plan.config.placements) options = { ...options, prairieMesh: true }
       const id = ++revision
       async function run() {
         const models = []
@@ -133,7 +145,9 @@ export function modelCache() {
         let i = 0
         for (const index of indices) {
           if (revision !== id) return
-          const input = plan.models[index]
+          const model = plan.models[index]
+          // Bake from actual stems and blades, never from another crossed card.
+          const input = plantCard(model, options) ? { ...model, detail: 'closeup' } : model
           const key = JSON.stringify([input, options])
           progress(++i, indices.size)
           if (!cache.has(key)) cache.set(key, await generate(input, options))

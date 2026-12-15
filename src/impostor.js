@@ -53,7 +53,7 @@ export function atlasInfo(options = {}) {
   )
     throw RangeError('Choose 3–13 views per axis and 32–1024 pixels per tile')
   const size = grid * tile,
-    bytes = size * size * 8
+    bytes = size * size * 8 * (options.plantViews ? 4 / 3 : 1)
   // Temporary colour, surface and depth buffers are reused between views.
   const scratchBytes = 12 * (tile * supersample) ** 2
   return {
@@ -124,6 +124,14 @@ function beginBake(renderer, tree, options) {
     magFilter: T.NearestFilter,
   })
   const target = new T.WebGLRenderTarget(size, size, { depthBuffer: false, count: 2 })
+  if (options.plantViews) {
+    for (const texture of target.textures) {
+      texture.generateMipmaps = true
+      texture.minFilter = T.LinearMipmapLinearFilter
+    }
+    renderer.initRenderTarget(target)
+    for (const texture of target.textures) texture.generateMipmaps = false
+  }
   const resolve = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
@@ -155,6 +163,9 @@ function beginBake(renderer, tree, options) {
         const i = cursor % grid,
           j = Math.floor(cursor / grid)
         const d = captureDirection(i, j, grid, info.system, settings)
+        // Eight oblique views and a pole: unlike the default 3x3 hemisphere,
+        // flowers above the leaves remain visible from elevated garden views.
+        if (options.plantViews && d.y < 0.99) d.setY(0.42).normalize()
         camera.position.copy(center).addScaledVector(d, 2 * radius)
         camera.up.copy(Math.abs(d.y) > 0.99999 ? new T.Vector3(0, 0, -Math.sign(d.y)) : up)
         camera.lookAt(center)
@@ -163,6 +174,9 @@ function beginBake(renderer, tree, options) {
         renderer.render(capture, camera)
         target.viewport.set(i * tile, j * tile, tile, tile)
         renderer.setRenderTarget(target)
+        // Generate both premultiplied mip chains once, not after every tile.
+        if (options.plantViews && cursor === info.views - 1)
+          for (const texture of target.textures) texture.generateMipmaps = true
         renderer.render(resolve, camera)
       }
     } finally {
@@ -270,6 +284,8 @@ export function createImpostor(
     vertexShader: viewVertex,
     fragmentShader: viewFragment,
   })
+  if (atlas.plantCard) material.defines.PLANT_CARD = 1
+  if (atlas.floating) material.defines.FLOATING_CARD = 1
   const packed = matrices instanceof Float32Array
   const mesh = matrices
     ? new T.InstancedMesh(geometry, material, packed ? matrices.length / 16 : matrices.length)

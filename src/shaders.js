@@ -81,6 +81,12 @@ flat varying vec3 tint;
 flat varying mat3 worldRotation;
 flat varying vec3 worldCenter;
 #endif
+#ifdef PLANT_CARD
+// Nearest-view garden cards have one capture frame for the whole quad.
+flat varying vec2 plantTile;
+flat varying vec3 plantAxis;
+varying vec3 plantPoint;
+#endif
 mat3 basis(vec3 d){
  vec3 right=abs(d.y)>.99999?vec3(1,0,0):normalize(cross(vec3(0,1,0),d));
  return mat3(right,cross(d,right),d);
@@ -138,6 +144,23 @@ void main(){
  #endif
  float zoom=isOrthographic?1.:inversesqrt(max(.5,1.-extent*extent/dot(eyeCenter,eyeCenter)));
  point=basis(towardEye)*vec3(position.xy*zoom/radius,0.);
+ #ifdef PLANT_CARD
+ #ifdef FLOATING_CARD
+ // Use the pole capture in the local water plane, never a camera-facing quad.
+ plantTile=vec2(.5*(grid-1.));
+ plantAxis=vec3(0,1,0);
+ point=vec3(position.x,-center.y+.007,-position.y)/radius;
+ #else
+ // bakePlant uses a zero-yaw hemisphere with eight inclined views and a pole.
+ vec3 dir=vec3(towardEye.x,max(0.,towardEye.y)+.00001,towardEye.z);
+ dir/=dot(abs(dir),vec3(1));
+ plantTile=floor((.5+.5*vec2(dir.x+dir.z,dir.x-dir.z))*(grid-1.)+.5);
+ vec2 k=plantTile/(grid-1.);
+ vec2 h=vec2(k.x+k.y-1.,k.x-k.y);
+ plantAxis=dot(h,h)==0.?vec3(0,1,0):normalize(vec3(normalize(h).x,.42,normalize(h).y));
+ #endif
+ plantPoint=transpose(basis(plantAxis))*point;
+ #endif
  gl_Position=projectionMatrix*vec4(eyeCenter+rotation*point*extent,1.);
 }`
 export const viewFragment =
@@ -200,10 +223,24 @@ void tap(vec2 id,float weight,vec3 ray){
  vec2 h=vec2(k.x+k.y-1.,k.x-k.y);
  vec3 d=rotateY(normalize(vec3(h.x,max(0.,1.-abs(h.x)-abs(h.y)),h.y)),yaw);
  #endif
+ #ifdef PLANT_CARD
+ if(d.y<.99)d=normalize(vec3(d.x,.42,d.z));
+ #endif
  mat3 frame=transpose(basis(d));
  vec3 q=frame*point,v=frame*ray;
+ #ifdef PLANT_CARD
+ q=plantPoint;
+ v.z=dot(plantAxis,ray);
+ vec2 uv=coord(plantTile,q.xy);
+ vec4 c=texture2D(pigment,uv);
+ // Save the surface fetch on empty texels. Preserve mip gradients across discard.
+ vec2 dx=dFdx(uv),dy=dFdy(uv);
+ if(c.a<.004)discard;
+ vec4 s=textureGrad(details,uv,dx,dy);
+ #else
  vec2 uv=coord(id,q.xy);
  vec4 c=texture2D(pigment,uv),s=texture2D(details,uv);
+ #endif
  float denom=max(.35,v.z);
  #if PARALLAX_STEPS > 0
  #ifdef ADAPTIVE_VIEW
@@ -337,7 +374,11 @@ void main(){
  #else
  if(diagnostic!=2&&coverage<threshold)discard;
  #endif
+ #ifdef FLOATING_CARD
+ vec3 hit=eyeCenter+extent*rotation*point;
+ #else
  vec3 hit=eyeCenter+extent*rotation*(point+ray*(depthSum/coverage));
+ #endif
  #ifndef DEPTH_ONLY
  vec3 V=normalize(rotation*ray);
  vec3 n=normalize(transpose(inverse(rotation))*normalSum);

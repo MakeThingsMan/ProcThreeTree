@@ -1,4 +1,8 @@
 import { shadeGeometry } from './shader/bake.js'
+import { seasonalClusters } from './plants/seasonal-clusters.js'
+import { surfaces } from './plants/surfaces.js'
+import { michiganCover } from './plants/michigan.js'
+import { nativeLeaf } from './plants/native-leaves.js'
 import { peelBark } from './peeling.js'
 import { leafRecorder } from './leaf-transforms.js'
 import { coarse, customOrgan, organShape } from './designer.js'
@@ -25,10 +29,13 @@ import {
 } from './plants/australian-trees.js'
 import { branchReach, woodlandCrowns } from './plants/woodlands.js'
 import { detailCanopy } from './canopy.js'
+import { seasonalRecipe } from './phenology.js'
 import { autumnLeaves } from './autumn.js'
 import { growFlowers } from './plants/flowers.js'
 import { growCards, emptyBark } from './plants/cards.js'
 import { plantKind, shrubs, isCard, isPatchMesh, isTreeMesh } from './plants/catalog.js'
+import { cane } from './plants/woody-shoots.js'
+import { woodyLeaves } from './plants/woody.js'
 import { shrubStem } from './plants/shrub.js'
 import * as T from 'three'
 import { montereyBranch } from './monterey.js'
@@ -168,7 +175,7 @@ export function cardGeometry(recipe) {
 }
 const patchGrowers = { flower: growFlowers, crop: growCrop, fern: growFern, grass: growTussock }
 export function grow(input = {}) {
-  const recipe = rules(input)
+  const recipe = seasonalRecipe(rules(input))
   const result = growBase(recipe)
   return recipe.shader ? shadeGeometry(recipe.shader, result) : result
 }
@@ -180,7 +187,7 @@ function growBase(recipe) {
   if (isPatchMesh(recipe))
     return {
       wood: emptyBark(new Batch(1)),
-      ...patchGrowers[plantKind[recipe.species]](recipe, new Batch(8192), random(recipe.seed)),
+      ...(michiganCover[recipe.species]?.tuft ? growFlowers : patchGrowers[plantKind[recipe.species]])(recipe, new Batch(8192), random(recipe.seed)),
     }
   if (isCard(recipe.species)) return cardGeometry(recipe)
   const p = specimen(growthParameters(recipe))
@@ -263,6 +270,7 @@ function growBase(recipe) {
   let leaves = 0,
     barkFocus
   // Transport the radial frame along each limb, including through vertical bends.
+  const cropTips = p.season?.woodyId && (p.season.flowerOpen || p.season.seedFrac) ? [] : null
   function limb(
     origin,
     delta,
@@ -632,6 +640,7 @@ function growBase(recipe) {
       for (let s = 1; s < sides - 1; s++) wood.tri(rim, rim + s, rim + s + 1)
     }
     if (join) fitJunction(join, start, sides, points, tileHeight, joints)
+    if (cropTips && level >= 1 && axisPoints.at(-1).y > p.height * .34) cropTips.push(axisPoints.at(-1))
     return axisPoints
   }
   const bristle = p.species === 'Great Basin Bristlecone Pine',
@@ -749,6 +758,11 @@ function growBase(recipe) {
   const shootSettings = { height: h, leafSize: p.leafSize, droop: p.droop }
   p.spread *= response.lateral
   p.leafSize *= response.blade
+  const native = Object.hasOwn(woodyLeaves, p.species)
+  const canes =
+    native &&
+    p.shape === 'bloom' &&
+    (bush || p.species === 'Serviceberry' || p.species === 'Staghorn Sumac')
   const coast = p.species === 'Monterey Cypress' ? radial((p.windAngle * PI) / 180) : null
   let stemHeight = crownForm?.stem ?? 0.97
   if (grandidier) stemHeight = 0.804
@@ -838,7 +852,7 @@ function growBase(recipe) {
         bearings.push({ angle: Math.atan2(v.z, v.x), span: v.length() })
       }
     : surfaceRoots(p, parent, grids, branches, joints)
-  const rootCount = palm ? 5 : 9
+  const rootCount = canes ? 0 : palm ? 5 : 9
   const rootStart = grids.length
   for (let a = 0; a < rootCount; a++) {
     const d = ((a + 0.16 * r()) * PI * 2) / rootCount
@@ -1146,6 +1160,7 @@ function growBase(recipe) {
   const turn = autumnLeaves(p, surfaceNoise.noise, organAtlas && !extra)
   const organRand = random(p.seed + 4127)
   const gumFlowers = gumBlossom(p)
+  const cymes = p.species === 'Pagoda Dogwood' && p.season?.seedFrac ? [] : null
   function blade(
     base,
     dir,
@@ -1157,6 +1172,7 @@ function growBase(recipe) {
     blossom = false,
     flowerTile = leaves % 2,
   ) {
+    if (p.season?.woodyId && (blossom || !p.season.leafFrac)) return
     if (blossom && (!reproductive || p.organ !== 'native')) return
     // Eucalypt flower heads gather at shoot tips and face out or up.
     const chance = gumFlowers && base === sprayBase ? (origins.get(base).t > 0.58 ? 1.8 : 0.16) : 1
@@ -1213,10 +1229,17 @@ function growBase(recipe) {
     const curl = (roll * 2 - 1) * 0.12 + 0.085
     let variant =
       mixedFlowers || plumes || axillary ? (blossom ? 2 + flowerTile : leaves % 2) : leaves % 4
-    if (bloom && !bush && !axillary) {
-      const flower = leafRand() < (profile.bloom ?? 0.7)
+    if (canes) variant = blossom ? 2 : leaves % 2
+    if (bloom && !bush && !axillary && !canes) {
+      const flower = leafRand() < (p.season && p.species === 'Pagoda Dogwood' ?
+        .45 * Math.max(p.season.flowerOpen, p.season.seedFrac) : (profile.bloom ?? 0.7))
       variant = (flower ? 2 : 0) + (leaves % 2)
       if (flower) w = 0.52
+      if (flower && cymes) {
+        variant %= 2
+        w = width
+        if (leaves % 5 === 0) cymes.push(base.clone())
+      }
     }
     if (p.organ === 'native' && flowerShape) {
       // Blossoms concentrate on outer, sunlit shoots.
@@ -1229,6 +1252,24 @@ function growBase(recipe) {
     if (p.organ === 'none') variant %= 2
     if (twig) variant = Math.floor(roll * (extra || p.organ === 'none' ? 2 : detail ? 3 : 4))
     if (detail && variant === 3) variant = 2
+    const spec = nativeLeaf(p)
+    if (spec && !blossom) {
+      variant = spec.leaflets ? 0 : spec.veins === 'trinerved' ? (leaves % 10 < 4 ? 0 : leaves % 10 < 7 ? 1 : 2) : leaves % 2
+      w = spec.width
+      if (p.leafImages && spec.veins === 'trinerved') {
+        // Consecutive cards share a spray. Interleave rather than clustering
+        // four entire blades together; preserve 4:3:3 without advancing RNG.
+        // Large overlapping cards hide the sinuses on neighbouring shoots.
+        size *= .72
+        const slot = (leaves * 7) % 10
+        variant = slot < 4 ? 0 : slot < 7 ? 1 : 2
+        const warmth = sin(leaves * 2.39996)
+        const exposure = Math.min(1, Math.hypot(base.x, base.z, base.y - p.height * .64) / (p.height * .42))
+        color.multiplyScalar((.54 + .53 * exposure) * (1 + .14 * warmth))
+        color.r *= 1 + .13 * warmth
+        color.b *= 1 - .09 * warmth
+      }
+    }
 
     const organTile = variant >= 2 && organAtlas && p.organ === 'native'
     if (turn && !blossom && !organTile) turn(base, roll, color, shade)
@@ -1391,6 +1432,7 @@ function growBase(recipe) {
       }
       const size =
         (adultGumLength ?? p.leafSize * scale) *
+        (profile.lengthScale ?? 1) *
         (bush
           ? p.species === 'Mānuka'
             ? 2.6
@@ -1708,6 +1750,10 @@ function growBase(recipe) {
     }
     const u = (i + 0.5 + r() * 0.32) / p.branches
     let a = tiers ? tiers[i].angle + offset + r() * 0.22 : i * 2.39996 + offset + r() * 0.44
+    if (canes) {
+      cane(p, trunk, i, a, { at, limb, blade, r, j })
+      continue
+    }
     const fork = bough && bough(i, a)
     if (fork) a = fork.direction
     if (!bush && !palm && p.habit === 'pollarded') {
@@ -1995,6 +2041,8 @@ function growBase(recipe) {
     if (p.species === 'Black Tupelo') profile = pow(1 - u, 0.61) * (0.79 + 0.41 * sin(PI * u))
     if (p.species === 'Tawa') profile = 0.37 + 0.67 * pow(sin(PI * (0.1 + 0.89 * u)), 0.68)
     if (crownForm) profile = branchReach(crownForm, u)
+    // Unequal scaffolds leave windows between terminal sprays.
+    if (p.species === 'Black Cherry') profile *= 0.94 + 0.32 * sin(3 * a + 7 * u)
     if (riverBirch) profile *= 0.76
     if (broadleaf) profile *= broadleaf.lower + (broadleaf.upper - broadleaf.lower) * u
     const reach = fork
@@ -2153,7 +2201,7 @@ function growBase(recipe) {
             : oak || gum || olive || banyan
               ? 0.35
               : 0.17
-      const forkStart = fork?.gum ? (form.fill ? 0.42 : 0.56) : fork ? (form.fill ? 0.19 : 0.43) : begin
+      const forkStart = fork?.gum ? (form.fill ? 0.42 : 0.56) : fork ? (form.fill ? 0.19 : 0.43) : p.species === 'Black Cherry' ? 0.66 : p.species === 'Sassafras (Michigan)' ? 0.57 : begin
       const tAttach = forkStart + (1 - forkStart) * v
       const anchor = at(main, tAttach)
       // The last fork continues the parent axis. The others grow out to either side.
@@ -2521,6 +2569,25 @@ function growBase(recipe) {
       }
     }
   }
+  // Append after all blades so their frame offsets and RNG stay unchanged.
+  if (cymes) {
+    const first = foliage.count
+    const { tube, bead } = surfaces(foliage, { height: 1 })
+    const red = new T.Color('#ff3622'), blue = new T.Color('#182752')
+    const scale = p.season.seedFrac
+    for (const base of cymes) {
+      const fork = base.clone().addScaledVector(up, .14 * scale)
+      tube(base, fork, .005, .004, red, 4)
+      for (let i = 0; i < 5; i++) {
+        const tip = fork.clone().addScaledVector(radial(i * 2.4), .043 * scale)
+          .addScaledVector(up, (.04 + .009 * i) * scale)
+        tube(fork, tip, .004, .003, red, 4)
+        bead(tip, up, .019 * scale, .021 * scale, blue, 6, 4)
+      }
+    }
+    // Sample an opaque texel; tint comes from the geometry, not a fruit card.
+    foliage.uv.fill(.25, first * 2, foliage.count * 2)
+  }
   // Integrate canopy density in a coarse voxel field, then shade all vertices.
   const N = 48,
     vox = new Float32Array(N ** 3),
@@ -2544,7 +2611,7 @@ function growBase(recipe) {
   for (const batch of [wood, foliage])
     for (let i = 0; i < batch.count * 3; i += 3) {
       const ao = 0.18 + 0.82 * Math.exp(-vox[index(batch.pos, i)] * 1.28)
-      for (let k = 0; k < 3; k++) batch.tint[i + k] *= ao
+      for (let k = 0; k < 3; k++) batch.tint[i + k] *= native ? 0.48 + 0.52 * ao : ao
     }
   const trunkMesh = wood.geometry()
   trunkMesh.branchLayout = branchLayout
@@ -2584,7 +2651,13 @@ function growBase(recipe) {
   }
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
   const attached = p.epiphytes ? attachPlants(p, trunkMesh, foliage, Batch, rootForks) : null
+  // Detail replacement assumes a uniform triangle count per leaf. Append solids last.
+  if (cropTips) seasonalClusters(foliage, p, cropTips)
   const crown = foliage.geometry()
+  if (cymes) {
+    crown.userData.fruitClusters = cymes.length
+    crown.userData.bladeStride = bladeStride / 3
+  }
   crown.leafFrames = placements.finish()
   crown.rigLinks = Float32Array.from(blades)
   if (regions.length) crown.rigDetails = Uint32Array.from(regions)

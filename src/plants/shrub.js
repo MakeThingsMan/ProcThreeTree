@@ -252,6 +252,20 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       )
       const light = 0.68 + 0.3 * v + 0.15 * r()
       const sparse = p.variant === 'sparse'
+      if (kind === 'catkin' && p.season?.woodyId === 1535) {
+        spray(shoot, base, light, .76)
+        continue
+      }
+      if (kind === 'catkin') {
+        if (!p.density) continue
+        // Bare spring shoots: alternate silver buds seated directly on wood.
+        for (let n = 0; n < 5; n++) {
+          const joint = at(shoot, .23 + n * .18)
+          const dir = radial(angle + n * 2.4).addScaledVector(up, 1.8).normalize()
+          blade(joint, dir, radial(angle + n * 2.4 + Math.PI / 2), h * .014, base, 1.22, .36, true, 1)
+        }
+        continue
+      }
       if (kerda) {
         // Mature caper shoots photosynthesise without a leaf canopy.
         // Spring flowers are the only cards. Keep the fine green stems
@@ -432,16 +446,24 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         if (m < 3 || leafRand() > 0.81 * p.density * (sparse ? 0.45 : 1)) continue
         for (let n = 0; n < profile.nodes; n++) {
           const joint = at(shoot, 1 - n * 0.205)
+          // Fruits alternate along a hanging rachis rather than a terminal ball.
+          const raceme = p.species === 'Chokecherry'
+            ? [joint, joint.clone().addScaledVector(radial(angle + n), .027).addScaledVector(up, -.125)]
+            : null
+          if (raceme) {
+            const axis = raceme[1].clone().sub(joint)
+            blade(joint, axis.normalize(), radial(angle + n + Math.PI / 2), .128, tip, light, .016, true, 0)
+          }
           for (let k = 0; k < profile.berries; k++) {
             const bearing = angle + 2.4 * k + n
             const dir = radial(bearing)
             dir.y = profile.nodes === 1 ? 0.78 - 0.087 * k : -0.36 + 0.22 * (k % 3)
             dir.normalize()
-            const size = unit * (profile.berries < 4 ? 1.04 : 0.676) * (1 + 0.12 * j())
+            const size = unit * (profile.fruitScale ?? 1) * (profile.berries < 4 ? 1.04 : 0.676) * (1 + 0.12 * j())
             const side = radial(bearing + Math.PI / 2)
             for (let plane = 0; plane < 2; plane++)
               blade(
-                joint,
+                raceme ? at(raceme, (k + 1) / profile.berries) : joint,
                 dir,
                 side.clone().applyAxisAngle(dir, (plane * Math.PI) / 2),
                 size,
@@ -613,7 +635,13 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         let size = 0.92
         let width = 0.55,
           tile
-        if (kind === 'sphere') {
+        if (p.species === 'American Elderberry') {
+          // Place florets in a shallow disc before tilting their individual cards.
+          point.addScaledVector(direction, scale * 1.55 * Math.sqrt(t))
+          point.y += scale * (0.44 - 0.24 * t)
+          direction.y = 1.3
+          size = 0.76
+        } else if (kind === 'sphere') {
           const y = 2 * t - 1
           direction.multiplyScalar(Math.sqrt(1 - y * y))
           direction.y = y

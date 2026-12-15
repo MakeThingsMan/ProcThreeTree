@@ -1,0 +1,37 @@
+{
+  "kind": "treegen-forest",
+  "version": 1,
+  "preset": "game",
+  "tags": [],
+  "species": [
+    "Blue Flag Iris",
+    "Tussock Sedge",
+    "White Turtlehead",
+    "Michigan Lily",
+    "Broad-leaved Arrowhead",
+    "Fragrant White Water Lily"
+  ],
+  "config": {
+    "count": 180,
+    "spacing": 0.62,
+    "grouping": 0.16,
+    "variation": 0.79,
+    "variants": 2,
+    "speciesLimit": 6,
+    "trail": false,
+    "relief": 0,
+    "bed": "wet"
+  },
+  "ground": {
+    "preset": "sedge",
+    "height": 0.52,
+    "density": 93,
+    "green": "#597331",
+    "tips": "#aab85b",
+    "patchiness": 0.32,
+    "quality": "mobile",
+    "wind": 0,
+    "width": 0.025,
+    "bend": 0.52
+  }
+}

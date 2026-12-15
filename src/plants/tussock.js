@@ -31,7 +31,8 @@ function draw(batch, p, rng) {
     const arch = (0.216 + rng() * 0.289) * age ** 2.04
     const rise = (0.57 + 0.235 * rng()) * (1 - Math.min(1, age ** 2.4 * 1.29)) + 0.051 * rng()
     const straw = age > (lush ? 0.85 : 0.7) + 0.23 * (rng() - 0.5)
-    const c = leaf.clone().lerp(tip, straw ? 0.44 + rng() * 0.56 : rng() * 0.34)
+    const tint = straw ? 0.44 + rng() * 0.56 : rng() * 0.34
+    const c = leaf.clone().lerp(tip, p.season?.meadow && !p.season.resting ? .09 * tint : tint)
     c.multiplyScalar(0.81 + (rng() - 0.5) * p.variation)
     blade(root, up, d, reach, s.size * (0.45 + 0.82 * rng()), rise, arch, c, {
       rows: 8,
@@ -42,6 +43,7 @@ function draw(batch, p, rng) {
       phase: a,
     })
   }
+  if (p.season?.meadow && !(p.season.flowerOpen || p.season.seedFrac)) return count
   const heads = Math.ceil(p.density * (p.variant === 'seeded' ? 23 : lush ? 4 : 11))
   for (let i = 0; i < heads; i++) {
     const a = phase + i * turn
@@ -49,7 +51,35 @@ function draw(batch, p, rng) {
     const axis = radial(a, 0.092 + 0.282 * rng())
     axis.y = 0.77 + 0.21 * rng()
     const c = tip.clone().multiplyScalar(0.53 + 0.51 * rng())
+    if (p.season && s.form === 'pennant') {
+      let prev = foot
+      for (let j = 1; j <= 32; j++) {
+        const t = j / 32
+        const q = foot.clone().addScaledVector(axis, t).add(radial(a, .19 * t ** 4))
+        q.y -= .13 * t ** 6
+        tube(prev, q, .002, .0018, c, 4)
+        if (j >= 21) {
+          const end = q.clone().add(radial(a, .029))
+          end.y -= .051
+          tube(q, end, .007, .002, c, 5)
+        }
+        prev = q
+      }
+      continue
+    }
     tube(foot, foot.clone().add(axis), 0.0024, 0.00053, c, 5)
+    if (p.prairieMesh) {
+      // One-sided pendant spikelets versus three upright turkey-foot racemes.
+      const oats = s.form === 'pennant'
+      const n = oats ? 15 : 3
+      for (let j = 0; j < n; j++) {
+        const base = foot.clone().addScaledVector(axis, oats ? 1 - j * .015 : 1)
+        const end = base.clone().add(radial(oats ? a : a + j * turn, oats ? .016 : .029))
+        end.y += oats ? -.033 : .076
+        tube(base, end, oats ? .005 : .003, .001, c, 5)
+      }
+      continue
+    }
     for (let j = 0; j < 9; j++) {
       const t = j / 9
       const start = foot.clone().addScaledVector(axis, 0.72 + 0.26 * t)

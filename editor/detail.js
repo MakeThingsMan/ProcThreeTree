@@ -8,6 +8,7 @@ export function specimenDetail(name, profile = 'full') {
   if (profile !== 'full') return 'balanced'
   const shape = presets[name]?.shape
   if (
+    ['Ninebark', 'American Elderberry', 'Black Chokeberry'].includes(name) ||
     hasPatchMesh(name) ||
     (plantKind[name] === 'tree' &&
       (floweringShape(shape) || fruitShape(shape) || customOrgan(presets[name])))
