@@ -23,7 +23,7 @@ export const india = [
     'Compare the broad crown, smooth pale bark peeling in irregular patches and narrow, nearly opposite leaves.',
     canopy('Broadleaf',[23.74,.773,.291,.418,.744,21,7,.335,.417,.257],
       ['oval',.276,1.322,'#385932','#96ae58'],
-      ['lace','#a69072',.73,1.329,.123],
+      ['smooth','#aa938e',.73,1.329,.123],
       crown(.753,[.723,1,.942,.831,.38],.137,1.093),simple(.224,'oblong',13,0,.043),{arrangement:'opposite'})),
   plant(1072, 'Malabar Nut', 'Justicia adhatoda', 'Deciduous woodland',
     'tropical forest understory scrub', 'evergreen white flowering opposite',
