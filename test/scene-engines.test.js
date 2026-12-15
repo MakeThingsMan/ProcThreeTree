@@ -1,0 +1,207 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { strFromU8, unzipSync } from 'fflate'
+import * as T from 'three'
+import { newScene, packScene } from '../editor/scene-document.js'
+import { sceneArchive } from '../editor/scene-export.js'
+import { blueprintNodes, createRuntime } from '../editor/scene-blueprints-runtime.js'
+import { compile, emit } from '../editor/engines/compiler.js'
+import { gameCode } from '../editor/engines/game.js'
+
+globalThis.FileReader ??= class {
+  async readAsArrayBuffer(blob) {
+    this.result = await blob.arrayBuffer()
+    this.onloadend()
+  }
+}
+
+const directory = new URL('../editor/engines/templates/', import.meta.url)
+const templates = Object.fromEntries(
+  readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map(({ name }) => [name, readFileSync(new URL(name, directory), 'utf8')]),
+)
+
+function fixture() {
+  const scene = newScene()
+  const pose = { position: [1, 2, 3], rotation: [0.2, 0.3, 0.4], scale: [1, 1, 1] }
+  scene.objects = [
+    { ...pose, id: 'view', name: 'Studio "view"', kind: 'camera', blueprintId: 'g' },
+    { ...pose, id: 'lamp', name: '</script>', kind: 'point' },
+    { ...pose, id: 'w', name: 'wind', kind: 'wind' },
+  ]
+  scene.cameraId = 'view'
+  scene.blueprints = [
+    {
+      id: 'g',
+      name: 'Movement',
+      nodes: [
+        { id: 'start', type: 'start', next: { then: 'set' } },
+        { id: 'set', type: 'setVariable', params: { value: 2 } },
+        { id: 'tick', type: 'tick', next: { then: 'if' } },
+        { id: 'if', type: 'branch', inputs: { condition: 'check' }, next: { then: 'move' } },
+        { id: 'check', type: 'compare', inputs: { a: 'var' }, params: { b: 1 } },
+        { id: 'var', type: 'getVariable' },
+        { id: 'move', type: 'addTransform', inputs: { value: 'product' } },
+        {
+          id: 'product',
+          type: 'math',
+          params: { operation: 'multiply' },
+          inputs: { a: 'var', b: 'dt' },
+        },
+        { id: 'dt', type: 'delta' },
+        { id: 'e', type: 'keyDown', params: { key: 'KeyE' }, next: { then: 'toggle' } },
+        { id: 'toggle', type: 'toggleVisible', params: { target: 'lamp' } },
+      ],
+    },
+  ]
+  return scene
+}
+
+function context(scene) {
+  return {
+    templates,
+    current: () => scene,
+    playing: () => false,
+    pack: () => packScene(scene),
+    ready: async () => {},
+    forest: () => null,
+    props: () => new T.Group(),
+    terrain: () => new T.Mesh(new T.PlaneGeometry(), new T.MeshStandardMaterial()),
+    camera: new T.PerspectiveCamera(),
+    runtimeSource: 'test',
+  }
+}
+
+test('all native archives contain self-contained assets, generated code and the unmodified project', async () => {
+  const scene = fixture()
+  const before = structuredClone(scene)
+  for (const [target, script] of Object.entries({
+    Godot: 'Play.gd',
+    Unity: 'TreeProgram.cs',
+    Unreal: 'TreeGrove/Source/TreeGrove/TreeProgram.h',
+    Blender: 'import_scene.py',
+  })) {
+    const files = unzipSync(await sceneArchive(context(scene), 'player', target))
+    const text = (name) => strFromU8(files[name])
+    const data = JSON.parse(text('manifest.json'))
+    assert.deepEqual(JSON.parse(text('scene.json')), packScene(before))
+    assert.equal(text('models/Ground.glb').slice(0, 4), 'glTF')
+    assert.equal(data.camera, 0)
+    assert.deepEqual(data.keys, ['KeyE'])
+    assert.equal(data.items[1].light.intensity, 100)
+    assert.ok(!text(script).includes('</script>'))
+    assert.ok(!text(script).includes('KEY_CODES'))
+    if (target === 'Godot') {
+      assert.match(text('Grove.tscn'), /OmniLight3D/)
+      assert.match(text('Grove.tscn'), /Camera3D/)
+      assert.match(text(script), /KEY_E/)
+    } else if (target === 'Blender') {
+      assert.match(text('README.txt'), /Unbaked keyboard controls: KeyE/)
+      const { frames } = JSON.parse(text('animation.json'))
+      assert.equal(frames.filter(({ i }) => i === 0).length, 150)
+      assert.deepEqual(
+        frames.filter(({ i }) => i === 1).map(({ pose }) => pose[9]),
+        [1],
+      )
+      assert.ok(Math.abs(frames.at(-1).pose[0] - 11) < 1e-6)
+    } else {
+      assert.match(text(script), /Write\(1, 9/)
+      assert.match(text(script), /Down\[0\]/)
+    }
+    assert.deepEqual(scene, before)
+  }
+})
+
+test('rejects unbound targets, unsupported keys and invalid graph links', () => {
+  const scene = fixture()
+  const nodes = scene.blueprints[0].nodes
+  nodes[10].params.target = 'deleted'
+  assert.throws(() => compile(scene), /deleted object/)
+  nodes[10].params.target = ''
+  nodes[9].params.key = 'MetaLeft'
+  assert.throws(() => compile(scene), /not portable/)
+  nodes[9].next.then = 'dt'
+  assert.throws(() => compile(scene), /incompatible/)
+})
+
+const allNodes = Object.entries(blueprintNodes).flatMap(([type, spec]) =>
+  (spec.params.operation ?? [undefined]).map((operation, i) => ({
+    id: type + i,
+    type,
+    params: operation ? { operation } : {},
+  })),
+)
+
+test('every Studio operation has code generation for all game engines', () => {
+  const scene = fixture()
+  scene.blueprints.push({ id: 'all', name: 'All nodes', nodes: allNodes })
+  const { programs } = compile(scene)
+  for (const target of ['godot', 'unity', 'unreal']) {
+    const source = emit(programs, target)
+    assert.doesNotMatch(source, /undefined|NaN/)
+    assert.match(source, /Graph1/)
+  }
+})
+
+const has = (name) => !spawnSync(name, ['--version']).error
+for (const cpp of [false, true]) {
+  const target = cpp ? 'unreal' : 'unity'
+  const installed = cpp ? has('g++') : has('mcs') && has('mono')
+  test(
+    `${target} generated instructions match Studio without an editor SDK`,
+    { skip: !installed },
+    (t) => {
+      const folder = mkdtempSync(join(tmpdir(), 'treegen-'))
+      t.after(() => rmSync(folder, { recursive: true, force: true }))
+      const scene = fixture()
+      scene.blueprints.push({ id: 'all', name: 'All nodes', nodes: allNodes })
+      const { programs } = compile(scene)
+      const input = new EventTarget()
+      const runtime = createRuntime(scene, input)
+      input.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyE' }))
+      runtime.tick(0.025, 0.025)
+      runtime.tick(0.05, 0.025)
+      runtime.dispose()
+      const x = scene.objects[0].position[0]
+      const visible = +!scene.objects[1].hidden
+      const main = `
+      game.Actors[0].Program = 0;
+      game.Actors[0].Pose[0] = 1;
+      game.Actors[1].Pose[9] = 1;
+      game.Down[0] = true;
+      game.Advance(.025);
+      game.Down[0] = false;
+      game.Advance(.025);
+      return game.Actors[0].Pose[0] == ${x} && game.Actors[1].Pose[9] == ${visible} ? 0 : 1;`
+      const run = (cmd, args) => execFileSync(cmd, args, { cwd: folder })
+      if (cpp) {
+        writeFileSync(join(folder, 'program.h'), gameCode(programs, target))
+        writeFileSync(
+          join(folder, 'run.cpp'),
+          `#include "program.h"
+        int main() { FTreeProgram game; game.Actors.resize(3); ${main} }`,
+        )
+        run('g++', ['-std=c++17', 'run.cpp', '-o', 'run'])
+        run('./run', [])
+      } else {
+        writeFileSync(
+          join(folder, 'run.cs'),
+          gameCode(programs, target) +
+            `
+        class Test { static int Main() {
+          var game = new TreeProgram();
+          game.Actors = new TreeProgram.State[3];
+          for(int i=0;i<3;i++) game.Actors[i]=new TreeProgram.State{Pose=new double[10],Program=-1};
+          ${main} } }`,
+        )
+        run('mcs', ['run.cs'])
+        run('mono', ['run.exe'])
+      }
+    },
+  )
+}

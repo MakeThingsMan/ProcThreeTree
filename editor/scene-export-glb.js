@@ -243,7 +243,7 @@ async function addHidden(root, scene, hidden, release, bakeMaterial) {
   }
 }
 
-export async function sceneGLB(scene, { forest, props, terrain, camera, bakeMaterial, baked }) {
+async function withGeometry(scene, { forest, props, terrain, camera, bakeMaterial, baked }, encode) {
   const root = new T.Scene()
   root.name = 'TreeGen Scene'
   const entities = new Map(scene.entities.map((item) => [item.id, item]))
@@ -260,6 +260,14 @@ export async function sceneGLB(scene, { forest, props, terrain, camera, bakeMate
     if (placed.size + hidden.length !== entities.size)
       throw Error('Scene geometry is incomplete. Wait for the rebuild and try again.')
     if (hidden.length) await addHidden(root, scene, hidden, release, bakeMaterial)
+    return await encode(root, ground)
+  } finally {
+    for (const dispose of release) dispose()
+  }
+}
+
+export function sceneGLB(scene, assets) {
+  return withGeometry(scene, assets, async (root) => {
     const exporter = new GLTFExporter()
     // Three r187 writes full orthographic spans. glTF xmag/ymag are half spans.
     exporter.register((writer) => ({
@@ -271,7 +279,36 @@ export async function sceneGLB(scene, { forest, props, terrain, camera, bakeMate
       },
     }))
     return await exporter.parseAsync(root, { binary: true, trs: true, includeCustomExtensions: true })
-  } finally {
-    for (const dispose of release) dispose()
-  }
+  })
+}
+
+// Native importers do not consistently preserve GPU instance IDs. Export each
+// prototype once, including its local prop offsets, and place it by manifest.
+export function scenePrototypes(scene, assets) {
+  return withGeometry(scene, assets, async (root, ground) => {
+    const models = new Map()
+    const files = {}
+    async function save(name, node) {
+      const bytes = await new GLTFExporter().parseAsync(node, { binary: true, trs: true })
+      files[`models/${name}.glb`] = new Uint8Array(bytes)
+    }
+    await save('Ground', ground)
+    const batches = new Map()
+    for (const part of root.children) {
+      if (!part.isInstancedMesh) continue
+      const ids = part.userData.entityIds
+      const key = JSON.stringify(ids)
+      if (!batches.has(key)) {
+        const group = new T.Group()
+        group.name = 'Model' + batches.size
+        batches.set(key, group)
+        for (const id of ids) models.set(id, group.name)
+      }
+      const mesh = new T.Mesh(part.geometry, part.material)
+      mesh.name = part.name
+      batches.get(key).add(mesh)
+    }
+    for (const group of batches.values()) await save(group.name, group)
+    return { files, models }
+  })
 }

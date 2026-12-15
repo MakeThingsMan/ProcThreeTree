@@ -1,0 +1,57 @@
+import { Euler, MathUtils, Vector3 } from 'three'
+import { compile } from './compiler.js'
+
+export function makeManifest(scene, models, view) {
+  const { programs, bindings, keyCodes } = compile(scene)
+  const prefabs = new Map(scene.prefabs.map((p) => [p.id, p]))
+  const items = [...scene.objects, ...scene.entities].map((item, i) => {
+    const prefab = prefabs.get(item.prefab)
+    const { id, position, rotation, scale, camera, light, wind } = item
+    const kind = item.kind ?? (prefab.model ? 'prop' : 'tree')
+    const model = models.get(id)
+    if (prefab && !model) throw Error(`Missing native model for ${id}.`)
+    return {
+      id,
+      name: item.name ?? prefab.name ?? item.override?.species ?? prefab.recipe.species,
+      kind,
+      model,
+      camera,
+      light,
+      wind,
+      graph: bindings[i],
+      pose: [...position, ...rotation, ...scale, +!item.hidden],
+    }
+  })
+  const angle = MathUtils.degToRad(scene.environment.azimuth)
+  const sun = new Vector3(50 * Math.sin(angle), 85, 50 * Math.cos(angle)).normalize().toArray()
+  const { near, far, fov, top, bottom } = view
+  const fallback = {
+    pose: [
+      ...view.position.toArray(),
+      ...new Euler().setFromQuaternion(view.quaternion, 'XYZ').toArray().slice(0, 3),
+      1,
+      1,
+      1,
+      1,
+    ],
+    camera: {
+      projection: view.isOrthographicCamera ? 'orthographic' : 'perspective',
+      near,
+      far,
+      fov: fov ?? 46,
+      height: view.isOrthographicCamera ? (top - bottom) / view.zoom : 10,
+    },
+  }
+  const data = {
+    version: 1,
+    items,
+    programs: programs.map(({ triggers }) => ({ triggers })),
+    keys: keyCodes,
+    camera: items.findIndex((item) => item.id === scene.cameraId),
+    fallback,
+    sun,
+    environment: scene.environment,
+    shadows: scene.quality.shadows,
+  }
+  return { data, programs }
+}

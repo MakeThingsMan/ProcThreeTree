@@ -89,6 +89,20 @@ Extract the [complete engine kit](https://github.com/SamG-Coder/ProcThreeTree/re
 
 **Which level am I looking at?** The sample Mobile LOD0 has 11,496 triangles. Its full source has 216,384. The first level in each profile has a different geometry budget. [Drag the comparison slider](https://samg-coder.github.io/ProcThreeTree/docs/#detail) to see the difference on the same tree in Unity. For a colour comparison, match the camera and lighting and keep vertex tint linear.
 
+### Export a whole scene
+
+In **Scene Designer**, stop Play, select a target next to **Export ZIP**, then extract the archive to a fresh folder. Each archive includes the editable `scene.json` for Studio. These packages are separate from the single-tree plugins above.
+
+| Target | Open the export | Blueprint behaviour |
+| --- | --- | --- |
+| Web | Serve the extracted folder over HTTP. | Studio player and keyboard controls. |
+| Godot 4.5+ | Import `project.godot` and press F5. | Generated GDScript on the scene root. |
+| Unity 2022.3+ (experimental) | Install Unity glTFast, extract under `Assets/TreeGenScene`, run **Tools → TreeGen → Create Grove**. | C# component; enable the legacy Input Manager or Both. |
+| Unreal 5.5+ (experimental) | Build the included C++ plugin, then run `import_level.py` in the editor. | Blueprint-callable C++ component, not editable Unreal graphs. |
+| Blender 4.3+ | Run `import_scene.py` in an empty file. | Five seconds of keyframes at 30 fps, up to 500 animated targets. No input, camera switching or wind simulation. |
+
+Native exports share static GLB meshes at the chosen quality. Game targets approximate wind by swaying trees, not leaves. Rebuild lighting and LODs in the destination: light intensities vary by renderer, and terrain irradiance, instance tints and live shader graphs do not transfer. See the archive's `README.txt` for setup and limits.
+
 ## Tutorial 3 · Bring edits across from Studio
 
 The complete kit includes the browser editor and a local bridge. From the extracted folder, run the following command with Node.js 20 or newer.
