@@ -263,7 +263,7 @@ export const arboretum = [
   ["Black Sapote","Diospyros nigra","north-america mexico","tropical forest","dome",13,44,22,51,21,"block","#4f4334","oblong",232,13,0,25,"#32582b","evergreen edible glossy"],
 
   // Savanna and African forests
-  ["Sausage Tree","Kigelia africana","africa","savanna riparian","broad",15,58,26,59,18,"scaly","#816d59","compound",434,4,0,36,"#476b31","deciduous opposite"],
+  ["Sausage Tree","Kigelia africana","africa","savanna riparian","broad",15,58,26,59,18,"plate","#847d72","compound",434,4,0,36,"#476b31","deciduous opposite"],
   ["African Tulip Tree","Spathodea campanulata","africa","tropical forest","vase",19,51,27,47,18,"fine","#756859","compound",395,6,0,35,"#31572a","evergreen opposite flowering orange showy"],
   ["Natal Mahogany","Trichilia emetica","africa south-africa","coastal forest","dome",16,49,22,52,19,"reticulate","#6c5b4a","compound",387,4,0,31,"#24512b","evergreen glossy"],
   ["African Blackwood","Dalbergia melanoxylon","africa","savanna dry","low",7,28,13,55,13,"plate","#666053","compound",313,5,0,22,"#45623a","deciduous"],
