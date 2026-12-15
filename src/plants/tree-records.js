@@ -125,7 +125,7 @@ export const arboretum = [
   ["Two-needle Pinyon","Pinus edulis","north-america usa","dry desert","low",8,29,19,52,16,"furrowed","#825c49","pine",284,11,2,16,"#456346","evergreen"],
   ["Loblolly Pine","Pinus taeda","north-america usa","coastal forest","plume",28,52,39,29,24,"plate","#814b36","pine",402,7,3,29,"#315831","evergreen"],
   ["Slash Pine","Pinus elliottii","north-america usa","wetland forest","tower",27,48,44,31,19,"plate","#946148","pine",417,7,2,32,"#33572b","evergreen"],
-  ["Shortleaf Pine","Pinus echinata","north-america usa","woodland dry","cone",24,47,33,27,27,"block","#955c3a","pine",331,9,2,22,"#406044","evergreen"],
+  ["Shortleaf Pine","Pinus echinata","north-america usa","woodland dry","cone",24,47,33,27,27,"plate","#917058","pine",331,9,2,22,"#406044","evergreen"],
   ["Pitch Pine","Pinus rigida","north-america usa","coastal barrens","twisted",14,38,19,48,19,"block","#584035","pine",341,8,3,23,"#435f2e","evergreen"],
   ["Red Pine","Pinus resinosa","north-america canada usa","boreal forest","plume",24,45,41,25,22,"plate","#a36c4c","pine",356,8,2,26,"#31542d","evergreen"],
   ["Virginia Pine","Pinus virginiana","north-america usa","dry woodland","windswept",13,27,29,39,18,"plate","#926044","pine",304,9,2,18,"#506631","evergreen"],
