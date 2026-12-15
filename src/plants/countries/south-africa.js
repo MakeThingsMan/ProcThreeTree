@@ -9,7 +9,7 @@ export const southafrica = [
     'Compare the smooth grey stem, upright crown and long silvery leaves pointed upward at the tips.',
     canopy('Broadleaf',[7.894,.25,.166,.361,.884,17,6,.315,.337,.084],
       ['lance',.365,1.421,'#94a996','#d7e2d5'],
-      ['smooth','#989383',.711,.822,.192],
+      ['satin','#9b988f',.711,.822,.192],
       crown(.841,[.75,.946,.894,.724,.29],.077,1.194),simple(.151,'lance',6,0,.04))),
   plant(1078, 'Pincushion Protea', 'Leucospermum cordifolium', 'Cape shrubland',
     'cape fynbos scrub slopes', 'evergreen orange flowering rounded',
