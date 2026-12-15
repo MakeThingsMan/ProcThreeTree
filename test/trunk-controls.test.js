@@ -145,6 +145,21 @@ test('tip caps stay in their grids through worker transfer, mesh reduction and s
     assert.ok(a.distanceTo(b) < 2)
   }
   assert.equal(game.stats.triangles * 3, index.length + game.children[1].geometry.index.count)
+  // Reduced LODs must keep planar tip normals (not fan from the radial side rim).
+  {
+    const n = bark.attributes.normal
+    let planarCaps = 0
+    for (let i = 0; i < index.length; i += 3) {
+      const n0 = new Vector3().fromBufferAttribute(n, index[i])
+      const n1 = new Vector3().fromBufferAttribute(n, index[i + 1])
+      const n2 = new Vector3().fromBufferAttribute(n, index[i + 2])
+      const spread = Math.acos(Math.min(1, Math.max(-1, n0.dot(n1)))) +
+        Math.acos(Math.min(1, Math.max(-1, n1.dot(n2)))) +
+        Math.acos(Math.min(1, Math.max(-1, n2.dot(n0))))
+      if (spread < 0.05) planarCaps++
+    }
+    assert.ok(planarCaps > 0, 'LOD bark keeps at least one near-planar tip-cap triangle')
+  }
   for (const profile of ['full', 'game', 'mobile']) {
     const rig = createTreeRig(tree, { profile })
     const w = rig.getObjectByName('bark').geometry.attributes.skinWeight
@@ -175,6 +190,7 @@ test('trunk settings round-trip in Studio and invalidate the geometry cache', ()
     taper: 0.5,
     variation: 0.5,
   })
+  assert.throws(() => rules({ ...oak, deadStubs: { scale: NaN } }))
   assert.throws(() => rules({ ...oak, deadStubs: { length: NaN } }))
   const loaded = readProject(JSON.parse(JSON.stringify(plantProject(recipe))))
   for (const key of ['trunkNoise', 'trunkSmooth', 'trunkNoiseScale', 'deadStubs']) {

@@ -44,12 +44,20 @@ function grids(tree, factor, emit, emitLeaf) {
   let triangles = 0,
     vertices = 0,
     leaves = 0
-  function grid(start, rows, cols, h, w, scale = 1, support, translation, cap) {
-    emit?.(start, rows, cols, h, w, scale, support, translation, cap)
+  function grid(start, rows, cols, h, w, scale = 1, support, translation, cap, tipFace) {
+    emit?.(start, rows, cols, h, w, scale, support, translation, cap, tipFace)
     vertices += (h + 1) * (w + 1)
+    // Planar tip faces are duplicated after the side grids; keep them at LOD too.
+    if (cap && tipFace != null) vertices += w + 1
     triangles += 2 * h * w + (cap ? w - 2 : 0)
   }
-  const { lodGrids: wood, rigLinks, userData, branchLayout, tipCaps } = tree.children[0].geometry
+  const barkGeom = tree.children[0].geometry
+  const { lodGrids: wood, rigLinks, userData, branchLayout, tipCaps } = barkGeom
+  const tipSources = userData?.tipSources
+  let tipFace =
+    tipSources?.length && barkGeom.attributes?.position
+      ? barkGeom.attributes.position.count - tipSources.length
+      : null
   // Retain the exact path that carries each drawn joint, even when the
   // artist grafted to a fine twig normally omitted at distant LODs.
   const hosts = new Set()
@@ -104,8 +112,12 @@ function grids(tree, factor, emit, emitLeaf) {
       }
       if (supports && level === 1) supports[i / 3] = { h, w }
       if (anchors) anchors.paths[i / 3] = { start, rows, cols, h }
-      grid(start, rows, cols, h, w, 1, undefined, undefined, tipCaps?.[i / 3])
+      const capped = tipCaps?.[i / 3]
+      const tip = capped && tipFace != null ? tipFace : undefined
+      grid(start, rows, cols, h, w, 1, undefined, undefined, capped, tip)
     }
+    // Advance tip-face cursor for every capped source grid, even if this LOD omits it.
+    if (tipCaps?.[i / 3] && tipFace != null) tipFace += cols + 1
     start += (rows + 1) * (cols + 1)
   }
   const bark = { triangles, vertices }
@@ -212,7 +224,7 @@ function writer(source, counts, stone = false) {
   g.setIndex(new T.BufferAttribute(idx, 1))
   let cursor = 0,
     vertex = 0
-  function write(start, rows, cols, h, w, scale, support, translation, cap) {
+  function write(start, rows, cols, h, w, scale, support, translation, cap, tipFace) {
     const anchor = (start + 1) * 3
     for (let y = 0; y <= h; y++) {
       const row = start + (stone ? gridIndex(y, rows, h) : Math.round((y * rows) / h)) * (cols + 1)
@@ -242,11 +254,29 @@ function writer(source, counts, stone = false) {
       }
     }
     if (cap) {
-      const rim = vertex - (w + 1)
-      for (let x = 1; x < w - 1; x++) {
-        idx[cursor++] = rim
-        idx[cursor++] = rim + x
-        idx[cursor++] = rim + x + 1
+      // Prefer duplicated planar tip faces when present; otherwise fan the side rim.
+      if (tipFace != null) {
+        const tipRim = vertex
+        for (let x = 0; x <= w; x++) {
+          const pick = tipFace + (stone ? gridIndex(x, cols, w) : Math.round((x * cols) / w))
+          const id = vertex++
+          for (let j = 0; j < attr.length; j++) {
+            const [input, output, n] = attr[j]
+            for (let k = 0; k < n; k++) output[id * n + k] = input[pick * n + k]
+          }
+        }
+        for (let x = 1; x < w - 1; x++) {
+          idx[cursor++] = tipRim
+          idx[cursor++] = tipRim + x
+          idx[cursor++] = tipRim + x + 1
+        }
+      } else {
+        const rim = vertex - (w + 1)
+        for (let x = 1; x < w - 1; x++) {
+          idx[cursor++] = rim
+          idx[cursor++] = rim + x
+          idx[cursor++] = rim + x + 1
+        }
       }
     }
   }

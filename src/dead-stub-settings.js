@@ -21,11 +21,12 @@ export function deadStubSettings(input) {
     throw TypeError('Invalid dead stub settings')
   const settings = { ...deadStubDefaults }
   const raw = input === true ? {} : { ...input }
-  // Older recipes used scale for size; map it onto length once.
-  if (raw.length == null && Number.isFinite(raw.scale)) {
-    raw.length = Math.max(0, Math.min(1, (raw.scale - 0.25) / 2.75))
+  // Older recipes used scale for size; map finite values onto length once.
+  if (Object.hasOwn(raw, 'scale')) {
+    if (!Number.isFinite(raw.scale)) throw RangeError('Invalid dead stub scale')
+    if (raw.length == null) raw.length = Math.max(0, Math.min(1, (raw.scale - 0.25) / 2.75))
     delete raw.scale
-  } else delete raw.scale
+  }
   for (const [k, v] of Object.entries(raw)) {
     if (Object.hasOwn(deadStubLimits, k) && Number.isFinite(v)) {
       const [min, max] = deadStubLimits[k]
