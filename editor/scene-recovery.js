@@ -16,3 +16,8 @@ function requestScene(mode, operation) {
 export const recoverScene = () => requestScene('readonly', (store) => store.get('current'))
 export const rememberScene = (scene) =>
   requestScene('readwrite', (store) => store.put(scene, 'current'))
+
+export const rememberTree = (project) =>
+  requestScene('readwrite', (store) => store.put(project, 'tree:' + Date.now() + ':' + project.species))
+export const savedTrees = () =>
+  requestScene('readonly', (store) => store.getAll(IDBKeyRange.bound('tree:', 'tree:\uffff')))

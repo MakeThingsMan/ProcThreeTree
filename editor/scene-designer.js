@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { assetCatalog } from '../src/catalog.js'
-import { rules } from '../src/rules.js'
 import { assembleForest, needsForestAtlas } from '../src/forest/render.js'
 import { modelCache } from './forest/cache.js'
-import { assetThumbnail } from './library.js'
+import { sceneProject, assetName } from './scene-project.js'
+import { modelInstances } from './scene-models.js'
 import { newScene, readScene, sceneHistory, selectEntities } from './scene-document.js'
 import { recoverScene, rememberScene } from './scene-recovery.js'
 import { svg } from './icons.js'
@@ -39,8 +39,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   sun.shadow.bias = -.0003
   const compass = viewCompass(camera, controls, invalidate)
   sceneDocks()
-  let hand = false, local = false, folder = 'Trees'
-  const chosen = new Set()
+  let hand = false, local = false
+  const models = modelInstances(world)
   const inspect = transformInspector((prop, axis, value) => {
     history.run({ entities: entities().map((e) => delta(e, { ...e, [prop]: e[prop].with(axis, value) })) })
   })
@@ -80,7 +80,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const markerMaterial = new T.LineBasicMaterial({ color: 0xffab4c, depthTest: false })
   const ray = new T.Raycaster()
   const pointer = new T.Vector2()
-  const history = sceneHistory((update) => {
+  const history = sceneHistory((update, command) => {
     const previous = scene.environment
     scene = update(scene)
     if (scene.environment !== previous) {
@@ -91,9 +91,12 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     }
     const present = new Set(scene.entities.map((e) => e.id))
     selected = new Set([...selected].filter((id) => present.has(id)))
+    if (command.models) models.retain(scene.models)
+    if (active) project.changed(command)
     persist()
     refresh()
   })
+  const project = sceneProject({ trees, current: () => scene, history, notify, id, models, place, selection: () => entities() })
   function persist() {
     rememberScene(scene).catch(() => {
       if (recovery) notify('Scene recovery is unavailable. Use Save to keep your scene.')
@@ -140,6 +143,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     invalidate()
   }
   function select(ids, event = {}) {
+    project.clear()
     selected = selectEntities(selected, ids, event.ctrlKey || event.metaKey ? 'toggle' : event.shiftKey ? 'add' : 'replace')
     refreshSelection(false)
   }
@@ -164,7 +168,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       pivot.updateMatrixWorld()
       gizmo.attach(pivot)
     }
-    inspect(items, items[0] && (items[0].override ?? prefabMap().get(items[0].prefab).recipe).species)
+    inspect(items, items[0] && (items[0].override?.species ?? assetName(prefabMap().get(items[0].prefab))))
     $('sceneCount').textContent = scene.entities.length.toLocaleString()
     $('sceneGround').ariaPressed = String(!items.length)
     $('sceneHint').textContent = items.length
@@ -189,7 +193,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       groups.get(e.prefab).push(e)
     }
     for (const prefab of scene.prefabs) {
-      const name = prefab.recipe.species
+      const name = assetName(prefab)
       const rows = groups.get(prefab.id)
       if (!rows) continue
       const group = document.createElement('details')
@@ -229,70 +233,23 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (focused) host.querySelector('[data-entity="' + focused + '"]')?.focus({ preventScroll: true })
     host.scrollTop = scroll
   }
-  for (const name of ['Trees', 'In scene', 'Australian', ...new Set(trees.map((t) => t.type))]) {
-    const entry = button(name)
-    entry.insertAdjacentHTML('afterbegin', svg(name === 'Trees' ? 'FolderOpen' : 'Folder'))
-    entry.onclick = () => { folder = name; assets() }
-    $('sceneFolders').append(entry)
-  }
-  function assets() {
-    const host = $('scenePrefabs')
-    host.replaceChildren()
-    const query = $('sceneAssetSearch').value
-    for (const entry of $('sceneFolders').children) entry.ariaPressed = String(entry.textContent === folder)
-    $('scenePath').textContent = 'Assets / ' + folder
-    const byId = prefabMap()
-    const used = new Set(scene.entities.map((e) => (e.override ?? byId.get(e.prefab).recipe).species))
-    for (const item of trees.filter((item) => (folder === 'Trees' || item.type === folder ||
-      (folder === 'Australian' && item.regions.includes('australia')) || (folder === 'In scene' && used.has(item.name))) &&
-      (matches(item.name, query) || matches(item.botanicalName ?? '', query)))) {
-      const card = button(item.name)
-      card.title = item.name + ' · ' + item.botanicalName + ' · ' + item.height + ' m'
-      card.ariaPressed = String(chosen.has(item.name))
-      card.onclick = (event) => {
-        const add = event.ctrlKey || event.metaKey || event.shiftKey
-        if (!add) chosen.clear()
-        if (chosen.has(item.name)) chosen.delete(item.name)
-        else chosen.add(item.name)
-        for (const child of host.children) child.ariaPressed = String(chosen.has(child.dataset.species))
-      }
-      const img = new Image()
-      img.alt = ''
-      img.loading = 'lazy'
-      img.draggable = false
-      img.src = assetThumbnail(item.id)
-      card.prepend(img)
-      card.draggable = true
-      card.dataset.species = item.name
-      card.ondragstart = (event) => {
-        event.dataTransfer.effectAllowed = 'copy'
-        event.dataTransfer.setData('application/x-treegen-prefab', item.name)
-      }
-      card.ondblclick = () => {
-        const p = controls.target.clone()
-        ray.set(new T.Vector3(p.x, 8192, p.z), new T.Vector3(0, -1, 0))
-        const hit = ray.intersectObject(floor)[0]
-        if (hit) place(item.name, hit.point)
-      }
-      host.append(card)
+  function place(source, point) {
+    if (!point) {
+      const p = controls.target
+      ray.set(new T.Vector3(p.x, 8192, p.z), new T.Vector3(0, -1, 0))
+      point = hitGround()
     }
-    if (!host.childElementCount) host.innerHTML = '<p class="sceneEmpty">No prefabs</p>'
-  }
-  function place(name, point) {
-    if (!assetByName.has(name) || scene.entities.length >= 20000) return
-    const key = 'catalog-' + assetByName.get(name).id
-    const prefab = scene.prefabs.find((p) => p.id === key)
-    if (!prefab && scene.prefabs.length >= 512) return notify('This scene has reached its prefab limit.')
-    const entity = { id: id(), prefab: key, position: point.toArray(), rotation: [0, 0, 0], scale: [1, 1, 1] }
+    if (!point || scene.entities.length >= 20000) return
+    const change = project.resolve([source])
+    if (!change) return
+    const entity = { id: id(), prefab: change.items[0].id, position: point.toArray(), rotation: [0, 0, 0], scale: [1, 1, 1] }
     selected = new Set([entity.id])
-    history.run({ entities: [delta(null, entity)], ...(prefab ? {} : {
-      prefabs: [delta(null, { id: key, recipe: rules({ species: name }) })],
-    }) })
+    history.run({ entities: [delta(null, entity)], prefabs: change.prefabs })
   }
   function plan() {
     const p = prefabMap(), indices = new Map(), models = [], instances = []
     for (const e of scene.entities) {
-      if (e.hidden) continue
+      if (e.hidden || p.get(e.prefab).model) continue
       const key = e.override ? JSON.stringify(e.override) : e.prefab
       if (!indices.has(key)) {
         indices.set(key, models.length)
@@ -312,11 +269,24 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   async function rebuild() {
     const serial = ++revision
+    let byEntity
+    try {
+      for (const model of scene.models) {
+        await models.load(model.data)
+        if (serial !== revision) { models.retain(scene.models); return }
+      }
+      byEntity = models.draw(scene, previews)
+    } catch (error) {
+      if (serial !== revision) return
+      notify('Could not load scene model: ' + error.message)
+      byEntity = models.draw(scene, previews)
+    }
     const next = plan()
     if (!next.instances.length) {
       replaceForest(null)
       lastPlan = lastModels = lastAtlases = null
-      modelByEntity.clear()
+      modelByEntity = byEntity
+      refreshSelection(false)
       cache.cancel()
       cache.retain([])
       return
@@ -331,7 +301,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       lastPlan = next
       lastModels = models
       lastAtlases = atlases
-      modelByEntity = new Map(next.instances.map((item) => [item.id, models[item.model]]))
+      modelByEntity = byEntity
+      for (const item of next.instances) modelByEntity.set(item.id, models[item.model])
       cache.retain(models)
       if (!gesture && !preview) refreshSelection()
       invalidate()
@@ -340,7 +311,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     }
   }
   function refresh() {
-    if (active) { refreshSelection(); rebuild(); if (folder === 'In scene') assets() }
+    if (active) { refreshSelection(); rebuild() }
     else historyChanged()
   }
   function bounds(e) {
@@ -408,6 +379,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       previews.set(e.id, copy)
       world.add(copy)
     }
+    models.draw(scene, previews)
     if (lastPlan && previews.size) {
       const rest = { ...lastPlan, instances: lastPlan.instances.filter((item) => !previews.has(item.id)) }
       replaceForest(assembleForest(rest, lastModels, lastAtlases))
@@ -528,15 +500,14 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   })
   canvas.addEventListener('drop', (e) => {
     if (!active) return
-    const name = e.dataTransfer.getData('application/x-treegen-prefab')
-    if (!assetByName.has(name)) return
+    const source = project.get(e.dataTransfer.getData('application/x-treegen-prefab'))
+    if (!source) return
     e.preventDefault()
     point(e)
     const p = hitGround()
-    if (p) place(name, p)
+    if (p) place(source, p)
   })
   $('sceneSearch').oninput = hierarchy
-  $('sceneAssetSearch').oninput = assets
   for (const btn of $('sceneTools').querySelectorAll('[data-transform]'))
     btn.onclick = () => transformMode(btn.dataset.transform)
   $('sceneFrame').onclick = () => frame()
@@ -570,6 +541,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   function openRecipe(entity) {
     if (edit || entity.hidden) return
     const prefab = prefabMap().get(entity.prefab)
+    if (prefab.model) return frame()
     edit = { entity, prefab }
     $('sceneEditScope').value = 'instance'
     exit(true)
@@ -612,6 +584,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     $('mesh').classList.add('active')
     ++revision
     cache.cancel()
+    project.close()
+    models.clear()
     replaceForest(null)
     lastPlan = lastModels = lastAtlases = null
     modelByEntity.clear()
@@ -630,6 +604,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       selected.clear()
       history.clear()
       collapsed.clear()
+      models.retain(scene.models)
       if (file) persist()
     }
     if (!active) {
@@ -660,7 +635,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       controls.target.copy(snapshot.target)
       controls.update()
     } else frame()
-    assets()
+    project.open()
+    project.refresh()
     transformMode('translate')
     refresh()
   }

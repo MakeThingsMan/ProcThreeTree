@@ -86,7 +86,18 @@ body.sceneDesigner .sceneEntity button:first-child { flex: 1; padding-left: 45px
 #sceneBrowser { flex: 1; min-height: 0; display: grid; grid-template-columns: min(var(--hierarchy-size, clamp(190px, 17vw, 290px)), 30%) 1fr }
 #sceneFolders { padding: 6px 0; border-right: 2px solid var(--line) }
 #sceneFolders button { width: 100% }
-#sceneFolders button:not(:first-child) { padding-left: 26px }
+#sceneFolders button.category { padding-left: 26px }
+#sceneFolders button[data-folder="Asset Library"] { margin-top: 5px; border-top: 1px solid var(--line); font-weight: 600 }
+#sceneFolderPicker { display:none; min-width:0; background:var(--control); color:var(--ink) }
+#sceneAssets.fileOver { outline:2px dashed var(--accent); outline-offset:-3px }
+#scenePrefabs .sceneEmpty { grid-column: 1 / -1 }
+body.sceneDesigner #scenePrefabs .staticModel { display:block; width:100%; height:calc(var(--tile,92px) - 16px); color:var(--accent); padding:12%; margin-bottom:5px }
+@media (max-width: 900px) {
+  #sceneAssets .dockTitle h2, #scenePath, #sceneZoom { display:none }
+  #sceneAssets .dockTitle { padding-left:5px; gap:3px }
+  #sceneAssets .dockSearch { flex:1; min-width:48px }
+  #sceneAssets .dockTitle button:not(:last-child) svg { display:none }
+}
 #sceneFolders svg { color: var(--accent); fill: var(--soft) }
 #sceneZoom { width: 78px }
 #scenePrefabs { padding: 8px; display: grid; gap: 5px; grid-template-columns: repeat(auto-fill, minmax(var(--tile,92px), 1fr)); grid-auto-rows: calc(var(--tile,92px) + 15px); align-content: start }
@@ -140,4 +151,5 @@ body.sceneDesigner #sceneCompass button:last-child { left: 50%; top: 92%; width:
   body.sceneDesigner .history { padding: 0; border: none }
   body.sceneDesigner header button { padding: 0 4px; font-size: 11px }
   #sceneBrowser { grid-template-columns: 1fr }
+  #sceneFolderPicker { display:block; max-width:30%; height:24px; font-size:11px }
 }

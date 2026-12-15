@@ -179,6 +179,7 @@
               <button id="sceneDuplicate" title="Duplicate (Ctrl+D)">@Copy Duplicate</button>
               <button id="sceneDelete" title="Delete selection">@Trash2</button>
             </div>
+            <div class="dockActions"><button id="sceneMakePrefab">@Box Save as prefab</button></div>
           </details>
           <div id="sceneContext"></div>
           <details open id="sceneEnvironment">
@@ -199,8 +200,12 @@
       </section>
       <div id="sceneAssets" class="scenePanel">
         <div class="split" data-resize="bottom"></div>
-        <div class="dockTitle"><h2>@FolderOpen Project</h2><span id="scenePath">Assets / Trees</span>
-          <label class="dockSearch">@Search <input id="sceneAssetSearch" type="search" placeholder="Search prefabs" aria-label="Search prefabs" /></label>
+        <div class="dockTitle"><h2>@FolderOpen Project</h2><span id="scenePath"></span>
+          <select id="sceneFolderPicker" aria-label="Project folder"></select>
+          <button id="sceneImport" title="Import self-contained GLB models or TreeGen JSON trees">@FolderOpen Import</button>
+          <input hidden id="sceneFiles" type="file" multiple accept=".glb,.json"/>
+          <button id="sceneAddPrefab" title="Add selected assets to Prefabs" disabled>@Plus Prefab</button>
+          <label class="dockSearch">@Search <input id="sceneAssetSearch" type="search" placeholder="Search folder" aria-label="Search folder" /></label>
           <input id="sceneZoom" title="Thumbnail size" aria-label="Thumbnail size" type="range" min="68" max="148" value="92"/>
           <button data-dock="bottom" title="Hide project">@PanelBottom</button>
         </div>

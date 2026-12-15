@@ -92,7 +92,7 @@ test('Tilted and Z-up props preserve source coordinates and seat their rotated b
   assert.equal(restored.wood.attributes.rootPin.getX(0), 1)
 })
 
-function glbFixture() {
+function glbFixture(embedded = false) {
   const bin = Buffer.alloc(44)
   ;[0, 0, 0, 0, 0, 1, 2, 1, 1].forEach((v, i) => bin.writeFloatLE(v, 4 * i))
   ;[0, 1, 2].forEach((v, i) => bin.writeUInt16LE(v, 36 + 2 * i))
@@ -104,10 +104,10 @@ function glbFixture() {
       { buffer: 0, byteOffset: 36, byteLength: 6 },
     ],
     accessors: [
-      { bufferView: 0, count: 3, type: 'VEC3', componentType: 5126 },
+      { bufferView: 0, count: 3, type: 'VEC3', componentType: 5126, min: [0,0,0], max: [2,1,1] },
       { bufferView: 1, count: 3, type: 'SCALAR', componentType: 5123 },
     ],
-    images: [{ uri: 'missing.png' }],
+    images: embedded ? [] : [{ uri: 'missing.png' }],
     meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
     nodes: [
       { children: [1], translation: [13, 8, -1] },
@@ -125,6 +125,20 @@ function glbFixture() {
   chunk.writeUInt32LE(0x004e4942, 4)
   return Buffer.concat([header, Buffer.from(json), chunk, bin])
 }
+
+test('Scene models preserve static GLB placement and require embedded resources', async () => {
+  const { loadModel, encodeModel } = await import('../editor/scene-models.js')
+  const { readScene, packScene, newScene } = await import('../editor/scene-document.js')
+  await assert.rejects(loadModel(encodeModel(glbFixture())), /Embed buffers/)
+  const data = encodeModel(glbFixture(true))
+  const tree = await loadModel(data)
+  assert.deepEqual(tree.bounds.min.toArray(), [-2, 0, -.5])
+  tree.dispose()
+  const scene = { ...newScene(), models: [{ id: 'glb', data }],
+    prefabs: [{ id: 'model', name: 'Stone', imported: true, model: 'glb' }] }
+  assert.deepEqual(readScene(packScene(scene)), scene)
+  assert.throws(() => readScene({ ...scene, models: [] }))
+})
 
 test('GLB scene transforms, STL and malformed mesh rejection', async () => {
   const prop = await importFile('stone.glb', glbFixture())

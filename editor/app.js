@@ -25,6 +25,7 @@ import { resolveSpecies } from '../src/plants/names.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
 import { setupThemes } from './themes.js'
+import { rememberTree } from './scene-recovery.js'
 import { modelEffects } from './effects.js'
 import { spritePanel } from './sprites/panel.js'
 import { setupLibrary } from './library.js'
@@ -2184,6 +2185,8 @@ $('save').onclick = () => {
   if (designer.active && new Blob([json]).size > sceneByteLimit)
     return notify('Scene exceeds 32 MiB. Reduce embedded meshes before saving.', true)
   download(json, filename() + '.json')
+  if (project.kind === 'treegen-plant' && !designer.editing)
+    rememberTree(project).catch(() => notify('File downloaded. Saved Trees is unavailable in this browser.'))
 }
 $('open').onclick = () => $('file').click()
 $('file').onchange = async (e) => {

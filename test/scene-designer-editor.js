@@ -93,6 +93,23 @@ window.addEventListener('load', async () => {
     check(document.body.classList.contains('sceneDesigner'), 'Returning from recipe editor left scene mode')
     await reopen(moved)
     check(JSON.stringify((await save()).entities) === JSON.stringify(moved.entities), 'Scene did not reopen intact')
+    const folder = (name) => el('sceneFolders').querySelector(`[data-folder="${name}"]`).click()
+    folder('Asset Library')
+    el('scenePrefabs').firstElementChild.click()
+    el('sceneAddPrefab').click()
+    check(el('scenePrefabs').children.length === 3, 'Did not add a standalone prefab')
+    const files = new DataTransfer()
+    files.items.add(new File([JSON.stringify({ species: 'English Oak', seed: 4321 })], 'Custom.json'))
+    el('sceneFiles').files = files.files
+    await el('sceneFiles').onchange()
+    const imported = el('scenePrefabs').firstElementChild
+    check(imported.textContent === 'Custom', 'Import folder missing recipe')
+    imported.ondblclick()
+    const withImport = await save()
+    await reopen(withImport)
+    const restored = await save()
+    check(restored.prefabs.find((p) => p.id === restored.entities.at(-1).prefab).recipe.seed === 4321,
+      'Imported tree lost its recipe')
     el('openSettings').click()
     check(el('preferences').open && el('forest').textContent.includes('Legacy Terrain'), 'Legacy Terrain missing under Settings')
     await el('forest').onclick()

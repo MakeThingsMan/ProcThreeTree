@@ -12,6 +12,7 @@ export const newScene = () => ({
   kind: 'treegen-scene',
   version: 1,
   environment: { ...daylight },
+  models: [],
   terrain: { size: 256, resolution: 65, heights: Array(65 ** 2).fill(0) },
   prefabs: [],
   entities: [],
@@ -55,13 +56,30 @@ export function readScene(input) {
     if (!object(v) || assetKind[v.species] !== 'tree') throw Error('Unknown tree prefab.')
     return rules(v)
   }
-  const p = clean(prefabs, ({ id, recipe: value }) => ({ id, recipe: recipe(value) }))
+  const nameOf = (v) => {
+    if (typeof v !== 'string' || !v.trim() || v.length > 100) throw Error('Invalid asset name.')
+    return v
+  }
+  if (!Array.isArray(input.models ?? []) || (input.models?.length ?? 0) > 512) throw Error('Invalid models.')
+  const models = clean(input.models ?? [], ({ id, data }) => {
+    if (typeof data !== 'string' || data.length > 16 * 1024 * 1024 ||
+      !/^Z2xURgIAAA[A-Za-z0-9+/]+={0,2}$/.test(data)) throw Error('Invalid embedded GLB.')
+    return { id, data }
+  })
+  const modelIds = new Set(ids)
+  const p = clean(prefabs, ({ id, recipe: value, model, name, imported }) => {
+    const info = { id, ...(name !== undefined && { name: nameOf(name) }), ...(imported === true && { imported }) }
+    if (model === undefined) return { ...info, recipe: recipe(value) }
+    if (!modelIds.has(model) || !info.name || value !== undefined) throw Error('Invalid model reference.')
+    return { ...info, model }
+  })
   const overrides = input.overrides ?? []
   if (!Array.isArray(overrides) || overrides.length > entities.length) throw Error('Invalid scene overrides.')
   const resolved = Array.from(overrides, recipe)
-  const prefabIds = new Set(ids)
+  const prefabIds = new Set(p.map((v) => v.id))
+  const staticIds = new Set(p.filter((v) => v.model).map((v) => v.id))
   const e = clean(entities, ({ id, prefab, position, rotation, scale, hidden, override }) => {
-    if (!prefabIds.has(prefab) || !vector(position, -16384, 16384) ||
+    if (!prefabIds.has(prefab) || (staticIds.has(prefab) && override !== undefined) || !vector(position, -16384, 16384) ||
       !vector(rotation, -Math.PI * 2, Math.PI * 2) || !vector(scale, 0.01, 100) ||
       (hidden !== undefined && typeof hidden !== 'boolean'))
       throw Error('Invalid scene entity transform or prefab.')
@@ -71,7 +89,7 @@ export function readScene(input) {
       ...(hidden && { hidden }), ...(value && { override: value }) }
   })
   return { kind: input.kind, version: 1, environment: { ...environment }, terrain: { size: terrain.size, resolution: terrain.resolution,
-    heights: [...terrain.heights] }, prefabs: p, entities: e }
+    heights: [...terrain.heights] }, models, prefabs: p, entities: e }
 }
 
 export function selectEntities(current, ids, mode = 'replace') {
@@ -89,7 +107,7 @@ export function sceneHistory(set, limit = 60) {
     set((document) => {
       const next = { ...document }
       if (command.environment) next.environment = command.environment[forward ? 1 : 0]
-      for (const key of ['prefabs', 'entities']) {
+      for (const key of ['models', 'prefabs', 'entities']) {
         if (!command[key]) continue
         const rows = new Map(document[key].map((entry) => [entry.id, entry]))
         if (first) {
@@ -107,7 +125,7 @@ export function sceneHistory(set, limit = 60) {
         if (!forward) for (const [i, row] of command.removed[key]) next[key].splice(i, 0, row)
       }
       return next
-    })
+    }, command)
   }
   return {
     get canUndo() { return !!undo.length },
