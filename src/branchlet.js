@@ -46,6 +46,7 @@ const designs = {
   'Atlantic White Cedar': ['fan', 0.347, 4.3, 1.14, 0.953, 9],
   'Alaska Yellow Cedar': ['fan', 0.41, 5.9, 1.18, 1.24, 13],
   'Siberian Fir': ['fir', 0.53, 26, 0.855, 0.9, 9],
+  'African Pencil Cedar': ['cypress', 0.34, 2.9, 0.83, 1.13, 11],
   'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
 }
 
