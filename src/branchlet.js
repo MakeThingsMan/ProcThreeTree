@@ -27,6 +27,7 @@ const designs = {
   'Japanese Cedar': ['awl', 0.38, 14, 1.55, 1.05, 12],
   'Rocky Mountain Juniper': ['cypress', 0.31, 3.1, 0.91, 1.14, 10],
   'Hinoki Cypress': ['fan', 0.32, 3.2, 1.02, 1.04, 11],
+  'Chilean Cedar': ['cypress', 0.33, 5.1, 1.36, 1.11, 11],
   'Italian Cypress': ['cypress', 0.342, 4.7, 1.06, 0.97, 10],
   'Monterey Cypress': ['cypress', 0.486, 5.5, 1.22, 1.22, 12],
   'Patagonian Cypress': ['trimerous', 0.537, 2.95, 0.91, 1.26, 14],
