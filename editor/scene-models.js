@@ -66,11 +66,12 @@ function checkGeometryBudget(json) {
   }
 }
 
-function staticGeometry(node) {
+function staticGeometry(node, primitive) {
   const weights = node.morphTargetInfluences
   if (!weights?.some(Boolean)) return node.geometry
   const geometry = node.geometry.clone()
   for (const [name, targets] of Object.entries(geometry.morphAttributes)) {
+    const semantic = name === 'color' ? 'COLOR_0' : name.toUpperCase()
     const base = geometry.getAttribute(name)
     if (!base) continue
     const values = new Float32Array(base.count * base.itemSize)
@@ -78,7 +79,7 @@ function staticGeometry(node) {
       for (let k = 0; k < base.itemSize; k++) {
         let value = base.getComponent(i, k)
         for (let j = 0; j < targets.length; j++)
-          if (weights[j] && k < targets[j].itemSize)
+          if (weights[j] && primitive.targets[j][semantic] !== undefined && k < targets[j].itemSize)
             value += weights[j] * targets[j].getComponent(i, k)
         values[i * base.itemSize + k] = value
       }
@@ -114,10 +115,16 @@ export async function loadModel(data) {
     if (!url.startsWith('blob:')) throw Error('Only embedded GLB resources are supported.')
     return url
   })
-  const { scene } = await new GLTFLoader(manager).parseAsync(bytes.buffer, '')
+  const { scene, parser } = await new GLTFLoader(manager).parseAsync(bytes.buffer, '')
   const group = new T.Group()
   try {
     scene.updateMatrixWorld(true)
+    scene.traverse((node) => {
+      if (!node.isMesh || !node.morphTargetInfluences?.length) return
+      const { meshes, primitives } = parser.associations.get(node)
+      node.geometry = staticGeometry(node, json.meshes[meshes].primitives[primitives])
+      node.morphTargetInfluences = undefined
+    })
     const bounds = new T.Box3().setFromObject(scene, true)
     const size = bounds.getSize(new T.Vector3())
     if (!(size.length() > 0 && size.length() < 16384)) throw Error('Invalid model bounds.')
@@ -125,7 +132,7 @@ export async function loadModel(data) {
     base.y = bounds.min.y
     scene.traverse((node) => {
       if (!node.isMesh) return
-      const part = new T.Mesh(staticGeometry(node), node.material)
+      const part = new T.Mesh(node.geometry, node.material)
       part.matrix.makeTranslation(-base.x, -base.y, -base.z).multiply(node.matrixWorld)
       part.matrixAutoUpdate = false
       part.castShadow = part.receiveShadow = true
