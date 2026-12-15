@@ -49,7 +49,7 @@ export const palms = [
     'A tall tapering trunk supports a fountain of green fronds with two even ranks of narrow leaflets.',
     palm([14.78,.269,.552,.364,.62,21,8,.206,.132,.489],
       ['frond',.201,1.124,'#2f5826','#8fbc46'],
-      ['satin','#89816a',.642,1.426,.182],
+      ['ringed','#8b8877',.75,1.426,.182],
       .049,[-.567,1.318,.274,.14,-.069,.124,.143])),
   plant(1252, 'Ravenea xerophila', 'Ravenea xerophila', 'Palms',
     'dry scrub rocky', 'evergreen silver pinnate',
