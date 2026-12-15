@@ -43,6 +43,7 @@ const nativeBark = {
   'Small-leaved Lime': 'diamond',
   'Golden Ash': 'diamond',
   'Loop-root Mangrove': 'box',
+  'Sycamore Maple': 'lace',
   'American Sycamore': 'lace',
   'Scribbly Gum': 'scribbly',
   'Fiddle-leaf Fig': 'fine',
@@ -254,20 +255,24 @@ export function structure(type, field, settings) {
         fleck = clamp(1.6 * layer - 0.32)
         break
       }
+      case 'Sycamore Maple':
       case 'patchy': {
         // Overlapping islands of shed bark. Use a separate low-frequency
         // field for the age of the exposed skin, so spots have several tones.
         const plane = pattern === 'American Sycamore'
+        const maple = pattern === 'Sycamore Maple'
         const track = pattern === 'Scribbly Gum'
         const patch =
-          noise(x, y, period(plane ? 8 : 9), period(plane ? 11 : 5)) + 0.119 * chip + 0.042 * grit
+          noise(x, y, period(maple ? 17 : plane ? 8 : 9), period(maple ? 15 : plane ? 11 : 5)) +
+          0.119 * chip +
+          0.042 * grit
         const stage = clamp(patch) * 3.99
         const lip = cut(ridge(stage), 0.22)
         const tone = floor(stage) / 3
         channel = 0.133 * lip
         lift = 0.129 * tone + 0.065 * lip
         stain = (tone - 0.5) * (track ? 0.29 : plane ? 0.64 : 0.57) + 0.12 * drift
-        fleck = tone
+        fleck = maple ? tone ** 3 : tone
         if (track) {
           // Sinuous, interrupted galleries wander across pale inner bark.
           const path =
