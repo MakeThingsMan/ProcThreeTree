@@ -104,10 +104,7 @@ test('all native archives contain self-contained assets, generated code and the 
       assert.match(text('README.txt'), /Unbaked keyboard controls: KeyE/)
       const { frames } = JSON.parse(text('animation.json'))
       assert.equal(frames.filter(({ i }) => i === 0).length, 150)
-      assert.deepEqual(
-        frames.filter(({ i }) => i === 1).map(({ pose }) => pose[9]),
-        [1],
-      )
+      assert.ok(!frames.some(({ i }) => i === 1))
       assert.ok(Math.abs(frames.at(-1).pose[0] - 11) < 1e-6)
     } else {
       assert.match(text(script), /Write\(1, 9/)
@@ -142,6 +139,26 @@ test('Blender lists even non-portable controls instead of rejecting an input-fre
   scene.blueprints[0].nodes[9].params.key = 'ShiftLeft'
   const files = unzipSync(await sceneArchive(context(scene), 'player', 'Blender'))
   assert.match(strFromU8(files['README.txt']), /Unbaked keyboard controls: ShiftLeft/)
+})
+
+test('only changed poses count against the Blender bake limit', async () => {
+  const scene = fixture()
+  scene.cameraId = null
+  scene.objects = Array.from({ length: 501 }, (_, i) => ({
+    ...scene.objects[0],
+    id: `item${i}`,
+    kind: 'empty',
+  }))
+  const nodes = (scene.blueprints[0].nodes = [
+    { id: 'key', type: 'keyDown', next: { then: 'toggle' } },
+    { id: 'toggle', type: 'toggleVisible' },
+    { id: 'tick', type: 'tick', next: { then: 'show' } },
+    { id: 'show', type: 'setVisible' },
+  ])
+  const files = unzipSync(await sceneArchive(context(scene), 'player', 'Blender'))
+  assert.deepEqual(JSON.parse(strFromU8(files['animation.json'])).frames, [])
+  nodes[2].next.then = 'toggle'
+  await assert.rejects(sceneArchive(context(scene), 'player', 'Blender'), /500 animated targets/)
 })
 
 const allNodes = Object.entries(blueprintNodes).flatMap(([type, spec]) =>
