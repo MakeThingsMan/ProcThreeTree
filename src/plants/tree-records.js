@@ -108,7 +108,7 @@ export const arboretum = [
   ["Dahurian Birch","Betula dahurica","asia china","dry woodland","twisted",13,31,22,45,15,"scroll","#806252","ovate",303,9,18,16,"#4e7035","deciduous peeling"],
   ["Monarch Birch","Betula maximowicziana","asia japan","mountain forest","tower",24,61,31,45,19,"lenticel","#bfb1a2","cordate",435,14,28,26,"#5b773e","deciduous"],
   ["Japanese Cherry Birch","Betula grossa","asia japan","mountain forest","vase",17,34,29,38,18,"lenticel","#5c524d","cordate",335,11,27,17,"#507032","deciduous peeling"],
-  ["Manchurian Birch","Betula costata","asia china","riparian forest","weeping",16,28,26,39,16,"scroll","#a88469","diamond",334,10,21,18,"#58793c","deciduous"],
+  ["Manchurian Birch","Betula costata","asia china","riparian forest","weeping",16,28,26,39,16,"scroll","#8d7867","ovate",265,10,21,18,"#58793c","deciduous"],
 
   // Conifers and larches
   ["Lodgepole Pine","Pinus contorta","north-america canada usa","mountain boreal","spire",24,34,32,17,35,"scaly","#745247","pine",291,10,2,21,"#325732","evergreen"],
