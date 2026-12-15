@@ -344,7 +344,7 @@ export const modelDates = {
   "Himalayan Blue Pine": ["2026-12-12T07:26:54Z","2026-12-13T19:12:01Z","190254458b72608d4d2b"],
   "West Himalayan Spruce": ["2026-12-12T07:26:54Z","2026-12-15T19:09:10Z","34316ed5bb0088383b85"],
   "Himalayan Horse Chestnut": ["2026-12-12T07:26:54Z","2026-12-15T19:09:10Z","fae8f1b689e1650485af"],
-  "Indian Rosewood": ["2026-12-12T07:26:54Z","2026-12-15T19:09:10Z","711168e703303d5bf4ee"],
+  "Indian Rosewood": ["2026-12-12T07:26:54Z","2026-12-15T20:00:39Z","27023ef4d0c40da7b31d"],
   "Himalayan Honeysuckle": ["2026-12-12T07:26:54Z","2026-12-12T19:07:23Z","363b1137ba2e000a954f"],
   "Flaky Juniper": ["2026-12-12T07:26:54Z","2026-12-12T19:02:26Z","00bc27586103a64a6b93"],
   "False Brome": ["2026-12-12T07:26:54Z","2026-12-13T19:12:01Z","6907259dc956e7ba534f"],
