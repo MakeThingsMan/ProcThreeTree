@@ -23,7 +23,7 @@ export const australia = [
     'Check the irregular low forks, rough corky plates, saw-edged leaves and upright two-tone red spikes.',
     canopy('Flowering',[5.737,.25,.167,.529,.579,15,6,.765,.74,.154],
       ['brush',.356,1.18,'#516e47','#d24350'],
-      ['cork','#675348',1.828,.85,.178],
+      ['furrowed','#665646',1.828,.85,.178],
       crown(.689,[.787,1,.782,.65,.358],.137,.927),simple(.187,'obovate',15,13,.038))),
   plant(1038, 'Pink Everlasting', 'Rhodanthe chlorocephala', 'Southwest woodlands',
     'semiarid sandy plains meadow', 'annual pink papery yellow',
