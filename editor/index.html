@@ -182,7 +182,6 @@
             </div>
             <div class="dockActions"><button id="sceneMakePrefab">@Box Save as prefab</button></div>
           </details>
-          <div id="sceneComponents"></div>
           <div id="sceneContext">
             <details>
               <summary>@Grid3x3 Terrain dimensions</summary>
@@ -191,7 +190,7 @@
               <div class="dockActions"><button id="landResize">Resample terrain</button></div>
             </details>
             <details open>
-              <summary>@Mountain Paint terrain</summary>
+              <summary>@Mountain Sculpt &amp; paint terrain</summary>
               <div id="terrainTools" class="brushTools">
                 <button data-brush="raise">Raise</button><button data-brush="lower">Lower</button>
                 <button data-brush="smooth">Smooth</button><button data-brush="flatten">Flatten</button>
@@ -200,13 +199,15 @@
                 <button data-brush="hydraulic">Hydraulic</button>
               </div>
               <label>Radius (m)<input id="terrainRadius" type="number" min="1" max="128" value="8"/></label>
-              <label>Strength<input id="terrainStrength" type="range" min=".01" max="1" step=".01" value=".45"/></label>
+              <p class="sceneEmpty" id="terrainHint">Choose a brush, then drag on the ground.</p>
+              <label>Strength<input id="terrainStrength" type="range" min=".01" max="1" step=".01" value=".75"/></label>
               <label>Falloff<input id="terrainFalloff" type="range" min=".05" max="2" step=".05" value="1"/></label>
               <label hidden>Height (m)<input id="terrainHeight" type="number" min="-4096" max="4096" value="0"/></label>
               <label hidden>Material<select id="terrainLayer"></select></label>
               <label hidden>Height stamp<input id="terrainStamp" type="file" accept="image/png,image/jpeg"/></label>
             </details>
           </div>
+          <div id="sceneComponents"></div>
           <details id="rootFit">
             <summary>@Sprout Root fitting</summary>
             <label>Live terrain &amp; props<input type="checkbox" id="liveRoots"/></label>
@@ -446,6 +447,7 @@
           <button data-transform="scale" title="Scale (R)">@Scaling</button>
         </div>
         <div id="sceneCompass" class="scenePanel">
+          <span aria-hidden="true"></span>
           <button title="View along X">X</button><button title="View from above">Y</button><button title="View along Z">Z</button>
           <button title="Reset perspective">Persp</button>
         </div>

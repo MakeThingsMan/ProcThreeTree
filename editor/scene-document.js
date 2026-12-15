@@ -2,6 +2,8 @@ import { assetKind } from '../src/catalog.js'
 import { rules } from '../src/rules.js'
 import { rootSiteSettings } from '../src/root-site.js'
 import { readQuality, readCamera } from './scene-play-settings.js'
+import { readRootNetwork } from './scene-root-network-bake.js'
+import { readWood } from './wood-session.js'
 import { readLight, readLighting } from './scene-lighting.js'
 import { readMaterials } from './scene-materials.js'
 import { readWind } from './scene-wind.js'
@@ -29,6 +31,7 @@ export const newScene = () => ({
   terrain: readTerrain({ size: 256, resolution: 257, heights: Array(257 ** 2).fill(0) }),
   brushes: [],
   liveRoots: true,
+  rootNetwork: null,
   prefabs: [],
   entities: [],
 })
@@ -80,11 +83,12 @@ export function readScene(input) {
     return { id, data }
   })
   const modelIds = new Set(ids)
-  const p = clean(prefabs, ({ id, recipe: value, model, name, imported }) => {
+  const p = clean(prefabs, ({ id, recipe: value, model, name, imported, wood }) => {
     const info = { id, ...(name !== undefined && { name: nameOf(name) }), ...(imported === true && { imported }) }
+    if (wood !== undefined && (model === undefined || imported)) throw Error('Invalid wood prefab.')
     if (model === undefined) return { ...info, recipe: recipe(value) }
     if (!modelIds.has(model) || !info.name || value !== undefined) throw Error('Invalid model reference.')
-    return { ...info, model }
+    return { ...info, model, ...(wood !== undefined && { wood: readWood(wood, recipe) }) }
   })
   const overrides = input.overrides ?? []
   if (!Array.isArray(overrides) || overrides.length > entities.length) throw Error('Invalid scene overrides.')
@@ -157,6 +161,7 @@ export function readScene(input) {
   })
   return { kind: input.kind, version: 1, environment: { ...environment }, terrain: readTerrain(terrain),
     quality:readQuality(input.quality), lighting:readLighting(input.lighting), cameraId, objects, materials, blueprints,
+    rootNetwork: readRootNetwork(input.rootNetwork),
     models, prefabs: p, entities: e, brushes, liveRoots: input.liveRoots ?? true }
 }
 

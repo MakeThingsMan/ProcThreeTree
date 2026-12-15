@@ -132,6 +132,35 @@ window.addEventListener('load', async () => {
     el('undo').click()
     check((await save()).terrain.data === flat.terrain.data, 'Terrain undo failed')
     el('redo').click()
+    const raised = await save()
+    document.querySelector('[data-brush="smooth"]').click()
+    pointer('pointerdown', x, y)
+    pointer('pointerup', x, y)
+    check((await save()).terrain.data !== raised.terrain.data, 'Smooth did not edit heights')
+    el('undo').click()
+    check((await save()).terrain.data === raised.terrain.data, 'Smooth undo did not restore hill')
+    document.querySelector('[data-brush="paint"]').click()
+    el('terrainLayer').value = 3
+    for (const px of [x-90,x+90]) {
+      pointer('pointerdown', px, y)
+      pointer('pointerup', px, y)
+    }
+    const separated = (await save()).terrain.data
+    el('undo').click()
+    el('undo').click()
+    pointer('pointerdown', x - 90, y)
+    pointer('pointermove', x, area.top - 5)
+    pointer('pointermove', x + 90, y)
+    pointer('pointerup', x + 90, y)
+    check((await save()).terrain.data === separated, 'Paint bridged a gap outside the viewport')
+    el('undo').click()
+    pointer('pointerdown', x - 90, y)
+    pointer('pointermove', x + 90, y)
+    pointer('pointerup', x + 90, y)
+    check((await save()).terrain.data !== raised.terrain.data, 'Paint did not edit terrain')
+    check((await save()).terrain.data !== separated, 'Fast paint stroke skipped intermediate samples')
+    el('undo').click()
+    check((await save()).terrain.data === raised.terrain.data, 'Paint undo did not restore hill')
     document.querySelector('[data-transform="translate"]').click()
     el('sceneEntities').querySelector('[data-entity]').click()
     el('rootBake').click()
@@ -152,6 +181,9 @@ window.addEventListener('load', async () => {
     const planted = await save()
     check(planted.brushes.length && planted.entities.length > restored.entities.length, 'Planting failed')
     check(planted.entities.some(e=>e.independent && e.tint && e.override != null), 'Missing independent colours')
+    // Give the frozen patch a distinctive depth not present in the live terrain.
+    planted.entities[0].rootBake.ground.heights.fill(-1)
+    planted.prefabs.find(p => p.id === planted.entities[0].prefab).recipe.leafOpacity = 0.35
     await reopen(planted)
     check((await save()).brushes[0].id === planted.brushes[0].id, 'Lost brush')
     const create = name => {
@@ -161,6 +193,101 @@ window.addEventListener('load', async () => {
       button.click()
     }
     const quality = [...el('component-play').querySelectorAll('select')].find(s=>s.querySelector('[value="Mobile"]'))
+    const root = name => el('component-roots').querySelector(`[data-${name}]`)
+    root('add').click()
+    root('bake').click()
+    const network = (await save()).rootNetwork
+    check(network?.bake?.tiles.length, 'Root bake missing')
+    root('remove').click()
+    check(!(await save()).rootNetwork, 'Root removal failed')
+    el('undo').click()
+    create('Scatter rocks…')
+    await el('component-rocks').querySelector('button').onclick()
+    const rocks = await save()
+    check(rocks.models.length === 1 && rocks.entities.length > planted.entities.length + 1, 'No shared rock batch')
+    el('sceneEntities').querySelector('[data-entity]').click()
+    check(!el('cutWood').hidden, 'Wood tool missing')
+    await el('cutWood').onclick()
+    const workshop = document.querySelector('dialog.wood-editor[open]')
+    check(workshop, 'Wood workshop did not open')
+    const control = name => workshop.querySelector(`[name="${name}"]`)
+    const parseGLB = bytes => JSON.parse(new TextDecoder().decode(
+      bytes.subarray(20, 20 + new DataView(bytes.buffer).getUint32(12, true))))
+    const originalURL = URL.createObjectURL
+    let standing
+    URL.createObjectURL = blob => { standing = blob; return originalURL(blob) }
+    try { await control('export').onclick() } finally { URL.createObjectURL = originalURL }
+    const fresh = parseGLB(new Uint8Array(await standing.arrayBuffer()))
+    const leaf = fresh.materials.find(m => m.name === 'leaf')
+    check(leaf?.alphaMode === 'BLEND' && leaf.pbrMetallicRoughness.baseColorFactor[3] === 0.35,
+      'Wood GLB lost leaf opacity')
+    const trunk = fresh.meshes[fresh.nodes.find(n => n.name === 'bark').mesh].primitives[0]
+    check(fresh.accessors[trunk.attributes.POSITION].min[1] <= -1, 'Wood GLB lost frozen root depth')
+    control('logs').onclick()
+    check(control('pieces').length > 1 && +control('time').max === 180, 'No simulated logs')
+    control('time').value = 180
+    control('time').oninput()
+    control('fixed').click()
+    check(control('time').disabled, 'Pin did not invalidate the previous bake')
+    control('fixed').click()
+    check(!control('time').disabled && +control('time').value === 180, 'Unpin failed to settle wood')
+    control('sticks').onclick()
+    control('time').value = 180
+    control('time').oninput()
+    check(control('pieces').selectedOptions[0].textContent.includes('Stick'), 'No harvested sticks')
+    const count = control('pieces').length
+    control('delete').click()
+    check(control('pieces').length === count - 1, 'Deleting wood failed')
+    control('undo').click()
+    check(control('pieces').length === count, 'Undo wood deletion failed')
+    control('aged').onclick()
+    await control('save').onclick()
+    check(!workshop.open, 'Wood export failed: ' + workshop.querySelector('[role=status]').textContent)
+    const woodland = await save()
+    check(woodland.models.length === 2 && woodland.entities.length === rocks.entities.length, 'No wood replacement')
+    const woodBytes = Uint8Array.from(atob(woodland.models[1].data), c=>c.charCodeAt(0))
+    const glb = parseGLB(woodBytes)
+    for (const name of ['End grain','Exposed timber']) {
+      const mats=glb.materials.filter(m=>m.name===name)
+      check(mats.length===1 && mats[0].normalTexture && mats[0].pbrMetallicRoughness.baseColorTexture,
+        'Missing shared wood textures for '+name)
+    }
+    el('undo').click()
+    check((await save()).entities[0].prefab === planted.entities[0].prefab, 'Wood undo failed')
+    await reopen(woodland)
+    check(JSON.stringify((await save()).rootNetwork) === JSON.stringify(network), 'Root network not preserved')
+    check((await save()).models.length === 2, 'Generated props lost')
+    el('sceneEntities').querySelector(`[data-entity="${woodland.entities[0].id}"]`).click()
+    check(el('cutWood').textContent === 'Edit wood…', 'Saved wood is not editable')
+    await el('cutWood').onclick()
+    const editWood = document.querySelector('dialog.wood-editor[open]')
+    const editControl = name => editWood.querySelector(`[name="${name}"]`)
+    check(editControl('pieces').length === count && +editControl('years').value === 50, 'Lost pieces or age')
+    editControl('auto').checked = false
+    editControl('delete').click()
+    editControl('fresh').click()
+    await editControl('save').onclick()
+    const edited = await save()
+    const woodPrefab = edited.prefabs.find(p => p.id === edited.entities[0].prefab)
+    check(!editWood.open && edited.models.length === 2 && woodPrefab.wood.pieces.length === count - 1 &&
+      woodPrefab.wood.years === 0, 'Workshop edits did not replace the single-use prefab')
+    el('undo').click()
+    check((await save()).prefabs.find(p => p.id === woodPrefab.id).wood.years === 50, 'Wood edits not undoable')
+    const scaled = structuredClone(woodland)
+    scaled.entities[0].scale = [2, 3, 2]
+    await reopen(scaled)
+    el('sceneEntities').querySelector(`[data-entity="${scaled.entities[0].id}"]`).click()
+    await el('cutWood').onclick()
+    const reset = document.querySelector('dialog.wood-editor[open]')
+    reset.querySelector('[name="reset"]').click()
+    await reset.querySelector('[name="save"]').onclick()
+    const standingScene = await save()
+    const treePrefab = standingScene.prefabs.find(p => p.id === woodPrefab.id)
+    check(!reset.open && standingScene.entities[0].scale.join() === '2,3,2' &&
+      treePrefab.wood.base.kind === 'tree' && Math.abs(treePrefab.wood.pieces[0].stretch[4] - 1) < 1e-5,
+      'Restore standing tree changed local size or instance scale')
+    await reopen(woodland)
+    el('sceneEntities').querySelectorAll('[data-entity]')[1].click()
     quality.value = 'Mobile'
     quality.onchange()
     const lod = el('component-play').querySelector('option[value="orbit"]').parentElement
@@ -171,12 +298,12 @@ window.addEventListener('load', async () => {
     await bake.onclick()
     const matches = (await save()).quality.lod.bakes
     check(Object.keys(matches ?? {}).length, 'No saved LOD matches')
-    el('sceneEntities').querySelector('[data-entity]').click()
+    el('sceneEntities').querySelectorAll('[data-entity]')[1].click()
     el('component-materials').querySelector('button').click()
     await until(() => el('sgApply') && !el('sgApply').disabled, 'Material editor did not open')
     await el('sgApply').onclick()
     const styled = await save()
-    check(styled.materials.length === 1 && styled.entities[0].materialId === styled.materials[0].id, 'Material link failed')
+    check(styled.materials.length === 1 && styled.entities[1].materialId === styled.materials[0].id, 'Material link failed')
     canvas.dispatchEvent(new MouseEvent('contextmenu', { clientX: x, clientY: y, cancelable: true }))
     check(el('objectMenu').matches(':popover-open'), 'Right-click menu did not open')
     ;[...el('objectMenu').children].find(b => b.textContent === 'Camera').click()
@@ -235,6 +362,24 @@ window.addEventListener('load', async () => {
     await ticks(6)
     check(status().hidden && frame.contentDocument.querySelector('canvas'), status().textContent)
     frame.remove()
+    const compass = el('sceneCompass')
+    const axes = [...compass.querySelectorAll('button')]
+    const colors = node => [...node.querySelectorAll('circle')].map(c => c.getAttribute('fill')).sort().join()
+    check(compass.querySelectorAll('path').length === 3 && colors(compass) === colors(el('gizmo')) &&
+      getComputedStyle(compass, '::before').content === 'none', 'Compass differs from Mesh')
+    for (const button of axes.slice(0, 3)) {
+      const r = button.getBoundingClientRect()
+      check(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === button, 'Axis hit target blocked')
+      button.click()
+      await ticks()
+      const face = [...compass.querySelectorAll('text')].at(-1)
+      check(face.textContent === button.textContent && Math.abs(+face.getAttribute('x') - 38) < 1,
+        'Camera did not snap to ' + button.textContent)
+    }
+    axes[3].click()
+    await ticks()
+    check([...compass.querySelectorAll('circle')].every(c =>
+      Math.hypot(c.getAttribute('cx') - 38, c.getAttribute('cy') - 38) > 5), 'Perspective reset failed')
     el('openSettings').click()
     check(el('preferences').open && el('forest').textContent.includes('Legacy Terrain'), 'Legacy Terrain missing under Settings')
     await el('forest').onclick()
