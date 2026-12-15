@@ -396,6 +396,19 @@ const clamp = (x) => max(0, min(1, x))
 // vein attached when the number of pairs changes.
 function broadleafSpray(profile, x, v, side, variant, out) {
   const { pairs, terminal = true, pinnae = 0, stagger = 0, tooth = 0, butterfly } = profile
+  // Kōwhai bears many small, nearly equal, rounded leaflets right up to the tip.
+  if (profile.equalPairs) {
+    const pitch = 0.79 / pairs
+    const row = (v - 0.115 - x * 0.048) / pitch - side * 0.046
+    const distance = abs(row - clamp(round(row) / (pairs - 1)) * (pairs - 1))
+    const along = x / (0.84 + 0.06 * sin(2.3 * round(row) + side + variant))
+    const blade = along < 1 && distance < 0.39 * pow(sin(PI * along), 0.48)
+    const apex = clamp((v - 0.899) / 0.098)
+    const tip = x < 0.142 * pow(sin(PI * apex), 0.5)
+    out.alpha = blade || tip || (x < 0.039 && v < 0.928)
+    out.vein = tip ? exp(-x * 43) : exp(-distance * 19)
+    return
+  }
   const start = pairs === 1 ? 0.334 : 0.117
   const end = pairs === 1 ? start : terminal ? 0.671 : 0.799
   const pitch = pairs === 1 ? 0.45 : (end - start) / (pairs - 1)

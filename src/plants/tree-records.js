@@ -287,7 +287,7 @@ export const arboretum = [
   ["Pūriri","Vitex lucens","new-zealand oceania","coastal rainforest","broad",17,76,19,63,19,"plate","#968777","palmate",487,5,74,26,"#1e522c","evergreen opposite glossy"],
   ["Karaka","Corynocarpus laevigatus","new-zealand oceania","coastal forest","oval",12,42,19,38,21,"smooth","#514d43","ellipse",259,9,0,23,"#1d4728","evergreen glossy"],
   ["Mountain Cabbage Tree","Cordyline indivisa","new-zealand oceania","mountain forest","column",7,18,49,26,16,"cork","#958775","strap",121,7,0,39,"#426950","evergreen"],
-  ["Kōwhai","Sophora microphylla","new-zealand oceania","riparian forest","weeping",9,29,24,55,14,"reticulate","#785335","compound",174,17,0,31,"#527331","semi-evergreen flowering yellow"],
+  ["Kōwhai","Sophora microphylla","new-zealand oceania","riparian forest","weeping",9,29,24,55,14,"smooth","#7f7165","compound",174,17,0,31,"#527331","semi-evergreen flowering yellow"],
   ["Silver Beech","Nothofagus menziesii","new-zealand oceania","mountain rainforest","oval",19,56,29,44,19,"scaly","#827666","round",368,6,7,15,"#37622e","evergreen"],
   ["Antarctic Beech","Nothofagus antarctica","south-america chile","mountain woodland","windswept",9,35,18,53,16,"scaly","#776357","ovate",347,7,12,14,"#547730","deciduous"],
   ["Raulí","Nothofagus alpina","south-america chile","mountain forest","tower",26,67,38,42,18,"reticulate","#786855","oblong",191,15,26,23,"#487335","deciduous"],
