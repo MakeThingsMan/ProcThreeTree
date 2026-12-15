@@ -364,31 +364,47 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
   function sample(u, v) {
     p.set(u, 0, v).applyMatrix4(world)
     const gap = (y) => terrainSample(t, p.x + up.x * y, p.z + up.z * y) - p.y - up.y * y
-    let a = 0, fa = gap(a)
-    if (Math.abs(fa) < 1e-6) return 0
-    let b = Math.abs(up.y) > 1e-6 ? fa / up.y : 1
-    for (let k = 0; k < 8; k++) {
-      const fb = gap(b)
-      if (Math.abs(fb) < 1e-5) return b
-      if (Math.abs(fb - fa) < 1e-8) break
-      const next = b - fb * (b - a) / (fb - fa)
-      a = b
-      fa = fb
-      b = next
+    const half = t.size / 2
+    if (!up.x && !up.z) return Math.max(Math.abs(p.x), Math.abs(p.z)) <= half ? gap(0) / up.y : 0
+    let lo = -819200, hi = 819200
+    for (const axis of ['x', 'z']) {
+      if (Math.abs(up[axis]) < 1e-12) {
+        if (Math.abs(p[axis]) > half) return 0
+        continue
+      }
+      const a = (-half - p[axis]) / up[axis], b = (half - p[axis]) / up[axis]
+      lo = Math.max(lo, Math.min(a, b))
+      hi = Math.min(hi, Math.max(a, b))
     }
-    // A ridge can make successive secant errors equal. Terrain is bounded by
-    // ±4096 m, so bracket a crossing even if the local slope changes sign.
-    if (Math.abs(up.y) < 1e-9) return 0
-    a = 0
-    const above = gap(a) > 0
-    b = ((above ? 4096 : -4096) - p.y) / up.y
-    for (let k = 0; k < 48; k++) {
-      const mid = (a + b) / 2, error = gap(mid)
-      if (Math.abs(error) < 1e-6) return mid
-      if ((error > 0) === above) a = mid
-      else b = mid
+    if (lo > hi) return 0
+    const start = clamp(0, lo, hi), error = gap(start)
+    if (Math.abs(error) < 1e-6) return start
+    const step = sampleStep(t)
+    // The surface is linear between crossings of the X, Z and X+Z grid
+    // lines. Walk from the planting plane to find the nearest real triangle.
+    function walk(sign, limit) {
+      let a = start, fa = error
+      const crossing = (x, dx) => {
+        if (Math.abs(dx) < 1e-12) return Infinity
+        const cell = (x + dx * a) / step
+        const next = dx * sign > 0 ? Math.floor(cell + 1e-9) + 1 : Math.ceil(cell - 1e-9) - 1
+        return (next - cell) * step / (dx * sign)
+      }
+      for (let i = 0; i < 4 * t.resolution && (limit - a) * sign > 1e-9; i++) {
+        const distance = Math.min((limit - a) * sign, crossing(p.x + half, up.x),
+          crossing(p.z + half, up.z), crossing(p.x + p.z + t.size, up.x + up.z))
+        const b = a + sign * distance, fb = gap(b)
+        if (Math.abs(fb) < 1e-6) return b
+        if (fa * fb < 0) return a - fa * (b - a) / (fb - fa)
+        a = b
+        fa = fb
+      }
+      return Infinity
     }
-    return (a + b) / 2
+    const first = error * up.y >= 0 ? walk(1, hi) : walk(-1, lo)
+    const other = error * up.y >= 0 ? walk(-1, Math.max(lo, -Math.abs(first))) :
+      walk(1, Math.min(hi, Math.abs(first)))
+    return Number.isFinite(other) ? other : Number.isFinite(first) ? first : 0
   }
   const heights = []
   for (let j = -5; j <= 5; j++)
