@@ -86,19 +86,27 @@ export function evergreenBark(type, settings, { noise, cells }) {
         colour -= 0.19 * seam
       }
       flake = lip
-    } else if (puzzle || kauri || quiver || name === 'Outeniqua Yellowwood') {
-      // Blocky persistent scales on Araucaria, thin exfoliating flakes on
-      // kauri and dry, ochre sheets separating from the quiver tree trunk.
+    } else if (puzzle) {
+      // The old whorls leave interrupted folds around the stem.
+      const crease = noise(x, y, period(6), period(23)) - 0.5
+      const line = period(11) * v + 0.58 * grain + 0.31 * chip + 0.31 * crease + 0.12 * grit
+      const fold = band(line, 0.21) * clamp(0.63 + 1.36 * crease + 0.79 * grain)
+      const scale = band(crease + 0.22 * chip, 0.13) * clamp(0.39 + 1.26 * drift)
+      cut = 0.73 * fold + 0.46 * scale
+      lift = 0.18 * band(line - 0.17, 0.18) + 0.21 * crease + 0.13 * chip
+      colour = 0.29 * grain + 0.25 * crease - 0.2 * fold
+      flake = scale
+    } else if (kauri || quiver || name === 'Outeniqua Yellowwood') {
+      // Thin exfoliating flakes on kauri and ochre sheets on quiver tree.
       const islands =
-        noise(x, y, period(kauri ? 8 : quiver ? 9 : 8), period(quiver ? 7 : 8)) +
+        noise(x, y, period(quiver ? 9 : 8), period(quiver ? 7 : 8)) +
         0.12 * chip +
         0.049 * grit
       const plate = islands * (kauri ? 3.7 : 3.1)
-      const fold = puzzle ? cells(x, y + 0.012 * grain, period(5), period(16)) : 0
-      const seam = puzzle ? clamp(1 - 5.1 * fold) : band(plate, 0.112)
-      const lip = puzzle ? clamp(1 - abs(fold - 0.21) * 7) : band(plate - 0.09, 0.108)
-      const age = puzzle ? face : floor(plate) / 3
-      const scale = quiver ? 0.72 : puzzle ? 0.92 : kauri ? 0.34 : 0.56
+      const seam = band(plate, 0.112)
+      const lip = band(plate - 0.09, 0.108)
+      const age = floor(plate) / 3
+      const scale = quiver ? 0.72 : kauri ? 0.34 : 0.56
       cut = scale * seam
       lift = 0.155 * lip + 0.14 * age + 0.09 * chip
       colour = (age - 0.5) * (kauri ? 0.33 : 0.46) + 0.23 * lip - 0.21 * seam
