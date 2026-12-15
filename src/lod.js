@@ -2,7 +2,7 @@ import { shadeGeometry } from './shader/bake.js'
 import { mountPoint } from './attachments.js'
 import { sortLeafDraw } from './leaf-opacity.js'
 import { leafWind } from './leaf-wind.js'
-import { reducedLeafWriter } from './leaf-transforms.js'
+import { proceduralModel, reducedLeafWriter } from './leaf-transforms.js'
 import * as T from 'three'
 import { isPatchMesh, cardLayouts } from './plants/catalog.js'
 import { cardGeometry } from './grow.js'
@@ -44,12 +44,12 @@ function grids(tree, factor, emit, emitLeaf) {
   let triangles = 0,
     vertices = 0,
     leaves = 0
-  function grid(start, rows, cols, h, w, scale = 1, support, translation) {
-    emit?.(start, rows, cols, h, w, scale, support, translation)
+  function grid(start, rows, cols, h, w, scale = 1, support, translation, cap) {
+    emit?.(start, rows, cols, h, w, scale, support, translation, cap)
     vertices += (h + 1) * (w + 1)
-    triangles += 2 * h * w
+    triangles += 2 * h * w + (cap ? w - 2 : 0)
   }
-  const { lodGrids: wood, rigLinks, userData, branchLayout } = tree.children[0].geometry
+  const { lodGrids: wood, rigLinks, userData, branchLayout, tipCaps } = tree.children[0].geometry
   // Retain the exact path that carries each drawn joint, even when the
   // artist grafted to a fine twig normally omitted at distant LODs.
   const hosts = new Set()
@@ -91,7 +91,12 @@ function grids(tree, factor, emit, emitLeaf) {
       else if (strokes?.[i / 3] || (!i && tree.recipe.branchSketch?.trunk))
         h = Math.min(rows, Math.max(h, Math.ceil(rows * 0.36), 7))
       let w = stone ? h : Math.min(cols, Math.max(minSides[level] ?? 3, Math.round(cols * step)))
-      if (tree.recipe.surfaceRoots && userData?.rootFocus && rigLinks[i] < 0) {
+      if (userData?.rootSite && rigLinks[i] < 0) {
+        // Keep every support station, especially the two sides of sharp
+        // ledges. Reduce circumference without losing the underside seam.
+        h = rows
+        w = Math.min(cols, Math.max(6, w - (w % 2)))
+      } else if (tree.recipe.surfaceRoots && userData?.rootFocus && rigLinks[i] < 0) {
         // Preserve the ground seam, opposite crest and centre fork anchor.
         // Odd ring counts skip the fork on curved roots at low detail.
         h = level === 1 ? Math.max(6, h + (h % 2)) : Math.max(3, h)
@@ -99,7 +104,7 @@ function grids(tree, factor, emit, emitLeaf) {
       }
       if (supports && level === 1) supports[i / 3] = { h, w }
       if (anchors) anchors.paths[i / 3] = { start, rows, cols, h }
-      grid(start, rows, cols, h, w)
+      grid(start, rows, cols, h, w, 1, undefined, undefined, tipCaps?.[i / 3])
     }
     start += (rows + 1) * (cols + 1)
   }
@@ -207,7 +212,7 @@ function writer(source, counts, stone = false) {
   g.setIndex(new T.BufferAttribute(idx, 1))
   let cursor = 0,
     vertex = 0
-  function write(start, rows, cols, h, w, scale, support, translation) {
+  function write(start, rows, cols, h, w, scale, support, translation, cap) {
     const anchor = (start + 1) * 3
     for (let y = 0; y <= h; y++) {
       const row = start + (stone ? gridIndex(y, rows, h) : Math.round((y * rows) / h)) * (cols + 1)
@@ -236,6 +241,14 @@ function writer(source, counts, stone = false) {
         }
       }
     }
+    if (cap) {
+      const rim = vertex - (w + 1)
+      for (let x = 1; x < w - 1; x++) {
+        idx[cursor++] = rim
+        idx[cursor++] = rim + x
+        idx[cursor++] = rim + x + 1
+      }
+    }
   }
   return { g, write, full: () => vertex === counts.vertices }
 }
@@ -243,6 +256,7 @@ function writer(source, counts, stone = false) {
 // The caller owns only the new geometry. All levels share source PBR textures,
 // materials and wind uniforms, including the branch collar shader.
 export function createMeshLOD(tree, factor) {
+  tree = proceduralModel(tree)
   if (!(Number.isFinite(factor) && factor > 0 && factor < 1)) throw RangeError('Invalid mesh detail')
   const counts = grids(tree, factor)
   const bark = writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
@@ -307,6 +321,7 @@ export function planTreeLODs(
   { profile = 'full', count = 3, system = 'depth', thresholds, hysteresis = 8 } = {},
 ) {
   validateLODOptions({ profile, count, system, thresholds, hysteresis })
+  tree = proceduralModel(tree)
   const [first, floor] = profiles[profile]
   const switches = count - 1 + Number(system !== 'none')
   const complexity = T.MathUtils.clamp((tree.stats.triangles / 100000) ** 0.22, 0.7, 1.35)
@@ -353,7 +368,7 @@ export function createTreeLODChain(tree, atlas, options = {}) {
   group.plan = plan
   for (const level of plan.levels) {
     const mesh = level.impostor
-      ? createImpostor(atlas, { castShadow: options.castShadow })
+      ? createImpostor(atlas, { castShadow: options.castShadow, receiveShadow: options.receiveShadow })
       : level.factor === 1
         ? tree
         : createMeshLOD(tree, level.factor)

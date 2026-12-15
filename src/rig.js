@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { createMeshLOD, planTreeLODs } from './lod.js'
 import { isRigid } from './nature/catalog.js'
+import { proceduralModel } from './leaf-transforms.js'
 
 // A path uses the original growth grid, after leaning, snowfall or toppling.
 // Skip the repeated seam vertex and the extra rings that blend a collar.
@@ -137,6 +138,7 @@ function weighted(source) {
   // Share read-only surface data. The caller's geometry and materials remain static.
   const g = new T.BufferGeometry().setIndex(source.index)
   g.lodGrids = source.lodGrids
+  if (source.tipCaps) g.tipCaps = source.tipCaps
   g.rigLinks = source.rigLinks
   g.branchLayout = source.branchLayout
   g.leafFrames = source.leafFrames
@@ -231,6 +233,7 @@ function bindStem(tree, stem, geometry) {
 // Build the rig before sampling woody LODs. The grid reducer carries the
 // four weights with the sampled vertices, so every level shares the bind pose.
 export function createTreeRig(tree, { maxBones = 64, profile = 'full' } = {}) {
+  tree = proceduralModel(tree)
   if (isRigid(tree.recipe)) throw RangeError('Choose a tree or flexible plant to create a skeleton.')
   if (!Number.isInteger(maxBones) || maxBones < 8 || maxBones > 256)
     throw RangeError('Choose 8–256 bones.')

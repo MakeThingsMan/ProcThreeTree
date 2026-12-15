@@ -2,6 +2,7 @@ import { natureKinds, newGroups } from '../src/nature/catalog.js'
 import { treeGroups } from '../src/plants/tree-records.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
+import { regionalNames } from '../src/plants/names.js'
 import {
   assetCatalog,
   assetKind,
@@ -153,12 +154,16 @@ export function setupFilters(params, refresh) {
     return btn
   }
   function speciesLabel({ name, alias }) {
+    if (!alias) return name
+    const region = regionalNames.get(name).region
+    const category = $('category').value
     if (
-      alias &&
-      ($('category').value === 'kutch' ||
-        activeTags.has('kutch') ||
-        $('search').value.toLowerCase().includes(alias.toLowerCase()) ||
-        params.get('species') === alias)
+      category === region ||
+      category === region + '-native' ||
+      (category === 'southern-chile' && region === 'chile') ||
+      activeTags.has(region) ||
+      $('search').value.toLowerCase().includes(alias.toLowerCase()) ||
+      params.get('species') === alias
     )
       return alias
     return name

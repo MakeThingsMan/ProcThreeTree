@@ -6,6 +6,7 @@ export {
   diagnosticViews,
 } from './impostor-settings.js'
 import * as T from 'three'
+import { bc3ByteLength, decodeBC3, encodeBC3 } from './bc3.js'
 import { captureVertex, captureFragment, resolveFragment, viewVertex, viewFragment } from './shaders.js'
 
 const up = new T.Vector3(0, 1, 0)
@@ -88,8 +89,8 @@ function captureMaterial(mesh, settings, unlit) {
 }
 // Render into one reusable supersampled tile. The persistent MRT has no depth attachment.
 function beginBake(renderer, tree, options) {
-  if (renderer.capabilities.reversedDepthBuffer || renderer.capabilities.logarithmicDepthBuffer)
-    throw Error('Use a standard WebGL depth buffer')
+  if (renderer.capabilities.logarithmicDepthBuffer)
+    throw Error('Logarithmic depth buffer is not supported')
   const info = atlasInfo(options),
     { grid, tile, size, bytes } = info
   const settings = impostorSettings(options)
@@ -230,7 +231,14 @@ export async function bakeImpostorAsync(renderer, tree, options = {}) {
 // The same textures serve every placement. Transforms may use different scale factors along each axis.
 export function createImpostor(
   atlas,
-  { matrices, fast = false, castShadow = false, adaptive = false, debug = 'lit' } = {},
+  {
+    matrices,
+    fast = false,
+    castShadow = false,
+    receiveShadow = false,
+    adaptive = false,
+    debug = 'lit',
+  } = {},
 ) {
   const { center, radius, target, grid, tile } = atlas
   const geometry = new T.PlaneGeometry(2 * radius, 2 * radius)
@@ -240,6 +248,7 @@ export function createImpostor(
     fast,
     adaptive,
     debug,
+    receiveShadow,
   })
   const material = new T.ShaderMaterial({
     lights: true,
@@ -273,6 +282,17 @@ export function createImpostor(
   mesh.name = 'Tree impostor'
   material.shadowSide = T.DoubleSide
   mesh.castShadow = castShadow
+  mesh.receiveShadow = receiveShadow
+  mesh.onBeforeRender = () => {
+    if (mesh.receiveShadow === Boolean(material.defines.TG_RECEIVE_SHADOW)) return
+    if (mesh.receiveShadow) material.defines.TG_RECEIVE_SHADOW = 1
+    else delete material.defines.TG_RECEIVE_SHADOW
+    material.needsUpdate = true
+  }
+  mesh.setFade = (value) => {
+    if (!Number.isFinite(value)) throw RangeError('Invalid impostor fade')
+    material.uniforms.fade.value = T.MathUtils.clamp(value, 0, 1)
+  }
   mesh.customDepthMaterial = new T.ShaderMaterial({
     uniforms: material.uniforms,
     defines: { ...material.defines, DEPTH_ONLY: 1 },
@@ -284,8 +304,8 @@ export function createImpostor(
   mesh.updateImpostor = (values, view = 'lit') => {
     const next = displayParameters(
       atlas.system ?? 'depth',
-      { ...atlas.settings, ...values },
-      { fast, adaptive, debug: view },
+      { ...atlas.settings, fade: material.uniforms.fade.value, ...values },
+      { fast, adaptive, debug: view, receiveShadow: mesh.receiveShadow },
     )
     if (JSON.stringify(material.defines) !== JSON.stringify(next.defines)) {
       material.defines = next.defines
@@ -315,8 +335,54 @@ export function createTreeLOD(
   return lod
 }
 
+function atlasTexture(data, size, compressed = false) {
+  const texture = compressed
+    ? new T.CompressedTexture([{ data, width: size, height: size }], size, size, T.RGBA_S3TC_DXT5_Format)
+    : new T.DataTexture(data, size, size)
+  texture.minFilter = texture.magFilter = T.LinearFilter
+  texture.generateMipmaps = false
+  texture.flipY = false
+  texture.needsUpdate = true
+  return texture
+}
+
+export function supportsBC3(renderer) {
+  if (!renderer) return false
+  if (renderer.extensions?.has?.('WEBGL_compressed_texture_s3tc')) return true
+  if (renderer.backend?.hasFeature?.('texture-compression-bc')) return true
+  return false
+}
+
+// Read back a baked impostor and BC3-compress its colour+coverage texture (4x
+// smaller in VRAM and downloads), keeping the surface map RGBA8 so depth and
+// octahedral normal precision stay lossless.
+export function compressImpostorAtlas(renderer, atlas) {
+  const { size } = atlas
+  if (size % 4 !== 0) throw RangeError('BC3 compression requires atlas dimensions divisible by 4')
+  const rawBytes = size * size * 4
+  const colourRGBA = new Uint8Array(rawBytes)
+  const surfaceRGBA = new Uint8Array(rawBytes)
+  renderer.readRenderTargetPixels(atlas.target, 0, 0, size, size, colourRGBA, 0, 0)
+  renderer.readRenderTargetPixels(atlas.target, 0, 0, size, size, surfaceRGBA, 0, 1)
+  const useBC3 = supportsBC3(renderer)
+  const encodedColour = useBC3 ? encodeBC3(colourRGBA, size, size) : colourRGBA
+  const textures = [atlasTexture(encodedColour, size, useBC3), atlasTexture(surfaceRGBA, size)]
+  const colourBytes = encodedColour.byteLength
+  return {
+    ...atlas,
+    colourFormat: useBC3 ? 'bc3' : 'rgba8',
+    colourBytes,
+    rawColourBytes: rawBytes,
+    bytes: colourBytes + rawBytes,
+    encodedColour,
+    encodedSurface: surfaceRGBA,
+    target: { textures },
+    dispose: () => textures.forEach((t) => t.dispose()),
+  }
+}
+
 // Reuse editor exports in a forest without generating or retaining the source mesh.
-export function loadAtlas(metadata, colour, surface) {
+export function loadAtlas(metadata, colour, surface, { renderer } = {}) {
   const settings = impostorSettings({ ...metadata.settings, grid: metadata.grid, tile: metadata.tile })
   const info = atlasInfo({ ...settings, system: metadata.system })
   if (
@@ -328,16 +394,24 @@ export function loadAtlas(metadata, colour, surface) {
     !metadata.center.every(Number.isFinite)
   )
     throw Error('Invalid atlas metadata')
-  const textures = [colour, surface].map((data) => {
-    if (!(data instanceof Uint8Array) || data.byteLength !== info.bytes / 2)
-      throw Error('Invalid atlas byte length')
-    const texture = new T.DataTexture(data, info.size, info.size)
-    texture.minFilter = texture.magFilter = T.LinearFilter
-    texture.needsUpdate = true
-    return texture
-  })
+  let colourFormat = metadata.colourFormat ?? 'rgba8'
+  if (colourFormat !== 'rgba8' && colourFormat !== 'bc3') throw Error('Unsupported atlas colour format')
+  if (colourFormat === 'bc3' && info.size % 4 !== 0)
+    throw RangeError('BC3 compression requires atlas dimensions divisible by 4')
+  const expectedColour = colourFormat === 'bc3' ? bc3ByteLength(info.size, info.size) : info.bytes / 2
+  if (!(colour instanceof Uint8Array) || colour.byteLength !== expectedColour)
+    throw Error('Invalid atlas byte length')
+  if (!(surface instanceof Uint8Array) || surface.byteLength !== info.bytes / 2)
+    throw Error('Invalid atlas byte length')
+  if (colourFormat === 'bc3' && renderer && !supportsBC3(renderer)) {
+    colour = decodeBC3(colour, info.size, info.size)
+    colourFormat = 'rgba8'
+  }
+  const textures = [atlasTexture(colour, info.size, colourFormat === 'bc3'), atlasTexture(surface, info.size)]
   return {
     ...info,
+    colourFormat,
+    bytes: colour.byteLength + surface.byteLength,
     settings,
     target: { textures },
     center: new T.Vector3().fromArray(metadata.center),

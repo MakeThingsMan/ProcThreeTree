@@ -64,7 +64,7 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | --- | --- | --- |
 | seed | 734 | Integer 0–999999. Each block of 100 shares a layout. |
 | count | 96 | 1–100,000 placements |
-| speciesLimit | 4 | 1–1,441 assets, capped by matches and count |
+| speciesLimit | 4 | 1–1,444 assets, capped by matches and count |
 | species | All matches | Optional array of allowed species names |
 | epiphytes | Off | [Attach plants to branches](ecuador.md#javascript) on each shared tree model |
 | variant | Species default | Use a compatible [growth variant](plants.md) |
@@ -78,6 +78,29 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | detail | 0.12 | Geometry factor above 0 and up to 1. Use 1 for the full source geometry. |
 | resolution | 256 | Procedural texture size in pixels per side |
 | meshlets | true | false to skip, or an object with maxVertices and maxTriangles |
+| nearBudget | 80 | Maximum visible near meshes across adaptive batches. Zero keeps all woody trees as impostors. |
+| impostorReceiveShadow | false | Sample directional shadows at the reconstructed surface of distant trees |
+
+### WebGPU forests
+
+Use the optional `threejs-tree-gen/webgpu` entry point with Three.js 0.187.0. The meshlet pipeline requires a native WebGPU renderer.
+
+```js
+import { MeshletDrawingPipeline } from 'three/addons/pipelines/MeshletDrawingPipeline.js'
+import { createWebGPUForest } from 'threejs-tree-gen/webgpu'
+
+await renderer.init()
+const meshlet = !!renderer.backend.isWebGPUBackend
+if (meshlet) renderer.drawingPipeline = new MeshletDrawingPipeline()
+const grove = createWebGPUForest('boreal', { count: 2000, seed: 734, meshlet })
+scene.add(grove)
+renderer.setAnimationLoop(ms => {
+  grove.updateWind(ms / 1000, 0.7, { direction: 35 })
+  renderer.render(scene, camera)
+})
+```
+
+The forest instances real meshes and shares transforms across bark and leaves. Opaque cutouts use two sets of faces in meshlet mode. Blended leaves use the standard draw path. For a single editable tree, call `upgradeTreeToWebGPU(tree, { meshlet })` once before rendering. The tree retains the original leaf layout for attachment queries, skeletons and lower levels of detail. Dispose the tree or forest when finished. The optional `npm run test:webgpu` check needs a WebGPU device and a Chromium executable in `CHROME`.
 
 ### Large stands in WebGL2
 
@@ -86,6 +109,7 @@ Pass a standard Three.js WebGLRenderer to get the same distance switching as the
 ```js
 const grove = createForest('boreal', { count: 10000, seed: 734, renderer })
 scene.add(grove)
+grove.prewarm(renderer, camera, scene) // Optional. Compile near materials with scene lighting.
 
 function renderFrame() {
   grove.updateLOD?.(camera)

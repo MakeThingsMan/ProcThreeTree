@@ -6,7 +6,7 @@ Choose **Asset library → All categories → Nature expansion · 72** or choose
 
 ![All 72 models in nine labelled rows](collections.webp)
 
-Every link below selects the model and filters its collection. Choose **Shape → Mesh detail → Close-up** to see small features. Select **Game** or **Mobile** to preview the levels used at a distance. The editor builds the models from a seed, so changing the seed gives a different specimen.
+Every link below selects the model and filters its collection. Choose **Shape → Mesh & textures → Mesh detail → Close-up** to see small features. Select **Game** or **Mobile** to preview the levels used at a distance. The editor builds the models from a seed, so changing the seed gives a different specimen.
 
 ## [Landmark trees](https://samg-coder.github.io/ProcThreeTree/?collection=landmarkTrees)
 
@@ -127,7 +127,7 @@ Move between Close-up and Mobile to see how Brain Coral keeps its winding channe
 
 ## Placement and export
 
-The catalogue has 1,362 plants, 54 scenery assets and 25 rocks and formations. The original IDs 0–567 are unchanged. Use `findAssets` for the complete set. `findSpecies` excludes rocks and scenery, including fungi, lichens, shore debris and reef models.
+The catalogue has 1,365 plants, 54 scenery assets and 25 rocks and formations. The original IDs 0–567 are unchanged. Use `findAssets` for the complete set. `findSpecies` excludes rocks and scenery, including fungi, lichens, shore debris and reef models.
 
 ```js
 import { createTree, findAssets, planForest } from 'threejs-tree-gen'

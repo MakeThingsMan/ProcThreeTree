@@ -16,6 +16,7 @@ function template(p, batch) {
   if (
     fruitShape(form) ||
     form === 'cone' ||
+    form === 'ulmo' ||
     gumBlossom(p) ||
     (form === 'bloom' && p.species === 'Flame of the Forest')
   ) {

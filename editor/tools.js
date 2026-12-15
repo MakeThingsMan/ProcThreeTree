@@ -8,6 +8,10 @@ import { natureLimits } from '../src/nature/catalog.js'
 import { rockLimits } from '../src/rocks/catalog.js'
 import { impostorLimits, impostorChoices, impostorSystems } from '../src/impostor-settings.js'
 import { growthLimits, soils, terrain } from '../src/growth-settings.js'
+import { deadStubLimits } from '../src/dead-stub-settings.js'
+import { supportsDeadStubs } from './dead-stubs.js'
+import { rootType } from '../src/root-growth.js'
+import { siteStones, siteLimits, propKinds } from '../src/root-site.js'
 import { createToolRegistry } from '../src/webmcp.js'
 import { assetCatalog, assetVariants, findAssets } from '../src/catalog.js'
 
@@ -35,8 +39,17 @@ const editable = {
   ...fields(options, (vals) => choice(vals)),
   leafSource: donor,
   barkSource: donor,
-  height: number(0.001, 150),
-  radius: number(0.002, 1),
+  height: {
+    ...number(0.001, 150),
+    description:
+      'Tree height in metres. Natural growth keeps the species leaf size and develops the crown. Base radius is independent.',
+  },
+  heightMode: {
+    ...choice(options.heightMode),
+    description:
+      'Tree and shrub height response. Use legacy for the original proportional canopy and leaf scaling.',
+  },
+  radius: number(0.002, limits.radius[1]),
   spread: number(0.01, 3),
   leaf: color,
   autumnColour: color,
@@ -44,12 +57,69 @@ const editable = {
   bark: color,
   underside: color,
   variant: { type: 'string', maxLength: 40 },
+  rootSite: {
+    type: 'object',
+    description:
+      'Grow roots on a slope with optional support props. Metres, degrees, +Y up. A props list replaces the existing list. Set enabled to false to clear.',
+    properties: {
+      enabled: { type: 'boolean' },
+      slope: number(0, 60),
+      heading: number(0, 360),
+      reach: number(0.3, 2.5),
+      exposure: number(0, 1),
+      branching: number(0, 1),
+      props: {
+        type: 'array',
+        maxItems: siteLimits.props,
+        items: {
+          type: 'object',
+          required: ['kind'],
+          additionalProperties: false,
+          properties: {
+            kind: choice(propKinds),
+            stone: choice(siteStones),
+            name: { type: 'string', maxLength: 80 },
+            seed,
+            x: number(-200, 200),
+            z: number(-200, 200),
+            lift: number(-200, 200),
+            width: number(0.001, 200),
+            height: number(0.001, 200),
+            depth: number(0.001, 200),
+            pitch: number(-360, 360),
+            yaw: number(-360, 360),
+            roll: number(-360, 360),
+            source: {
+              type: 'object',
+              description: 'For mesh only. Reuse packed geometry from an imported prop.',
+              properties: { xyz: { type: 'string' }, tri: { type: 'string' } },
+              required: ['xyz', 'tri'],
+              additionalProperties: false,
+            },
+          },
+        },
+      },
+    },
+    additionalProperties: false,
+  },
+  deadStubs: {
+    type: 'object',
+    description: 'Broken branches on a generated trunk. Set amount to 0 to remove them.',
+    properties: fields(deadStubLimits, ([lo, hi]) => number(lo, hi)),
+    additionalProperties: false,
+  },
 }
 function controls({ model }) {
   const item = assetCatalog.find((asset) => asset.name === model.species)
   return fields(
     Object.fromEntries(
-      Object.entries(editable).filter(([key]) => Object.hasOwn(model, key) || key === 'variant'),
+      Object.entries(editable).filter(([key]) =>
+        key === 'rootSite'
+          ? model.habit !== 'uprooted' && !!rootType(model.species)
+          : key === 'deadStubs'
+            ? supportsDeadStubs(model)
+            : Object.hasOwn(model, key) || key === 'variant',
+      ),
     ),
     (schema, key) => {
       if (key === 'variant') return choice(item.variants)
@@ -102,15 +172,13 @@ export function studioTools({
         return {
           total: matches.length,
           offset,
-          assets: matches
-            .slice(offset, offset + limit)
-            .map(({ id, name, botanicalName, kind }) => ({
-              id,
-              name,
-              botanicalName,
-              kind,
-              reference: studyReference(name).match,
-            })),
+          assets: matches.slice(offset, offset + limit).map(({ id, name, botanicalName, kind }) => ({
+            id,
+            name,
+            botanicalName,
+            kind,
+            reference: studyReference(name).match,
+          })),
         }
       },
     },

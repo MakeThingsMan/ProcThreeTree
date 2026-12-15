@@ -1,6 +1,6 @@
 # The arboretum
 
-[Browse all 295 additions](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.14.0) · [Material controls](studio.md#inspect-bark-and-foliage) · [Three.js recipes](rendering.md#bark-and-leaf-recipes)
+[Browse all 295 additions](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.15.0) · [Material controls](studio.md#inspect-bark-and-foliage) · [Three.js recipes](rendering.md#bark-and-leaf-recipes)
 
 The new trees follow the existing 640 asset IDs. Each preset sets representative dimensions, a crown profile, branching, bark and foliage. Related species share growth rules. Dimensions and habitat tags are intended for scene composition.
 
@@ -20,7 +20,7 @@ The new trees follow the existing 640 asset IDs. Each preset sets representative
 
 ## Bark and leaf studies
 
-Open a preset and use **Material → Inspect bark** or **Shape → Inspect foliage**. The botanical names link to reference descriptions.
+Open a preset and use **Material → Inspect bark** or **Shape → Foliage → Inspect foliage**. The botanical names link to reference descriptions.
 
 | Preset | Botanical reference | Bark key | Detail to compare |
 | --- | --- | --- | --- |

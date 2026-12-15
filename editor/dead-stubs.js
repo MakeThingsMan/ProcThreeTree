@@ -1,10 +1,16 @@
-import {
-  deadStubSettings,
-  deadStubLimits,
-  deadStubDefaults,
-} from '../src/dead-stub-settings.js'
+import { deadStubSettings, deadStubLimits, deadStubDefaults } from '../src/dead-stub-settings.js'
 import { slider } from './controls.js'
 import { svg } from './icons.js'
+import { assetKind } from '../src/catalog.js'
+import { presets } from '../src/rules.js'
+
+export function supportsDeadStubs(model) {
+  return (
+    assetKind[model.species] === 'tree' &&
+    !model.branchSketch?.trunk &&
+    !['frond', 'pleated', 'paddle', 'fern'].includes(presets[model.species].shape)
+  )
+}
 
 export function deadStubsFromURL(params) {
   if (!params.has('deadStubs')) return
@@ -32,6 +38,7 @@ export function deadStubPanel(root, target, { change, begin, commit }) {
   const draft = { ...(target.deadStubs ?? deadStubDefaults) }
   delete draft.scale
   if (draft.length == null) draft.length = deadStubDefaults.length
+  const refresh = {}
   site.hidden = !target.deadStubs
   toggle.onclick = () => {
     begin?.()
@@ -47,6 +54,7 @@ export function deadStubPanel(root, target, { change, begin, commit }) {
     if (draft.low > draft.high) {
       if (key === 'low') draft.high = draft.low
       else draft.low = draft.high
+      refresh[key === 'low' ? 'high' : 'low']()
     }
     target.deadStubs = { ...draft }
     change(done)
@@ -60,7 +68,7 @@ export function deadStubPanel(root, target, { change, begin, commit }) {
     ['taper', 'Taper', 1, '%', 100],
     ['variation', 'Variation', 1, '%', 100],
   ]) {
-    slider(
+    refresh[key] = slider(
       site,
       name,
       key,

@@ -53,10 +53,10 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `assetCatalog`, `findAssets(query)` | All 1,441 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
+| `assetCatalog`, `findAssets(query)` | All 1,444 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
 | `sceneryCatalog` | 54 scenery records, including wood, fungi, landscaping, lichens, shoreline and reef models. Use `findAssets` to include these in searches. |
 | `rockCatalog`, `findRocks(query)`, `createRock(input)` | [Rock metadata, filters and generation](rocks.md). |
-| `speciesCatalog` | All 1,362 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 1,365 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
 | `madagascarCollections` | [Native baobabs and plants with native records only in Madagascar](madagascar.md#range-data). |
 | `brazilBiomes`, `brazilSource(botanicalName)` | [Six overlapping Brazil biome filters and national flora records](brazil.md). |
 | `countryCatalog`, `nativeCountries(botanicalName)`, `countrySource(botanicalName)` | [Country targets, all plants, native subset and Kew links](countries.md). |
@@ -221,6 +221,16 @@ scene.add(group)
 
 Use uniform positive scale, rotation and translation. Split large forests into spatial batches for frustum culling. The LOD helper switches a single tree with 10% hysteresis. For an instanced forest, the host chooses which transforms belong in each distance band.
 
+### Directional shadows and fading
+
+Use `createImpostor(atlas, { receiveShadow: true })` to sample directional shadows at the reconstructed surface. Enable the renderer shadow map and set the light to cast shadows. Call `mesh.setFade(0.5)` for half coverage using a 4 × 4 ordered pattern shared by the colour and shadow passes. A value of 1 restores full coverage. Set `impostorReceiveShadow: true` on a WebGL forest for its distant trees.
+
+### Optional BC3 compression
+
+Call `compressImpostorAtlas(renderer, baked)` on a WebGL bake with a total texture width divisible by four. Store its `encodedColour` and `encodedSurface` bytes with the original atlas metadata and the returned `colourFormat` (`bc3` or `rgba8`). The colour map uses a quarter of its original space on S3TC devices. The uncompressed surface preserves depth and normal precision. Dispose the bake and the returned atlas separately after their last use.
+
+Pass `{ renderer }` as the fourth argument to `loadAtlas` to decode saved BC3 data to RGBA8 on devices without texture compression. Without a renderer, BC3 data stays compressed and requires a compatible device.
+
 ## Bake and runtime
 
 The design draws on [SmartImposter](https://github.com/SamG-Coder/SmartImposter). The bake rasterises the exact procedural mesh with its UVs, vertex colours, normals, roughness and leaf cutouts into a hemi-octahedral grid by default. It reuses one temporary tile with 2×2 supersampling by default. A resolve pass stores two coverage-weighted RGBA8 textures with no persistent depth attachment or mip chain.
@@ -313,7 +323,7 @@ The development entry point is `editor/index.html`. Use `npm run dev` for local 
 
 The default oak has 38,277 leaf cards and 216,196 triangles. At four nominal tree heights in a 256² framebuffer, five views gave silhouette intersection-over-union of 0.750–0.903 and mean absolute RGB differences of 13.0–19.2 on the 0–255 scale over overlapping pixels. The fixture also checks an intersecting plane, sun changes, atlas reload, LOD transitions and one 200-triangle draw for 100 instances. These are correctness checks on one specimen. Hardware timing and quality comparisons with SmartImposter remain unmeasured.
 
-- Target WebGLRenderer with standard depth, a Y-up scene and a camera matching the selected capture layout. Use `sphere` or `latitude` below the horizon. WebGPU, reverse/log depth, point-light shadows and receiving scene shadows on the impostor are unsupported.
+- Use WebGLRenderer with standard or reversed depth, a Y-up scene and a camera matching the selected capture layout. Use `sphere` or `latitude` below the horizon. Logarithmic depth, WebGPU impostors and point-light shadows remain unsupported.
 - All surfaces are procedural approximations. No scanned assets are included. The fitted collars overlap the trunk and are not watertight unions. Leaf clusters and simplified lighting can look different at close range. Wind is a mesh preview and the atlas captures the rest pose.
 - Each view stores one depth layer. Hidden surfaces, glancing angles and thin leaves can soften, pop or reveal holes. Keep the mesh near the camera. No hardware ray tracing, reconstruction or BC texture compression is required.
 - The library constructor and the synchronous baking API run on the calling thread. Cache repeated variants. Large atlas readbacks and GLB/ZIP exports can still stall the editor.

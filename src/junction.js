@@ -12,8 +12,7 @@ export function junction(parent, t, points, radius) {
   tangent.normalize()
   // Typed arrays reject fractional indices (they read as undefined → NaN).
   // ringRes can yield side counts that are not divisible by 2 or 4.
-  const radial = (s) =>
-    new V().fromArray(wood.pos, 3 * (i * (sides + 1) + Math.round(s))).sub(path[i])
+  const radial = (s) => new V().fromArray(wood.pos, 3 * (i * (sides + 1) + Math.round(s))).sub(path[i])
   const x = radial(0)
   const r =
     (x.length() +

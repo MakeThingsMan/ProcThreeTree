@@ -2,8 +2,8 @@ import { groundSettings } from '../src/ground.js'
 import { impostorDefaults, impostorSettings } from '../src/impostor-settings.js'
 import { findAssets, assetKind, assetTags, assetCatalog } from '../src/catalog.js'
 import { forestSettings } from '../src/forest/plan.js'
-import { rules } from '../src/rules.js'
-import { resolveSpecies } from '../src/plants/kutch.js'
+import { presetHeight, rules } from '../src/rules.js'
+import { resolveSpecies } from '../src/plants/names.js'
 import { validateLODOptions } from '../src/lod.js'
 
 export const defaults = Object.freeze({
@@ -90,18 +90,30 @@ export function readProject(input) {
   if (typeof input.species !== 'string' || !Object.hasOwn(assetKind, resolveSpecies(input.species)))
     throw Error('Unknown model.')
   // Legacy unversioned recipes use the same top-level species and seed fields.
-  return plantProject(rules(input), readLOD(input.lod))
+  const recipe = rules(input)
+  // Preserve the appearance of existing saved trees with a custom height.
+  // A fresh recipe, or an old project at its preset height, can grow naturally.
+  if (
+    recipe.heightMode &&
+    input.heightMode === undefined &&
+    input.kind === 'treegen-plant' &&
+    recipe.height !== presetHeight(recipe.species)
+  )
+    recipe.heightMode = 'legacy'
+  return plantProject(recipe, readLOD(input.lod))
 }
 
 // Editable strokes can exceed the link budget in indented JSON.
-export const maxProjectFileSize = 512 * 1024
+// Geometry-only support meshes can contribute 1.44 MB of packed data.
+export const maxProjectFileSize = 3 * 1024 * 1024
 export const maxProjectSize = 65536
-export function projectURL(project) {
+export function projectURL(project, optional = false) {
   const base =
     location.protocol === 'file:'
       ? 'https://samg-coder.github.io/ProcThreeTree/'
       : location.origin + location.pathname
   const data = new TextEncoder().encode(JSON.stringify(project))
+  if (optional && data.length > maxProjectSize) return null
   if (data.length > maxProjectSize) throw Error('Project too large for a link. Save JSON instead.')
   return (
     base +

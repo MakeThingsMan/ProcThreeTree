@@ -20,6 +20,7 @@ import { countryNature } from './plants/countries/index.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { epiphyteSettings } from './epiphyte-settings.js'
 import { deadStubSettings } from './dead-stub-settings.js'
+import { rootSiteSettings } from './root-site.js'
 import { growthSettings } from './growth-settings.js'
 import {
   bushPresets,
@@ -31,8 +32,8 @@ import {
   plantVariants,
   cardLayouts,
 } from './plants/catalog.js'
-import { resolveSpecies } from './plants/kutch.js'
-// Lengths other than height and radius are relative to a 10 m specimen.
+import { resolveSpecies } from './plants/names.js'
+// Foliage dimensions use the species' reference height in 10 m units.
 const base = {
   seed: 334,
   detail: 'balanced',
@@ -47,9 +48,9 @@ const base = {
   height: 10,
   radius: 0.36,
   bend: 0.46,
-  trunkNoise: 0.02,
+  trunkNoise: 0,
   trunkNoiseScale: 4,
-  trunkSmooth: 0.25,
+  trunkSmooth: 1,
   flare: 0.65,
   surfaceRoots: 0,
   branches: 17,
@@ -2260,6 +2261,7 @@ for (const [name, p] of Object.entries(presets)) {
   sources.push(name)
   presets[name] = {
     ...p,
+    heightMode: 'natural',
     ...finish(name, p, plantKind[name] === 'shrub'),
     ...specimenPresets[name],
     ...arboretumPresets[name],
@@ -2291,14 +2293,16 @@ export const limits = {
   trunkSmooth: [0, 1],
   flare: [0, 2.5],
   surfaceRoots: [0, 1],
-  branches: [1, 120],
+  // Keep the combined crown limits bounded. Each fork can add multiple
+  // shoots, their leaf grids and independent wind data at close-up detail.
+  branches: [1, 56],
   start: [0.02, 0.85],
   spread: [0.05, 1.5],
   lift: [0, 1.5],
   twist: [0, 2],
-  forks: [1, 24],
+  forks: [1, 10],
   tipRadius: [0.01, 0.5],
-  density: [0, 3],
+  density: [0, 1.8],
   leafSize: [0.04, 0.8],
   droop: [0, 2],
   ridges: [0.1, 2],
@@ -2310,6 +2314,7 @@ export const limits = {
   variation: [0, 1],
 }
 export const options = {
+  heightMode: ['natural', 'legacy'],
   planes: Object.keys(cardLayouts),
   detail: ['balanced', 'closeup'],
   shape: [
@@ -2354,6 +2359,9 @@ export const options = {
   resolution: [128, 256, 512, 1024, 2048, 4096],
   barkResolution: [0, 256, 512, 1024, 2048, 4096],
 }
+export function presetHeight(species) {
+  return presets[species]?.height ?? base.height
+}
 export function plantLimits(species, key) {
   if (isNature(species)) return natureLimits[key]
   if (isRock(species)) return rockLimits[key]
@@ -2368,12 +2376,22 @@ export function plantLimits(species, key) {
 export const pinePreset = (species) => species.endsWith(' Pine') || species === 'Two-needle Pinyon'
 
 export function barkPreset(species, barkSource) {
+  barkSource = resolveSpecies(barkSource)
   const donor = rules({ species: barkSource === 'native' ? species : barkSource })
   return { barkSource, ...Object.fromEntries(barkKeys.map((k) => [k, donor[k]])) }
 }
 
 export function rules(input = {}) {
   const result = baseRecipe(input)
+  if (
+    input.rootSite != null &&
+    input.rootSite !== false &&
+    !result.asset &&
+    !result.planes &&
+    result.habit !== 'uprooted' &&
+    (!plantKind[result.species] || plantKind[result.species] === 'shrub')
+  )
+    result.rootSite = rootSiteSettings(input.rootSite)
   if (input.branchSketch != null && !result.asset && !result.planes) {
     const sketch = branchSketch(input.branchSketch)
     if (sketch.trunk || sketch.branches.length) result.branchSketch = sketch
@@ -2384,6 +2402,10 @@ export function rules(input = {}) {
 function baseRecipe(input) {
   if (isNature(input.species)) return natureRecipe(input, options)
   if (isRock(input.species)) return rockRules(input, options)
+  const barkSource = resolveSpecies(input.barkSource)
+  const leafSource = resolveSpecies(input.leafSource)
+  if (barkSource !== input.barkSource || leafSource !== input.leafSource)
+    input = { ...input, barkSource, leafSource }
   const name = resolveSpecies(input.species)
   const species = Object.hasOwn(presets, name) ? name : 'English Oak'
   const woody = !presets[species].planes

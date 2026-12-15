@@ -31,7 +31,7 @@ export function studioLights(scene) {
   }
 }
 
-export function frame(tree, camera, aspect = 1, span = 0) {
+export function frame(tree, camera, aspect = 1, span = 0, figure) {
   const box = tree.bounds,
     center = box.getCenter(new T.Vector3()),
     extent = box.getSize(new T.Vector3())
@@ -75,6 +75,15 @@ export function frame(tree, camera, aspect = 1, span = 0) {
       point.fromBufferAttribute(pos, i).sub(center)
       points.push(point.dot(right), point.dot(up), point.dot(view))
     }
+  }
+  if (figure) {
+    // The reference faces the camera with its origin at the feet. Include
+    // its projected rectangle when fitting, even for a low shrub.
+    point.copy(figure.position).sub(center)
+    const x = point.dot(right),
+      y = point.dot(up),
+      z = point.dot(view)
+    points.push(x - figure.scale.x / 2, y, z, x + figure.scale.x / 2, y + figure.scale.y, z)
   }
   let cx = 0,
     cy = 0,
@@ -186,47 +195,38 @@ export function floor(scene, sun, renderer) {
 
 const FIGURE_HEIGHT = 1.8
 
-export function createScaleFigure(scene) {
-  const mesh = new T.Mesh(
-    new T.PlaneGeometry(1, FIGURE_HEIGHT),
-    new T.MeshBasicMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: T.DoubleSide,
-      toneMapped: false,
-    }),
-  )
+export function createScaleFigure(scene, url, invalidate) {
+  // A billboard remains legible when orbiting. Keep it in the preview scene
+  // so bounds, exports and the procedural model never include the reference.
+  const mesh = new T.Sprite(new T.SpriteMaterial({ depthWrite: false, toneMapped: false }))
   mesh.name = 'scaleFigure'
   mesh.visible = false
-  mesh.frustumCulled = false
-  mesh.castShadow = false
-  mesh.receiveShadow = false
-  mesh.position.y = FIGURE_HEIGHT / 2
+  mesh.center.set(0.5, 0)
+  mesh.scale.set(0.62, FIGURE_HEIGHT, 1)
   scene.add(mesh)
-  let width = FIGURE_HEIGHT * 0.3
-  let lastTree = null
+  let right = 0,
+    enabled = false
   function place(tree) {
-    if (!tree) return
-    lastTree = tree
-    const box = tree.bounds ?? new T.Box3().setFromObject(tree)
-    mesh.position.set(box.max.x + 0.35 + width / 2, FIGURE_HEIGHT / 2, 0)
+    if (tree) {
+      const box = tree.bounds ?? new T.Box3().setFromObject(tree)
+      right = Math.min(box.max.x, Math.max(2 * (tree.parameters.radius ?? 0), box.max.y * 0.23))
+    }
+    mesh.position.set(right + 0.35 + mesh.scale.x / 2, 0, 0)
+    return enabled ? mesh : undefined
   }
-  const loader = new T.TextureLoader()
-  loader.load(new URL('./images/human-silhouette.png', import.meta.url).href, (texture) => {
-    texture.colorSpace = T.SRGBColorSpace
-    texture.anisotropy = 4
-    const image = texture.image
-    width = FIGURE_HEIGHT * (image.width / image.height)
-    mesh.geometry.dispose()
-    mesh.geometry = new T.PlaneGeometry(width, FIGURE_HEIGHT)
-    mesh.material.map = texture
+  new T.TextureLoader().load(url, (map) => {
+    map.colorSpace = T.SRGBColorSpace
+    mesh.material.map = map
     mesh.material.needsUpdate = true
-    if (lastTree) place(lastTree)
+    mesh.scale.set(FIGURE_HEIGHT * (map.image.width / map.image.height), FIGURE_HEIGHT, 1)
+    place()
+    mesh.visible = enabled
+    if (enabled) invalidate()
   })
   return {
-    mesh,
     setVisible(on) {
-      mesh.visible = on
+      enabled = on
+      mesh.visible = enabled && !!mesh.material.map
     },
     place,
   }

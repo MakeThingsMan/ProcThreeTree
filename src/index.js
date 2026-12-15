@@ -6,11 +6,21 @@ export { grow } from './grow.js'
 export { getLeafTransforms, createLeafInstances } from './leaf-transforms.js'
 export { generateMaps } from './maps.js'
 export { rules, presets, limits, options, plantLimits } from './rules.js'
+export {
+  rootSiteSettings,
+  createRootSite,
+  rootMesh,
+  siteLimits,
+  propKinds,
+  siteStones,
+} from './root-site.js'
+export { rootType, rootTypes } from './root-growth.js'
 export * from './tree.js'
 export * from './catalog.js'
 export { brazilBiomes, brazilSource, madagascarCollections, ecuadorCollections } from './catalog.js'
 export { nativeCountries, countrySource } from './plants/countries.js'
 export * from './impostor.js'
+export { bc3ByteLength, encodeBC3, encodeBC3Rows, decodeBC3 } from './bc3.js'
 export * from './lod.js'
 export * from './forest/plan.js'
 export * from './forest/meshlets.js'
@@ -25,11 +35,7 @@ export {
   epiphyteOptions,
   epiphyteSettings,
 } from './epiphyte-settings.js'
-export {
-  deadStubDefaults,
-  deadStubLimits,
-  deadStubSettings,
-} from './dead-stub-settings.js'
+export { deadStubDefaults, deadStubLimits, deadStubSettings } from './dead-stub-settings.js'
 export { createTreeColliders } from './colliders.js'
 
 export { rockPresets, rockLimits, rockVariants, isRock } from './rocks/catalog.js'

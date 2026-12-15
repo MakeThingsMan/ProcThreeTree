@@ -15,6 +15,33 @@ On desktop, drag **Asset library** or **Inspector** by its title bar to float th
 
 The browser remembers panel sizes, positions, visibility, library view and sort order locally when storage is available. Drawer widths are independent of the desktop arrangement.
 
+In the **Inspector**, open a section by its heading. Closed sections show a summary such as the height, mesh detail or number of props. **Shape** starts with the main tree controls folded. Use **Expand all** or **Collapse all** for the current panel. The curved arrow (**Restore default sections**) resets which groups are open without changing the plant.
+
+Section choices stay in this browser, separately for each inspector tab and asset type. Root sites have their own layout. Fold an enabled growth or attachment section with its chevron to keep the effect active. Its switch turns the effect on or off.
+
+## Adjust the trunk and mesh
+
+Open **Shape → Trunk** (**Stems** for shrubs). **Height** sets the growth target in metres. The **Mesh** readout measures the generated bounding box including roots. Width is the larger horizontal extent. The top of the crown can finish above or below the target, especially on a leaning, pollarded or wind-shaped tree.
+
+- **Natural growth** is the default. Raising Height lengthens the trunk, lets branches spread more slowly than the tree grows tall and gives longer shoots more foliage. Palms gain most of their height below the fronds. Leaves and fruit retain their preset size, with a size limit for extreme miniatures. Use **Shape → Foliage → Leaf scale** for larger leaves. **Base radius** stays independently editable.
+- **Legacy scaling** reproduces the previous height behaviour, including proportional broadleaf sizing. Older saved TreeGen plant projects with a custom height open in this mode. Choose **Natural growth** and save to switch.
+
+To compare, select **English Oak**, set seed **42**, choose **25 m** for the [viewport scale](#viewport-scale) and enable **Human scale**. Compare the same tree at **10 m** and **20 m**, then switch Height mode. **Fit** automatically changes the camera distance. A taller crown can increase the triangle count, so check your LODs before export.
+
+![English Oak with the 10 m preset and both 20 m height modes at the same viewport scale](height-comparison.png)
+
+Open **Shape → Mesh & textures → Advanced mesh**. **Along curve** sets the number of segments along each limb. **Ring profile** sets the number of sides around it. Both accept 0.25× to 2×. Start at 1×, reduce one slider at a time and check the silhouette in wireframe. These controls keep the seed, leaf positions and drawn endpoints fixed.
+
+Open **Shape → Trunk → Noise and smoothing**. Use **Trunk noise** for bends, **Noise scale** for their frequency and **Path smooth** to soften them. **Tip radius** is the fraction of the branch base radius retained at its tip. Increasing it closes the wider ends in both full and reduced meshes.
+
+On a generated tree with woody branches, switch on **Dead stubs**. Set **Lowest on bole** and **Highest on bole** to position broken branches along the trunk. Adjust **Amount** for the count and **Scale** for their size. The **Human scale** button shows a 1.8 m figure in the viewport. The figure stays out of model exports.
+
+The same settings are available through `treegen_edit`. For example, select English Oak and pass `{"curveRes":1.25,"ringRes":1.1,"tipRadius":0.12,"deadStubs":{"amount":0.3,"low":0.1,"high":0.45,"scale":0.6}}`. Call `treegen_controls` to check which fields apply to the selected model.
+
+The editor accepts one to 56 main branches and one to 10 forks per branch. Density goes up to 1.8. Increasing both mesh controls to 2× can roughly quadruple the number of wood triangles. Use **Balanced** when shaping large trees.
+
+MiloAchille contributed the trunk controls and [human scale reference](https://github.com/SamG-Coder/ProcThreeTree/pull/11).
+
 ## Draw branches
 
 Choose an upright tree or woody shrub. Press **B**, use the pencil in the viewport, or choose **Workspace → Draw branches**. The editor pauses wind and turntable motion while you work.
@@ -109,7 +136,20 @@ Choose a tree, open **Shape → Roots** and select **Inspect roots**. **Root fla
 
 Compare **River Red Gum** (0.27) with **Moreton Bay Fig** (0.84) to see how root spread and buttresses interact. To open a specific inspection, append `?species=River+Red+Gum&view=roots&surfaceRoots=0.27` to the editor URL. With no value supplied, the roots view uses 0.8.
 
-The recipe saves both settings. Roots share the bark mesh, stay pinned in the wind rig and carry through to mesh LODs and exports. The geometry assumes a flat ground plane at Y = 0. It does not sample terrain. Specialised forms such as palms, tree ferns, mangroves and uprooted trees retain their own root systems.
+The recipe saves both settings. Roots share the bark mesh, stay pinned in the wind rig and carry through to mesh LODs and exports. With no site, the generator uses flat ground at Y = 0 and keeps the preset’s usual root system.
+
+## Root sites
+
+1. Select a tree or shrub in **Mesh** view. Open **Roots** on the viewport toolbar or **Shape → Roots → Root site**. Uprooted trees keep their original geometry.
+2. Start with **Boulder**, **Slope**, **Rocky bank** or **Flat ground**. To use your own geometry, choose **Import a prop** and select a static GLB, OBJ or STL file.
+3. Open **Props**. Add a boulder, block, wedge, sphere or cylinder, or import another mesh. Drag a prop to move it. Select it to edit its dimensions, position and rotation. For a boulder, change the stone or seed to vary its surface.
+4. Use **Ground → Incline** for a grade up to 60°. **Uphill** sets the direction from +X at 0° towards +Z at 90°. The trunk stays upright. **Plant** lets you click a planting point on the surface, moving the site as a unit relative to the tree. **Esc** cancels placement.
+5. **Frame** centres the view on the trunk base. Orbit to inspect the downhill side. Use **Root growth → Reach** to extend the roots, **Exposure** to adjust how much is visible and **Forks** to vary branching. The leaf and eye buttons affect the preview only.
+6. Choose **Done** to keep the site or **Remove site** to restore the preset’s ground. **Save** embeds the prop geometry and settings in the project. Use **Open** to edit them again. For model files, see [export placement](exports.md#root-site-placement).
+
+The generator uses the preset’s species, growth form and traits to choose a root profile. For example, compare the shallow spread of [Norway Spruce](https://research.fs.usda.gov/feis/species-reviews/picabi) with the stilt roots of [Red Mangrove](https://www.floridamuseum.ufl.edu/southflorida/habitats/mangroves/adaptations/). Profiles approximate growth habits. The seed controls individual paths and forks. Photo references for the shapes include [roots over a boulder](https://commons.wikimedia.org/wiki/File:Tree_roots_over_rock_Owen_Pond_Trail_Lake_Placid_NY_2024-07-11_12-34-43_1.jpg) and [exposed beech roots on a bank](https://commons.wikimedia.org/wiki/File:Beech_tree_with_exposed_roots_near_Cat_Crags_-_geograph.org.uk_-_2556234.jpg).
+
+Use a simple surface with a clear top. Roots sample the upper surface and probe steep sides. They do not trace tunnels or the underside of a bridge. Each site accepts 12 props, with up to 60,000 vertices and 60,000 triangles across imported meshes. The file limit is 24 MiB per prop. Use uncompressed GLB geometry. Imported props supply geometry only and appear with a neutral material.
 
 ## Browser agents and searchable controls
 
@@ -131,7 +171,7 @@ The editor remembers the choice in your browser when local storage is available.
 
 When the filter panel is collapsed, the active filters appear below Search. Select the × on a filter to remove just that condition, or choose **Clear filters** to reset the search and all filters. Favourites stay saved when you clear the filter.
 
-Use [country collections](countries.md) to narrow the library. **All categories → Countries** shows every tagged plant, including crops. **Native range · Kew** shows plants with a native record for that country. **Country additions** shows one of 67 groups from 448 new models. **Ecuador** has [mainland and Galápagos filters](ecuador.md). Select a tree and open **Shape → Epiphytes** to [attach plants to its branches](ecuador.md#attach-plants-to-a-tree). **Madagascar** has [separate filters](madagascar.md) for the six native baobabs and for species recorded as native only in Madagascar. **Brazil biomes** filters [Brazil](brazil.md) by six recorded phytogeographic domains. The number beside each menu item is the unfiltered count. Search and tags can reduce it further.
+Use [country collections](countries.md) to narrow the library. **All categories → Countries** shows every tagged plant, including crops. **Native range · Kew** shows plants with a native record for that country. **Country additions** shows one of 68 groups from 451 new models. **Ecuador** has [mainland and Galápagos filters](ecuador.md). Select a tree and open **Shape → Epiphytes** to [attach plants to its branches](ecuador.md#attach-plants-to-a-tree). **Madagascar** has [separate filters](madagascar.md) for the six native baobabs and for species recorded as native only in Madagascar. **Brazil biomes** filters [Brazil](brazil.md) by six recorded phytogeographic domains. The number beside each menu item is the unfiltered count. Search and tags can reduce it further.
 
 Under **All categories → Regional palettes**, choose [Colombian mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) or [Colombian páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) to browse three mountain forest presets or eight páramo presets. Choose [Colombia](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove) to see all 194 presets. [Compare the original six additions with the field photos](colombia.md).
 
@@ -143,7 +183,7 @@ Choose **All categories → Regional palettes → Kutch · 13** to browse [Kutch
 
 Choose **All categories → All new trees · 295** to browse the [arboretum](arboretum.md). Start with the 24 material studies or choose a regional collection. The original 640 asset IDs are unchanged.
 
-Open **All categories → Nature expansion · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 1,441 assets is in a named collection.
+Open **All categories → Nature expansion · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 1,444 assets is in a named collection.
 
 For the earliest models, choose **First 101 trees**, **Original trees**, **Original shrubs**, **Original grasses** or **Original wildflowers** in the same menu. Under **Tree categories**, **Fern** shows the two tree ferns. The **Ferns** asset type lists the 16 ground ferns.
 
@@ -165,7 +205,7 @@ Select **Trees**, **Bushes & shrubs**, **Grasses**, **Wildflowers**, **Crops** o
 
 Search by common or botanical name, filter by category or star a favourite. Combine words from names and tags in any order. Try **Australia orchid**, **red fan** or **purple kitchen**. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 1,441 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 1,444 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 
@@ -344,7 +384,7 @@ Compare the curved limbs and hanging shoots of Weeping Willow with the flat crow
 
 1. Choose **Shape → Randomise** to vary the seed. Keep a seed you like and switch between **Natural**, **Sapling**, **Old growth** and **Windswept** to compare forms.
 2. Adjust lean, branch spread, irregularity and density. Height sets the growth scale. In code, read `tree.bounds` for the actual dimensions.
-3. Use **Shape → Inspect foliage** for a [close-up of any tree](shoots.md). Use **Inspect bloom** or **Inspect fruit** where available. Uncheck **Isolate selection** for branch context or press **F** to frame the whole tree. Under **Shape → Mesh detail** choose **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Mobile and Game set the matching LOD preset and preview the reduced base mesh. Balanced and Close-up restore full geometry. Set **Texture size** separately, from 128 to 2048 pixels. A manual **Material → Bark structure → Bark map size** overrides this for bark.
+3. Use **Shape → Foliage → Inspect foliage** for a [close-up of any tree](shoots.md). Use **Inspect bloom** or **Inspect fruit** where available. Uncheck **Isolate selection** for branch context or press **F** to frame the whole tree. Under **Shape → Mesh & textures → Mesh detail** choose **Mobile · low poly**, **Game**, **Balanced** or **Close-up**. Mobile and Game set the matching LOD preset and preview the reduced base mesh. Balanced and Close-up restore full geometry. Set **Texture size** separately, from 128 to 2048 pixels. A manual **Material → Bark structure → Bark map size** overrides this for bark.
 4. Use **Save** to keep the editable recipe. **Open** restores it. Version 0.1 recipes still load in 0.2, but the generation rules changed. Keep the original GLB or atlas if you need the exact silhouette.
 
 ## Inspect bark and foliage
@@ -448,7 +488,7 @@ Effects run on real-time meshes, LOD previews and lit impostors. Forest, Compare
 
 For 2D games, open **Export → Textures & images → Sprite & sheet**. Choose a single image, wind animation or directional views. Set the frame resolution, resize filter, style and target engine. [Preview and import the exported sheet](sprites.md).
 
-For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.14.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
+For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.15.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
 
 Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](exports.md#roblox-studio).
 
@@ -468,7 +508,7 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 
 Focus **Export** and press the down arrow to open the menu. Use the up and down arrows to move between actions, Enter to select one and Escape to return to **Export**. Expand **Misc** for the additional file formats.
 
-**Export → Misc → Leaf transforms** downloads a JSON file of the current tree’s attachment IDs and transforms for each mesh LOD. **Shape → Custom leaves** previews a drawn blade or an imported GLB or OBJ. [Read the custom leaves guide](custom-leaves.md) for coordinates, sizing and GLB export.
+**Export → Misc → Leaf transforms** downloads a JSON file of the current tree’s attachment IDs and transforms for each mesh LOD. **Shape → Foliage → Custom leaves** previews a drawn blade or an imported GLB or OBJ. [Read the custom leaves guide](custom-leaves.md) for coordinates, sizing and GLB export.
 
 **Export → Wavefront mesh** writes a single OBJ with normals, UVs and vertex colours. **Model + materials** writes an OBJ ZIP with an MTL, colour and normal textures, leaf opacity and PBR maps. Keep the unzipped files together. OBJ support for vertex colours and transparency varies by importer. **3D model · Binary** writes a GLB and **3D model · JSON** writes a self-contained glTF. FBX and the **Misc** formats USDZ, PLY and STL also use the selected profile’s LOD 0. Use **Export → Viewport** in mesh mode for a transparent PNG.
 

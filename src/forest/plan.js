@@ -4,7 +4,7 @@ import { epiphyteSettings } from '../epiphyte-settings.js'
 import { growthSettings } from '../growth-settings.js'
 import { cardLayouts } from '../plants/catalog.js'
 import { findSpecies, findAssets, assetVariants, variantRecipe, assetCatalog } from '../catalog.js'
-import { resolveSpecies } from '../plants/kutch.js'
+import { resolveSpecies } from '../plants/names.js'
 import { random, rules } from '../rules.js'
 
 export const forestDefaults = Object.freeze({

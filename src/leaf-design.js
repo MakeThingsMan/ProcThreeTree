@@ -23,6 +23,14 @@ export function outlineWidth(form, f, x, side, variant, profile, p, outline) {
   const arch = sin(f * PI)
   if (form === 'mixed') form = ['ellipse', 'mitten', 'lobed', 'mitten'][variant]
   switch (form) {
+    case 'rhombic': {
+      // A short rounded base and a much longer straight taper. Stagger
+      // the shoulders on either side of the midrib.
+      const shoulder = 0.255 + 0.038 * side + 0.018 * variant
+      const u = f / shoulder
+      outline = 0.916 * (u < 1 ? pow(u * (2 - u), 0.48) : pow((1 - f) / (1 - shoulder), 0.83))
+      break
+    }
     case 'fiddle':
       outline = pow(arch, 0.41) * (0.72 + 0.43 * f - 0.37 * exp(-((f - 0.44) ** 2) * 48))
       break

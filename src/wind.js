@@ -45,10 +45,10 @@ export function windUniforms() {
   }
 }
 
-export function windShader(material, state, height, attribute = '', sway = true) {
+export function windShader(material, state, height, attribute = '', sway = true, pin = () => '') {
   const original = material.onBeforeCompile
   const key = material.customProgramCacheKey()
-  material.customProgramCacheKey = () => key + '-treewind-' + attribute + '-' + sway
+  material.customProgramCacheKey = () => key + '-treewind-' + attribute + '-' + sway + pin()
   material.onBeforeCompile = function (shader, renderer) {
     original.call(this, shader, renderer)
     Object.assign(shader.uniforms, {
@@ -65,6 +65,7 @@ export function windShader(material, state, height, attribute = '', sway = true)
       uniform float tgTime,tgStrength,tgFlutter,tgHeight,tgFlutterHz;
       uniform vec2 tgBreeze;
       uniform float tgPeriod;
+      ${pin() ? 'attribute float ' + pin() + ';' : ''}
       // A sprite loop needs whole cycles of each oscillator, including the
       // secondary flutter harmonic. Ordinary viewport wind stays continuous.
       float tgAngle(float rate){
@@ -79,17 +80,27 @@ export function windShader(material, state, height, attribute = '', sway = true)
         `
       #include <begin_vertex>
       if(tgStrength>0.){
-        vec2 tgWind=tgBreeze;
-        float tgOffset=dot(modelMatrix[3].xz,vec2(.21,.33));
+        mat4 tgMat=modelMatrix;
         #ifdef USE_INSTANCING
-          tgOffset+=dot(instanceMatrix[3].xz,vec2(.21,.33));
-          tgWind=vec2(dot(tgBreeze,normalize(instanceMatrix[0].xz)),dot(tgBreeze,normalize(instanceMatrix[2].xz)));
+          tgMat=tgMat*instanceMatrix;
         #endif
+        float tgOffset=dot(tgMat[3].xz,vec2(.21,.33));
+        vec2 tgX=tgMat[0].xz,tgZ=tgMat[2].xz;
+        float tgXL=length(tgX),tgZL=length(tgZ);
+        // Invert the projected basis before applying local sway. Normalising
+        // the solved vector keeps the authored amplitude under uniform scale.
+        float tgDet=tgX.x*tgZ.y-tgX.y*tgZ.x;
+        vec2 tgWind=tgBreeze;
+        if(tgXL>1e-5 && tgZL>1e-5 && abs(tgDet)>1e-5*tgXL*tgZL){
+          tgWind=normalize(vec2(dot(tgBreeze,vec2(tgZ.y,-tgZ.x)),
+                                dot(tgBreeze,vec2(-tgX.y,tgX.x))))*sign(tgDet);
+        }
         float tgGust=sin(tgAngle(1.72)+tgOffset+dot(position.xz,vec2(.35,.22)));
         ${
           sway
             ? `
           float tgWeight=clamp(position.y/max(.001,tgHeight),0.,1.);
+          ${pin() ? 'tgWeight *= 1. - ' + pin() + ';' : ''}
           float tgSway=tgStrength*tgWeight*tgWeight*min(1.,tgHeight*.55);
           transformed.xz+=tgWind*tgSway*(.084+.112*tgGust+.047*sin(tgAngle(2.45)+position.y+tgOffset));
         `
@@ -147,7 +158,10 @@ export function attachTreeWind(
       depth = mesh.customDepthMaterial,
       distance = mesh.customDistanceMaterial
     const material = (mesh.material = original.clone())
-    const install = (m) => windShader(m, state, { value: height }, attribute, !mesh.isSkinnedMesh)
+    const install = (m) =>
+      windShader(m, state, { value: height }, attribute, !mesh.isSkinnedMesh, () =>
+        attributes._rootpin ? '_rootpin' : attributes.rootPin ? 'rootPin' : '',
+      )
     install(material)
     windShadows(mesh, install)
     undo.push(() => {

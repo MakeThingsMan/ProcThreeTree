@@ -69,6 +69,26 @@ export function reducedLeafWriter(source, geometry, count) {
   }
 }
 
+// A renderer may expand cards into two sets of triangles. The grid reducer
+// and skeleton need the original vertex ordering and a two-sided material.
+const sourceLeaves = new WeakMap()
+export function retainSourceLeaf(drawGeometry, sourceLeaf) {
+  sourceLeaves.set(drawGeometry, sourceLeaf)
+  drawGeometry.leafFrames = sourceLeaf.geometry.leafFrames
+  function release() {
+    drawGeometry.removeEventListener('dispose', release)
+    sourceLeaves.delete(drawGeometry)
+    sourceLeaf.geometry.dispose()
+    sourceLeaf.material.dispose()
+  }
+  drawGeometry.addEventListener('dispose', release)
+}
+
+export function proceduralModel(tree) {
+  const source = sourceLeaves.get(tree.children[1]?.geometry)
+  return source ? { ...tree, children: [tree.children[0], source] } : tree
+}
+
 function frames(model) {
   return (
     model.foliage?.leafFrames ?? model.children?.find((m) => m.name === 'leaf')?.geometry?.leafFrames

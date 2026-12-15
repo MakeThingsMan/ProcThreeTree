@@ -44,8 +44,8 @@ window.addEventListener('load', async () => {
   // Request the rest explicitly so we still validate every embedded WebP.
   for (const img of thumbnails) img.loading = 'eager'
   await Promise.all(thumbnails.map((img) => img.decode()))
-  check(document.images.length === 1441, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 1441, 'Duplicate thumbnails')
+  check(document.images.length === 1444, 'Missing thumbnails')
+  check(new Set(Array.from(document.images, (img) => img.src)).size === 1444, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -137,7 +137,7 @@ window.addEventListener('load', async () => {
         Date.parse(t.dateTime),
       )
       check(
-        dates.length === 1441 &&
+        dates.length === 1444 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -169,7 +169,7 @@ window.addEventListener('load', async () => {
     Number(cell.textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1441 &&
+    mobileCounts.length === 1444 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -271,6 +271,19 @@ window.addEventListener('load', async () => {
   check(requests.length === 7, 'Queued intermediate builds ' + requests)
   el('save').click()
   check(Math.abs(JSON.parse(await blob.text()).bend - 0.28) < 0.001, 'Stale edit')
+  const heightMode = document.querySelector('select[aria-label="Height mode"]')
+  const size = el('plantSize').textContent
+  check(heightMode.value === 'natural' && size.includes('m high'), 'Natural tree dimensions')
+  heightMode.value = 'legacy'
+  heightMode.onchange()
+  await idle()
+  el('save').click()
+  const classic = JSON.parse(await blob.text())
+  check(classic.heightMode === 'legacy' && classic.height === 8, 'Height mode save')
+  check(el('plantSize').textContent !== size, 'Height mode did not change the mesh')
+  el('undo').click()
+  await idle()
+  check(el('plantSize').textContent === size, 'Height mode undo')
   el('impTab').click()
   await el('bill').onclick()
   check(el('viewScale').offsetWidth > 0, 'Missing impostor scale')
@@ -479,18 +492,18 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 1441, 'Clear filters')
+  check(+el('count').textContent === 1444, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 1441, 'Specimen tags inactive')
+  check(+el('count').textContent < 1444, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   for (const [id, total] of [
-    ['countryOptions', 13],
-    ['nativeOptions', 13],
+    ['countryOptions', 14],
+    ['nativeOptions', 14],
     ['brazilBiomeOptions', 6],
     ['madagascarOptions', 2],
     ['ecuadorOptions', 2],
-    ['countryPaletteOptions', 67],
+    ['countryPaletteOptions', 68],
   ]) {
     const options = Array.from(el(id).children)
     check(options.length === total, id)
@@ -544,6 +557,13 @@ window.addEventListener('load', async () => {
   check(+el('count').textContent === 13, 'Kutch collection')
   for (const name of ['Khejri', 'Ber Tree', 'Dhaman Grass', 'Grey Mangrove', 'Thor'])
     check(hasAsset(name), 'Missing ' + name)
+  choose('category', 'southern-chile')
+  check(+el('count').textContent === 6, 'Southern Chile collection')
+  for (const name of ['Alerce', 'Coigüe', 'Canelo', 'Ulmo', 'Avellano chileno', 'Tepa'])
+    check(hasAsset(name), 'Missing ' + name)
+  choose('category', 'chile-native')
+  check(hasAsset('Coihue') && hasAsset('Coigüe'), 'The two Nothofagus species must stay distinct')
+  check(hasAsset('Chilean Laurel') && hasAsset('Tepa'), 'The two Chilean laurels must stay distinct')
   choose('category', 'woodlands')
   check(+el('count').textContent === 15 && hasAsset('Jarrah'), 'Woodland collection')
   el('category').value = 'latest'
@@ -611,6 +631,13 @@ window.addEventListener('load', async () => {
   el('inspectOrgan').click()
   check(el('isolateShoot').parentElement.hidden, 'Full tree framing')
   el('matTab').click()
+  const foliagePanel = el('panel').querySelector('details[data-section="Foliage"]')
+  check(foliagePanel && !foliagePanel.open, 'Foliage materials start collapsed')
+  const opened = new Promise((resolve) =>
+    foliagePanel.addEventListener('toggle', resolve, { once: true }),
+  )
+  foliagePanel.querySelector('summary').click()
+  await opened
   check(el('panel').innerText.includes('Flower colour'), 'Missing flower colour')
   el('save').click()
   check(JSON.parse(await blob.text()).shape === 'flame', 'Lost mixed flower atlas')
@@ -618,6 +645,10 @@ window.addEventListener('load', async () => {
   profile.value = 'fan'
   profile.onchange()
   await idle()
+  check(
+    el('panel').querySelector('details[data-section="Foliage"]').open,
+    'Keep editing foliage after a profile change',
+  )
   check(el('panel').innerText.includes('New growth'), 'Profile did not update')
   el('save').click()
   check(JSON.parse(await blob.text()).shape === 'fan', 'Lost fan profile')
@@ -708,7 +739,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'tree')
   choose('plantVariant', 'storm')
-  check(+el('count').textContent === 683, 'Tree conditions')
+  check(+el('count').textContent === 686, 'Tree conditions')
   el('trees').firstElementChild.click()
   await idle()
   el('save').click()

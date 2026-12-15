@@ -9,6 +9,10 @@ import { join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
 const entry =
   process.env.ENTRY ||
+  (process.argv.includes('--bc3') && 'test/bc3-gpu.js') ||
+  (process.argv.includes('--impostor-features') && 'test/impostor-features.js') ||
+  (process.argv.includes('--forest-lod') && 'test/forest-lod-gpu.js') ||
+  (process.argv.includes('--wind-angles') && 'test/wind-angles.js') ||
   (process.argv.includes('--forest-export') && 'test/forest-export.js') ||
   (process.argv.includes('--rig') && 'test/rig.js') ||
   (process.argv.includes('--roundtrip') && 'test/roundtrip.js') ||
@@ -137,7 +141,10 @@ function done(code) {
   server.close()
   server.closeAllConnections()
 }
-proc.on('exit', () => {
+proc.on('close', () => {
   done(1)
-  rmSync(folder, { force: true, recursive: true, maxRetries: 4 })
+  // Chromium helpers on Windows can retain profile handles after the parent exits.
+  const clean = () => rmSync(folder, { force: true, recursive: true, maxRetries: 6 })
+  if (process.platform === 'win32') setTimeout(clean, 500)
+  else clean()
 })

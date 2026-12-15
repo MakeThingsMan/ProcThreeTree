@@ -47,6 +47,26 @@ export function download(data, file) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
+// Three's glTF channel packing and normal conversion both use drawImage.
+export function canvasMaterial(material) {
+  const mat = material.clone()
+  for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) {
+    const src = mat[k]
+    if (!src) continue
+    const map = new T.CanvasTexture(
+      canvasFrom(src.image, false, k === 'aoMap' || k === 'roughnessMap' ? 'orm' : ''),
+    )
+    map.flipY = false
+    map.wrapS = src.wrapS
+    map.wrapT = src.wrapT
+    map.colorSpace = src.colorSpace
+    mat[k] = map
+  }
+  if (mat.metalnessMap) mat.metalnessMap = mat.roughnessMap
+  mat.wireframe = false
+  return mat
+}
+
 export function exportGroup(tree, collision, canvasTextures = true, cutout = false) {
   // Use ordinary canvas textures for the exporter's channel repacking.
   // A scene keeps skinned meshes and their root bone as siblings.
@@ -63,24 +83,11 @@ export function exportGroup(tree, collision, canvasTextures = true, cutout = fal
   function convert(material) {
     if (!canvasTextures) return material
     if (converted.has(material)) return converted.get(material)
-    const mat = material.clone()
+    const mat = canvasMaterial(material)
     if (cutout && mat.name === 'leaf') setLeafOpacity(mat, 1)
-    for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) {
-      const src = mat[k],
-        map = new T.CanvasTexture(
-          canvasFrom(src.image, false, k === 'aoMap' || k === 'roughnessMap' ? 'orm' : ''),
-        )
-      map.flipY = false
-      map.wrapS = src.wrapS
-      map.wrapT = src.wrapT
-      map.colorSpace = src.colorSpace
-      mat[k] = map
-    }
-    if (mat.metalnessMap) mat.metalnessMap = mat.roughnessMap
     if (tree.recipe?.shader?.output?.unlit) {
       mat.userData.gltfExtensions = { KHR_materials_unlit: {} }
     }
-    mat.wireframe = false
     converted.set(material, mat)
     return mat
   }
