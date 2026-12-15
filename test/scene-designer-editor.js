@@ -63,7 +63,8 @@ window.addEventListener('load', async () => {
     el('sceneSky').oninput()
     el('sceneSky').onchange()
     check((await save()).environment.sky === 1, 'Sky edit not saved')
-    el('undo').click()
+    el('sceneSky').focus()
+    el('sceneSky').dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
     check(+el('sceneSky').value === placed.environment.sky && (await save()).entities.length === 1,
       'Undo skipped lighting')
     drop('Scots Pine', 110, 0)

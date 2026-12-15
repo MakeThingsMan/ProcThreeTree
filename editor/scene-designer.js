@@ -682,14 +682,18 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       try { renderer.render(world, camera) } finally { renderer.shadowMap.enabled = shadows }
     },
     key(event) {
-      if (!active || event.target.matches('input,select,textarea,[contenteditable]')) return false
+      if (!active) return false
       const key = event.key.toLowerCase()
       const mod = event.ctrlKey || event.metaKey
+      const historyKey = mod && (key === 'z' || key === 'y')
+      if (event.target.matches('input,select,textarea,[contenteditable]') &&
+          !(historyKey && event.target.matches('.scenePanel :is(input[type=range],input[type=checkbox],select)')))
+        return false
       if (mod && key === 'd') duplicate()
       else if (mod && key === 'a') select(scene.entities.filter((e) => !e.hidden).map((e) => e.id))
       else if (event.shiftKey && key === ' ') $('sceneMax').click()
       else if (!mod && key === 'q') transformMode('hand')
-      else if (mod && key === 'z') event.shiftKey ? history.redo() : history.undo()
+      else if (historyKey) event.shiftKey || key === 'y' ? history.redo() : history.undo()
       else if (!mod && key === 'delete') remove()
       else if (!mod && key === 'f') frame()
       else if (!mod && ['w', 'e', 'r'].includes(key)) transformMode({ w: 'translate', e: 'rotate', r: 'scale' }[key])
