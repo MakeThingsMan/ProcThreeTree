@@ -213,7 +213,7 @@ export const floraCrowns = {
 // prettier-ignore
 export const floraLeaves = {
   'Longleaf Pine': {...spray(.32,6,.59,3),tipSpray:true},
-  'Water Oak': simple(.314,'obovate',7,2),
+  'Water Oak': simple(.314,'spoon',7),
   'Flowering Dogwood': {...simple(.34,'pointed',5),bloom:.39,bracts:4},
   'Sweetbay Magnolia': simple(.224,'oblong',12),
   'American Beautyberry': simple(.316,'pointed',9,24),
