@@ -180,7 +180,7 @@ export const arboretum = [
   ["Northern Catalpa","Catalpa speciosa","north-america usa","woodland riparian","dome",15,54,19,49,16,"shaggy","#807265","cordate",436,8,0,35,"#638035","deciduous flowering showy opposite"],
   ["Water Tupelo","Nyssa aquatica","north-america usa","wetland floodplain","tower",22,79,33,45,19,"furrowed","#72685e","ovate",294,10,6,28,"#3d5e2b","deciduous"],
   ["Sourwood","Oxydendrum arboreum","north-america usa","mountain forest","open",12,28,23,43,14,"block","#85634b","lance",191,12,26,23,"#437034","deciduous autumn"],
-  ["American Holly","Ilex opaca","north-america usa","forest shade","cone",12,32,13,31,26,"fine","#907f70","ellipse",274,6,5,18,"#1d4a2a","evergreen glossy"],
+  ["American Holly","Ilex opaca","north-america usa","forest shade","cone",12,32,13,31,26,"lenticel","#907f70","ellipse",274,6,5,18,"#1d4a2a","evergreen glossy spiny"],
 
   // European woodland
   ["Turkish Hazel","Corylus colurna","europe","woodland urban","cone",17,47,21,37,23,"cork","#827866","cordate",413,9,28,19,"#4b7029","deciduous serrated"],
