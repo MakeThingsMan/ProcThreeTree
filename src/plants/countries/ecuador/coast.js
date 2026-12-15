@@ -17,7 +17,7 @@ export const coast = [
     canopy('Broadleaf',[6.61,.245,.212,.538,.523,19,7,.476,.645,.122],
       ['oval',.193,1.279,'#53772b','#a1bd51'],
       ['reticulate','#917e67',.912,1.139,.192],
-      crown(.758,[.844,1,.951,.633,.259],.065,.823),simple(.321,'obovate',8,0,.096),{arrangement:'opposite'})),
+      crown(.758,[.844,1,.951,.633,.259],.065,.823),simple(.321,'oblong',8,0,.056),{arrangement:'opposite',veinWidth:.49})),
   plant(1387, 'Rhizophora racemosa', 'Rhizophora racemosa', 'Coast and mangroves',
     'tidal forest', 'mangrove stilt roots',
     'Pale arching supports raise the dark mass of pointed, leathery foliage above the tidal margin.',
