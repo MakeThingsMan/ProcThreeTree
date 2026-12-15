@@ -243,7 +243,7 @@ export const arboretum = [
   ["Rambutan","Nephelium lappaceum","asia southeast-asia","tropical rainforest","dome",13,38,24,53,18,"fine","#775c49","even",386,3,0,31,"#2f562b","evergreen edible"],
   ["Lychee","Litchi chinensis","asia china","subtropical orchard","dome",10,36,19,58,21,"fine","#544f4a","even",337,4,0,29,"#21522d","evergreen edible bronze"],
   ["Longan","Dimocarpus longan","asia southeast-asia","subtropical orchard","broad",13,45,24,59,19,"furrowed","#725d49","even",364,4,0,33,"#385933","evergreen edible"],
-  ["Mangosteen","Garcinia mangostana","asia southeast-asia","tropical orchard","cone",12,32,18,36,23,"block","#4d4039","ellipse",273,16,0,31,"#1c4623","evergreen opposite glossy edible"],
+  ["Mangosteen","Garcinia mangostana","asia southeast-asia","tropical orchard","cone",12,32,18,36,23,"plate","#49413a","ellipse",273,16,0,31,"#1c4623","evergreen opposite glossy edible"],
   ["Guava","Psidium guajava","central-america mexico","tropical orchard","low",6,22,16,54,15,"lace","#ae7650","ellipse",241,13,0,21,"#4c7937","evergreen opposite edible"],
   ["Strawberry Guava","Psidium cattleyanum","south-america brazil","subtropical coastal","oval",6,17,19,39,19,"smooth","#9d745a","obovate",291,10,0,17,"#245129","evergreen opposite edible glossy"],
   ["Java Plum","Syzygium cumini","asia india","tropical riparian","broad",19,61,28,52,21,"scaly","#71625c","ellipse",232,18,0,24,"#22532c","evergreen opposite edible"],
