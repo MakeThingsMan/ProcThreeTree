@@ -65,7 +65,7 @@ export const cerrado = [
     'Golden flower spikes extend above dense pairs of thick oval leaves on low crooked branches.',
     canopy('Flowering',[5.62,.196,.148,.534,.522,17,6,.513,.716,.178],
       ['brush',.199,.947,'#44652e','#ffb327'],
-      ['cork','#81624b',1.41,.935,.179],
+      ['lenticel','#605043',1.41,.935,.179],
       crown(.753,[.943,1,.965,.847,.514],.046,.816),simple(.289,'ovate',8,0,.066),{arrangement:'opposite'})),
   plant(1150, 'Dwarf Cashew', 'Anacardium humile', 'Cerrado savanna',
     'dry savanna grassland', 'low spreading leathery',
