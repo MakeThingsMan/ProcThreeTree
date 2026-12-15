@@ -96,7 +96,7 @@ export const arboretum = [
   ["Cappadocian Maple","Acer cappadocicum","asia","mountain forest","dome",17,43,25,51,19,"smooth","#818277","maple",563,7,38,23,"#568238","deciduous opposite"],
   ["Tatar Maple","Acer tataricum","europe","woodland dry","low",7,22,17,52,15,"fine","#736456","ovate",393,7,21,18,"#4d6b2e","deciduous opposite serrated"],
   ["Montpellier Maple","Acer monspessulanum","europe mediterranean","dry mountain","twisted",9,37,21,54,14,"reticulate","#716256","maple",556,3,51,13,"#3a552c","deciduous opposite"],
-  ["Himalayan Maple","Acer caesium","asia himalayas","mountain forest","tower",24,55,38,41,19,"plate","#7b7166","maple",566,5,62,26,"#54753d","deciduous opposite"],
+  ["Himalayan Maple","Acer caesium","asia himalayas","mountain forest","tower",24,55,38,41,19,"furrowed","#7b7166","maple",566,5,43,26,"#54753d","deciduous opposite"],
   ["Japanese Red Maple","Acer pycnanthum","asia japan","wetland forest","oval",16,36,27,41,19,"fine","#6e6051","maple",538,3,49,18,"#456934","deciduous opposite"],
   ["Red Snakebark Maple","Acer capillipes","asia japan","mountain forest","vase",11,23,25,43,16,"fibrous","#667043","maple",456,3,36,21,"#517336","deciduous opposite"],
   ["Yellow Birch","Betula alleghaniensis","north-america canada usa","forest temperate","oval",22,49,31,43,19,"scroll","#b89862","ovate",302,12,26,19,"#50732b","deciduous peeling"],
