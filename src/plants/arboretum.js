@@ -66,6 +66,7 @@ const bladeDetails = {
   'Mockernut Hickory': { slender: 0.282, tooth: 0.094, terminalWidth: 0.218 },
   'Northern Catalpa': { pointedHeart: true, petiole: 0.18 },
   'Turkish Hazel': { pointedHeart: true },
+  'Wild Service Tree': { palm: 'broad', tooth: 0.032, petiole: 0.154 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
