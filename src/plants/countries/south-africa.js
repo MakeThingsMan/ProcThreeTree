@@ -35,7 +35,7 @@ export const southafrica = [
     'Check the broad symmetrical crown, smooth pale grey trunk and toothed leaves with long tapering tips.',
     canopy('Broadleaf',[18.757,.546,.242,.468,.743,19,7,.342,.522,.258],
       ['oval',.192,1.367,'#45672c','#9fb953'],
-      ['smooth','#969487',.565,.953,.391],
+      ['smooth','#aaa9a2',.565,.953,.391],
       crown(.798,[.754,.973,.981,.749,.277],.134,1.057),simple(.317,'pointed',8,14))),
   plant(1083, 'Common Bristle Grass', 'Setaria sphacelata', 'Grasslands and woodland',
     'savanna open grassland meadow', 'perennial tufted golden bristly',
