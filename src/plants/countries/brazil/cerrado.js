@@ -52,7 +52,7 @@ export const cerrado = [
     canopy('Flowering',[13.72,.318,.358,.382,.632,18,7,.328,.52,.143],
       ['bloom',.222,.811,'#435d2b','#9672da'],
       ['furrowed','#6e5945',1.39,1.11,.212],
-      crown(.873,[.767,.911,1,.742,.362],.047,.916),{...pinnate(.312,6),compound:true,bloom:.734})),
+      crown(.873,[.767,.911,1,.742,.362],.047,.916),{...pinnate(.312,6),slender:.33,terminalWidth:.165,compound:true,bloom:.734})),
   plant(1148, 'Baru Tree', 'Dipteryx alata', 'Cerrado woodland',
     'savanna woodland upland', 'deciduous pinnate dense',
     'Long paired leaflets hang from an irregular rounded canopy above a stout grey-brown bole.',
