@@ -110,6 +110,7 @@ export function packGeometry(g, transfer) {
     rootBuds: g.rootBuds,
     lodGrids: g.lodGrids && transfer(g.lodGrids),
     tipCaps: g.tipCaps && transfer(g.tipCaps),
+    tipSources: g.tipSources && transfer(g.tipSources),
     rigLinks: g.rigLinks && transfer(g.rigLinks),
     leafFrames: g.leafFrames && transfer(g.leafFrames),
     rigDetails: g.rigDetails && transfer(g.rigDetails),
@@ -166,6 +167,7 @@ export function hydrate(part, recipe, data) {
     rootBuds,
     lodGrids,
     tipCaps,
+    tipSources,
     rigLinks,
     rigDetails,
     leafFrames,
@@ -178,6 +180,7 @@ export function hydrate(part, recipe, data) {
     if (rootBuds) g.rootBuds = rootBuds
     if (lodGrids) g.lodGrids = lodGrids
     if (tipCaps) g.tipCaps = tipCaps
+    if (tipSources) g.tipSources = tipSources
     if (rigLinks) g.rigLinks = rigLinks
     if (leafFrames) g.leafFrames = leafFrames
     if (rigDetails) g.rigDetails = rigDetails

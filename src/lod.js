@@ -79,13 +79,16 @@ function grids(tree, factor, emit, emitLeaf) {
   let triangles = 0,
     vertices = 0,
     leaves = 0
-  function grid(start, rows, cols, h, w, scale = 1, support, translation, cap, stations) {
-    emit?.(start, rows, cols, h, w, scale, support, translation, cap, stations)
+  function grid(start, rows, cols, h, w, scale = 1, support, translation, cap, stations, tipFace) {
+    emit?.(start, rows, cols, h, w, scale, support, translation, cap, stations, tipFace)
     vertices += (h + 1) * (w + 1)
+    // Planar tip faces are duplicated after the side grids; keep them at LOD too.
+    if (cap && tipFace != null) vertices += w + 1
     triangles += 2 * h * w + (cap ? w - 2 : 0)
   }
   const woodGeometry = tree.children[0].geometry
-  const { lodGrids: wood, rigLinks, userData, branchLayout, tipCaps, rootBuds } = woodGeometry
+  const { lodGrids: wood, rigLinks, userData, branchLayout, tipCaps, rootBuds, tipSources } = woodGeometry
+  let tipCursor = 0
   // Retain the exact path that carries each drawn joint, even when the
   // artist grafted to a fine twig normally omitted at distant LODs.
   const hosts = new Set()
@@ -119,6 +122,13 @@ function grids(tree, factor, emit, emitLeaf) {
     // Fine shoots disappear first. Preserve the main branch skeleton and
     // continue walking the original grid offsets even for omitted twigs.
     const host = hosts.has(i / 3)
+    // Site roots reuse the side rim. Only advance for duplicated tips, even
+    // when their source grid is skipped in a distant level.
+    let tipFace
+    if (tipSources?.[tipCursor] === start + rows * (cols + 1)) {
+      tipFace = woodGeometry.attributes.position.count - tipSources.length + tipCursor
+      tipCursor += cols + 1
+    }
     if (!distant || level < 3 || host) {
       // The six rock charts share edges even where a row meets a column.
       const stone = tree.recipe.asset === 'rock'
@@ -148,7 +158,7 @@ function grids(tree, factor, emit, emitLeaf) {
       }
       if (supports && level === 1) supports[i / 3] = { h, w }
       if (anchors) anchors.paths[i / 3] = { start, rows, cols, h }
-      grid(start, rows, cols, h, w, 1, undefined, undefined, tipCaps?.[i / 3], stations)
+      grid(start, rows, cols, h, w, 1, undefined, undefined, tipCaps?.[i / 3], stations, tipFace)
     }
     start += (rows + 1) * (cols + 1)
   }
@@ -256,7 +266,7 @@ function writer(source, counts, stone = false) {
   g.setIndex(new T.BufferAttribute(idx, 1))
   let cursor = 0,
     vertex = 0
-  function write(start, rows, cols, h, w, scale, support, translation, cap, stations) {
+  function write(start, rows, cols, h, w, scale, support, translation, cap, stations, tipFace) {
     const anchor = (start + 1) * 3
     for (let y = 0; y <= h; y++) {
       const sample = stations ? stations[y] : stone ? gridIndex(y, rows, h) : Math.round((y * rows) / h)
@@ -287,6 +297,17 @@ function writer(source, counts, stone = false) {
       }
     }
     if (cap) {
+      // Prefer duplicated planar tip faces when present; otherwise fan the side rim.
+      if (tipFace != null) {
+        for (let x = 0; x <= w; x++) {
+          const pick = tipFace + Math.round((x * cols) / w)
+          const id = vertex++
+          for (let j = 0; j < attr.length; j++) {
+            const [input, output, n] = attr[j]
+            for (let k = 0; k < n; k++) output[id * n + k] = input[pick * n + k]
+          }
+        }
+      }
       const rim = vertex - (w + 1)
       for (let x = 1; x < w - 1; x++) {
         idx[cursor++] = rim

@@ -34,9 +34,9 @@ Open **Shape → Mesh & textures → Advanced mesh**. **Along curve** sets the n
 
 Open **Shape → Trunk → Noise and smoothing**. Use **Trunk noise** for bends, **Noise scale** for their frequency and **Path smooth** to soften them. **Tip radius** is the fraction of the branch base radius retained at its tip. Increasing it closes the wider ends in both full and reduced meshes.
 
-On a generated tree with woody branches, switch on **Dead stubs**. Set **Lowest on bole** and **Highest on bole** to position broken branches along the trunk. Adjust **Amount** for the count and **Scale** for their size. The **Human scale** button shows a 1.8 m figure in the viewport. The figure stays out of model exports.
+On a generated tree with woody branches, switch on **Dead stubs**. Set **Lowest on bole** and **Highest on bole** to position broken branches along the trunk. Adjust **Amount** for the count, **Length** for reach and **Thickness** for diameter. **Taper** makes higher stubs thinner; **Variation** varies thickness between stubs. Older recipes map **Scale** to **Length**. The **Human scale** button shows a 1.8 m figure in the viewport. The figure stays out of model exports.
 
-The same settings are available through `treegen_edit`. For example, select English Oak and pass `{"curveRes":1.25,"ringRes":1.1,"tipRadius":0.12,"deadStubs":{"amount":0.3,"low":0.1,"high":0.45,"scale":0.6}}`. Call `treegen_controls` to check which fields apply to the selected model.
+The same settings are available through `treegen_edit`. For example, select English Oak and pass `{"curveRes":1.25,"ringRes":1.1,"tipRadius":0.12,"deadStubs":{"amount":0.3,"low":0.1,"high":0.45,"length":0.6}}`. Call `treegen_controls` to check which fields apply to the selected model.
 
 The editor accepts one to 56 main branches and one to 10 forks per branch. Density goes up to 1.8. Increasing both mesh controls to 2× can roughly quadruple the number of wood triangles. Use **Balanced** when shaping large trees.
 
