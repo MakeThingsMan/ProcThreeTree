@@ -163,7 +163,7 @@ export const arboretum = [
   ["Peachleaf Willow","Salix amygdaloides","north-america canada usa","riparian floodplain","open",13,33,23,55,19,"shaggy","#765444","lance",132,16,24,22,"#547439","deciduous"],
   ["American Hornbeam","Carpinus caroliniana","north-america usa","woodland shade","low",9,31,23,54,15,"smooth","#877e6e","elm",289,13,22,17,"#417337","deciduous"],
   ["Slippery Elm","Ulmus rubra","north-america canada usa","woodland riparian","vase",19,45,31,52,19,"reticulate","#805c48","elm",327,13,27,23,"#4d6c2b","deciduous serrated"],
-  ["Rock Elm","Ulmus thomasii","north-america canada usa","woodland dry","column",21,52,29,33,18,"cork","#726450","elm",304,15,23,19,"#38612c","deciduous"],
+  ["Rock Elm","Ulmus thomasii","north-america canada usa","woodland dry","column",21,52,29,33,18,"shaggy","#726450","elm",304,15,23,19,"#38612c","deciduous"],
   ["Hackberry","Celtis occidentalis","north-america canada usa","woodland urban","vase",17,54,25,57,17,"cork","#837762","elm",267,8,21,18,"#5d7e39","deciduous"],
   ["Sugarberry","Celtis laevigata","north-america usa","wetland floodplain","broad",18,58,27,56,18,"cork","#877e70","pointed",213,8,11,21,"#53782d","deciduous"],
   ["White Ash","Fraxinus americana","north-america canada usa","temperate forest","oval",24,62,37,43,18,"diamond","#716754","compound",429,3,0,32,"#446c31","deciduous opposite"],
