@@ -9,7 +9,8 @@ const families = {
   spotted: 'River Red Gum|Snow Gum|Sydney Red Gum|Blakely’s Red Gum|Pōhutukawa|Ghost Gum|Red Mallee',
   lace: 'American Sycamore|Oriental Plane|Sycamore Maple|Kauri|Coihue',
   ribbon: 'Tasmanian Blue Gum|Mountain Ash Eucalypt',
-  box: 'Yellow Box|Jarrah|Ghaf Tree|Mulga|Desert Oak|Red Mangrove|Loop-root Mangrove',
+  furrowed: 'Ghaf Tree',
+  box: 'Yellow Box|Jarrah|Mulga|Desert Oak|Red Mangrove|Loop-root Mangrove',
   cork: 'Cork Oak|Coast Banksia|Pau-terra|Holm Oak|Bur Oak',
   block:
     'Black Tupelo|Black Alder|Flowering Dogwood|Valley Oak|Longleaf Pine|Ponderosa Pine|Jack Pine|Maritime Pine|Italian Stone Pine',
