@@ -214,17 +214,28 @@ export function harvest(tree, material, scale, sticks, length, count, ground = (
   return pieces
 }
 
-export function simulate(pieces, options) {
-  return settleWood(
-    pieces.map(({ position, quaternion, halfSize, fixed, supports }) => ({
-      position: position.toArray(),
-      quaternion: quaternion.toArray(),
-      halfSize: halfSize.toArray(),
-      fixed,
-      supports,
-    })),
-    options,
-  )
+export function simulate(pieces, options = {}) {
+  const bodies = pieces.map(({ position, quaternion, halfSize, fixed, supports }) => ({
+    position: position.toArray(),
+    quaternion: quaternion.toArray(),
+    halfSize: halfSize.toArray(),
+    fixed,
+    supports,
+  }))
+  let frames = settleWood(bodies, options)
+  // Low limbs can spring a fractured crown upright. Try other seeded falls
+  // only for the original crown/stump pair, never for a pile of cut pieces.
+  if (pieces.length === 2 && pieces[0].group?.userData.fallen && !pieces[0].fixed && pieces[1].fixed) {
+    const upright = (bake) => {
+      const [x, , z] = bake.at(-1)[0].quaternion
+      return 1 - 2 * (x * x + z * z)
+    }
+    for (let i = 1; i <= 3 && upright(frames) > 0.85; i++) {
+      const attempt = settleWood(bodies, { ...options, seed: (options.seed ?? 1) + i })
+      if (upright(attempt) < upright(frames)) frames = attempt
+    }
+  }
+  return frames
 }
 
 export function showAge(item, years, seed) {
