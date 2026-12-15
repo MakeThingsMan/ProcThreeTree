@@ -755,7 +755,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const line = abs(sin(a * 0.5)) * radial
         const branch = abs(sin(radial * 26 - 6 * line))
         vein = 0.89 * exp(-line * 32) + 0.46 * exp(-branch * 11) + 0.17 * exp(-network * 8)
-        if (style && style !== 'silver') {
+        if (style) {
           // Secondaries fork outwards from the nearest palmate rib.
           const cross = radial * sin((sector * PI) / count)
           const fork = (radial - 0.85 * cross) * 7 + 0.18 * side + 0.021 * speck
@@ -763,9 +763,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             1.18 * exp(-cross * 86) +
             0.55 * exp(-abs(fork - Math.round(fork)) * 24) * sat(radial * 3) +
             0.17 * exp(-network * 8)
-        } else if (style)
-          vein +=
-            0.43 * exp(-abs(sin((radial - 0.31 * line) * 42 + 0.35 * variant)) * 12) * sat(radial * 2)
+        }
       }
       if (
         !flower &&
