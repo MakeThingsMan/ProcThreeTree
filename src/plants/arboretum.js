@@ -102,6 +102,7 @@ for (const [index, row] of arboretum.entries()) {
   if (features.includes('rough-base'))
     Object.assign(extra, { barkTransition: 0.27, youngBark: '#e6dac4' })
   if (features.includes('serrated')) extra.margin = 'serrate'
+  if (features.includes('spiny')) Object.assign(extra, { margin: 'spiny', toothDepth: 0.18 })
   if (features.includes('cone-bearing'))
     Object.assign(extra, { organ: 'cone', organDensity: 0.018, organSize: 0.63, organColour: '#835733' })
   if (flowering) {

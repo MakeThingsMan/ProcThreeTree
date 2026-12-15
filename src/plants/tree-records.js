@@ -53,7 +53,7 @@ export const arboretum = [
   ["Hungarian Oak","Quercus frainetto","europe","woodland temperate","dome",23,68,26,52,18,"plate","#786353","rounded",393,7,56,27,"#48662c","deciduous"],
   ["Pyrenean Oak","Quercus pyrenaica","europe mediterranean","mountain woodland","twisted",15,53,19,54,16,"reticulate","#716656","rounded",366,6,61,24,"#54733e","deciduous"],
   ["Portuguese Oak","Quercus faginea","europe mediterranean","mountain dry","open",13,46,22,55,19,"block","#777063","oblong",217,13,15,18,"#597039","semi-evergreen serrated"],
-  ["Kermes Oak","Quercus coccifera","europe mediterranean","dry coastal","low",5,21,12,66,17,"scaly","#706054","ellipse",272,7,7,13,"#344e22","evergreen serrated glossy"],
+  ["Kermes Oak","Quercus coccifera","europe mediterranean","dry coastal","low",5,21,12,66,17,"plate","#706054","ellipse",272,7,7,13,"#344e22","evergreen spiny glossy"],
   ["Sawtooth Oak","Quercus acutissima","asia china","woodland temperate","oval",18,53,21,44,19,"furrowed","#625146","chestnut",182,18,17,23,"#3b6029","deciduous serrated"],
   ["Japanese Emperor Oak","Quercus dentata","asia japan","woodland mountain","broad",19,61,26,59,16,"cork","#6a5c4f","rounded",399,7,48,35,"#507438","deciduous"],
   ["Mongolian Oak","Quercus mongolica","asia korea","mountain forest","dome",17,53,22,51,19,"plate","#73675b","rounded",376,6,41,23,"#56752e","deciduous"],
