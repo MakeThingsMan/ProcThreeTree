@@ -956,7 +956,15 @@ function growBase(recipe) {
   // A birch clump shares one root collar. Distribute the crown over all
   // three leaders without consuming the foliage stream.
   const firstLimb = grids.length / 3
-  if (site) rootInfo.indexCount = wood.triangles * 3
+  if (site) {
+    // Reserve the root fans inside the isolation draw range. Their planar
+    // vertices must still follow all grids for LOD and rig traversal.
+    for (const tip of tipPending) {
+      tip.indexStart = wood.triangles * 3
+      wood.triangles += tip.sides - 2
+    }
+    rootInfo.indexCount = wood.triangles * 3
+  }
   const leaders = [trunk]
   if (!drawnTrunk && greyMangrove) {
     const angle = r() * PI
@@ -2627,7 +2635,10 @@ function growBase(recipe) {
       tipSources.push(src)
       skin[wood.count - 1] = skin[src]
     }
-    for (let s = 1; s < tip.sides - 1; s++) wood.tri(tipStart, tipStart + s, tipStart + s + 1)
+    for (let s = 1; s < tip.sides - 1; s++) {
+      if (tip.indexStart == null) wood.tri(tipStart, tipStart + s, tipStart + s + 1)
+      else wood.idx.set([tipStart, tipStart + s, tipStart + s + 1], tip.indexStart + 3 * (s - 1))
+    }
   }
   for (const batch of [wood, foliage])
     for (let i = 0; i < batch.count * 3; i += 3) {

@@ -83,6 +83,21 @@ test('cypress knee faces stay pinned with their rims while branches remain free'
   }
 })
 
+test('root isolation includes stilt caps but not the crown faces', () => {
+  const tree = createTree({ ...config('Red Mangrove'), tipRadius: 0.15 })
+  try {
+    const g = tree.children[0].geometry
+    const start = g.attributes.position.count - g.tipSources.length
+    const isolated = new Set(g.index.array.slice(0, g.userData.rootSite.indexCount))
+    const faces = new Set(g.index.array.filter((i) => i >= start))
+    assert.ok(faces.size > 0)
+    for (const i of faces)
+      assert.equal(isolated.has(i), !!g.attributes.rootPin.getX(g.tipSources[i - start]))
+  } finally {
+    tree.dispose()
+  }
+})
+
 test('Studio worker transfer preserves the lowest mobile root LOD', () => {
   const input = config('Weeping Willow')
   const direct = createTree(input)
