@@ -284,7 +284,7 @@ export const arboretum = [
   ["Kahikatea","Dacrycarpus dacrydioides","new-zealand oceania","wetland forest","tower",30,72,53,29,19,"scaly","#746352","scale",341,11,39,21,"#356339","evergreen"],
   ["Tōtara","Podocarpus totara","new-zealand oceania","temperate forest","dome",21,71,28,48,22,"fibrous","#83583c","needle",347,12,1,18,"#375931","evergreen"],
   ["Mataī","Prumnopitys taxifolia","new-zealand oceania","temperate forest","tower",23,68,44,39,18,"scaly","#74523f","needle",386,13,1,16,"#48694a","evergreen"],
-  ["Pūriri","Vitex lucens","new-zealand oceania","coastal rainforest","broad",17,76,19,63,19,"plate","#725d4b","palmate",487,5,74,26,"#1e522c","evergreen opposite glossy"],
+  ["Pūriri","Vitex lucens","new-zealand oceania","coastal rainforest","broad",17,76,19,63,19,"scaly","#968777","palmate",487,5,74,26,"#1e522c","evergreen opposite glossy"],
   ["Karaka","Corynocarpus laevigatus","new-zealand oceania","coastal forest","oval",12,42,19,38,21,"smooth","#80776b","ellipse",259,9,0,23,"#1d4728","evergreen glossy"],
   ["Mountain Cabbage Tree","Cordyline indivisa","new-zealand oceania","mountain forest","column",7,18,49,26,16,"fibrous","#856953","strap",121,7,0,39,"#426950","evergreen"],
   ["Kōwhai","Sophora microphylla","new-zealand oceania","riparian forest","weeping",9,29,24,55,14,"reticulate","#785335","compound",174,17,0,31,"#527331","semi-evergreen flowering yellow"],
