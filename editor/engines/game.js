@@ -237,7 +237,7 @@ ${cpp ? signalsCpp : signalsCs}
     void Handle(int who, int kind, int signal) {
         switch (Graph(who)) {
 ${handlers.join('\n')}
-        default: break;
+        case -1: default: break;
         }
     }
     void Start(int who, int pc) {
@@ -248,7 +248,7 @@ ${handlers.join('\n')}
         for (int who = 0; who < ${count} && Budget >= 0; who++) {
             switch (Graph(who)) {
 ${triggers.join('\n')}
-            default: break;
+            case -1: default: break;
             }
         }
     }

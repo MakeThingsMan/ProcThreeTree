@@ -15,6 +15,8 @@ export function makeManifest(scene, models, view, options) {
       name: item.name ?? prefab.name ?? item.override?.species ?? prefab.recipe.species,
       kind,
       model,
+      ...(prefab?.model && { prefab: prefab.id }),
+      ...(item.components && { components: item.components }),
       lod: options?.levels?.get(id),
       tint: item.tint,
       independent: item.independent,

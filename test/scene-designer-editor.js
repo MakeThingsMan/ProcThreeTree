@@ -333,6 +333,29 @@ window.addEventListener('load', async () => {
     check(['startTimer', 'onEnter', 'onEvent', 'random'].every(type =>
       authored.blueprints[0].nodes.some(n => n.type === type)), 'Lost Studio nodes on reopen')
     const playback = name => el('toolbar-play').querySelector(`[aria-label="${name}"]`).click()
+    const hinge = new DataTransfer()
+    hinge.items.add(new File([await (await fetch('/hinge.glb')).blob()], 'Hinge.glb'))
+    canvas.dispatchEvent(new DragEvent('drop', { dataTransfer: hinge, clientX: x, clientY: y, cancelable: true }))
+    const modelPanel = el('component-animator')
+    await until(() => modelPanel.textContent.includes('2 bones'), 'Rig not detected')
+    check(el('sceneFolderPicker').value === 'Prefabs' && modelPanel.textContent.includes('Slide'), 'Missing model prefab or clips')
+    const animator = name => modelPanel.querySelector(`[name="${name}"]`)
+    animator('clip').value = '1'
+    animator('clip').onchange()
+    animator('speed').value = '1.5'
+    animator('speed').onchange()
+    animator('loop').click()
+    const withRig = await save()
+    const rig = withRig.entities.at(-1)
+    check(rig.components.animator.clip === 1 && rig.components.animator.speed === 1.5 &&
+      !rig.components.animator.loop, 'Animator settings not saved')
+    modelPanel.querySelectorAll('button')[1].click()
+    check(!(await save()).entities.at(-1).components, 'Remove Animator failed')
+    modelPanel.querySelector('button').click()
+    check((await save()).entities.at(-1).components.animator.clip === 0, 'Attach Animator failed')
+    await reopen(withRig)
+    el('sceneEntities').querySelector(`[data-entity="${rig.id}"]`).click()
+    await until(() => animator('clip').value === '1', 'Animator not restored')
     playback('Play')
     await ticks(5)
     check(document.body.classList.contains('scenePlaying'), 'Play did not start')
@@ -343,6 +366,9 @@ window.addEventListener('load', async () => {
     check(document.activeElement !== resume, 'Space would reactivate Pause instead of the Blueprint')
     await ticks()
     playback('Stop')
+    const stopped = (await save()).entities.find(e => e.id === rig.id).components.animator
+    check(Object.entries(rig.components.animator).every(([key, value]) => stopped[key] === value),
+      'Play changed the authored Animator')
     check(!document.body.classList.contains('scenePlaying'), 'Play did not stop')
     check(JSON.stringify((await save()).objects) === JSON.stringify(authored.objects), 'Play changed saved objects')
     await el('component-lights').querySelector('button.primary').onclick()
