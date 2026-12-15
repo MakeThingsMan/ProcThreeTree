@@ -1147,7 +1147,7 @@ export const modelDates = {
   "Sandpaper Tree": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","d6a94009309a89266884"],
   "Annona crassiflora": ["2026-12-13T20:42:42Z","2026-12-13T20:42:42Z","42b99ff5474e98252583"],
   "Hancornia speciosa": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","f282edfef279e3d1b6a8"],
-  "Stryphnodendron adstringens": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","8fd0ef8d3633619a3c0e"],
+  "Stryphnodendron adstringens": ["2026-12-13T20:42:42Z","2026-12-15T20:04:46Z","a20d259d6d2c0b549615"],
   "Bowdichia virgilioides": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","06a391743b35a8bb7ef3"],
   "Baru Tree": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","07e3cb6b12c6315d9fc0"],
   "Nance": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","b02b3e3f25670053868c"],

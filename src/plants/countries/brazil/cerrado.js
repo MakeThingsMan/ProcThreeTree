@@ -45,7 +45,7 @@ export const cerrado = [
     canopy('Broadleaf',[5.74,.206,.282,.466,.509,14,6,.377,.648,.139],
       ['compound',.323,1.14,'#35552e','#84a152'],
       ['block','#796355',1.867,.914,.197],
-      crown(.774,[.92,1,.97,.813,.384],.012,.851),{...pinnate(.397,5,6,false),divided:true})),
+      crown(.774,[.92,1,.97,.813,.384],.012,.851),{...pinnate(.397,5,6,false),divided:true,alternatePinnules:true})),
   plant(1147, 'Bowdichia virgilioides', 'Bowdichia virgilioides', 'Cerrado woodland',
     'seasonal forest savanna', 'deciduous purple flowering',
     'A thin haze of violet flowers follows the high upright sprays of a partly bare crown.',
