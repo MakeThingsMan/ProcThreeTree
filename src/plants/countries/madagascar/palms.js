@@ -28,7 +28,7 @@ export const palms = [
     'Short closely grouped stems fill out a low clump with narrow feathery leaves at several heights.',
     palm([3.72,.081,.084,.584,.632,51,5,.274,.118,.399],
       ['frond',.32,.943,'#245443','#81ac68'],
-      ['smooth','#6d794e',.719,.813,.115],
+      ['ringed','#797d68',.56,.813,.115],
       .05,[-.81,1.18,.224,.129,.14,.256,.155,4])),
   plant(1249, 'High Plateau Coconut', 'Beccariophoenix alfredii', 'Palms',
     'highland riverbank', 'evergreen pinnate',
