@@ -155,6 +155,9 @@ export function modelInstances(world) {
     for (const [model, entities] of batches)
       for (const part of model.children) {
         const mesh = new T.InstancedMesh(part.geometry, part.material, entities.length)
+        // Three chooses face winding per draw, not per instance.
+        const mirror = part.matrix.determinant() < 0 && new T.Matrix4().makeScale(-1, 1, 1)
+        if (mirror) mesh.scale.x = -1
         mesh.castShadow = mesh.receiveShadow = true
         for (const [i, e] of entities.entries()) {
           matrix
@@ -162,6 +165,7 @@ export function modelInstances(world) {
             .scale(scale.fromArray(e.scale))
             .setPosition(...e.position)
             .multiply(part.matrix)
+          if (mirror) matrix.premultiply(mirror)
           mesh.setMatrixAt(i, matrix)
         }
         group.add(mesh)

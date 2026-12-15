@@ -142,6 +142,19 @@ test('Scene models preserve static GLB placement and require embedded resources'
     prefabs: [{ id: 'model', name: 'Stone', imported: true, model: 'glb' }] }
   assert.deepEqual(readScene(packScene(scene)), scene)
   assert.throws(() => readScene({ ...scene, models: [] }))
+  const { modelInstances } = await import('../editor/scene-models.js')
+  const { Group, Matrix4 } = await import('three')
+  const world = new Group(), cache = modelInstances(world)
+  await cache.load(data)
+  const entity = { id:'a', prefab:'model', position:[3,0,1], rotation:[0,1,0], scale:[1,1,1] }
+  cache.draw({ ...scene, entities:[entity] }, new Map())
+  const [mesh] = world.children[0].children
+  const matrix = new Matrix4()
+  mesh.getMatrixAt(0,matrix)
+  world.updateMatrixWorld()
+  assert.ok(matrix.determinant() > 0 && mesh.matrixWorld.determinant() < 0)
+  cache.clear()
+  cache.retain([])
 })
 
 test('GLB scene transforms, STL and malformed mesh rejection', async () => {
