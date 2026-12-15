@@ -2,6 +2,17 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createTree, createMeshLOD, findSpecies } from '../src/index.js'
 import { specimenDetail } from '../editor/detail.js'
+import { objSnapshot } from '../editor/model-export.js'
+
+test('close-up grass bakes its vertex tints into the OBJ atlas without changing the source', () => {
+  const tree = createTree({ species: 'Wood Millet', detail: 'closeup', resolution: 256 })
+  const snapshot = objSnapshot(tree)
+  const mesh = snapshot.children[1].geometry
+  assert.ok(mesh.attributes.color.array.every((x) => x === 1))
+  assert.ok(tree.children[1].geometry.attributes.color.array.some((x) => x !== 1))
+  assert.notDeepEqual(snapshot.maps.leaf.albedo.image.data, tree.maps.leaf.albedo.image.data)
+  tree.dispose()
+})
 
 test('every full grass specimen has rooted 3D foliage and a populated reduced atlas', () => {
   for (const { name: species } of findSpecies({ kind: 'grass' })) {
