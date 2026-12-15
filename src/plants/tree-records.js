@@ -255,7 +255,7 @@ export const arboretum = [
   ["Cashew","Anacardium occidentale","south-america brazil","coastal tropical","low",8,41,14,74,18,"plate","#75655c","obovate",352,11,0,27,"#48732e","evergreen bronze edible"],
   ["Soursop","Annona muricata","central-america mexico","tropical orchard","oval",7,22,24,41,15,"fine","#594e46","oblong",216,10,0,21,"#214825","evergreen glossy edible"],
   ["Sugar Apple","Annona squamosa","central-america mexico","tropical dry","open",5,16,18,48,13,"smooth","#8f7e67","lance",187,10,0,19,"#688643","deciduous edible"],
-  ["Cherimoya","Annona cherimola","south-america","mountain orchard","broad",7,21,22,56,16,"smooth","#897257","ovate",294,8,0,21,"#5c8038","semi-evergreen edible"],
+  ["Cherimoya","Annona cherimola","south-america","mountain orchard","broad",7,21,22,56,16,"fibrous","#61493b","ovate",294,8,0,21,"#5c8038","semi-evergreen edible"],
   ["Sapodilla","Manilkara zapota","central-america mexico","tropical orchard","oval",14,47,21,41,23,"block","#674d38","ellipse",213,14,0,21,"#214620","evergreen edible glossy"],
   ["White Sapote","Casimiroa edulis","north-america mexico","mountain orchard","broad",11,39,19,62,17,"fine","#827161","palmate",461,5,76,24,"#50743d","evergreen edible"],
   ["Grumichama","Eugenia brasiliensis","south-america brazil","rainforest coastal","oval",10,28,18,41,21,"smooth","#816049","ellipse",262,12,0,19,"#245333","evergreen opposite edible"],
