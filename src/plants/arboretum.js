@@ -25,6 +25,7 @@ const habits={
 }
 const bladeDetails = {
   'Field Elm': { acuminate: 0.16 },
+  'Siberian Elm': { acuminate: 0.21 },
   Durian: { acuminate: 0.42 },
   'Java Plum': { acuminate: 0.18 },
   'Malay Apple': { acuminate: 0.25 },
@@ -107,6 +108,7 @@ const bladeDetails = {
   'Silky Oak': { divided: true, stagger: 0.2 },
 }
 const presetDetails = {
+  'Siberian Elm': { margin: 'serrate', toothDepth: 0.042 },
   Durian: { leafRoughness: 0.31 },
   'Java Plum': { venation: 'marginal', leafRoughness: 0.31 },
   'Malay Apple': { venation: 'marginal' },

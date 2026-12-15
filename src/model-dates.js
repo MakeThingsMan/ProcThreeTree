@@ -855,7 +855,7 @@ export const modelDates = {
   "Judas Tree": ["2026-12-12T19:02:26Z","2026-12-15T19:09:10Z","5cf23889ccf70b472d7e"],
   "Chinese Zelkova": ["2026-12-12T19:02:26Z","2026-12-15T19:09:10Z","d8dd3e651f78efc6e04f"],
   "Chinese Elm": ["2026-12-12T19:02:26Z","2026-12-15T19:09:10Z","1f65b4e18f3f892c38f3"],
-  "Siberian Elm": ["2026-12-12T19:02:26Z","2026-12-15T19:09:10Z","5f1edb09e4d2acf3ad45"],
+  "Siberian Elm": ["2026-12-12T19:02:26Z","2026-12-15T20:03:17Z","4bd7b4ea8967b5fa2fe7"],
   "Japanese Elm": ["2026-12-12T19:02:26Z","2026-12-15T19:09:10Z","0e04df59b195b9773ebd"],
   "Japanese Hornbeam": ["2026-12-12T19:02:26Z","2026-12-15T19:09:10Z","fb9657b6847b83780fd3"],
   "Japanese Hop Hornbeam": ["2026-12-12T19:02:26Z","2026-12-13T19:12:01Z","34f9edfcff1364947f61"],
