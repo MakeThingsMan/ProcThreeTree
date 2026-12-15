@@ -7,9 +7,11 @@ const number = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi
 const vector = (v, lo, hi) =>
   Array.isArray(v) && v.length === 3 && v.every((n) => number(n, lo, hi)) && ![...v].includes(undefined)
 
+const daylight = { sun: 2.9, azimuth: -53, sky: 2.15, shadows: true }
 export const newScene = () => ({
   kind: 'treegen-scene',
   version: 1,
+  environment: { ...daylight },
   terrain: { size: 256, resolution: 65, heights: Array(65 ** 2).fill(0) },
   prefabs: [],
   entities: [],
@@ -30,7 +32,10 @@ export function packScene(scene) {
 export function readScene(input) {
   if (!object(input) || input.kind !== 'treegen-scene' || input.version !== 1)
     throw Error('Unsupported scene project.')
-  const { terrain, prefabs, entities } = input
+  const { terrain, prefabs, entities, environment = daylight } = input
+  if (!object(environment) || !number(environment.sun, 0, 6) || !number(environment.sky, 0, 4) ||
+      !number(environment.azimuth, -180, 180) || typeof environment.shadows !== 'boolean')
+    throw Error('Invalid scene environment.')
   if (
     !object(terrain) || !number(terrain.size, 16, 8192) ||
     !Number.isInteger(terrain.resolution) || !number(terrain.resolution, 2, 257) ||
@@ -65,7 +70,7 @@ export function readScene(input) {
     return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale],
       ...(hidden && { hidden }), ...(value && { override: value }) }
   })
-  return { kind: input.kind, version: 1, terrain: { size: terrain.size, resolution: terrain.resolution,
+  return { kind: input.kind, version: 1, environment: { ...environment }, terrain: { size: terrain.size, resolution: terrain.resolution,
     heights: [...terrain.heights] }, prefabs: p, entities: e }
 }
 

@@ -44,14 +44,22 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const inspect = transformInspector((prop, axis, value) => {
     history.run({ entities: entities().map((e) => delta(e, { ...e, [prop]: e[prop].with(axis, value) })) })
   })
-  for (const key of ['sceneSun', 'sceneAzimuth', 'sceneShadow', 'sceneSky']) $(key).oninput = () => {
-    const angle = T.MathUtils.degToRad(+$('sceneAzimuth').value)
-    sun.intensity = +$('sceneSun').value
-    ambient.intensity = +$('sceneSky').value
+  function light({ sun: intensity, azimuth, shadows, sky }) {
+    const angle = T.MathUtils.degToRad(azimuth)
+    sun.intensity = intensity
+    ambient.intensity = sky
     sun.position.set(50 * Math.sin(angle), 85, 50 * Math.cos(angle))
-    sun.castShadow = $('sceneShadow').checked
+    sun.castShadow = shadows
     renderer.shadowMap.needsUpdate = true
     invalidate()
+  }
+  for (const key of ['sceneSun', 'sceneAzimuth', 'sceneShadow', 'sceneSky']) {
+    $(key).oninput = () => {
+      scene.environment = { sun: +$('sceneSun').value, azimuth: +$('sceneAzimuth').value,
+        sky: +$('sceneSky').value, shadows: $('sceneShadow').checked }
+      light(scene.environment)
+    }
+    $(key).onchange = persist
   }
   const pivot = new T.Object3D()
   const gizmo = new TransformControls(camera, canvas)
@@ -635,6 +643,11 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     camera.near = 0.1
     camera.far = 20000
     camera.updateProjectionMatrix()
+    $('sceneSun').value = scene.environment.sun
+    $('sceneAzimuth').value = scene.environment.azimuth
+    $('sceneSky').value = scene.environment.sky
+    $('sceneShadow').checked = scene.environment.shadows
+    light(scene.environment)
     terrain()
     if (resume && snapshot) {
       camera.position.copy(snapshot.position)
