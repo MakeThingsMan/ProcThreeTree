@@ -60,7 +60,7 @@ export const foliageProfiles = {
   'European Aspen': simple(0.51, 'round', 7, 15),
   'Downy Birch': simple(0.426, 'ovate', 7, 19),
   Lingonberry: simple(0.27, 'obovate', 6),
-  'European Silver Fir': spray(0.38, 15, 0.17),
+  'European Silver Fir': { ...spray(0.38, 15, 0.17), blunt: true },
   'Sycamore Maple': { width: 0.565, lobes: 5, depth: 0.43, tooth: 0.029 },
   'Alpine Rose': simple(0.164, 'oblong', 8),
   'Holm Oak': simple(0.224, 'ellipse', 8, 6),
