@@ -89,7 +89,7 @@ export const usa = [
     canopy('Broadleaf',[6.67,.349,.119,.754,.386,18,8,.815,.821,.493],
       ['compound',.239,1.09,'#576a36','#a1af60'],
       ['furrowed','#615044',1.57,.733,.071],
-      crown(.547,[.87,1,.949,.77,.42],.197,.573),{...pinnate(.418,2,12,false),divided:true})),
+      crown(.547,[.87,1,.949,.77,.42],.197,.573),{...pinnate(.48,2,15,false),divided:true,finePinnules:true,firstPair:.228,lastPair:.589,rise:.41,curve:.38})),
   plant(1010, 'Fairy Duster', 'Calliandra eriophylla', 'Southwest',
     'desert rocky dry scrub', 'pink flowering airy bipinnate',
     'Compare the open twiggy outline and the sprays of long pink stamens above fine paired leaflets.',
