@@ -20,6 +20,20 @@ test('close-up grass bakes its vertex tints into the OBJ atlas without changing 
   tree.dispose()
 })
 
+test('OBJ grass remaps opacity and packed height with the tinted surface', () => {
+  const tree = createTree({ species: 'Wood Millet', detail: 'closeup', resolution: 256 })
+  const { albedo, orm } = tree.maps.leaf
+  for (let i = 0; i < 256 * 256; i++) {
+    albedo.image.data[i * 4 + 3] = i % 256
+    orm.image.data[i * 4 + 3] = i >> 8
+  }
+  const { leaf } = objSnapshot(tree).maps
+  const corner = (128 * 256 + 128) * 4 + 3
+  assert.equal(leaf.albedo.image.data[corner], 130)
+  assert.equal(leaf.orm.image.data[corner], 130)
+  tree.dispose()
+})
+
 test('every full grass specimen has rooted 3D foliage and a populated reduced atlas', () => {
   for (const { name: species } of findSpecies({ kind: 'grass' })) {
     const tree = createTree({ species, detail: specimenDetail(species), resolution: 128 })
