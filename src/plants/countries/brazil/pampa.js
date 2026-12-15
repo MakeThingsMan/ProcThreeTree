@@ -10,7 +10,7 @@ export const pampa = [
     canopy('Flowering',[6.76,.271,.113,.617,.438,16,6,.613,.833,.275],
       ['raceme',.284,1.05,'#435f2d','#d3241d'],
       ['cork','#715a44',1.419,.995,.24],
-      crown(.714,[.937,1,.93,.786,.422],.117,.738),{width:.396,fingers:3,fingerWidth:.654})),
+      crown(.714,[.937,1,.93,.786,.422],.117,.738),{width:.396,fingers:3,fingerWidth:.948,petiolule:.13})),
   plant(1202, 'Jelly Palm', 'Butia odorata', 'Pampa woodland and scrub',
     'grassland palm savanna', 'evergreen silver arching',
     'Silvery feather leaves curve down towards a stout trunk with a rough collar of old leaf bases.',
