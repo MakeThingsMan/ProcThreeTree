@@ -21,7 +21,7 @@ export const palms = [
     'Long thin stems open into airy crowns with irregular groups of leaflets.',
     palm([12.14,.133,.563,.309,.558,28,7,.248,.239,.418],
       ['frond',.164,.937,'#3a5c28','#9ea844'],
-      ['lenticel','#818156',.846,1.37,.143],
+      ['ringed','#878975',.62,1.37,.143],
       .064,[-.561,1.13,.196,.176,.096,.724,.161,2])),
   plant(1248, 'Baron’s Palm', 'Chrysalidocarpus baronii', 'Palms',
     'forest understory stream', 'clumping pinnate',
