@@ -332,6 +332,24 @@ window.addEventListener('load', async () => {
     await ticks(6)
     check(status().hidden && frame.contentDocument.querySelector('canvas'), status().textContent)
     frame.remove()
+    const compass = el('sceneCompass')
+    const axes = [...compass.querySelectorAll('button')]
+    const colors = node => [...node.querySelectorAll('circle')].map(c => c.getAttribute('fill')).sort().join()
+    check(compass.querySelectorAll('path').length === 3 && colors(compass) === colors(el('gizmo')) &&
+      getComputedStyle(compass, '::before').content === 'none', 'Compass differs from Mesh')
+    for (const button of axes.slice(0, 3)) {
+      const r = button.getBoundingClientRect()
+      check(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === button, 'Axis hit target blocked')
+      button.click()
+      await ticks()
+      const face = [...compass.querySelectorAll('text')].at(-1)
+      check(face.textContent === button.textContent && Math.abs(+face.getAttribute('x') - 38) < 1,
+        'Camera did not snap to ' + button.textContent)
+    }
+    axes[3].click()
+    await ticks()
+    check([...compass.querySelectorAll('circle')].every(c =>
+      Math.hypot(c.getAttribute('cx') - 38, c.getAttribute('cy') - 38) > 5), 'Perspective reset failed')
     el('openSettings').click()
     check(el('preferences').open && el('forest').textContent.includes('Legacy Terrain'), 'Legacy Terrain missing under Settings')
     await el('forest').onclick()
