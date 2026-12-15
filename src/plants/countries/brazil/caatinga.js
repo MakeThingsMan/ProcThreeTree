@@ -38,7 +38,7 @@ export const caatinga = [
     canopy('Broadleaf',[5.92,.242,.147,.481,.567,12,5,.633,.828,.163],
       ['compound',.215,.804,'#51672b','#b6bf63'],
       ['mottled','#977452',.647,.923,.108],
-      crown(.768,[.824,1,.872,.723,.34],-.028,.943),{...pinnate(.384,2),slender:.177,terminalWidth:.166,rise:.043})),
+      crown(.768,[.824,1,.872,.723,.34],-.028,.943),{...pinnate(.384,2),slender:.211,terminalWidth:.166,firstPair:.177,lastPair:.629,rise:.136,petiolule:.086})),
   plant(1170, 'Cenostigma pyramidale', 'Cenostigma pyramidale', 'Caatinga dry forest',
     'dry forest scrub', 'deciduous yellow flowering',
     'Several thin ascending branches bear paired leaflets and small sprays of yellow flowers.',

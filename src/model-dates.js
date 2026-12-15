@@ -1170,7 +1170,7 @@ export const modelDates = {
   "Myracrodruon urundeuva": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","7369d22aa37a9d87dd0a"],
   "Schinopsis brasiliensis": ["2026-12-13T20:42:42Z","2026-12-13T20:42:42Z","20ba91cb1339f3050527"],
   "Amburana cearensis": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","600f1ad402e07f2e6676"],
-  "Commiphora leptophloeos": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","7763d75d0efbccabe495"],
+  "Commiphora leptophloeos": ["2026-12-13T20:42:42Z","2026-12-15T20:00:39Z","ebb447096f4fc291c9cf"],
   "Cenostigma pyramidale": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","561fae40899650d9c7ac"],
   "Leopard Tree": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","147fb72f3f869160050f"],
   "Erythrina velutina": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","e37ba9ac8b4ae525cad0"],
