@@ -263,7 +263,7 @@ export const floraLeaves = {
   'Cape Chestnut': {...simple(.314,'oblong',9),bloom:.45},
   'Real Yellowwood': simple(.106,'strap',6,0,.047),
   'Wild Plum': {...pinnate(.374,5),slender:.336,curve:.5},
-  'Camel Thorn': pinnate(.399,2,8,false),
+  'Camel Thorn': {...pinnate(.399,2,8,false),divided:true},
   'Golden Conebush': simple(.161,'obovate',6),
   'Wild Dagga': simple(.116,'pointed',12,11),
   'Coihue': simple(.288,'ovate',8,16),
