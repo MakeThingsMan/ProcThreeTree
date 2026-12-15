@@ -73,7 +73,7 @@ export function forestController({
     revision = 0,
     view = 'canopy',
     preset = 'game',
-    savedPool
+    savedFilters
   const config = { ...forestDefaults }
   const growth = growthFromURL(new URLSearchParams(location.search))
   if (growth) config.growth = growth
@@ -160,9 +160,9 @@ export function forestController({
     timer = setTimeout(async () => {
       const start = performance.now()
       try {
-        const { tags, species, variant, kind } = filters()
+        const { tags, species, variant, kind } = savedFilters ?? filters()
         config.variant = variant
-        $('forestGrowth').parentElement.hidden = !(savedPool ?? species).some(
+        $('forestGrowth').parentElement.hidden = !species.some(
           (name) => plantKind[name] === 'tree',
         )
         $('forestEpiphytes').parentElement.hidden = $('forestGrowth').parentElement.hidden
@@ -175,7 +175,7 @@ export function forestController({
                 : !tags.length && !kind && !variant,
             ),
           )
-        const plan = await cache.plan(tags, { ...config, species: savedPool ?? species })
+        const plan = await cache.plan(tags, { ...config, species })
         if (id !== revision) return
         const fixed = plan.config.placements
         $('forestCalendar').parentElement.hidden =
@@ -462,7 +462,7 @@ export function forestController({
         notify('This garden uses a fixed planting list.')
         return
       }
-      savedPool = undefined
+      savedFilters = undefined
       schedule()
     },
     enter(file, initialSeed, initialCount, shader) {
@@ -474,6 +474,7 @@ export function forestController({
       delete config.nearDetail
       delete config.phenology
       delete config.placements
+      savedFilters = undefined
       ground = file?.ground
       if (file) {
         const { tags, species, preset: qualityName, config: settings } = file
@@ -482,7 +483,7 @@ export function forestController({
         Object.assign(config, settings)
         preset = qualityName
         setTags(tags, settings.variant, file.plantKind)
-        savedPool = species
+        savedFilters = { tags, species, kind: file.plantKind, variant: settings.variant }
       } else if (initialSeed != null && /^\d{1,6}$/.test(initialSeed)) config.seed = +initialSeed
       if (!file && /^\d+$/.test(initialCount) && +initialCount >= 1 && +initialCount <= maxForestTrees)
         config.count = +initialCount
@@ -500,13 +501,13 @@ export function forestController({
     },
     project() {
       if (!forest || $('save').disabled) return null
-      const { tags, species, kind } = filters()
+      const { tags, species, kind } = savedFilters ?? filters()
       return {
         kind: 'treegen-forest',
         plantKind: kind,
         version: 1,
         tags,
-        species: savedPool ?? species,
+        species,
         config: { ...config },
         ...(ground && { ground: { ...ground } }),
         preset,
@@ -520,7 +521,7 @@ export function forestController({
       navigation.exit()
       scaleMenu.disabled = false
       cache.dispose()
-      cache = savedPool = null
+      cache = savedFilters = null
       disposeScene()
       document.body.classList.remove('forest')
       $('forest').classList.remove('active')
