@@ -54,17 +54,31 @@ export function breakPlane(item, originalCenter, { seed, height }, rotation, sca
   const bolt = item.damage.lightning > item.damage.fire && item.damage.lightning > item.damage.termites
   const tilt = bolt ? 0.15 : 0.08
   const fraction = bolt ? 0.08 + rng() * 0.045 : 0.025 + rng() * 0.03
-  const plane = new Plane().setFromNormalAndCoplanarPoint(
-    new Vector3(Math.cos(angle) * tilt, 1, Math.sin(angle) * tilt).normalize(),
-    new Vector3(0, height * fraction, 0),
-  )
   const matrix = new Matrix4()
     .makeRotationFromEuler(new Euler(...rotation))
     .scale(new Vector3(...scale))
     .setPosition(originalCenter.clone().negate())
   if (item.stretch)
     matrix.premultiply(new Matrix4().setFromMatrix3(new Matrix3().fromArray(item.stretch)))
-  return plane.applyMatrix4(matrix)
+  const inverse = matrix.clone().invert()
+  const normal = new Vector3(Math.cos(angle) * tilt, 1, Math.sin(angle) * tilt).normalize()
+  const point = new Vector3()
+  let bottom = Infinity,
+    top = -Infinity
+  // Growth and drawn trunks can be much shorter than the mature recipe.
+  for (const mesh of item.group.children) {
+    if (mesh.userData.woodKind !== 'bark') continue
+    const { position } = mesh.geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(inverse)
+      const level = point.dot(normal) / normal.y
+      bottom = Math.min(bottom, level)
+      top = Math.max(top, level)
+    }
+  }
+  const base = Math.max(0, bottom)
+  const level = base + Math.min(height, top - base) * fraction
+  return new Plane().setFromNormalAndCoplanarPoint(normal, point.set(0, level, 0)).applyMatrix4(matrix)
 }
 
 // Tile in the source UVs so neighbouring sections keep the same scars after cutting.

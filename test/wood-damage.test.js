@@ -44,6 +44,24 @@ test('bushfire and lightning mark the outside but a new cut exposes fresh wood',
   assert.notDeepEqual(surface('moisture', 42, true), base)
 })
 
+test('a lightning strike intersects a one-year sapling below mature trunk height', () => {
+  const tree = new ThreeJSTreeGen({
+    species: 'River Red Gum',
+    growth: { age: 1 },
+    seed: 42,
+    resolution: 128,
+  })
+  const model = createMeshLOD(tree, 0.25)
+  for (const mesh of model.children) mesh.userData.woodKind = mesh.name === 'bark' ? 'bark' : 'leaves'
+  const item = piece(model, 'Tree', true)
+  item.damage = applyDamage(null, 'lightning', 1)
+  const plane = breakPlane(item, item.position, tree.recipe, [0, 0, 0], [1, 1, 1])
+  const parts = separate(item, plane, null, true)
+  assert.ok(parts && parts[1].fixed)
+  model.dispose()
+  tree.dispose()
+})
+
 test('a broad oak crown falls clear of its fractured stump instead of balancing upright', () => {
   const tree = new ThreeJSTreeGen({ species: 'English Oak', seed: 42, resolution: 128 })
   const model = createMeshLOD(tree, 0.25)
