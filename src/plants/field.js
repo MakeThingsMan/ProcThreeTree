@@ -225,7 +225,7 @@ export const floraLeaves = {
   'Highbush Blueberry': simple(.245,'ellipse',8,7),
   'Red Osier Dogwood': simple(.305,'pointed',6),
   'Ponderosa Pine': spray(.366,8,.52,3),
-  'Subalpine Fir': spray(.344,18,.21),
+  'Subalpine Fir': { ...spray(.344,18,.21), blunt: true },
   'Rocky Mountain Juniper': {width:.318,scales:true,rows:9,rise:.44},
   'Boxelder': {...pinnate(.425,2),leafletWidth:.395},
   'Antelope Bitterbrush': {width:.3,lobes:3,depth:.4,tooth:.002},
