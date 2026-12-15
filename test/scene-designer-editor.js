@@ -215,6 +215,9 @@ window.addEventListener('load', async () => {
     planted.entities[0].rootBake.ground.heights.fill(-1)
     planted.prefabs.find(p => p.id === planted.entities[0].prefab).recipe.leafOpacity = 0.35
     await reopen(planted)
+    const reloaded = await save()
+    check(reloaded.prefabs.find(p => p.id === planted.entities[0].prefab)?.recipe.leafOpacity === 0.35,
+      'Lost oak opacity on reload')
     check((await save()).brushes[0].id === planted.brushes[0].id, 'Lost brush')
     const create = name => {
       el('addObject').click()

@@ -45,17 +45,17 @@ export function readTerrain(data) {
   } else {
     if (
       data.encoding ||
-      !Array.isArray(data.heights) ||
+      !(Array.isArray(data.heights) || data.heights instanceof Float32Array) ||
       data.heights.length !== count ||
-      !Array.from(data.heights).every((h) => Number.isFinite(h) && Math.abs(h) <= 4096)
+      !data.heights.every((h) => Number.isFinite(h) && Math.abs(h) <= 4096)
     )
       throw Error('Invalid scene terrain heights.')
     heights.set(data.heights)
     if (data.weights != null) {
       if (
-        !Array.isArray(data.weights) ||
+        !(Array.isArray(data.weights) || data.weights instanceof Uint8Array) ||
         data.weights.length !== weights.length ||
-        !Array.from(data.weights).every((v) => Number.isInteger(v) && v >= 0 && v <= 255)
+        !data.weights.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)
       )
         throw Error('Invalid terrain weights.')
       weights.set(data.weights)
