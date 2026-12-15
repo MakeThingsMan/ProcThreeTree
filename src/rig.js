@@ -139,6 +139,8 @@ function weighted(source) {
   const g = new T.BufferGeometry().setIndex(source.index)
   g.lodGrids = source.lodGrids
   if (source.tipCaps) g.tipCaps = source.tipCaps
+  if (source.tipSources) g.tipSources = source.tipSources
+  if (source.rootBuds) g.rootBuds = source.rootBuds
   g.rigLinks = source.rigLinks
   g.branchLayout = source.branchLayout
   g.leafFrames = source.leafFrames
@@ -168,6 +170,21 @@ function bindCrown(tree, paths, wood, crown) {
       const offset = start + row * (sides + 1)
       const weights = influences(path, Math.max(0, (row - extra) / (rows - extra)))
       write(wood, offset, offset + sides + 1, weights)
+    }
+  }
+  // Broken-wood tip verts sit after every growth grid; inherit the rim weights.
+  const tipSources = tree.children[0].geometry.tipSources
+  if (tipSources?.length) {
+    const index = wood.attributes.skinIndex.array,
+      values = wood.attributes.skinWeight.array
+    const tipStart = wood.attributes.position.count - tipSources.length
+    for (let i = 0; i < tipSources.length; i++) {
+      const from = tipSources[i] * 4,
+        to = (tipStart + i) * 4
+      for (let j = 0; j < 4; j++) {
+        index[to + j] = index[from + j]
+        values[to + j] = values[from + j]
+      }
     }
   }
   const src = tree.children[1].geometry

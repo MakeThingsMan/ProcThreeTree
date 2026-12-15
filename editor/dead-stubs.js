@@ -1,4 +1,4 @@
-import { deadStubSettings, deadStubLimits, deadStubDefaults } from '../src/dead-stub-settings.js'
+import { deadStubSettings, deadStubLimits } from '../src/dead-stub-settings.js'
 import { slider } from './controls.js'
 import { svg } from './icons.js'
 import { assetKind } from '../src/catalog.js'
@@ -19,6 +19,8 @@ export function deadStubsFromURL(params) {
     const param = 'deadStub' + key[0].toUpperCase() + key.slice(1)
     if (params.has(param)) settings[key] = Number(params.get(param))
   }
+  if (params.has('deadStubScale') && settings.length == null)
+    settings.scale = Number(params.get('deadStubScale'))
   try {
     return deadStubSettings(Object.keys(settings).length ? settings : true)
   } catch {
@@ -33,7 +35,7 @@ export function deadStubPanel(root, target, { change, begin, commit }) {
   root.append(panel)
   const toggle = panel.firstElementChild,
     site = panel.lastElementChild
-  const draft = { ...(target.deadStubs ?? deadStubDefaults) }
+  const draft = deadStubSettings(target.deadStubs || true)
   const refresh = {}
   site.hidden = !target.deadStubs
   toggle.onclick = () => {
@@ -59,7 +61,10 @@ export function deadStubPanel(root, target, { change, begin, commit }) {
     ['amount', 'Amount', 1, '%', 100],
     ['low', 'Lowest on bole', 1, '%', 100],
     ['high', 'Highest on bole', 1, '%', 100],
-    ['scale', 'Scale', 0.01, '×', 1],
+    ['length', 'Length', 1, '%', 100],
+    ['thickness', 'Thickness', 1, '%', 100],
+    ['taper', 'Taper', 1, '%', 100],
+    ['variation', 'Variation', 1, '%', 100],
   ]) {
     refresh[key] = slider(
       site,
@@ -77,7 +82,6 @@ export function deadStubPanel(root, target, { change, begin, commit }) {
     )
   }
   const hint = document.createElement('p')
-  hint.textContent =
-    'Lowest and highest set the band along the trunk, including above the crown start. Scale adjusts the typical stub length and thickness.'
+  hint.textContent = 'Taper makes stubs thinner up the trunk. Variation changes their thickness independently.'
   site.append(hint)
 }

@@ -107,8 +107,10 @@ export function packGeometry(g, transfer) {
       g.meshlets && Object.fromEntries(Object.entries(g.meshlets).map(([key, a]) => [key, transfer(a)])),
     bounds: [...min, ...max],
     branchLayout: g.branchLayout,
+    rootBuds: g.rootBuds,
     lodGrids: g.lodGrids && transfer(g.lodGrids),
     tipCaps: g.tipCaps && transfer(g.tipCaps),
+    tipSources: g.tipSources && transfer(g.tipSources),
     rigLinks: g.rigLinks && transfer(g.rigLinks),
     leafFrames: g.leafFrames && transfer(g.leafFrames),
     rigDetails: g.rigDetails && transfer(g.rigDetails),
@@ -162,8 +164,10 @@ export function hydrate(part, recipe, data) {
     meshlets,
     userData,
     branchLayout,
+    rootBuds,
     lodGrids,
     tipCaps,
+    tipSources,
     rigLinks,
     rigDetails,
     leafFrames,
@@ -173,8 +177,10 @@ export function hydrate(part, recipe, data) {
       g.setAttribute(name, new T.BufferAttribute(array, n, normalized))
     if (meshlets) g.meshlets = meshlets
     if (branchLayout) g.branchLayout = branchLayout
+    if (rootBuds) g.rootBuds = rootBuds
     if (lodGrids) g.lodGrids = lodGrids
     if (tipCaps) g.tipCaps = tipCaps
+    if (tipSources) g.tipSources = tipSources
     if (rigLinks) g.rigLinks = rigLinks
     if (leafFrames) g.leafFrames = leafFrames
     if (rigDetails) g.rigDetails = rigDetails

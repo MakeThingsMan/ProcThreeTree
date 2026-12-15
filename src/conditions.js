@@ -133,6 +133,11 @@ export function deposit(p, g, foliage) {
         fade * color.getZ(i) + mask * 0.29,
       )
   }
+  // The planar face has its own shading normal but shares the displaced rim.
+  if (g.tipSources) {
+    const start = pos.count - g.tipSources.length
+    g.tipSources.forEach((src, i) => pos.copyAt(start + i, pos, src))
+  }
   g.computeBoundingSphere()
 }
 
