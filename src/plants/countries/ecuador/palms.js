@@ -28,7 +28,7 @@ export const palms = [
     'Large arched feather leaves form a broad dense crown above a stout pale trunk.',
     palm([17.4,.407,.424,.472,.642,26,9,.116,.195,.59],
       ['frond',.313,1.308,'#324926','#899d48'],
-      ['fibrous','#857666',1.467,.841,.214],
+      ['smooth','#938b7b',1.467,.841,.214],
       .052,[-.59,1.426,.297,.106,.223,.212,.158])),
   plant(1397, 'Geonoma undata', 'Geonoma undata', 'Native palms',
     'cloud forest understory', 'broad pleated drooping',
