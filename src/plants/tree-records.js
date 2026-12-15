@@ -112,7 +112,7 @@ export const arboretum = [
 
   // Conifers and larches
   ["Lodgepole Pine","Pinus contorta","north-america canada usa","mountain boreal","spire",24,34,32,17,35,"plate","#745247","pine",291,10,2,21,"#325732","evergreen"],
-  ["Sugar Pine","Pinus lambertiana","north-america usa california","mountain forest","plume",30,79,33,31,24,"block","#74574c","pine",407,7,5,22,"#355e44","evergreen cone-bearing"],
+  ["Sugar Pine","Pinus lambertiana","north-america usa california","mountain forest","plume",30,79,33,31,24,"furrowed","#74574c","pine",407,7,5,22,"#355e44","evergreen cone-bearing"],
   ["Jeffrey Pine","Pinus jeffreyi","north-america usa california","mountain dry","cone",26,61,28,26,28,"plate","#955d40","pine",414,8,3,28,"#486239","evergreen"],
   ["Coulter Pine","Pinus coulteri","north-america usa california","mountain dry","windswept",18,57,26,39,18,"furrowed","#63463b","pine",468,6,3,33,"#53664d","evergreen cone-bearing"],
   ["Torrey Pine","Pinus torreyana","north-america usa california","coastal dry","windswept",11,44,24,63,15,"plate","#81573d","pine",472,6,5,36,"#607053","evergreen"],
