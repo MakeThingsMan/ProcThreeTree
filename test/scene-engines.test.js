@@ -13,6 +13,9 @@ import { compile, emit } from '../editor/engines/compiler.js'
 import { gameCode, sceneFolders } from '../editor/engines/game.js'
 import { hydrate, packGeometry } from '../editor/parts.js'
 import { createTree } from '../src/index.js'
+import { animatedModel } from './animated-model.js'
+import { modelInstances, encodeModel } from '../editor/scene-models.js'
+import { defaultAnimator } from '../editor/scene-animator.js'
 
 globalThis.FileReader ??= class {
   async readAsArrayBuffer(blob) {
@@ -78,6 +81,49 @@ function context(scene) {
     runtimeSource: 'test',
   }
 }
+
+test('all five archives retain shared rig sources and per-placement component bindings', async () => {
+  const scene = newScene()
+  const bytes = animatedModel()
+  const models = modelInstances(new T.Group())
+  scene.models = [{ id: 'source', data: encodeModel(bytes) }]
+  const asset = await models.load(scene.models[0].data)
+  scene.prefabs = [
+    { id: 'prop', name: 'Hinge', model: 'source', components: { animator: defaultAnimator() } },
+  ]
+  const pose = { prefab: 'prop', position: [1, 2, 3], rotation: [0, 0, 0], scale: [1, 1, 1] }
+  const components = { animator: { ...defaultAnimator(), clip: 1, speed: 2 } }
+  scene.entities = [{ ...pose, id: 'moving', components }, { ...pose, id: 'fixed' }]
+  models.draw(scene, new Set())
+  const ctx = {
+    ...context(scene),
+    props: () => models.group,
+    modelFor: (id) => models.forPrefab(scene, id),
+    sources: { wind: '', lighting: '', zones: '' },
+  }
+  for (const target of ['Web', 'Unity', 'Unreal', 'Godot', 'Blender']) {
+    const files = unzipSync(await sceneArchive(ctx, 'player', target))
+    const data = JSON.parse(strFromU8(files['components.json']))
+    assert.equal(data.platform, target)
+    assert.deepEqual(data.prefabs, scene.prefabs)
+    assert.equal(data.sources.length, 1)
+    const [source] = data.sources
+    assert.deepEqual(source.pivot, asset.pivot.toArray())
+    assert.equal(source.clips[1].name, 'Slide')
+    assert.ok(bytes.equals(files[source.path]))
+    assert.deepEqual(data.placements[0], { id: 'moving', prefab: 'prop', components })
+    assert.deepEqual(data.placements[1], { id: 'fixed', prefab: 'prop' })
+    assert.match(strFromU8(files['README.txt']), /static poses/)
+    if (target === 'Blender') assert.equal(data.animator, 'manual-action')
+    if (target !== 'Web') {
+      const manifest = JSON.parse(strFromU8(files[(sceneFolders[target] ?? '') + 'manifest.json']))
+      assert.deepEqual(manifest.items[0].components, components)
+      assert.equal(manifest.items[1].components, undefined)
+    }
+  }
+  models.clear()
+  models.retain([])
+})
 
 test('all native archives contain self-contained assets, generated code and the unmodified project', async () => {
   const scene = fixture()

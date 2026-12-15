@@ -27,10 +27,15 @@ test('model components persist independently and reject invalid Animator setting
   const restored = readScene(JSON.parse(JSON.stringify(packScene(scene))))
   assert.deepEqual(restored.entities, scene.entities)
   assert.deepEqual(restored.prefabs, scene.prefabs)
-  for (const bad of [{ clip: -1 }, { speed: 0 }, { loop: 1 }, { enabled: 'no' }]) {
+  for (const bad of [{ clip: -1 }, { clip: 2 }, { speed: 0 }, { loop: 1 }, { enabled: 'no' }]) {
     scene.entities[0].components.animator = { ...defaultAnimator(), ...bad }
     assert.throws(() => readScene(scene), /Animator/)
   }
+  scene.entities[0].components = { unknown: {} }
+  assert.throws(() => readScene(scene), /Unknown component/)
+  scene.entities[0].components = { animator: defaultAnimator() }
+  scene.prefabs[0].components.animator.clip = 2
+  assert.throws(() => readScene(scene), /Animator/)
 })
 
 test('each Animator drives its own bones and respects loop, speed, pause and Stop', async () => {

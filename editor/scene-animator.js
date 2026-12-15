@@ -7,6 +7,7 @@ export function readAnimator(value, model) {
     !Number.isInteger(clip) ||
     clip < 0 ||
     clip >= 256 ||
+    clip >= model.clipCount ||
     typeof enabled !== 'boolean' ||
     typeof loop !== 'boolean' ||
     !Number.isFinite(speed) ||
