@@ -66,7 +66,7 @@ export const eucalypts = {
   'Sugar Gum': g(forest, 0.12, 2.65),
   'Red Flowering Gum': g(form(5, 0.78, 0.41, 0.35, 0.76, { fill: true }), 0.14),
   'Lemon-scented Gum': g(tall, 0.17, 3.2),
-  'Red Bloodwood': g(woodland, 0.14),
+  'Red Bloodwood': g(woodland, 0.14, 2.55),
   Marri: g(spreading, 0.13),
   'Dwarf Apple': g(thicket, 0.1),
   'Rough-barked Apple': g(spreading, 0.12),
