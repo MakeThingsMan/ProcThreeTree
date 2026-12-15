@@ -63,7 +63,7 @@ export const arboretum = [
   ["Southern Live Oak","Quercus virginiana","north-america usa","coastal woodland","umbrella",15,89,13,79,18,"block","#66584e","oblong",239,11,0,16,"#344b23","evergreen spreading"],
   ["Swamp White Oak","Quercus bicolor","north-america canada usa","wetland riparian","broad",19,62,23,54,17,"shaggy","#877967","rounded",351,6,28,23,"#476631","deciduous silver"],
   ["Post Oak","Quercus stellata","north-america usa","dry woodland","twisted",14,47,22,52,15,"block","#72624c","rounded",431,3,57,21,"#53612c","deciduous"],
-  ["Chestnut Oak","Quercus montana","north-america usa","mountain woodland","dome",22,66,31,51,16,"ironbark","#63574b","obovate",268,14,14,24,"#4c6828","deciduous"],
+  ["Chestnut Oak","Quercus montana","north-america usa","mountain woodland","dome",22,66,31,51,16,"plate","#63574b","obovate",268,14,14,24,"#4c6828","deciduous"],
   ["Chinkapin Oak","Quercus muehlenbergii","north-america usa","woodland dry","open",19,57,27,53,19,"shaggy","#938c80","chestnut",253,12,12,21,"#506e30","deciduous serrated"],
   ["Overcup Oak","Quercus lyrata","north-america usa","wetland floodplain","oval",18,53,22,48,20,"plate","#827767","rounded",342,4,51,22,"#4a6932","deciduous"],
   ["Pin Oak","Quercus palustris","north-america usa","wetland forest","cone",21,48,14,37,31,"furrowed","#817e79","pointedOak",409,3,73,21,"#36642d","deciduous autumn"],
