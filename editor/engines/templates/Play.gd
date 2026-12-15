@@ -31,6 +31,9 @@ func soften_leaves(node: Node) -> void:
 			var material = node.mesh.surface_get_material(i)
 			if material is BaseMaterial3D and material.resource_name == "leaf":
 				material.metallic_specular = 0.1
+				# Thin leaves let some of the sun through.
+				material.backlight_enabled = true
+				material.backlight = Color(0.34, 0.36, 0.28)
 	for child in node.get_children():
 		soften_leaves(child)
 

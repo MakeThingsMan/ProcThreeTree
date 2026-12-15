@@ -96,7 +96,9 @@ public static class TreeSceneImporter
             RenderSettings.fog = doc.environment.fog;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = haze;
-            RenderSettings.fogDensity = doc.environment.density;
+            // Studio blends fog into display colours and Unity into linear light, where the
+            // same amount looks heavier on dark foliage.
+            RenderSettings.fogDensity = doc.environment.density * .68f;
         }
         for (int i = 0; i < doc.items.Length; i++) {
             var item = doc.items[i];

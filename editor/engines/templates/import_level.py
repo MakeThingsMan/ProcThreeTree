@@ -392,7 +392,7 @@ channels = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in
 haze.set_fog_inscattering_color(ue.LinearColor(*channels, 1.0))
 haze.set_fog_height_falloff(0.001)
 if data["environment"]["fog"]:
-    haze.set_fog_density(6.5 * data["environment"]["density"])
+    haze.set_fog_density(3.2 * data["environment"]["density"])
 else:
     haze.set_fog_density(0.05)
     haze.set_start_distance(500000)

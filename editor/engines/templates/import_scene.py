@@ -39,6 +39,42 @@ def leaf_colour(material):
     material["treegen_tint"] = True
 
 
+def thin_leaf(material):
+    # Light passes through a leaf. A solid one turns the inside of every crown black.
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+    output = next((n for n in nodes if n.type == "OUTPUT_MATERIAL"), None)
+    if not shader or not output or material.get("treegen_thin"):
+        return
+    glow = nodes.new("ShaderNodeBsdfTranslucent")
+    warm = nodes.new("ShaderNodeGamma")
+    warm.inputs["Gamma"].default_value = 0.75
+    colour = shader.inputs["Base Color"]
+    if colour.is_linked:
+        links.new(colour.links[0].from_socket, warm.inputs["Color"])
+    else:
+        warm.inputs["Color"].default_value = colour.default_value
+    links.new(warm.outputs[0], glow.inputs["Color"])
+    blend = nodes.new("ShaderNodeMixShader")
+    blend.inputs[0].default_value = 0.42
+    links.new(shader.outputs[0], blend.inputs[1])
+    links.new(glow.outputs[0], blend.inputs[2])
+    # The cutout stays in front of both.
+    alpha = shader.inputs["Alpha"]
+    clear = nodes.new("ShaderNodeBsdfTransparent")
+    cut = nodes.new("ShaderNodeMixShader")
+    if alpha.is_linked:
+        links.new(alpha.links[0].from_socket, cut.inputs[0])
+        links.remove(alpha.links[0])
+    else:
+        cut.inputs[0].default_value = alpha.default_value
+    alpha.default_value = 1
+    links.new(clear.outputs[0], cut.inputs[1])
+    links.new(blend.outputs[0], cut.inputs[2])
+    links.new(cut.outputs[0], output.inputs["Surface"])
+    material["treegen_thin"] = True
+
+
 def prototype(name, tint=None):
     if name not in models:
         if not re.fullmatch(r"Ground|Model[0-9]+", name):
@@ -58,6 +94,7 @@ def prototype(name, tint=None):
                     for node in slot.material.node_tree.nodes:
                         if node.type == "BSDF_PRINCIPLED":
                             node.inputs["Specular IOR Level"].default_value = 0.1
+                    thin_leaf(slot.material)
             if name == "Ground" and obj.name.startswith("Grass"):
                 # Studio grass receives shadows without casting them.
                 obj.visible_shadow = False
