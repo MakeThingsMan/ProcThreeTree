@@ -66,13 +66,15 @@ window.addEventListener('load', async () => {
   el('detailView').click()
   el('detailHead').querySelector('[data-key=updated]').click()
   check(
-    el('sortSpecies').value === 'updated' && el('trees').querySelectorAll('time').length === 2 * 1444,
+    el('sortSpecies').value === 'updated' &&
+      (await libraryCards((card) => card.querySelectorAll('time').length)).filter((n) => n === 2)
+        .length === 1444,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
   el('sortSpecies').onchange()
-  const mobileCounts = Array.from(el('trees').querySelectorAll('.mobile'), (cell) =>
-    Number(cell.textContent.replace(/\D/g, '')),
+  const mobileCounts = await libraryCards((card) =>
+    Number(card.querySelector('.mobile').textContent.replace(/\D/g, '')),
   )
   check(
     mobileCounts.length === 1444 &&
@@ -90,10 +92,10 @@ window.addEventListener('load', async () => {
   el('filterToggle').click()
   el('plantKind').value = 'fern'
   el('plantKind').onchange()
-  check(el('trees').children.length === 16, 'Mobile fern filter')
+  check((await libraryCards((card) => card)).length === 16, 'Mobile fern filter')
   el('plantKind').value = 'flower'
   el('plantKind').onchange()
-  check(el('trees').children.length === 92, 'Mobile filter')
+  check((await libraryCards((card) => card)).length === 92, 'Mobile filter')
   el('category').closest('.choiceFace').click()
   const popup = el('choicePopup')
   const bounds = popup.getBoundingClientRect()
@@ -107,7 +109,8 @@ window.addEventListener('load', async () => {
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
   check(!popup.open && el('category').value === 'landscapes', 'Searchable category choice')
   check(
-    el('trees').children.length === 6 && el('trees').scrollWidth <= el('trees').clientWidth,
+    (await libraryCards((card) => card)).length === 6 &&
+      el('trees').scrollWidth <= el('trees').clientWidth,
     'Mobile landscapes',
   )
   el('filterToggle').click()
@@ -118,7 +121,7 @@ window.addEventListener('load', async () => {
     el('category').value === '' &&
       el('category').parentElement.ariaLabel.endsWith('All categories') &&
       el('plantKind').value === 'flower' &&
-      el('trees').children.length === 92,
+      (await libraryCards((card) => card)).length === 92,
     'Removing the collection should keep the other filters',
   )
   el('libraryClose').click()

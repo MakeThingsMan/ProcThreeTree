@@ -1,3 +1,34 @@
+/* Set on every pointer move. Inherited variables would restyle the whole panel. */
+@property --x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --panel-width {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --panel-height {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --dock-left {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --dock-right {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 .workspace {
   position: relative;
 }
@@ -127,23 +158,28 @@ main aside {
   touch-action: none;
   user-select: none;
 }
+/* Outside the panel edge, so it never covers the scroll bar just inside it. */
 aside[data-side='left'] .resizeGrip,
 aside.isFloating .resizeGrip {
-  right: -5px;
+  right: -10px;
 }
 aside[data-side='right']:not(.isFloating) .resizeGrip {
-  left: -5px;
+  left: -10px;
+}
+aside[data-side='right']:not(.isFloating) .resizeGrip::before,
+aside[data-side='right']:not(.isFloating) .resizeGrip::after {
+  right: 1px;
+  left: auto;
 }
 .resizeGrip::after,
 .resizeGrip::before {
   content: '';
   position: absolute;
-  left: 50%;
+  left: 1px;
   top: 0;
   bottom: 0;
   background: var(--accent);
   width: 2px;
-  transform: translateX(-50%);
   opacity: 0;
 }
 .resizeGrip::before {
@@ -162,9 +198,12 @@ aside[data-side='right']:not(.isFloating) .resizeGrip {
   cursor: nwse-resize;
   width: 23px;
   height: 23px;
-  bottom: 0;
+  bottom: -8px;
   top: auto;
-  right: 0;
+  right: -8px;
+}
+.isFloating :is(#trees, #scroll) {
+  margin-bottom: 14px;
 }
 .resizeGrip.corner::before {
   display: block;
@@ -349,10 +388,10 @@ main.clean .reopen {
     width: 18px;
   }
   aside[data-side='left'] .resizeGrip {
-    right: -10px;
+    right: -18px;
   }
   aside[data-side='right'] .resizeGrip {
-    left: -10px;
+    left: -18px;
   }
   #inspector summary {
     min-height: 44px;

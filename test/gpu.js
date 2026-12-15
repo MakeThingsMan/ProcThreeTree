@@ -102,6 +102,7 @@ const server = createServer(async (req, res) => {
         () =>
           '<head><script>' +
           visible +
+          readFileSync('test/library-cards.js', 'utf8') +
           readFileSync(editorEntry, 'utf8') +
           '</script>',
       ),

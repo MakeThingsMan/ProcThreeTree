@@ -34,18 +34,14 @@ window.addEventListener('load', async () => {
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
   progress('Library thumbnails')
   await document.fonts.ready
-  const thumbnails = Array.from(document.images)
-  const last = thumbnails.at(-1)
-  check(last.loading === 'lazy', 'Offscreen thumbnails should be deferred')
-  last.scrollIntoView({ block: 'nearest' })
-  await new Promise(requestAnimationFrame)
-  await last.decode()
-  el('trees').scrollTop = 0
-  // Request the rest explicitly so we still validate every embedded WebP.
+  check(el('trees').querySelectorAll('.tree').length < 80, 'The whole library is in the document')
+  check(el('trees').querySelector('img').loading === 'lazy', 'Thumbnails should load as they appear')
+  const thumbnails = await libraryCards((card) => card.querySelector('img'))
+  // Request each one explicitly so we still validate every embedded WebP.
   for (const img of thumbnails) img.loading = 'eager'
   await Promise.all(thumbnails.map((img) => img.decode()))
-  check(document.images.length === 1444, 'Missing thumbnails')
-  check(new Set(Array.from(document.images, (img) => img.src)).size === 1444, 'Duplicate thumbnails')
+  check(thumbnails.length === 1444, 'Missing thumbnails')
+  check(new Set(thumbnails.map((img) => img.src)).size === 1444, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -133,8 +129,8 @@ window.addEventListener('load', async () => {
   for (const key of ['created', 'updated']) {
     for (const desc of [false, true]) {
       sorted(key).click()
-      const dates = Array.from(el('trees').querySelectorAll('.' + key + ' time'), (t) =>
-        Date.parse(t.dateTime),
+      const dates = await libraryCards((card) =>
+        Date.parse(card.querySelector('.' + key + ' time').dateTime),
       )
       check(
         dates.length === 1444 &&
@@ -147,7 +143,10 @@ window.addEventListener('load', async () => {
     }
   }
   sorted('type').click()
-  check(first.isConnected && first.querySelector('time') === stamp, 'Rebuilt statistics on sort')
+  check(
+    (await libraryCards((card) => card)).includes(first) && first.querySelector('time') === stamp,
+    'Rebuilt statistics on sort',
+  )
   check(
     el('sortSpecies').value === 'type' &&
       el('sortSpecies').parentElement.ariaLabel.endsWith('Category ↑'),
@@ -165,8 +164,8 @@ window.addEventListener('load', async () => {
     'Compare workspace',
   )
   sorted('mobile').click()
-  const mobileCounts = Array.from(el('trees').querySelectorAll('.mobile'), (cell) =>
-    Number(cell.textContent.replace(/\D/g, '')),
+  const mobileCounts = await libraryCards((card) =>
+    Number(card.querySelector('.mobile').textContent.replace(/\D/g, '')),
   )
   check(
     mobileCounts.length === 1444 &&
@@ -346,10 +345,8 @@ window.addEventListener('load', async () => {
     el(id).onchange()
   }
   // Compare the displayed name only, excluding scientific names and hidden stats.
-  const hasAsset = (name) =>
-    Array.from(el('trees').querySelectorAll('.tree > span')).some(
-      (span) => span.firstChild.textContent === name,
-    )
+  const hasAsset = async (name) =>
+    (await libraryCards((card) => card.querySelector('b').textContent)).includes(name)
   choose('category', 'canopy')
   check(+el('count').textContent === 10, 'Missing canopy species')
   choose('category', 'regions')
@@ -419,7 +416,7 @@ window.addEventListener('load', async () => {
   choose('viewScale', '0')
   check(el('viewScale').value === '0', 'Plant auto fit')
   choose('addTag', 'edible')
-  check(+el('count').textContent === 109 && hasAsset('Apple Tree'), 'Edible filter')
+  check(+el('count').textContent === 109 && (await hasAsset('Apple Tree')), 'Edible filter')
   choose('plantKind', 'crop')
   check(+el('count').textContent === 32, 'Crop type')
   choose('category', 'grains')
@@ -462,10 +459,7 @@ window.addEventListener('load', async () => {
   choose('category', 'flora')
   check(+el('count').textContent === 100, 'Field collections')
   choose('category', 'eastAU')
-  check(
-    +el('count').textContent === 10 && el('trees').innerText.includes('Flannel Flower'),
-    'Eastern Australia',
-  )
+  check(+el('count').textContent === 10 && (await hasAsset('Flannel Flower')), 'Eastern Australia')
   choose('category', 'century')
   check(+el('count').textContent === 14, 'Latest species count')
   choose('category', 'biomes')
@@ -473,10 +467,7 @@ window.addEventListener('load', async () => {
   choose('category', 'canopy')
   el('search').value = 'pohutukawa'
   el('search').oninput()
-  check(
-    +el('count').textContent === 1 && el('trees').innerText.includes('Pōhutukawa'),
-    'Accent search failed',
-  )
+  check(+el('count').textContent === 1 && (await hasAsset('Pōhutukawa')), 'Accent search failed')
   el('search').value = ''
   choose('category', 'forest')
   check(+el('count').textContent === 20, 'Missing forest collection')
@@ -513,9 +504,9 @@ window.addEventListener('load', async () => {
     }
   }
   choose('category', 'usa-native')
-  check(!hasAsset('Apple Tree'), 'Native filter includes cultivated apple')
+  check(!(await hasAsset('Apple Tree')), 'Native filter includes cultivated apple')
   choose('category', 'colombia')
-  check(+el('count').textContent === 194 && hasAsset('Red Mangrove'), 'Colombia')
+  check(+el('count').textContent === 194 && (await hasAsset('Red Mangrove')), 'Colombia')
   for (const [group, names, total = names.length] of [
     ['ecuador-mainland-native', ['Cattleya maxima', 'Black Mangrove'], 177],
     ['ecuador-galapagos-native', ['Galápagos Tree Daisy', 'Lava Cactus'], 34],
@@ -534,7 +525,7 @@ window.addEventListener('load', async () => {
   ]) {
     choose('category', group)
     check(+el('count').textContent === total, group)
-    for (const name of names) check(hasAsset(name), 'Missing ' + name)
+    for (const name of names) check(await hasAsset(name), 'Missing ' + name)
   }
   progress('Epiphytes and specimen details')
   choose('category', 'ecuador-high-altitude-woodland')
@@ -556,24 +547,30 @@ window.addEventListener('load', async () => {
   choose('category', 'kutch')
   check(+el('count').textContent === 13, 'Kutch collection')
   for (const name of ['Khejri', 'Ber Tree', 'Dhaman Grass', 'Grey Mangrove', 'Thor'])
-    check(hasAsset(name), 'Missing ' + name)
+    check(await hasAsset(name), 'Missing ' + name)
   choose('category', 'southern-chile')
   check(+el('count').textContent === 6, 'Southern Chile collection')
   for (const name of ['Alerce', 'Coigüe', 'Canelo', 'Ulmo', 'Avellano chileno', 'Tepa'])
-    check(hasAsset(name), 'Missing ' + name)
+    check(await hasAsset(name), 'Missing ' + name)
   choose('category', 'chile-native')
-  check(hasAsset('Coihue') && hasAsset('Coigüe'), 'The two Nothofagus species must stay distinct')
-  check(hasAsset('Chilean Laurel') && hasAsset('Tepa'), 'The two Chilean laurels must stay distinct')
+  check(
+    (await hasAsset('Coihue')) && (await hasAsset('Coigüe')),
+    'The two Nothofagus species must stay distinct',
+  )
+  check(
+    (await hasAsset('Chilean Laurel')) && (await hasAsset('Tepa')),
+    'The two Chilean laurels must stay distinct',
+  )
   choose('category', 'woodlands')
-  check(+el('count').textContent === 15 && hasAsset('Jarrah'), 'Woodland collection')
+  check(+el('count').textContent === 15 && (await hasAsset('Jarrah')), 'Woodland collection')
   el('category').value = 'latest'
   el('category').onchange()
   check(+el('count').textContent === 10, 'New collection missing')
-  check(el('trees').innerText.includes('Rainbow Eucalyptus'), 'Missing eucalyptus')
+  check(await hasAsset('Rainbow Eucalyptus'), 'Missing eucalyptus')
   el('category').value = 'global'
   el('category').onchange()
   check(+el('count').textContent === 10, 'Global collection missing')
-  check(el('trees').innerText.includes('Ginkgo'), 'Missing ginkgo')
+  check(await hasAsset('Ginkgo'), 'Missing ginkgo')
   el('category').value = 'Conifer'
   el('category').onchange()
   check(+el('count').textContent === 109, 'Conifer filter')
@@ -657,7 +654,7 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   choose('plantVariant', 'hedge')
   check(
-    +el('count').textContent === 17 && el('trees').innerText.includes('Sweet Bursaria'),
+    +el('count').textContent === 17 && (await hasAsset('Sweet Bursaria')),
     'Missing Australian bushes',
   )
   el('trees').firstElementChild.click()
