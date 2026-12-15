@@ -1,7 +1,19 @@
 import { blueprintNodes, readBlueprints } from '../scene-blueprints-runtime.js'
 
 const channels = ['position', 'rotation', 'scale']
-const events = ['start', 'tick', 'keyDown', 'keyUp', 'keyHeld']
+// The first five run every frame. The rest answer a queued signal.
+const events = [
+  'start',
+  'tick',
+  'keyDown',
+  'keyUp',
+  'keyHeld',
+  'onTimer',
+  'onEnter',
+  'onExit',
+  'onEvent',
+]
+export const firstSignal = 5
 const binary = {
   add: '+',
   subtract: '-',
@@ -22,7 +34,11 @@ export function compile(scene, { keyboard = true } = {}) {
   const items = [...scene.objects, ...scene.entities]
   const slots = new Map(items.map(({ id }, i) => [id, i]))
   const keyCodes = [],
-    variables = []
+    variables = [],
+    timers = [],
+    machines = [],
+    states = [],
+    signals = []
   function intern(table, name) {
     if (!table.includes(name)) table.push(name)
     return table.indexOf(name)
@@ -38,9 +54,19 @@ export function compile(scene, { keyboard = true } = {}) {
         )
       const key = p.key ? intern(keyCodes, p.key) : -1
       const variable = p.variable ? intern(variables, p.variable) : -1
+      const timer = p.timer ? intern(timers, p.timer) : -1
+      const machine = p.machine ? intern(machines, p.machine) : -1
+      const state = p.machine ? intern(states, `${p.machine}:${p.state}`) : -1
+      const signal = p.event ? intern(signals, p.event) : -1
       const then = ids.get(next.then) ?? -1
       if (blueprintNodes[type].kind === 'Event') {
-        if (then >= 0) triggers.push({ event: events.indexOf(type), key, pc: then })
+        if (then >= 0)
+          triggers.push({
+            event: events.indexOf(type),
+            key,
+            pc: then,
+            signal: Math.max(timer, state, signal),
+          })
         return null
       }
       const index = channels.indexOf(p.field) * 3 + 'xyz'.indexOf(p.axis)
@@ -57,6 +83,10 @@ export function compile(scene, { keyboard = true } = {}) {
         variable,
         index,
         key,
+        timer,
+        machine,
+        state,
+        signal,
         then,
         otherwise: ids.get(next.else) ?? -1,
         args,
@@ -84,7 +114,9 @@ export function emit(programs, platform) {
   const bool = (test) => choose(test, '1.0', '0.0')
   const math = (name, args) =>
     `${gd ? name : cpp ? 'std::' + name : 'System.Math.' + name[0].toUpperCase() + name.slice(1)}(${args})`
-  function expression({ type, target, variable, index, key, then, otherwise, args, p }) {
+  function expression(step) {
+    const { i, type, target, variable, index, key, timer, machine, state, signal } = step
+    const { then, otherwise, args, p } = step
     // Studio treats deleted object references as zero reads or no-op writes.
     if (target === undefined) return blueprintNodes[type].kind === 'Value' ? '0.0' : String(then)
     const who = target < 0 ? 'who' : target
@@ -99,6 +131,22 @@ export function emit(programs, platform) {
         return 'Delta'
       case 'pressed':
         return bool(`Held(${key})`)
+      case 'timerActive':
+        return bool(`Armed(who, ${timer})`)
+      case 'isState':
+        return bool(`InState(who, ${machine}, ${state})`)
+      case 'eventValue':
+        return 'Payload'
+      case 'random':
+        return `Draw(who, ${i}, ${p.seed}, ${+(p.stream === 'shared seed')}, ${args.min}, ${args.max})`
+      case 'startTimer':
+        return `Arm(who, ${timer}, ${args.seconds}, ${+(p.mode === 'repeat')}, ${then})`
+      case 'stopTimer':
+        return `Disarm(who, ${timer}, ${then})`
+      case 'setState':
+        return `Shift(who, ${machine}, ${state}, ${then})`
+      case 'sendEvent':
+        return `Send(${who}, ${signal}, ${value}, ${then})`
       case 'visible':
         return `Read(${who}, 9)`
       case 'getTransform':

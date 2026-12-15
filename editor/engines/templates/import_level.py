@@ -243,13 +243,14 @@ for field, value in {"auto_exposure_method": ue.AutoExposureMethod.AEM_MANUAL,
     look.set_editor_property(field, value)
 grade.set_editor_property("settings", look)
 ue.EditorAssetLibrary.save_directory(base + "/Materials")
-slots, parts, poses, programs = [], [], [], []
+slots, parts, poses, programs, ids = [], [], [], [], []
 trees, zones, fields = [], [], []
 for index, item in enumerate(data["items"] + [dict(data["fallback"], name="EditorView", kind="camera")]):
     group = place(item)
     slots.extend([index] * len(group))
     parts.extend(group)
     poses.extend(item["pose"])
+    ids.append(item.get("id", ""))
     programs.append(item.get("graph", -1))
     if item["kind"] == "tree":
         trees.append(index)
@@ -263,7 +264,7 @@ for actor, slot in zip(parts, slots):
 if hasattr(ue, "TreeGroveDirector"):
     director = spawn(ue.TreeGroveDirector, "TreeGen")
     logic = director.get_component_by_class(ue.TreeGroveLogic)
-    for field, value in {"parts": parts, "slots": slots, "poses": poses,
+    for field, value in {"parts": parts, "slots": slots, "poses": poses, "ids": ids,
                          "tree_slots": trees, "wind_slots": zones, "wind_fields": fields,
                          "programs": programs, "active_lens": data["camera"],
                          "editor_view": parts[-1]}.items():

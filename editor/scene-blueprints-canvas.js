@@ -1,5 +1,5 @@
 import { width, gap, titleHeight, rowHeight } from './shader/workspace.js'
-import { studioNodes as blueprintNodes } from './scene-blueprints-runtime.js'
+import { blueprintNodes } from './scene-blueprints-runtime.js'
 
 export function element(tag, className = '', text = '') {
   const el = document.createElement(tag)

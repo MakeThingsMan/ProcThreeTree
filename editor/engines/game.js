@@ -1,14 +1,144 @@
-import { emit } from './compiler.js'
+import { emit, firstSignal } from './compiler.js'
+
+// Timers, states and events follow scene-blueprints-runtime.js step for step: the same
+// order, the same work limit and the same random sequence. Signals wait in a queue until
+// the sending chain ends, so a loop of events cannot grow the call stack.
+const shared = (cpp) => {
+  const size = cpp ? '(int)Queue.size()' : 'Queue.Count'
+  const u32 = cpp ? 'uint32_t' : 'uint'
+  const find = (body) =>
+    cpp
+      ? `auto& timers = Actors[who].Timers;
+        for (size_t i = 0; i < timers.size(); i++) if (timers[i].Name == name) { ${body} }`
+      : `var timers = Actors[who].Timers;
+        for (int i = 0; i < timers.Count; i++) if (timers[i].Name == name) { ${body} }`
+  const erase = cpp ? 'timers.erase(timers.begin() + i);' : 'timers.RemoveAt(i);'
+  const wrap = (code) => (cpp ? code : `unchecked {\n${code}\n        }`)
+  return `    bool Armed(int who, int name) {
+        ${find('return true;')}
+        return false;
+    }
+    int Disarm(int who, int name, int next) {
+        ${find(`${erase} break;`)}
+        return next;
+    }
+    int Arm(int who, int name, double seconds, int repeat, int next) {
+        if (Budget < 0) return -1;
+        if (!(seconds > 0)) return Disarm(who, name, next);
+        ${find('timers[i].Duration = timers[i].Remaining = seconds; timers[i].Repeat = repeat != 0; return next;')}
+        ${
+          cpp
+            ? 'timers.push_back({name, seconds, seconds, repeat != 0});'
+            : 'timers.Add(new Timer { Name = name, Duration = seconds, Remaining = seconds, Repeat = repeat != 0 });'
+        }
+        return next;
+    }
+    void Post(int who, int kind, int signal, double value) {
+        if (Budget > 0) Queue.${
+          cpp
+            ? 'push_back({who, kind, signal, value});'
+            : 'Add(new Message { Who = who, Kind = kind, Signal = signal, Value = value });'
+        }
+    }
+    int Send(int who, int signal, double value, int next) {
+        Post(who, 8, signal, value);
+        return next;
+    }
+    bool InState(int who, int machine, int state) {
+        ${
+          cpp
+            ? 'auto it = Actors[who].Modes.find(machine); return it != Actors[who].Modes.end() && it->second == state;'
+            : 'int mode; return Actors[who].Modes.TryGetValue(machine, out mode) && mode == state;'
+        }
+    }
+    int Shift(int who, int machine, int state, int next) {
+        if (InState(who, machine, state)) return next;
+        ${
+          cpp
+            ? 'auto it = Actors[who].Modes.find(machine); int mode = it == Actors[who].Modes.end() ? -1 : it->second;'
+            : 'int mode; if (!Actors[who].Modes.TryGetValue(machine, out mode)) mode = -1;'
+        }
+        Actors[who].Modes[machine] = state;
+        if (mode >= 0) Post(who, 7, mode, 0);
+        Post(who, 6, state, 0);
+        return next;
+    }
+    double Draw(int who, int node, int seed, int shared, double min, double max) {
+${wrap(`            ${u32} n;
+            ${
+              cpp
+                ? 'auto it = Actors[who].Streams.find(node); if (it != Actors[who].Streams.end()) n = it->second;'
+                : 'if (Actors[who].Streams.TryGetValue(node, out n)) { }'
+            }
+            else {
+                n = (${u32})seed;
+                if (shared == 0) ${
+                  cpp
+                    ? 'for (char c : Actors[who].Id) n = (n ^ (uint32_t)(unsigned char)c) * 16777619u;'
+                    : 'foreach (char c in Actors[who].Id) n = (n ^ c) * 16777619u;'
+                }
+            }
+            n += 0x6d2b79f5u;
+            Actors[who].Streams[node] = n;
+            n = (n ^ (n >> 15)) * (n | 1u);
+            n ^= n + (n ^ (n >> 7)) * (n | 61u);
+            return min + (n ^ (n >> 14)) / 4294967296.0 * (max - min);`)}
+    }
+    void Flush() {
+        for (int i = 0; i < ${size} && Budget > 0; i++) {
+            Message m = Queue[i];
+            Payload = m.Value;
+            Handle(m.Who, m.Kind, m.Signal);
+        }
+        Queue.${cpp ? 'clear()' : 'Clear()'};
+        Payload = 0;
+    }
+    void AdvanceTimers() {
+        for (int who = 0; who < ${cpp ? '(int)Actors.size()' : 'Actors.Length'}; who++) {
+            auto& timers = Actors[who].Timers;
+            for (int i = 0; i < ${cpp ? '(int)timers.size()' : 'timers.Count'}; i++) {
+                if (--Budget < 0) return;
+                auto& t = timers[i];
+                int name = t.Name;
+                t.Remaining -= Delta;
+                if (t.Remaining > 1e-12 || Delta <= 0) continue;
+                // One trigger per frame, keeping the phase of the next deadline.
+                if (t.Repeat) {
+                    double late = t.Remaining < 0 ? t.Remaining : 0;
+                    t.Remaining = t.Duration + ${cpp ? 'std::fmod(late, t.Duration)' : 'late % t.Duration'};
+                    if (t.Remaining < 1e-12) t.Remaining = t.Duration;
+                } else {
+                    ${cpp ? 'timers.erase(timers.begin() + i);' : 'timers.RemoveAt(i);'}
+                    i--;
+                }
+                Post(who, 5, name, 0);
+            }
+        }
+        Flush();
+    }`.replaceAll('auto& ', cpp ? 'auto& ' : 'var ')
+}
+const signalsCpp = shared(true)
+const signalsCs = shared(false)
 
 // The two component targets share the frame driver and generated instruction
 // methods. Engine adapters supply poses in Studio coordinates and consume writes.
 export function gameCode(programs, platform) {
   const cpp = platform === 'unreal'
   const triggers = programs.map(({ triggers }, graph) => {
-    const calls = triggers.map(({ event, key, pc }) => {
+    const frame = triggers.filter(({ event }) => event < firstSignal)
+    const calls = frame.map(({ event, key, pc }) => {
       const condition = ['', '', ` && Down[${key}]`, ` && Up[${key}]`, ` && Held(${key})`][event]
-      return `            if (${event === 0 ? 'starting' : '!starting'} && --Budget >= 0${condition}) Run(who, ${pc});`
+      return `            if (${event === 0 ? 'starting' : '!starting'} && --Budget >= 0${condition}) Start(who, ${pc});`
     })
+    return `        case ${graph}:\n${calls.join('\n')}\n            break;`
+  })
+  const handlers = programs.map(({ triggers }, graph) => {
+    const calls = triggers
+      .filter(({ event }) => event >= firstSignal)
+      .map(
+        ({ event, signal, pc }) =>
+          `            if (kind == ${event} && signal == ${signal} && Budget > 0) Run(who, ${pc});`,
+      )
     return `        case ${graph}:\n${calls.join('\n')}\n            break;`
   })
   const count = cpp ? '(int)Actors.size()' : 'Actors.Length'
@@ -17,16 +147,26 @@ export function gameCode(programs, platform) {
     ? `#pragma once
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <string>
 #include <vector>
 #include <unordered_map>
 struct FTreeProgram {
+    struct Timer { int Name; double Duration, Remaining; bool Repeat; };
+    struct Message { int Who, Kind, Signal; double Value; };
     struct State {
+        std::string Id;
+        std::vector<Timer> Timers;
+        std::unordered_map<int, int> Modes;
+        std::unordered_map<int, uint32_t> Streams;
         double Pose[10]{};
         int Program = -1;
         bool Dirty = false;
         std::unordered_map<int, double> Vars;
     };
     std::vector<State> Actors;
+    std::vector<Message> Queue;
+    double Payload = 0;
     bool Down[64]{}, Up[64]{}, Keys[64]{};
     double Cache[128]{};
     bool Seen[128]{};
@@ -34,13 +174,21 @@ struct FTreeProgram {
     int Budget = 0;`
     : `using System.Collections.Generic;
 public sealed class TreeProgram {
+    internal sealed class Timer { public int Name; public double Duration, Remaining; public bool Repeat; }
+    struct Message { public int Who, Kind, Signal; public double Value; }
     public sealed class State {
+        public string Id = "";
+        internal readonly List<Timer> Timers = new List<Timer>();
+        internal readonly Dictionary<int, int> Modes = new Dictionary<int, int>();
+        internal readonly Dictionary<int, uint> Streams = new Dictionary<int, uint>();
         public double[] Pose;
         public int Program;
         public bool Dirty;
         public Dictionary<int, double> Vars = new Dictionary<int, double>();
     }
     public State[] Actors;
+    readonly List<Message> Queue = new List<Message>();
+    double Payload;
     public bool[] Down = new bool[64], Up = new bool[64], Keys = new bool[64];
     double[] Cache = new double[128];
     bool[] Seen = new bool[128];
@@ -85,6 +233,17 @@ public sealed class TreeProgram {
             pc = (int)Step(who, pc);
         }
     }
+${cpp ? signalsCpp : signalsCs}
+    void Handle(int who, int kind, int signal) {
+        switch (Graph(who)) {
+${handlers.join('\n')}
+        default: break;
+        }
+    }
+    void Start(int who, int pc) {
+        Run(who, pc);
+        Flush();
+    }
     void Dispatch(bool starting) {
         for (int who = 0; who < ${count} && Budget >= 0; who++) {
             switch (Graph(who)) {
@@ -99,6 +258,7 @@ ${triggers.join('\n')}
         Budget = 200000;
         if (First) Dispatch(true);
         First = false;
+        AdvanceTimers();
         Dispatch(false);
     }
 ${emit(programs, platform)}

@@ -30,6 +30,8 @@ void UTreeGroveLogic::Place()
     for (int32 I = 0; I < Programs.Num(); ++I)
     {
         Game.Actors[I].Program = Programs[I];
+        // Seeded random values vary by object ID.
+        if (Ids.IsValidIndex(I)) Game.Actors[I].Id = TCHAR_TO_UTF8(*Ids[I]);
         for (int J = 0; J < 10; ++J) Game.Actors[I].Pose[J] = Poses[I * 10 + J];
     }
     Sync(true);

@@ -13,6 +13,11 @@ var winds: Array[int] = []
 var trees: Array[int] = []
 var variables := {}
 var memo := {}
+var timers := {}
+var modes := {}
+var streams := {}
+var queue := []
+var Payload := 0.0
 var held := {}
 var down := {}
 var up := {}
@@ -36,6 +41,9 @@ func _ready():
 		if Graph(i) >= 0:
 			actors.append(i)
 			variables[i] = {}
+			timers[i] = {}
+			modes[i] = {}
+			streams[i] = {}
 		if items[i].kind == "wind":
 			winds.append(i)
 		if items[i].kind == "tree":
@@ -103,24 +111,111 @@ func V(who: int, pc: int) -> float:
 		memo[pc] = result if is_finite(result) and absf(result) <= 1e9 else 0.0
 	return memo[pc]
 
+# Timers, states and events follow Studio's runtime step for step: the same order,
+# work limit and random sequence. Signals wait in a queue until the sending chain ends.
+func Armed(who: int, timer: int) -> bool:
+	return timers[who].has(timer)
+
+func Disarm(who: int, timer: int, next: int) -> int:
+	timers[who].erase(timer)
+	return next
+
+func Arm(who: int, timer: int, seconds: float, repeat: int, next: int) -> int:
+	if budget < 0:
+		return -1
+	if not seconds > 0.0:
+		return Disarm(who, timer, next)
+	timers[who][timer] = [seconds, seconds, repeat != 0]
+	return next
+
+func post(who: int, kind: int, signal_id: int, value: float) -> void:
+	if budget > 0 and Graph(who) >= 0:
+		queue.append([who, kind, signal_id, value])
+
+func Send(who: int, signal_id: int, value: float, next: int) -> int:
+	post(who, 8, signal_id, value)
+	return next
+
+func InState(who: int, machine: int, state: int) -> bool:
+	return modes[who].get(machine, -1) == state
+
+func Shift(who: int, machine: int, state: int, next: int) -> int:
+	var previous: int = modes[who].get(machine, -1)
+	if previous != state:
+		modes[who][machine] = state
+		if previous >= 0:
+			post(who, 7, previous, 0.0)
+		post(who, 6, state, 0.0)
+	return next
+
+# Mulberry32 in unsigned 32-bit arithmetic.
+func Draw(who: int, node: int, seed_value: int, shared: int, low: float, high: float) -> float:
+	const MASK := 0xffffffff
+	var n: int = seed_value & MASK
+	if streams[who].has(node):
+		n = streams[who][node]
+	elif not shared:
+		for c in String(items[who].id).to_utf8_buffer():
+			n = ((n ^ c) * 16777619) & MASK
+	n = (n + 0x6d2b79f5) & MASK
+	streams[who][node] = n
+	n = ((n ^ (n >> 15)) * (n | 1)) & MASK
+	n ^= (n + (((n ^ (n >> 7)) * (n | 61)) & MASK)) & MASK
+	return low + (n ^ (n >> 14)) / 4294967296.0 * (high - low)
+
+func run(who: int, pc: int) -> void:
+	while pc >= 0:
+		budget -= 1
+		if budget < 0:
+			return
+		memo.clear()
+		pc = int(Step(who, pc))
+
+func flush() -> void:
+	var i := 0
+	while i < queue.size() and budget > 0:
+		var message: Array = queue[i]
+		Payload = message[3]
+		for trigger in data.programs[Graph(message[0])].triggers:
+			if int(trigger.event) == message[1] and int(trigger.signal) == message[2] and budget > 0:
+				run(message[0], int(trigger.pc))
+		i += 1
+	queue.clear()
+	Payload = 0.0
+
+func advance_timers() -> void:
+	for who in actors:
+		for timer in timers[who].keys():
+			budget -= 1
+			if budget < 0:
+				return
+			var t: Array = timers[who][timer]
+			t[1] -= Delta
+			if t[1] > 1e-12 or Delta <= 0.0:
+				continue
+			# One trigger per frame, keeping the phase of the next deadline.
+			if t[2]:
+				t[1] = t[0] + fmod(minf(0.0, t[1]), t[0])
+				if t[1] < 1e-12:
+					t[1] = t[0]
+			else:
+				timers[who].erase(timer)
+			post(who, 5, timer, 0.0)
+	flush()
+
 func dispatch(starting: bool):
 	for who in actors:
 		for trigger in data.programs[Graph(who)].triggers:
 			var code := int(trigger.event)
-			if (code == 0) != starting:
+			if code >= 5 or (code == 0) != starting:
 				continue
 			budget -= 1
 			if budget < 0:
 				return
 			if code >= 2 and not [down, up, held][code - 2].has(int(trigger.key)):
 				continue
-			var pc := int(trigger.pc)
-			while pc >= 0:
-				budget -= 1
-				if budget < 0:
-					return
-				memo.clear()
-				pc = int(Step(who, pc))
+			run(who, int(trigger.pc))
+			flush()
 
 func sway():
 	if winds.is_empty():
@@ -151,6 +246,7 @@ func _process(dt: float):
 	if first:
 		dispatch(true)
 		first = false
+	advance_timers()
 	dispatch(false)
 	down.clear()
 	up.clear()

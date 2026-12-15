@@ -5,7 +5,7 @@ import { readQuality, readCamera } from './scene-play-settings.js'
 import { readLight, readLighting } from './scene-lighting.js'
 import { readMaterials } from './scene-materials.js'
 import { readWind } from './scene-wind.js'
-import { readStudioBlueprints } from './scene-blueprints-runtime.js'
+import { readBlueprints } from './scene-blueprints-runtime.js'
 import { applySamples, layers, packTerrain, readTerrain } from './scene-terrain.js'
 
 const object = (v) => v && typeof v === 'object' && !Array.isArray(v)
@@ -93,7 +93,7 @@ export function readScene(input) {
   const staticIds = new Set(p.filter((v) => v.model).map((v) => v.id))
   const materials = readMaterials(input.materials)
   const materialIds = new Set(materials.map(m => m.id))
-  const blueprints = readStudioBlueprints(input.blueprints)
+  const blueprints = readBlueprints(input.blueprints)
   const links = ({materialId,blueprintId}) => {
     if (materialId != null && !materialIds.has(materialId)) throw Error('Unknown scene material.')
     if (blueprintId != null && !blueprints.some(g => g.id === blueprintId)) throw Error('Unknown blueprint.')
