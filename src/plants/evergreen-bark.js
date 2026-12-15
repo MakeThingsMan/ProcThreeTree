@@ -94,10 +94,9 @@ export function evergreenBark(type, settings, { noise, cells }) {
         0.12 * chip +
         0.049 * grit
       const plate = islands * (kauri ? 3.7 : 3.1)
-      const seam = puzzle ? clamp(1 - 5.1 * cells(x, y, period(9), period(12))) : band(plate, 0.112)
-      const lip = puzzle
-        ? clamp(1 - abs(cells(x, y, period(9), period(12)) - 0.21) * 7)
-        : band(plate - 0.09, 0.108)
+      const fold = puzzle ? cells(x, y + 0.012 * grain, period(5), period(16)) : 0
+      const seam = puzzle ? clamp(1 - 5.1 * fold) : band(plate, 0.112)
+      const lip = puzzle ? clamp(1 - abs(fold - 0.21) * 7) : band(plate - 0.09, 0.108)
       const age = puzzle ? face : floor(plate) / 3
       const scale = quiver ? 0.72 : puzzle ? 0.92 : kauri ? 0.34 : 0.56
       cut = scale * seam

@@ -471,7 +471,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           ? 0.82 * pow(1 - f, form === 'strap' ? 0.34 : 0.63)
           : 0.91 * (1 - f) * (1 + f * 0.54)
         if (!sword && !profile.scales) outline *= 0.67 + 0.038 * ribs + 0.18 * sin(PI * f)
-        if (profile.blade === 'Monkey Puzzle') outline = 0.91 * pow(1 - f, 0.79) * (0.74 + 1.69 * f)
+        if (profile.blade === 'Monkey Puzzle') outline = 0.92 * pow(1 - f, 0.81) * (1 + 0.39 * f)
         if (profile.blade === "Dragon's Blood Tree") outline = 0.831 * pow(1 - f ** 2.6, 0.64)
         if (profile.blade === 'Joshua Tree') outline = 0.899 * pow(1 - f, 0.71) * (0.98 + 0.66 * f)
         if (profile.blade === 'Cabbage Tree')
