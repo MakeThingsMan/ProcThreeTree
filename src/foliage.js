@@ -52,7 +52,7 @@ export const foliageProfiles = {
   'Apricot Tree': simple(0.376, 'cordate', 9, 21),
   'Sweet Cherry Tree': simple(0.272, 'pointed', 11, 26),
   'Sitka Spruce': spray(0.38, 13, 0.25),
-  'Western Hemlock': spray(0.32, 14, 0.14),
+  'Western Hemlock': { ...spray(0.32, 14, 0.14), blunt: true },
   Salal: simple(0.39, 'ovate', 9, 22),
   'White Oak': { width: 0.329, ribs: 5, rounded: true },
   'Shagbark Hickory': pinnate(0.44, 2),
@@ -487,10 +487,12 @@ export function needles(profile, x, v, side, variant, out) {
     const id = round(local)
     if (id < 0 || id >= pairs) continue
     const jitter = sin(13.53 * id + 22.7 * j + variant + side)
-    const length = (0.792 + 0.158 * jitter) * (0.66 + 0.34 * sin((PI * (id + 0.5)) / pairs))
+    const length =
+      (0.792 + (profile.blunt ? 0.2 : 0.158) * jitter) * (0.66 + 0.34 * sin((PI * (id + 0.5)) / pairs))
     if (x > length) continue
     const d = abs(local - id + 0.26 * jitter * x + 0.105 * sin(5.7 * id + variant))
-    const width = (tuft === 1 ? 0.37 : tuft === 2 ? 0.237 : 0.12) * clamp((length - x) * 8 + 0.03)
+    const endWidth = profile.blunt ? Math.sqrt(clamp((length - x) * 26)) : clamp((length - x) * 8 + 0.03)
+    const width = (tuft === 1 ? 0.37 : tuft === 2 ? 0.237 : 0.12) * endWidth
     if (d < width) {
       alpha = true
       vein = max(vein, 0.59 * (1 - d / width))
