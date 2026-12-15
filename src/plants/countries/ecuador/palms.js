@@ -42,7 +42,7 @@ export const palms = [
     'Slender dark canes cluster closely and each carries narrow ascending feather leaves.',
     palm([4.87,.08,.193,.377,.714,49,6,.175,.247,.428],
       ['frond',.24,1.081,'#285426','#7da74c'],
-      ['fibrous','#57453b',1.798,1.772,.129],
+      ['ringed','#5b4338',.88,1.772,.129],
       .046,[-.28,1.389,.19,.106,.148,.218,.142,6])),
   plant(1399, 'Attalea butyracea', 'Attalea butyracea', 'Native palms',
     'lowland forest edge', 'large arching feather',
