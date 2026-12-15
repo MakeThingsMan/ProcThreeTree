@@ -174,7 +174,7 @@ export const arboretum = [
   ["Pecan","Carya illinoinensis","north-america usa","floodplain orchard","dome",24,74,28,54,19,"shaggy","#7b6c5b","compound",379,6,0,35,"#476433","deciduous edible"],
   ["Bitternut Hickory","Carya cordiformis","north-america canada usa","woodland temperate","oval",21,47,34,43,18,"diamond","#8c8273","compound",363,4,0,29,"#4f7232","deciduous"],
   ["Shellbark Hickory","Carya laciniosa","north-america usa","riparian forest","tower",23,56,36,39,16,"shaggy","#8b8172","compound",476,3,0,38,"#567435","deciduous peeling"],
-  ["Mockernut Hickory","Carya tomentosa","north-america usa","dry forest","oval",20,49,29,44,17,"reticulate","#756452","compound",439,3,0,34,"#40642a","deciduous"],
+  ["Mockernut Hickory","Carya tomentosa","north-america usa","dry forest","oval",20,49,29,44,17,"furrowed","#756d62","compound",439,3,0,34,"#40642a","deciduous"],
   ["Black Locust","Robinia pseudoacacia","north-america usa","dry woodland","open",17,46,31,44,17,"furrowed","#5a4938","compound",284,8,0,31,"#53763b","deciduous flowering"],
   ["Honey Locust","Gleditsia triacanthos","north-america usa","floodplain urban","vase",18,55,26,61,16,"plate","#5a4b40","even",242,12,0,29,"#648632","deciduous"],
   ["Northern Catalpa","Catalpa speciosa","north-america usa","woodland riparian","dome",15,54,19,49,16,"shaggy","#746150","cordate",436,8,0,35,"#638035","deciduous flowering showy opposite"],

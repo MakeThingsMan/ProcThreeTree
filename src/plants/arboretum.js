@@ -63,6 +63,7 @@ const bladeDetails = {
   Pecan: { slender: 0.364, curve: 0.86, tooth: 0.109 },
   'Bitternut Hickory': { slender: 0.311, tooth: 0.112 },
   'Shellbark Hickory': { slender: 0.299, tooth: 0.105, terminalWidth: 0.215 },
+  'Mockernut Hickory': { slender: 0.282, tooth: 0.094, terminalWidth: 0.218 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
