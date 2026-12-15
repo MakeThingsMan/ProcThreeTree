@@ -42,6 +42,7 @@ const bladeDetails = {
   'Cappadocian Maple': { palm: 'broad', tooth: 0, petiole: 0.174 },
   'Montpellier Maple': { palm: 'rounded', tooth: 0, petiole: 0.205 },
   'Himalayan Maple': { palm: 'broad', tooth: 0.003, petiole: 0.22 },
+  'Japanese Red Maple': { palm: 'red', tooth: 0.026, petiole: 0.212 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
