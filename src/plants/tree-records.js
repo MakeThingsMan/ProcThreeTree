@@ -150,7 +150,7 @@ export const arboretum = [
   ["Nordmann Fir","Abies nordmanniana","asia","mountain forest","cone",27,59,8,25,51,"smooth","#786e64","needle",419,16,1,23,"#204d32","evergreen"],
   ["Korean Fir","Abies koreana","asia korea","mountain alpine","cone",10,27,11,31,31,"smooth","#816d66","needle",321,12,1,17,"#345939","evergreen cone-bearing"],
   ["Western Larch","Larix occidentalis","north-america canada usa","mountain forest","spire",30,65,34,17,35,"plate","#90563b","cedar",366,7,6,18,"#779b40","deciduous autumn"],
-  ["Siberian Larch","Larix sibirica","asia","boreal mountain","cone",23,48,18,22,33,"scaly","#735841","cedar",374,9,5,17,"#7c9532","deciduous autumn"],
+  ["Siberian Larch","Larix sibirica","asia","boreal mountain","cone",23,48,18,22,33,"furrowed","#735841","cedar",374,9,5,17,"#7c9532","deciduous autumn"],
 
   // North American hardwoods
   ["Florida Maple","Acer floridanum","north-america usa","woodland forest","oval",14,36,27,43,18,"scaly","#81715e","maple",496,5,46,19,"#4b6729","deciduous opposite"],
