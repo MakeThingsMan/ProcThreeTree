@@ -73,7 +73,7 @@ export const foliageProfiles = {
   'Blakely’s Red Gum': simple(0.103, 'lance', 19, 0, 0.23),
   'Sweet Bursaria': simple(0.227, 'obovate', 7),
   'Sweet Thorn': { ...pinnate(0.39, 4, 10, false), divided: true },
-  'White Karee': { ...pinnate(0.397, 1), leafletWidth: 0.112 },
+  'White Karee': { ...pinnate(0.397, 1), slender: 0.103, terminalWidth: 0.135, rise: 0.286 },
   'Blue Guarri': simple(0.238, 'ellipse', 10),
   'Yellow Ipê': { width: 0.5, fingers: 5, fingerWidth: 0.49 },
   'Pau-terra': simple(0.28, 'oblong', 15),
