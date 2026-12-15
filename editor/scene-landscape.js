@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { layers, randomStream, sampleStep, sampleTiles, tileSize } from './scene-terrain.js'
 
-const tones = [0x6d8451, 0x81583a, 0x787778, 0xc6ad80, 0x674329].map((color) => new T.Color(color))
+export const tones = [0x6d8451, 0x81583a, 0x787778, 0xc6ad80, 0x674329].map((color) => new T.Color(color))
 
 export function landscape(terrain) {
   const group = new T.Group()

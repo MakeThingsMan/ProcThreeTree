@@ -9,6 +9,7 @@ import { modelInstances } from './scene-models.js'
 import { landscape } from './scene-landscape.js'
 import { brushes } from './scene-brushes.js'
 import { treeSite, plantedRecipe, terrainSample } from './scene-terrain.js'
+import { grassLayer } from './scene-grass.js'
 import { newScene, readScene, packScene, sceneByteLimit, sceneHistory, selectEntities } from './scene-document.js'
 import { sceneComponents } from './scene-components.js'
 import { placeGenerated } from './scene-props.js'
@@ -35,6 +36,9 @@ const setTransform = (object, entity) => {
 export function sceneDesigner({ renderer, camera, controls, invalidate, notify, historyChanged, editRecipe, restoreRecipe }) {
   const canvas = renderer.domElement
   const world = new T.Scene()
+  const patches = new T.Group()
+  patches.name = 'Grass'
+  const cover = grassLayer(patches)
   world.background = new T.Color(0xb6cfe2)
   world.fog = new T.FogExp2(0xb6cfe2, .003)
   const ambient = new T.HemisphereLight(0xf2f7ff, 0x647755, 2.15)
@@ -97,6 +101,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     scene = update(scene)
     if (command.settings?.terrain) terrain()
     if (command.terrain) land.update(scene.terrain,command.terrain[0].keys())
+    if (command.terrain || command.settings?.grass || command.settings?.quality)
+      cover.update(scene, command.terrain?.[0].keys())
     if (scene.environment !== previous) {
       light(scene.environment)
       components.lights.refresh()
@@ -145,6 +151,10 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     return scene.entities.filter(e => !e.hidden && props.has(e.prefab)).map(bounds)
   }
   const painter = brushes({current:()=>scene, selected:entities, project, id, run:history.run, notify,
+    previewGrass(grass) {
+      cover.update({...scene,grass})
+      invalidate()
+    },
     land:()=>land, invalidate, boxes, activate(tool) {
       if (!tool) return transformMode('translate')
       $('sceneHint').textContent = $('terrainHint').textContent
@@ -263,6 +273,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       land.dispose()
     }
     land = landscape(scene.terrain)
+    land.group.add(patches)
+    cover.update(scene)
     world.add(land.group)
     grid()
     const extent = scene.terrain.size * .55
@@ -844,6 +856,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     ++revision
     cache.cancel()
     project.close()
+    cover.dispose()
     models.clear()
     replaceForest(null)
     lastPlan = lastModels = lastAtlases = null
@@ -921,6 +934,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       }
       if (authoring) models.sync()
       components.tick(seconds,dt)
+      if (scene.grass.length) cover.tick(seconds, authoring ? scene.objects : [])
       const view = components.play.renderCamera()
       const editing = editable()
       if (editing && view === camera) {

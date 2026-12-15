@@ -817,6 +817,37 @@ function padCutouts({ n, albedo, orm }) {
       }
     }
 }
+export function paintGrassPatch(out, p, seed) {
+  if (p.species) paintTussock(out, p, cover[p.species], random(seed), 4)
+  else for (let id = 0; id < 4; id++) {
+    const {stroke} = painter(out, id, {roughness:.8})
+    const rng = random(seed + id * 19541)
+    const count = Math.round(65 + p.density * .46)
+    for (let i = 0; i < count; i++) {
+      const root = .13 + rng() * .74
+      const spread = (rng() - .5) * .43 + (root - .5) * .23
+      const arch = p.bend * (.16 + .65 * rng())
+      const height = (.35 + .63 * rng()) * (1 - .5 * Math.abs(spread))
+      const width = Math.min(.009, .19 * p.width / p.height) * (.35 + .65*rng())
+      const dry = rng() < p.dryness
+      const shade = .57 + .55*rng()
+      const base = lit(dry ? [144,106,55] : rgb(p.green), shade)
+      const tip = lit(dry ? [235,201,141] : rgb(p.tips), shade)
+      let x=root, y=0, w=width, c=base
+      for(let j=1;j<=10;j++){
+        const f=j/10
+        const u=root+spread*f*(.38+.62*f) + .035*f*Math.sin(i+f*4)
+        const v=height*f*(1-arch*f*f)
+        const r=width*(1-f*f)
+        const colour=mix(base,tip,f*f)
+        stroke(x,y,u,v,w,r,c,colour)
+        x=u; y=v; w=r; c=colour
+      }
+    }
+  }
+  padCutouts(out)
+}
+
 export function paintCover(p, field, tint, out) {
   if (!p.density) return
   const preset = cover[p.species]

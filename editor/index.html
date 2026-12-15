@@ -204,6 +204,15 @@
                 <button data-brush="paint">Paint</button><button data-brush="noise">Noise</button>
                 <button data-brush="stamp">Stamp</button><button data-brush="thermal">Thermal</button>
                 <button data-brush="hydraulic">Hydraulic</button>
+                <button data-brush="grass">Grass</button><button data-brush="mow">Erase grass</button>
+              </div>
+              <div id="grassTools" hidden>
+                <label>Grass type<select id="grassAsset"></select></label>
+                <label>Patches / m²<input id="grassDensity" type="number" min=".01" max="100" step="any" value="24"/></label>
+                <label>Scale<input id="grassScale" type="number" min=".1" max="4" step="any" value="1"/></label>
+                <label>Seed<input id="grassSeed" type="number" min="0" max="999999" value="42"/></label>
+                <div class="dockActions"><button id="grassRandom">New seed</button></div>
+                <p class="sceneEmpty" id="grassCount"></p>
               </div>
               <label>Radius (m)<input id="terrainRadius" type="number" min="1" max="128" value="8"/></label>
               <p class="sceneEmpty" id="terrainHint">Choose a brush, then drag on the ground.</p>

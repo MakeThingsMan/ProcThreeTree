@@ -14,6 +14,7 @@ import {
   clamp,
 } from './scene-terrain.js'
 import { rootSiteSettings } from '../src/root-site.js'
+import { grassAssets, grassStroke } from './scene-grass.js'
 import { packScene, sceneByteLimit } from './scene-document.js'
 
 const $ = (id) => document.getElementById(id)
@@ -50,9 +51,12 @@ export function brushes({
   invalidate,
   activate,
   boxes,
+  previewGrass,
 }) {
   let tool, stroke, stamp, chosen, displayed
   const list = $('brushList')
+  for (const [id, label] of grassAssets) $('grassAsset').add(new Option(label, id))
+  $('grassRandom').onclick = () => { $('grassSeed').value = seed() % 1000000 }
   function hints() {
     $('brushSeed').disabled = $('brushRandom').value === 'random'
     $('brushHint').textContent =
@@ -139,6 +143,8 @@ export function brushes({
   $('landResize').onclick = () => {
     const scene = current(),
       next = resizeTerrain(scene.terrain, read($('landSize')), +$('landResolution').value)
+    if (scene.grass.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))>next.size/2))
+      return notify('Erase grass outside the new terrain bounds before shrinking.')
     run({ settings: { terrain: [scene.terrain, next] }, entities: followTerrain(scene, next) })
   }
   $('liveRoots').onchange = () =>
@@ -190,8 +196,11 @@ export function brushes({
   function choose(next) {
     finish(false)
     tool = next
+    $('grassTools').hidden = tool !== 'grass'
+    $('terrainStrength').parentElement.hidden = tool === 'grass' || tool === 'mow'
+    $('terrainFalloff').parentElement.hidden = tool === 'mow'
     $('terrainHint').textContent = !tool ? 'Choose a brush, then drag on the ground.' :
-      `Drag to ${tool} · Alt-drag to orbit · Middle-drag to pan · Esc to finish`
+      `Drag to ${{grass:'paint grass',mow:'erase grass'}[tool] ?? tool} · Alt-drag to orbit · Middle-drag to pan · Esc to finish`
     for (const btn of buttons) btn.ariaPressed = String(btn.dataset.brush === tool)
     for (const [control, mode] of [
       ['terrainHeight', 'flatten'],
@@ -208,6 +217,7 @@ export function brushes({
     const scene = current(),
       t = scene.terrain
     $('landSize').value = t.size
+    $('grassCount').textContent = `${scene.grass.length.toLocaleString()} patches · Repaint with the same seed to fill gaps.`
     const options = new Set([65, 129, 257, 513, t.resolution])
     $('landResolution').replaceChildren(...Array.from(options, (n) => new Option(`${n} × ${n}`, n)))
     $('landResolution').value = t.resolution
@@ -232,8 +242,9 @@ export function brushes({
     if (tool === 'stamp' && !stamp) return notify('Choose a height stamp first.')
     const t = current().terrain
     const planting = tool === 'plant' || tool === 'erase'
+    const cover = tool === 'grass' || tool === 'mow'
     const r = radius()
-    if (!planting && r < sampleStep(t) * 0.72)
+    if (!planting && !cover && r < sampleStep(t) * 0.72)
       return notify('Increase radius to at least ' + Math.ceil(sampleStep(t) * 0.72) + ' m.')
     stroke = {
       tool,
@@ -241,7 +252,13 @@ export function brushes({
       points: [],
       rng: randomStream(seed()),
       changes: new Map(),
-      terrain: planting ? null : { ...t, heights: t.heights.slice(), weights: t.weights.slice() },
+      terrain: planting || cover ? null : { ...t, heights: t.heights.slice(), weights: t.weights.slice() },
+      grass: cover ? current().grass : null,
+      asset: $('grassAsset').value,
+      density: read($('grassDensity')),
+      scale: read($('grassScale')),
+      seed: Math.round(read($('grassSeed'))),
+      erase: tool === 'mow',
       strength: read($('terrainStrength')) * (tool === 'raise' || tool === 'lower' ? 2 : 1),
       layer: +$('terrainLayer').value,
       height: read($('terrainHeight')),
@@ -257,13 +274,30 @@ export function brushes({
     if (!stroke) return
     if (!p) {
       // Keep the accumulated patch but break the sculpt interpolation path.
-      if (stroke.terrain) stroke.points.length = 0
+      if (stroke.terrain || stroke.grass) stroke.points.length = 0
       return
     }
     const { points, terrain: t, radius: r, rng, changes } = stroke
     const last = points.at(-1)
     const distance = last ? Math.hypot(last.x - p.x, last.z - p.z) : 0
     if (last && distance < r * 0.2) return
+    if (stroke.grass) {
+      const steps = Math.max(1, Math.ceil(distance / (r * .4)))
+      if (steps > 2048) return
+      const dabs = Array.from({length:steps}, (_,i)=>i===steps-1?p:last.clone().lerp(p,(i+1)/steps))
+      try {
+        const result = grassStroke({terrain:current().terrain, grass:stroke.grass},dabs,stroke)
+        if (result.length !== stroke.grass.length) {
+          stroke.grass = result
+          previewGrass(result)
+        }
+        points[0] = p
+      } catch (error) {
+        finish(false)
+        notify(error.message)
+      }
+      return
+    }
     if (!t) return points.push(p)
     const erosion = tool === 'thermal' || tool === 'hydraulic'
     const steps = erosion || tool === 'stamp' ? 1 : Math.max(1, Math.ceil(distance / (r * 0.4)))
@@ -285,16 +319,24 @@ export function brushes({
   }
   function finish(commit) {
     if (!stroke) return
-    const { terrain: t, changes, points, radius: r, brush: b } = stroke
+    const { terrain: t, changes, points, radius: r, brush: b, grass } = stroke
     stroke = null
     const scene = current(),
       old = scene.terrain
     if (!commit) {
       if (t) land().update(old, changes.keys())
+      if (grass) previewGrass(scene.grass)
       invalidate()
       return
     }
-    if (tool === 'plant') {
+    if (grass) {
+      if (grass === scene.grass) return
+      if (new Blob([JSON.stringify(packScene({...scene,grass}))]).size > sceneByteLimit) {
+        previewGrass(scene.grass)
+        return notify('Stroke exceeds the scene save limit. Reduce density or erase some cover.')
+      }
+      run({settings:{grass:[scene.grass,grass]}})
+    } else if (tool === 'plant') {
       const trees = plantStroke(old, scene.entities, b, points, b.seed ?? seed(), id, scene.prefabs)
       if (!trees.length) return notify('No space matches the brush filters.')
       if (
