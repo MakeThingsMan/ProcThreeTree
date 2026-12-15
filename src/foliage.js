@@ -225,7 +225,7 @@ export const foliageProfiles = {
   'Windmill Palm': fan(0.76, 26, 0.63),
   'Doum Palm': fan(0.81, 21, 0.46),
   'African Baobab': { width: 0.58, fingers: 7 },
-  'Grandidier’s Baobab': { width: 0.59, fingers: 9 },
+  'Grandidier’s Baobab': { width: 0.59, fingers: 9, petiolule: 0.042 },
   Kapok: { width: 0.57, fingers: 7, petiolule: 0.093, fingerWidth: 0.83 },
   'Silk Floss Tree': { width: 0.58, fingers: 5 },
   'Tasmanian Tree Fern': { width: 0.154, pairs: 17 },
