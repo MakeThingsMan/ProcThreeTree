@@ -9,6 +9,17 @@ import { plantProject, readProject } from '../editor/projects.js'
 
 const oak = { species: 'English Oak', seed: 42, branches: 6, forks: 3, resolution: 128 }
 
+test('weather deposits keep planar dead-stub faces attached to their side rims', () => {
+  for (const habit of ['snow', 'moss']) {
+    const { wood } = grow({ ...oak, habit, deadStubs: true })
+    const p = wood.attributes.position
+    const start = p.count - wood.tipSources.length
+    wood.tipSources.forEach((src, i) => {
+      assert.deepEqual(new Vector3().fromBufferAttribute(p, start + i), new Vector3().fromBufferAttribute(p, src))
+    })
+  }
+})
+
 test('wider shaping ranges preserve the existing limits on crown growth', () => {
   const sparse = rules({ branches: 1, forks: 1 })
   assert.equal(sparse.branches, 1)
