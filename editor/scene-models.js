@@ -56,14 +56,19 @@ function checkGeometryBudget(json) {
       const count = json.accessors?.[p.attributes.POSITION]?.count
       bytes += 1024 + count * (32 + 12 * (p.targets?.length ?? 0))
     }
+    spend(bytes)
     return bytes
   })
-  for (const node of json.nodes ?? []) spend(1024 + (node.mesh == null ? 0 : meshes?.[node.mesh]))
+  for (const node of json.nodes ?? []) {
+    const mesh = json.meshes?.[node.mesh]
+    spend(1024 + (mesh?.primitives.length ?? 0) * 1024)
+    if (mesh && (node.weights ?? mesh.weights)?.some(Boolean)) spend(meshes[node.mesh])
+  }
 }
 
 function staticGeometry(node) {
   const weights = node.morphTargetInfluences
-  if (!weights?.length) return node.geometry
+  if (!weights?.some(Boolean)) return node.geometry
   const geometry = node.geometry.clone()
   for (const [name, targets] of Object.entries(geometry.morphAttributes)) {
     const base = geometry.getAttribute(name)
@@ -126,6 +131,8 @@ export async function loadModel(data) {
       part.castShadow = part.receiveShadow = true
       group.add(part)
     })
+    // Drop unused targets only after all weighted nodes have read the shared attributes.
+    for (const part of group.children) part.geometry.morphAttributes = {}
     if (!group.children.length) throw Error('No mesh found in this model.')
     group.bounds = bounds.translate(base.negate())
     group.dispose = () => dispose(group)
