@@ -80,6 +80,7 @@ const bladeDetails = {
   'Dove Tree': { pointedHeart: true, petiole: 0.143 },
   'Chinese Sweetgum': { palm: 'star', spread: 1.49, tooth: 0.017, petiole: 0.174 },
   'Chinese Tallow Tree': { petiole: 0.22 },
+  'Camphor Tree': { arcuate: true },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])

@@ -228,7 +228,7 @@ export const arboretum = [
   ["Chinese Tallow Tree","Triadica sebifera","asia china","wetland subtropical","oval",12,35,21,49,17,"furrowed","#756753","diamond",455,8,0,19,"#638635","deciduous autumn"],
   ["Kobushi Magnolia","Magnolia kobus","asia japan","garden woodland","vase",10,33,19,54,17,"smooth","#837b6f","obovate",281,11,0,24,"#3a6530","deciduous flowering showy"],
   ["Star Magnolia","Magnolia stellata","asia japan","garden woodland","low",5,17,14,57,16,"smooth","#989388","obovate",222,8,0,18,"#51703a","deciduous flowering showy"],
-  ["Camphor Tree","Cinnamomum camphora","asia taiwan","forest subtropical","broad",19,78,18,65,22,"block","#6c5a49","ovate",254,6,0,21,"#26502e","evergreen aromatic glossy"],
+  ["Camphor Tree","Cinnamomum camphora","asia taiwan","forest subtropical","broad",19,78,18,65,22,"furrowed","#706457","ovate",254,6,0,21,"#26502e","evergreen aromatic glossy"],
   ["Chinese Toon","Toona sinensis","asia china","mountain forest","tower",18,44,39,38,16,"shaggy","#785144","even",284,9,0,39,"#507636","deciduous bronze"],
   ["Indian Laburnum","Cassia fistula","asia india","dry garden","open",12,32,25,51,17,"smooth","#7d6a58","even",383,5,0,37,"#527537","deciduous flowering yellow showy"],
   ["Indian Beech","Pongamia pinnata","asia india","coastal subtropical","dome",14,48,21,54,19,"fine","#786856","compound",399,3,0,27,"#315a24","evergreen glossy flowering pink"],
