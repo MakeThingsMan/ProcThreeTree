@@ -1428,7 +1428,7 @@ export const modelDates = {
   "Blechnum brasiliense": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","ad496ec268d79728f9fc"],
   "Large-leaved Maidenhair": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","a20b7b21c548b6ef8826"],
   "Asplenium serratum": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","6d7da0d8e4679443b938"],
-  "Galápagos Tree Daisy": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","189c9051d71e3afff5c8"],
+  "Galápagos Tree Daisy": ["2026-12-14T00:18:41Z","2026-12-15T19:37:33Z","b53db23d8d90e993ab4a"],
   "Scalesia affinis": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","6752c856c36835986eb0"],
   "Galápagos Prickly Pear": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","0876deb9b9a5d4321b0e"],
   "Galápagos Candelabra Cactus": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","8c38c4f3ed7695426aac"],
