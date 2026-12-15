@@ -58,7 +58,7 @@ export const eucalypts = {
   'Mountain Gum': g(forest, 0.15, 3.3),
   'Brown Stringybark': g(crooked, 0.13, 2.3),
   'Narrow-leaved Peppermint': g(woodland, 0.12, 2.8),
-  'Broad-leaved Peppermint': g(woodland, 0.12),
+  'Broad-leaved Peppermint': g(woodland, 0.12, 2.5),
   'Red Tingle': g(forest, 0.11),
   Wandoo: g(crooked, 0.12),
   'Coral Gum': g(dense, 0.12),
