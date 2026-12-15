@@ -146,7 +146,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     for (const pair of changes) groups[(pair[0] ?? pair[1]).kind ? 'objects' : 'entities'].push(pair)
     history.run(groups)
   }
-  const project = sceneProject({ trees, current: () => scene, history, notify, id, models, place, selection: () => entities().filter(e=>e.prefab) })
+  const project = sceneProject({ trees, current: () => scene, history, notify, id, models, place, select, editable, selection: () => entities().filter(e=>e.prefab) })
   function boxes() {
     const props = new Set(scene.prefabs.filter(p => p.model).map(p => p.id))
     return scene.entities.filter(e => !e.hidden && props.has(e.prefab)).map(bounds)
@@ -202,6 +202,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       return bakeTreeLevels(plan(true).models, scene.quality, progress, signal)
     },
     props: () => models.group,
+    modelFor: prefab => models.forPrefab(scene, prefab),
     start,
     stop,
     paused: () => paused,
@@ -440,7 +441,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (!point || scene.entities.length >= 20000) return
     const change = project.resolve([source])
     if (!change) return
-    const entity = { id: id(), prefab: change.items[0].id, position: point.toArray(), rotation: [0, 0, 0], scale: [1, 1, 1] }
+    const entity = project.placement(change.items[0], point)
     selected = new Set([entity.id])
     history.run({ entities: [delta(null, entity)], prefabs: change.prefabs })
   }
@@ -475,7 +476,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   async function rebuild() {
     const serial = ++revision
     buildError = null
-    const targets = new Set()
+    const targets = authoring ? new Set() : undefined
     if (authoring) {
       const scripts = new Map(scene.blueprints.map(g => [g.id, g]))
       for (const e of allItems()) {
@@ -496,7 +497,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       if (serial !== revision) return
       buildError = error
       notify('Could not load scene model: ' + error.message)
-      byEntity = models.draw(scene, previews, targets)
+      byEntity = models.draw(scene, previews)
     }
     components.surfaces.apply()
     modelByEntity = byEntity
@@ -751,12 +752,20 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (hit) openRecipe(hit)
   })
   canvas.addEventListener('dragover', (e) => {
-    if (!active || !e.dataTransfer.types.includes('application/x-treegen-prefab')) return
+    if (!active || !e.dataTransfer.types.some(type => ['Files','application/x-treegen-prefab'].includes(type))) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'copy'
   })
   canvas.addEventListener('drop', (e) => {
     if (!active) return
+    if (e.dataTransfer.files.length) {
+      e.preventDefault()
+      if (!editable()) return
+      point(e)
+      const p = hitGround()
+      if (!p) return notify('Drop on terrain to place a model, or in Project to import only.')
+      return project.importFiles([...e.dataTransfer.files], p)
+    }
     const source = project.get(e.dataTransfer.getData('application/x-treegen-prefab'))
     if (!source) return
     e.preventDefault()
@@ -933,7 +942,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
         try { runtime.tick(seconds,dt) }
         catch(error){ paused=true;components.play.refresh();notify(error.message) }
       }
-      if (authoring) models.sync()
+      if (authoring) models.sync(paused ? 0 : dt)
       components.tick(seconds,dt)
       if (scene.grass.length) cover.tick(seconds, authoring ? scene.objects : [])
       const view = components.play.renderCamera()

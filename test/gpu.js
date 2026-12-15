@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 // Run a self-checking WebGL2 fixture with a temporary profile, no automation API.
 import { build } from 'esbuild'
+import { animatedModel } from './animated-model.js'
 import { unzipSync } from 'fflate'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
@@ -78,6 +79,8 @@ const server = createServer(async (req, res) => {
       writeFileSync('dist/test' + req.url + '.png', Buffer.from(msg.split(',')[1], 'base64'))
       res.end('ok')
     } else res.end()
+  } else if (req.url === '/hinge.glb') {
+    res.end(animatedModel())
   } else if (player && req.url.startsWith('/player/')) {
     const name = req.url.slice('/player/'.length)
     if (name.endsWith('.js')) res.setHeader('Content-Type', 'text/javascript')
