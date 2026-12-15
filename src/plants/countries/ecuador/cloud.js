@@ -58,7 +58,7 @@ export const cloud = [
     canopy('Flowering',[8.62,.407,.263,.593,.516,12,6,.396,.713,.176],
       ['flame',.296,.836,'#487226','#ef4214'],
       ['cork','#746856',1.39,1.295,.439],
-      crown(.758,[.821,1,.893,.681,.303],.092,.711),{...pinnate(.478,1),compound:true,leafletWidth:.411,bloom:.284})),
+      crown(.758,[.821,1,.893,.681,.303],.092,.711),{...pinnate(.478,1),compound:true,slender:0.35,terminalWidth:0.295,rise:0.193,petiolule:.15,bloom:.284})),
   plant(1354, 'Andesanthus lepidotus', 'Andesanthus lepidotus', 'Andean cloud forest',
     'cloud forest edge', 'violet flowering',
     'Rounded flanks of dark pointed foliage carry bright purple and magenta blooms on the outer twigs.',
