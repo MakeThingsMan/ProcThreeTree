@@ -16,6 +16,7 @@ const designs = {
   'Cedar of Lebanon': ['spur', 0.73, 32, 0.95, 0.89, 10],
   'Douglas Fir': ['fir', 0.57, 28, 0.98, 0.92, 8],
   'Balsam Fir': ['fir', 0.545, 24, 1.03, 0.95, 8],
+  'Grand Fir': ['fir', 0.57, 44, 1.22, 0.98, 7],
   'European Larch': ['larch', 0.59, 31, 0.68, 0.92, 7],
   Tamarack: ['larch', 0.47, 24, 0.63, 0.87, 6],
   'Japanese Larch': ['larch', 0.64, 34, 0.75, 0.98, 8],
