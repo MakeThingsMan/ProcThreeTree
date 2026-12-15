@@ -33,7 +33,7 @@ export const forest = [
     'Large leathery leaves cluster over a deep spreading crown with heavy low limbs and fluted roots.',
     canopy('Broadleaf',[19.14,.822,.14,.658,.523,29,8,.515,.716,.334],
       ['oval',.294,1.314,'#294934','#869749'],
-      ['smooth','#7e7664',.872,1.718,.293],
+      ['smooth','#685e54',.872,1.718,.293],
       {...crown(.767,[.96,1,.962,.827,.49],.165,.583),buttress:true},simple(.315,'obovate',9,0,.119),{flare:.944})),
   plant(1242, 'Madagascar Cycad', 'Cycas thouarsii', 'Forest trees and cycads',
     'humid coastal forest', 'evergreen cycad pinnate',
