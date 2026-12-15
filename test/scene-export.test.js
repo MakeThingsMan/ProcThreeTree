@@ -8,7 +8,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { newScene, packScene } from '../editor/scene-document.js'
 import { assembleForest } from '../src/forest/render.js'
 import { sceneArchive } from '../editor/scene-export.js'
-import { sceneGLB } from '../editor/scene-export-glb.js'
+import { sceneGLB, scenePrototypes } from '../editor/scene-export-glb.js'
 import { bindPlayer, readTargets } from '../editor/scene-export-player.js'
 
 const player = readFileSync(new URL('../editor/scene-export-player.js', import.meta.url), 'utf8')
@@ -69,6 +69,16 @@ test('GLB exports every tree from the plan, including culled cells, and updates 
     node.count = 0
   }
   const scene = { entities }
+  const { files, models } = await scenePrototypes(scene, { ...assets(), forest })
+  assert.equal(models.size, entities.length)
+  assert.equal(new Set(models.values()).size, 1)
+  const model = await load(files['models/Model0.glb'].buffer)
+  const meshes = []
+  model.traverse((node) => {
+    if (node.isMesh) meshes.push(node)
+  })
+  assert.equal(meshes.length, 2)
+  assert.ok(meshes.every((node) => !node.isInstancedMesh && node.matrixWorld.equals(new T.Matrix4())))
   const root = await load(await sceneGLB(scene, { ...assets(), forest }))
   const parts = root.children.filter((node) => node.isInstancedMesh)
   assert.equal(parts.length, 2)

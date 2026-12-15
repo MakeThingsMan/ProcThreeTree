@@ -65,6 +65,11 @@ export function sceneComponents(ctx) {
   const surfaces = mount('materials', materials)
   ctx.baked = lights.baked
   ctx.sources = { wind: windSource, zones: zoneSource, lighting: lightingSource }
+  ctx.templates = Object.fromEntries(
+    Object.entries(
+      import.meta.glob('./engines/templates/*', { query: '?raw', import: 'default', eager: true }),
+    ).map(([path, text]) => [path.split('/').pop(), text]),
+  )
   ctx.bakeMaterial = bakeMaterial
   ctx.runtimeSource = `(() => {\n${runtime.replace(/^export /gm, '')}\nreturn createRuntime\n})()`
   const exporter = mount('export', publish)

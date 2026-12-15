@@ -1,0 +1,150 @@
+extends Node3D
+
+const KEYS = KEY_CODES
+var Clock := 0.0
+var Delta := 0.0
+var budget := 0
+var first := true
+var data: Dictionary
+var items: Array
+var nodes: Array[Node3D] = []
+var actors: Array[int] = []
+var winds: Array[int] = []
+var trees: Array[int] = []
+var variables := {}
+var memo := {}
+var held := {}
+var down := {}
+var up := {}
+
+func _ready():
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://manifest.json"))
+	items = data.items
+	for i in items.size():
+		nodes.append(get_node("Item%d" % i))
+		if Graph(i) >= 0:
+			actors.append(i)
+			variables[i] = {}
+		if items[i].kind == "wind":
+			winds.append(i)
+		if items[i].kind == "tree":
+			trees.append(i)
+
+func _input(event):
+	if event is InputEventKey and not event.echo:
+		var key := KEYS.find(event.physical_keycode if event.physical_keycode else event.keycode)
+		if key < 0:
+			return
+		if event.pressed and not held.has(key):
+			down[key] = true
+			held[key] = true
+		elif not event.pressed and held.erase(key):
+			up[key] = true
+
+func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		held.clear()
+		up.clear()
+		down.clear()
+
+func Graph(who: int) -> int:
+	return int(items[who].graph)
+
+func Held(key: int) -> bool:
+	return held.has(key)
+
+func Read(who: int, channel: int) -> float:
+	return items[who].pose[channel]
+
+func Variable(who: int, slot: int) -> float:
+	return variables[who].get(slot, 0.0)
+
+func Store(who: int, slot: int, value: float, next: int) -> int:
+	if budget >= 0:
+		variables[who][slot] = value
+	return next
+
+func Write(who: int, channel: int, value: float, add: int, next: int) -> int:
+	if budget < 0:
+		return -1
+	var p: Array = items[who].pose
+	if add:
+		value += p[channel]
+	var node := nodes[who]
+	if channel == 9:
+		node.visible = value != 0.0
+		p[channel] = float(node.visible)
+	elif channel < 3:
+		p[channel] = clampf(value, -16384.0, 16384.0)
+		node.position = Vector3(p[0], p[1], p[2])
+	else:
+		p[channel] = fmod(value, TAU) if channel < 6 else clampf(value, 0.01, 100.0)
+		var size := Vector3.ONE if node is Camera3D or node is Light3D else Vector3(p[6], p[7], p[8])
+		node.basis = Basis.from_euler(Vector3(p[3], p[4], p[5]), EULER_ORDER_XYZ) * Basis.from_scale(size)
+	return next
+
+func V(who: int, pc: int) -> float:
+	if not memo.has(pc):
+		budget -= 1
+		if budget < 0:
+			return 0.0
+		var result := Step(who, pc)
+		memo[pc] = result if is_finite(result) and absf(result) <= 1e9 else 0.0
+	return memo[pc]
+
+func dispatch(starting: bool):
+	for who in actors:
+		for trigger in data.programs[Graph(who)].triggers:
+			var code := int(trigger.event)
+			if (code == 0) != starting:
+				continue
+			budget -= 1
+			if budget < 0:
+				return
+			if code >= 2 and not [down, up, held][code - 2].has(int(trigger.key)):
+				continue
+			var pc := int(trigger.pc)
+			while pc >= 0:
+				budget -= 1
+				if budget < 0:
+					return
+				memo.clear()
+				pc = int(Step(who, pc))
+
+func sway():
+	if winds.is_empty():
+		return
+	var zones := []
+	for i in winds:
+		if nodes[i].visible and zones.size() < 8:
+			zones.append(i)
+	for tree in trees:
+		var pos := nodes[tree].position
+		var phase := Clock * 1.7 + pos.x * 0.17 + pos.z * 0.11
+		var flow := Vector2.ZERO
+		for i in zones:
+			var zone: Dictionary = items[i].wind
+			var force: float = zone.strength
+			if zone.mode == "sphere":
+				force *= 1.0 - smoothstep(0.0, zone.radius * Read(i, 6), pos.distance_to(nodes[i].position))
+			if zone.pulse > 0:
+				force *= 1.0 + 0.24 * sin(Clock * zone.pulse + phase)
+			flow += Vector2.from_angle(-Read(i, 4)) * force * (sin(phase) + 0.1 * zone.flutter * sin(phase * 4.0))
+		var axis := nodes[tree].basis.orthonormalized().inverse() * Vector3(flow.y, 0, -flow.x)
+		nodes[tree].get_node("Model").basis = Basis.from_euler(axis * 0.025)
+
+func _process(dt: float):
+	Delta = minf(dt, 0.1)
+	Clock += Delta
+	budget = 200000
+	if first:
+		dispatch(true)
+		first = false
+	dispatch(false)
+	down.clear()
+	up.clear()
+	var active := int(data.camera)
+	var camera: Camera3D = nodes[active] if active >= 0 and nodes[active].visible else $EditorView
+	if not camera.current:
+		camera.make_current()
+	sway()

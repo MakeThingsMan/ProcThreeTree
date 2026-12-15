@@ -131,6 +131,7 @@ body.sceneDesigner #sceneBar { height: 32px; background: var(--rail); align-item
 #sceneBar #sceneAll { margin-right: auto }
 #sceneActions, #sceneActions > div { display:flex; align-items:center; gap:2px }
 #sceneActions { margin-right:auto }
+#toolbar-export select { height: 24px; font-size: 12px; padding: 0 4px; color: var(--ink); background: var(--control); border: 1px solid var(--line); border-radius: 3px }
 #addObject { margin-left:auto }
 #objectMenu:popover-open { display:grid; position:fixed; inset:auto; margin:0; min-width:190px; background:var(--base); color:var(--ink); padding:5px; border:1px solid var(--line); box-shadow:0 5px 18px #0003; border-radius:5px }
 #objectMenu button { justify-content:start }

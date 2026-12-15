@@ -2,7 +2,11 @@ import { strToU8, zipSync } from 'fflate'
 import { download } from './export.js'
 import { svg } from './icons.js'
 import { readScene, sceneByteLimit } from './scene-document.js'
-import { sceneGLB } from './scene-export-glb.js'
+import { sceneGLB, scenePrototypes } from './scene-export-glb.js'
+import { makeManifest } from './engines/manifest.js'
+import { godot } from './engines/godot.js'
+import { blender } from './engines/blender.js'
+import { unity, unreal } from './engines/game.js'
 import { readTargets } from './scene-export-player.js'
 import playerSource from './scene-export-player.js?raw'
 
@@ -71,7 +75,9 @@ through runtime.js and use the keyboard bindings configured in the project.
 // runtimeSource is a build-owned, self-contained factory expression, e.g.
 // (() => { ...bundled blueprint interpreter...; return createRuntime })().
 // Only Studio's trusted bundle goes into the module. User data stays in JSON.
-export async function sceneArchive(ctx, player = playerSource) {
+const engines = { Godot: godot, Unity: unity, Unreal: unreal, Blender: blender }
+
+export async function sceneArchive(ctx, player = playerSource, platform = 'Web') {
   if (typeof ctx.runtimeSource !== 'string' || !ctx.runtimeSource.trim())
     throw Error('The blueprint runtime is missing from this Studio build.')
   if (typeof player !== 'string' || !player.trim()) throw Error('Missing Three.js player source.')
@@ -80,7 +86,7 @@ export async function sceneArchive(ctx, player = playerSource) {
   const packed = ctx.pack()
   const json = strToU8(JSON.stringify(packed))
   if (json.byteLength > sceneByteLimit) throw Error('Project exceeds the scene save limit.')
-  readScene(packed)
+  const validated = readScene(packed)
   const scene = ctx.current()
   const targets = readTargets(packed)
   for (const item of [...scene.entities, ...(scene.objects ?? [])]) {
@@ -90,14 +96,35 @@ export async function sceneArchive(ctx, player = playerSource) {
   }
   if (scene.blueprints?.length && scene.blueprints.length !== packed.blueprints?.length)
     throw Error('The packed project is missing blueprints.')
-  const glb = await sceneGLB(scene, {
+  const assets = {
     forest: ctx.forest(),
     props: ctx.props(),
     terrain: ctx.terrain(),
     camera: ctx.camera,
     baked: ctx.baked?.(),
     bakeMaterial: ctx.bakeMaterial,
-  })
+  }
+  if (platform !== 'Web') {
+    if (!Object.hasOwn(engines, platform)) throw Error('Unknown export target.')
+    const { files, models } = await scenePrototypes(scene, assets)
+    const manifest = makeManifest(validated, models, assets.camera, { keyboard: platform !== 'Blender' })
+    const generated = engines[platform](manifest, ctx.templates, validated)
+    for (const [name, text] of Object.entries(generated)) files[name] = strToU8(text)
+    files['manifest.json'] = strToU8(JSON.stringify(manifest.data))
+    files['scene.json'] = json
+    files['README.txt'] = strToU8(
+      generated['README.txt'] +
+        `
+
+Extract to a fresh folder. Reopen scene.json in TreeGen Studio to edit the project.
+GLB prototypes use the exported quality, static fitted roots and baked material maps.
+Terrain is a coloured mesh. Rebuild lighting in the destination editor; Studio
+lightmaps, per-instance tints, LOD switching and shader graphs are not converted.
+`,
+    )
+    return zipSync(files, { level: 1 })
+  }
+  const glb = await sceneGLB(scene, assets)
   return zipSync(
     {
       'scene.glb': new Uint8Array(glb),
@@ -119,21 +146,39 @@ export function install(ctx) {
   button.type = 'button'
   button.innerHTML = svg('Download') + 'Export ZIP'
   button.title = 'Export GLB, editable scene and Three.js player'
-  ctx.toolbar.append(button)
+  const target = document.createElement('select')
+  target.setAttribute('aria-label', 'Scene export target')
+  for (const name of ['Web', ...Object.keys(engines)]) target.add(new Option(name, name))
+  target.onchange = () => {
+    button.title =
+      target.value === 'Web'
+        ? 'Export GLB, editable scene and Three.js player'
+        : `Export ${target.value} assets and generated scripts`
+  }
+  ctx.toolbar.append(target, button)
   let busy = false
   function refresh() {
-    button.disabled = busy || ctx.playing()
+    target.disabled = button.disabled = busy || ctx.playing()
   }
   async function exportZip() {
     if (busy || ctx.playing()) return
     busy = true
     refresh()
     button.setAttribute('aria-busy', 'true')
-    ctx.notify('Preparing scene export…')
     try {
-      const zip = await sceneArchive(ctx)
-      download(zip, 'TreeGen-Scene.zip')
-      ctx.notify('Scene exported. Unzip and follow README.txt to launch the player.')
+      const platform = target.value
+      if (
+        platform === 'Blender' &&
+        ctx.current().blueprints.length &&
+        !window.confirm(
+          'Blender bakes 5 seconds at 30 fps without keyboard input. Interactive controls and camera switching will not run. Continue?',
+        )
+      )
+        return
+      ctx.notify('Preparing scene export…')
+      const zip = await sceneArchive(ctx, playerSource, platform)
+      download(zip, platform === 'Web' ? 'TreeGen-Scene.zip' : `TreeGen-${platform}.zip`)
+      ctx.notify(`${platform} scene exported. Unzip and follow README.txt.`)
     } catch (error) {
       ctx.notify('Scene export failed: ' + error.message)
     } finally {
