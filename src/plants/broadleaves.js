@@ -105,7 +105,7 @@ export const broadleaves = {
     veins: 0.88,
   }),
 
-  'Red Maple': species(oval, wood('#82776b', 1.05, 0.88, 0.11, 0.23), blade(0.18, { palm: 'red' }), {
+  'Red Maple': species(oval, wood('#797877', 1.05, 0.94, 0.11, 0.23), blade(0.21, { palm: 'red' }), {
     leafTwist: 0.15,
     veins: 0.84,
     spots: 0.11,

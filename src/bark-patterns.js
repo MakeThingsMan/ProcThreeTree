@@ -136,14 +136,19 @@ export function structure(type, field, settings) {
         const dash = clamp((mark + 0.039 * grit - 0.703) * 9)
         const lip = cut(mark - 0.694, 0.091)
         const stripe = noise(s, yy, period(3), period(31))
-        const crack =
-          pattern === 'Red Maple'
-            ? cut(cells(x, y, period(15), period(4)), 0.25) * clamp(0.37 - 1.45 * drift)
-            : 0
-        channel = 0.38 * dash + crack
+        channel = 0.38 * dash
         lift = 0.13 * lip + 0.12 * (stripe - 0.5) + 0.06 * grain
         stain = (satin ? 0.55 : 0.136) * (stripe - 0.5) + lip * (satin ? 0.4 : 0.17) - 0.26 * dash
         fleck = lip
+        if (pattern === 'Red Maple') {
+          // Older trunks break into long grey plates with scattered horizontal lenticels.
+          const seam = cells(x + 0.008 * chip, y, period(19), period(4))
+          const crack = cut(seam, 0.22) * clamp(0.57 - 0.91 * drift + 0.59 * grain + 0.46 * chip)
+          channel = 0.094 * dash + crack
+          lift = 0.12 * cut(seam - 0.24, 0.24) + 0.17 * grain
+          stain = 0.22 * (face - 0.5) + 0.16 * chip - 0.09 * dash - 0.12 * crack
+          fleck *= 0.23
+        }
         break
       }
       case 'curled': {

@@ -178,7 +178,7 @@ export const foliageProfiles = {
   'Paraná Pine': simple(0.15, 'scale', 9),
   'English Oak': { width: 0.35, rounded: true },
   'Northern Red Oak': { width: 0.37, pointed: true },
-  'Red Maple': { width: 0.54, lobes: 5, depth: 0.47, tooth: 0.041 },
+  'Red Maple': { width: 0.49, lobes: 5, depth: 0.39, tooth: 0.031 },
   'Japanese Maple': { width: 0.63, lobes: 7, depth: 0.78, tooth: 0.028 },
   'Sugar Maple': { width: 0.6, lobes: 5, depth: 0.52, tooth: 0.011 },
   'American Sycamore': { width: 0.61, lobes: 5, depth: 0.34, tooth: 0.023 },

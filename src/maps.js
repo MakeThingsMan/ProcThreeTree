@@ -677,10 +677,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const star = p.shape === 'star'
         const count = profile.lobes ?? 5,
           depth = profile.depth ?? 0.52
-        const dy = (f - 0.386) * 1.63,
-          angle = Math.atan2(signed, dy)
+        const red = profile.palm === 'red'
+        const dy = red ? (f - 0.309) * 1.47 : (f - 0.386) * 1.63
+        const angle = Math.atan2(signed, dy)
         const radial = Math.hypot(signed, dy)
-        const a = angle * count + 0.081 * sin(3 * angle + variant)
+        const a = angle * count + 0.081 * sin(3 * angle + variant) + (red ? 0.64 * sin(angle) : 0)
         const sector = abs(a / (2 * PI) - Math.round(a / (2 * PI))) * 2
         const wave = 1 - sector
         const style = profile.palm
@@ -713,8 +714,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           const lobe =
             pow(wave, style === 'star' ? 1.49 : fine ? 1.13 : 1) +
             web * (shoulder + lobule * cos(3.8 * a + side * 0.28))
-          const cut =
-            style === 'red' ? 0.55 : sugar ? 0.39 : broad ? 0.38 : style === 'star' ? 0.15 : 0.28
+          const cut = red ? 0.45 : sugar ? 0.39 : broad ? 0.38 : style === 'star' ? 0.15 : 0.28
           const reach = (0.972 - 0.09 * abs(sin(angle))) * (1 - basal * cut)
           const sinus = broad ? depth * 1.23 : depth
           bladeEdge = reach * (1 - sinus + sinus * lobe) + 0.023 * sin(3 * a + variant) * web
@@ -729,7 +729,15 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const line = abs(sin(a * 0.5)) * radial
         const branch = abs(sin(radial * 26 - 6 * line))
         vein = 0.89 * exp(-line * 32) + 0.46 * exp(-branch * 11) + 0.17 * exp(-network * 8)
-        if (style)
+        if (red) {
+          // Secondaries fork outwards from the nearest palmate rib.
+          const cross = radial * sin((sector * PI) / count)
+          const fork = (radial - 0.85 * cross) * 7 + 0.18 * side + 0.021 * speck
+          vein =
+            1.18 * exp(-cross * 86) +
+            0.55 * exp(-abs(fork - Math.round(fork)) * 24) * sat(radial * 3) +
+            0.17 * exp(-network * 8)
+        } else if (style)
           vein +=
             0.43 * exp(-abs(sin((radial - 0.31 * line) * 42 + 0.35 * variant)) * 12) * sat(radial * 2)
       }
