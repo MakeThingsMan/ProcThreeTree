@@ -1,3 +1,36 @@
+# TreeGen Studio 2.15.0
+
+[Open Southern Chile](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Coig%C3%BCe&v=2.15.0) · [Height guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.15.0/docs/studio.md#adjust-the-trunk-and-mesh) · [Root sites](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.15.0/docs/studio.md#root-sites) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/TreeGen-Engines.zip)
+
+## Natural height
+
+Raising **Shape → Trunk → Height** now grows a taller tree instead of enlarging the whole model. The trunk extends, new shoots fill the crown and leaves stay near their preset size. An English Oak taken from 10 m to 20 m keeps 18 cm leaves and grows from 38,299 to 89,847 of them. [Compare both modes](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.15.0/docs/height-comparison.png).
+
+- **Mesh** shows the generated height and width beside the controls.
+- **Legacy scaling** keeps the previous proportions. Saved plant projects with a custom height open in this mode.
+- **Three.js and WebMCP:** recipes that set a custom `height` now use natural growth. Pass `heightMode: 'legacy'` to keep the earlier result. Taller trees can have more triangles, so check your LODs.
+
+## Southern Chile
+
+Find Alerce, Coigüe, Canelo, Ulmo, Avellano chileno and Tepa under **Regional palettes**. Coigüe (*Nothofagus nitida*), Ulmo and Tepa are new models. Alerce has whorled scale foliage and Avellano chileno has toothed leaflets. [Compare all six with their references](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.15.0/docs/countries.md#chile).
+
+Chile joins the country and native-range filters. Search accepts the local names and lists exact matches first. The library now has 1,444 models.
+
+## Roots, trunks and mesh detail
+
+- Fit roots to slopes, boulders and imported GLB, OBJ or STL props with **Shape → Roots → Root site**. Export the plant alone or the complete site.
+- Shape the trunk with noise and path smoothing, set the branch tip radius and add dead stubs. Adjust curve and ring resolution under **Mesh detail**. **Human scale** shows a 1.8 m figure. Contributed by MiloAchille.
+
+## Three.js
+
+- The optional `threejs-tree-gen/webgpu` entry point adds TSL tree materials, wind and [meshlet forests](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.15.0/docs/forest.md#webgpu-forests) for Three.js 0.187.0.
+- Impostors can receive directional shadows, cross-fade and work with reversed depth. [BC3 compression](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.15.0/docs/rendering.md#optional-bc3-compression) cuts the colour atlas to a quarter of its size on supported devices.
+- Wind follows its world-space heading on rotated trees.
+
+Contributed by Adam Sturrock.
+
+[Changes since 2.14.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.14.0...v2.15.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/SHA256SUMS)
+
 # TreeGen Studio 2.14.0
 
 [Draw an English Oak from the ground](https://samg-coder.github.io/ProcThreeTree/?view=draw&ground&species=English+Oak&seed=17&v=2.14.0) · [Drawing guide](https://samg-coder.github.io/ProcThreeTree/docs/#draw) · [Editable oak project](https://samg-coder.github.io/ProcThreeTree/docs/drawn-english-oak.json) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/TreeGen-Engines.zip)
