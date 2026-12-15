@@ -44,7 +44,7 @@ export const eucalypts = {
   Blackbutt: g(tall, 0.15, 3.8),
   Tallowwood: g(forest, 0.12, 3.3),
   'Sydney Blue Gum': g(tall, 0.16, 3.2),
-  'Grey Ironbark': g(forest, 0.13),
+  'Grey Ironbark': g(forest, 0.13, 3.05),
   'Broad-leaved Ironbark': g(woodland, 0.13),
   'Yellow Gum': g(spreading, 0.15),
   Candlebark: g(woodland, 0.13),
