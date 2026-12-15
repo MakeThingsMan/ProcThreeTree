@@ -141,7 +141,7 @@ export const amazon = [
     'Large oblong leaves hang in dense layers along low ascending branches on a brown stem.',
     canopy('Broadleaf',[7.92,.21,.229,.418,.576,20,6,.206,.623,.396],
       ['oval',.37,1.3,'#254b21','#8ba349'],
-      ['lenticel','#846d57',.952,.724,.384],
+      ['lenticel','#625043',.952,.724,.384],
       crown(.867,[.891,1,.961,.73,.312],.023,.918),simple(.182,'oblong',12,0,.121))),
   plant(1114, 'Ice Cream Bean', 'Inga edulis', 'Amazon palms and understory',
     'rainforest edge riverbank', 'evergreen pinnate white flowering',
