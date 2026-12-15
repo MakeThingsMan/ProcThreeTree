@@ -50,7 +50,7 @@ export const arboretum = [
   ["Sessile Oak","Quercus petraea","europe uk","woodland temperate","broad",25,76,24,57,20,"reticulate","#78664f","rounded",357,5,39,21,"#456828","deciduous"],
   ["Turkey Oak","Quercus cerris","europe mediterranean","woodland dry","oval",24,62,27,47,19,"furrowed","#685744","pointedOak",326,6,49,23,"#385929","deciduous"],
   ["Downy Oak","Quercus pubescens","europe mediterranean","dry woodland","low",12,47,18,59,14,"block","#695e52","rounded",374,4,44,18,"#61783a","deciduous"],
-  ["Hungarian Oak","Quercus frainetto","europe","woodland temperate","dome",23,68,26,52,18,"plate","#786353","rounded",393,7,56,27,"#48662c","deciduous"],
+  ["Hungarian Oak","Quercus frainetto","europe","woodland temperate","dome",23,68,26,52,18,"plate","#786b5c","rounded",393,7,56,27,"#48662c","deciduous"],
   ["Pyrenean Oak","Quercus pyrenaica","europe mediterranean","mountain woodland","twisted",15,53,19,54,16,"reticulate","#716656","rounded",366,6,61,24,"#54733e","deciduous"],
   ["Portuguese Oak","Quercus faginea","europe mediterranean","mountain dry","open",13,46,22,55,19,"block","#777063","oblong",217,13,15,18,"#597039","semi-evergreen serrated"],
   ["Kermes Oak","Quercus coccifera","europe mediterranean","dry coastal","low",5,21,12,66,17,"plate","#706054","ellipse",272,7,7,13,"#344e22","evergreen spiny glossy"],

@@ -102,6 +102,10 @@ const bladeDetails = {
   'Brazilian Rosewood': { slender: 0.37, stagger: 0.314 },
   'Silky Oak': { divided: true, stagger: 0.2 },
 }
+const barkDetails = {
+  'Hungarian Oak': { grooveScale: 0.89, grooveDepth: 1.24 },
+}
+
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
 function leafProfile(form, w, n, m) {
@@ -172,7 +176,7 @@ for (const [index, row] of arboretum.entries()) {
   const conifer = conifers.has(form)
   const spire = ['cone', 'spire', 'plume'].includes(habit)
   const flowering = features.split(' ').includes('flowering')
-  const extra = {}
+  const extra = { ...barkDetails[name] }
   if (form === 'gum') Object.assign(extra, { venation: 'marginal', leafTwist: 0.29 })
   if (features.includes('silver')) Object.assign(extra, { underside: '#e5eadc', undersideMix: 0.51 })
   if (features.includes('glossy')) extra.leafRoughness = 0.31
