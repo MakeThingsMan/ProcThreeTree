@@ -59,6 +59,13 @@ window.addEventListener('load', async () => {
     drop('English Oak', 0, 0)
     const placed = await save()
     check(placed.kind === 'treegen-scene' && placed.entities.length === 1, 'Drag did not place a tree')
+    el('sceneSky').value = '1'
+    el('sceneSky').oninput()
+    el('sceneSky').onchange()
+    check((await save()).environment.sky === 1, 'Sky edit not saved')
+    el('undo').click()
+    check(+el('sceneSky').value === placed.environment.sky && (await save()).entities.length === 1,
+      'Undo skipped lighting')
     drop('Scots Pine', 110, 0)
     await ticks()
     pointer('pointerdown', x, y)

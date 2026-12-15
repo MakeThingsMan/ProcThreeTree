@@ -45,6 +45,10 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     history.run({ entities: entities().map((e) => delta(e, { ...e, [prop]: e[prop].with(axis, value) })) })
   })
   function light({ sun: intensity, azimuth, shadows, sky }) {
+    $('sceneSun').value = intensity
+    $('sceneAzimuth').value = azimuth
+    $('sceneSky').value = sky
+    $('sceneShadow').checked = shadows
     const angle = T.MathUtils.degToRad(azimuth)
     sun.intensity = intensity
     ambient.intensity = sky
@@ -53,13 +57,11 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     renderer.shadowMap.needsUpdate = true
     invalidate()
   }
+  const environment = () => ({ sun: +$('sceneSun').value, azimuth: +$('sceneAzimuth').value,
+    sky: +$('sceneSky').value, shadows: $('sceneShadow').checked })
   for (const key of ['sceneSun', 'sceneAzimuth', 'sceneShadow', 'sceneSky']) {
-    $(key).oninput = () => {
-      scene.environment = { sun: +$('sceneSun').value, azimuth: +$('sceneAzimuth').value,
-        sky: +$('sceneSky').value, shadows: $('sceneShadow').checked }
-      light(scene.environment)
-    }
-    $(key).onchange = persist
+    $(key).oninput = () => light(environment())
+    $(key).onchange = () => history.run({ environment: delta(scene.environment, environment()) })
   }
   const pivot = new T.Object3D()
   const gizmo = new TransformControls(camera, canvas)
@@ -79,7 +81,14 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const ray = new T.Raycaster()
   const pointer = new T.Vector2()
   const history = sceneHistory((update) => {
+    const previous = scene.environment
     scene = update(scene)
+    if (scene.environment !== previous) {
+      light(scene.environment)
+      persist()
+      historyChanged()
+      return
+    }
     const present = new Set(scene.entities.map((e) => e.id))
     selected = new Set([...selected].filter((id) => present.has(id)))
     persist()
@@ -644,10 +653,6 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     camera.near = 0.1
     camera.far = 20000
     camera.updateProjectionMatrix()
-    $('sceneSun').value = scene.environment.sun
-    $('sceneAzimuth').value = scene.environment.azimuth
-    $('sceneSky').value = scene.environment.sky
-    $('sceneShadow').checked = scene.environment.shadows
     light(scene.environment)
     terrain()
     if (resume && snapshot) {

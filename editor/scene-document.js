@@ -88,6 +88,7 @@ export function sceneHistory(set, limit = 60) {
   function apply(command, forward, first = false) {
     set((document) => {
       const next = { ...document }
+      if (command.environment) next.environment = command.environment[forward ? 1 : 0]
       for (const key of ['prefabs', 'entities']) {
         if (!command[key]) continue
         const rows = new Map(document[key].map((entry) => [entry.id, entry]))
@@ -112,7 +113,7 @@ export function sceneHistory(set, limit = 60) {
     get canUndo() { return !!undo.length },
     get canRedo() { return !!redo.length },
     run(command) {
-      if (!command.prefabs?.length && !command.entities?.length) return
+      if (!command.prefabs?.length && !command.entities?.length && !command.environment) return
       command = { ...command, removed: {} }
       undo.push(command)
       if (undo.length > limit) undo.shift()
