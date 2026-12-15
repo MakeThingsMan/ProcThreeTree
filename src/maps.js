@@ -457,7 +457,12 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           (2 / half) ** 0.65 *
           pow(sin(PI * sat(along)), 0.89) *
           (0.86 + along * 0.22)
-        alpha = stem || (along > 0 && along < 1 && across < maxWidth) ? 1 : 0
+        // A narrow stalk leads into each leaflet. Leave air between
+        // neighbouring leaflets right down to the insertion point.
+        const halfWidth = profile.petiolule
+          ? Math.min(maxWidth, 0.012 + 0.39 * interval * radius * sat((along - profile.petiolule) * 8))
+          : maxWidth
+        alpha = stem || (along > 0 && along < 1 && across < halfWidth) ? 1 : 0
         vein = exp(-across * 94) + 0.36 * exp(-abs(sin(26 * along - across * 15)) * 8)
       }
       if (p.shape === 'sword' || p.shape === 'scale') {

@@ -324,7 +324,7 @@ export const broadleaves = {
   'African Baobab': species(
     spreading,
     wood('#a28a77', 1.52, 0.67, 0.081, 0.46),
-    blade(0.111, { fingerWidth: 0.84 }),
+    blade(0.111, { fingerWidth: 0.84, petiolule: 0.045 }),
     { leafFold: 0.09, veins: 0.96, leafCurl: 0.08, spots: 0.14 },
   ),
   'Mediterranean Olive': species(
