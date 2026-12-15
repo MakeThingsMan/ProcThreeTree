@@ -1,3 +1,4 @@
+// Open the packaged docs in a browser at four sizes. Use GUIDE_URL to check a published copy.
 import { chromium } from 'playwright-core'
 import { delimiter, join, isAbsolute } from 'node:path'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
@@ -17,134 +18,57 @@ const dest = process.env.GUIDE_SHOTS || 'dist/guide-check'
 mkdirSync(dest, { recursive: true })
 const browser = await chromium.launch({ executablePath })
 try {
-  for (const width of [1440, 390, 768, 320]) {
+  for (const width of [1440, 768, 390, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 910 } })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('response', (r) => {
       if (r.status() >= 400) errors.push(r.url())
     })
+    const fits = async (name) => {
+      const [content, view] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.clientWidth,
+      ])
+      assert.ok(content <= view, name + ' overflows at ' + width)
+    }
     await page.goto(root)
-    await page.locator('#studio-shot').evaluate((img) => img.decode())
-    assert.equal(await page.locator('.version').textContent(), 'v' + version)
-    const broken = await page.evaluate(() =>
-      [...document.links]
-        .filter(
-          (a) =>
-            a.hash &&
-            a.getAttribute('href').startsWith('#') &&
-            !document.getElementById(a.hash.slice(1)),
-        )
-        .map((a) => a.href),
-    )
-    assert.deepEqual(broken, [])
-    await page.screenshot({ path: join(dest, 'guide-' + width + '.png') })
-    for (const name of ['levels', 'export', 'studio']) {
-      await page.locator('[data-shot="' + name + '"]').click()
-      const info = await page.evaluate(async () => {
-        const img = document.querySelector('#studio-shot')
-        await img.decode()
-        return [img.src, document.querySelector('#enlarge').href]
-      })
-      assert.ok(info[0].endsWith(name + '.png') && info[0] === info[1])
-    }
-    for (const anchor of [
-      'describe',
-      'draw',
-      'roots',
-      'detail',
-      'formats',
-      'shader-graph',
-      'sprites',
-      'videos',
-      'engines',
-      'unity',
-      'unreal',
-      'godot',
-      'blender',
-      'bridge',
-      'fixes',
-      'downloads',
+    assert.ok((await page.locator('footer').textContent()).includes('v' + version))
+    await fits('home')
+    await page.screenshot({ path: join(dest, 'home-' + width + '.png') })
+
+    // Filter, then search inside the filter.
+    const cards = page.locator('.cards a:visible')
+    const all = await cards.count()
+    await page.locator('[data-section="tutorials"]').click()
+    await page.locator('button[data-tag="godot"]').click()
+    const some = await cards.count()
+    assert.ok(some > 0 && some < all, 'Filters')
+    assert.equal(await page.locator('.found').textContent(), some + ' pages')
+    await page.locator('#filter').fill('sprite')
+    await page.locator('.hit').first().waitFor()
+    assert.ok((await page.locator('.hit').first().getAttribute('href')).includes('animated-sprite'))
+    await page.locator('button[data-tag=""]').click()
+    await page.locator('[data-section=""]').click()
+    for (const [query, url] of [
+      ['nanite', 'engines/unreal.html'],
+      ['PARAMO', 'library/colombia.html'],
+      ['timer', 'scenes/blueprints.html'],
+      ['keyboard', 'reference/shortcuts.html'],
     ]) {
-      const target = '#' + anchor
-      await page.locator('nav [href="' + target + '"]').click()
-      await page.waitForFunction((id) => location.hash === id, target)
-      const section = page.locator(target)
-      const bounds = await section.boundingBox()
-      assert.ok(bounds.y >= 0 && bounds.y < 240, 'unreachable ' + anchor + ' ' + bounds.y)
-      if (anchor === 'draw') {
-        await section.locator('img').evaluate((img) => img.decode())
-        assert.equal(await section.locator('a[download]').getAttribute('href'), 'drawn-english-oak.json')
-        assert.ok(existsSync('dist/site/docs/drawn-english-oak.json'))
-      }
-      if (anchor === 'shader-graph') {
-        await section.locator('img').evaluate((img) => img.decode())
-        for (const file of ['anime-canopy', 'shader-examples', 'woodland-daylight']) {
-          await section.locator('a[href$="' + file + '.webp"]').evaluate(async (a) => {
-            const image = new Image()
-            image.src = a.href
-            await image.decode()
-          })
-        }
-      }
-      if (anchor === 'videos') {
-        await section.locator('img').evaluate((img) => img.decode())
-        const videos = await section
-          .locator('a[href^="https://youtu.be/"]')
-          .evaluateAll((nodes) => nodes.map((node) => node.href))
-        assert.equal(videos.length, 5)
-        assert.equal(new Set(videos).size, 5)
-        for (const url of videos) {
-          assert.match(url, /^https:\/\/youtu\.be\/[\w-]{11}$/)
-          assert.ok(readme.includes(url))
-        }
-        for (const [i, editor] of ['unity', 'unreal', 'godot', 'blender'].entries()) {
-          const link = await page.locator('#' + editor + ' .watch a').getAttribute('href')
-          assert.equal(link, videos[i + 1])
-        }
-        const grove = await section.locator('a[href$="/TreeGen-Grove.zip"]').getAttribute('href')
-        assert.ok(readme.includes(grove))
-        const time = section.locator('.video-preview b')
-        assert.equal(
-          await time.evaluate(
-            (el) => el.scrollHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1,
-          ),
-          true,
-        )
-        await page.screenshot({ path: join(dest, 'videos-' + width + '.png') })
-      }
-      if (anchor === 'detail') {
-        await page.getByRole('slider').press('End')
-        assert.equal(
-          await page.locator('.compare').evaluate((n) => n.style.getPropertyValue('--cut')),
-          '100%',
-        )
-      }
-      if (await section.locator('[data-wind]').count()) {
-        for (const wind of [true, false]) {
-          await section.locator('[data-wind]').click()
-          assert.equal(
-            await section.locator('img').evaluate(async (node) => {
-              await node.decode()
-              return node.src.includes('-wind.png')
-            }),
-            wind,
-          )
-        }
-      }
-      if (anchor === 'unity' && width >= 390)
-        await page.screenshot({ path: join(dest, 'unity-' + width + '.png') })
+      await page.locator('#filter').fill(query)
+      await page.waitForFunction(
+        (url) =>
+          [...document.querySelectorAll('.hit')].slice(0, 3).some((hit) => hit.href.includes(url)),
+        url,
+      )
     }
-    await page.locator('summary').first().click()
-    assert.equal(await page.locator('details[open]').count(), 1)
-    for (const channel of ['unity', 'unreal', 'godot', 'blender']) {
-      await page.locator('#channel').selectOption(channel)
-      for (const command of ['state', 'edit', 'lod', 'wind', 'list']) {
-        await page.locator('#command').selectOption(command)
-        const code = await page.locator('#example').textContent()
-        assert.ok(code.includes('/' + channel + '/call') && code.includes('treegen_' + command))
-      }
-    }
+    await page.locator('#filter').fill('zzzz')
+    await page.waitForFunction(() => document.querySelector('.found').textContent.startsWith('Nothing'))
+
+    // Quick search from an article, with the keyboard.
+    await page.goto(new URL('tutorials/first-tree.html', root).href)
+    await fits('tutorial')
     await page.evaluate(() =>
       Promise.all(
         [...document.images].map((img) => {
@@ -153,13 +77,28 @@ try {
         }),
       ),
     )
-    const layout = await page.evaluate(() => [
-      document.documentElement.scrollWidth,
-      document.documentElement.clientWidth,
-    ])
-    assert.equal(layout[0], layout[1], 'horizontal overflow ' + width)
+    await page.screenshot({ path: join(dest, 'tutorial-' + width + '.png') })
+    await page.keyboard.press('/')
+    await page.keyboard.type('wind zone')
+    await page.locator('dialog .hit').first().waitFor()
+    await page.keyboard.press('Enter')
+    await page.waitForURL(/cameras-lights-wind|unity/)
+    if (width < 860) {
+      await page.locator('.menu').click()
+      assert.ok(await page.locator('#nav [aria-current]').isVisible(), 'Contents')
+    }
+
+    // Anchors of the earlier single page still arrive somewhere useful.
+    await page.goto(new URL('#unreal', root).href)
+    await page.waitForURL(/engines\/unreal\.html/)
+    await page.goto(new URL('tutorials/grove-in-four-engines.html', root).href)
+    const videos = await page
+      .locator('article a[href^="https://youtu.be/"]')
+      .evaluateAll((nodes) => [...new Set(nodes.map((node) => node.href))])
+    assert.equal(videos.length, 5)
+    for (const url of videos) assert.ok(readme.includes(url), url)
     assert.deepEqual(errors, [])
-    console.log('PASS guide', width)
+    console.log('PASS docs', width)
     await page.close()
   }
 } finally {
