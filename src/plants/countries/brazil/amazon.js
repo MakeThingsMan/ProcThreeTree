@@ -120,7 +120,7 @@ export const amazon = [
     'Large feather leaves rise in a narrow vase above a tall dark ringed stem.',
     palm([18,.194,.58,.323,.739,16,7,.068,.132,.251],
       ['frond',.258,1.16,'#22472a','#79a75b'],
-      ['satin','#7e7568',.838,1.59,.273],
+      ['ringed','#77756f',.56,1.59,.273],
       .049,[-.36,1.42,.143,.14,-.18,.147,.183])),
   plant(1111, 'Peach Palm', 'Bactris gasipaes', 'Amazon palms and understory',
     'rainforest edge lowland', 'evergreen feather arching',
