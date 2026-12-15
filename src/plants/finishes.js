@@ -2,9 +2,9 @@
 // Fine stems retain more of the smoother young surface than mature leaders.
 const families = {
   smooth:
-    'European Beech|European Hornbeam|African Baobab|Grandidier’s Baobab|Australian Boab|Kapok|Silk Floss Tree|Indian Banyan|Moreton Bay Fig|Rubber Tree|Fever Tree|Blue Palo Verde|Quiver Tree|Winter’s Bark|English Holly',
+    'European Beech|Japanese Beech|European Hornbeam|African Baobab|Grandidier’s Baobab|Australian Boab|Kapok|Silk Floss Tree|Indian Banyan|Moreton Bay Fig|Rubber Tree|Fever Tree|Blue Palo Verde|Quiver Tree|Winter’s Bark|English Holly',
   lenticel:
-    'Quaking Aspen|European Aspen|White Poplar|Katsura|Red Maple|Japanese Maple|Japanese Zelkova|Southern Magnolia|Sweetbay Magnolia|Japanese Beech',
+    'Quaking Aspen|European Aspen|White Poplar|Katsura|Red Maple|Japanese Maple|Japanese Zelkova|Southern Magnolia|Sweetbay Magnolia',
   satin: 'Cherry Bloom|Sweet Cherry Tree|Apricot Tree|Peach Tree|Wild Plum|Almond Tree',
   spotted: 'River Red Gum|Snow Gum|Sydney Red Gum|Blakely’s Red Gum|Pōhutukawa|Ghost Gum|Red Mallee',
   lace: 'American Sycamore|Oriental Plane|Sycamore Maple|Kauri|Coihue',
