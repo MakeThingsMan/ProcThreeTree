@@ -78,6 +78,7 @@ const bladeDetails = {
   'Golden Rain Tree': { slender: 0.379, tooth: 0.212, stagger: 0.105 },
   'Empress Tree': { pointedHeart: true, petiole: 0.207 },
   'Dove Tree': { pointedHeart: true, petiole: 0.143 },
+  'Chinese Sweetgum': { palm: 'star', spread: 1.49, tooth: 0.017, petiole: 0.174 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])

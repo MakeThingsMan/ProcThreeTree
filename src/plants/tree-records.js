@@ -224,7 +224,7 @@ export const arboretum = [
   ["Empress Tree","Paulownia tomentosa","asia china","woodland garden","open",14,48,26,55,14,"reticulate","#82786b","cordate",479,9,0,39,"#5a7f38","deciduous opposite flowering purple"],
   ["Dove Tree","Davidia involucrata","asia china","mountain forest","dome",14,38,26,46,17,"plate","#85786c","cordate",404,11,24,23,"#496d36","deciduous flowering showy"],
   ["Chinese Tulip Tree","Liriodendron chinense","asia china","mountain forest","tower",23,53,35,39,21,"reticulate","#786b5b","tulip",537,7,0,27,"#487433","deciduous"],
-  ["Chinese Sweetgum","Liquidambar formosana","asia china","forest subtropical","tower",24,59,34,41,19,"cork","#6b5c4e","star",519,3,54,22,"#42632e","deciduous autumn"],
+  ["Chinese Sweetgum","Liquidambar formosana","asia china","forest subtropical","tower",24,59,34,41,19,"furrowed","#6b5c4e","star",519,3,42,22,"#42632e","deciduous autumn"],
   ["Chinese Tallow Tree","Triadica sebifera","asia china","wetland subtropical","oval",12,35,21,49,17,"block","#756753","diamond",455,8,0,19,"#638635","deciduous autumn"],
   ["Kobushi Magnolia","Magnolia kobus","asia japan","garden woodland","vase",10,33,19,54,17,"smooth","#837b6f","obovate",281,11,0,24,"#3a6530","deciduous flowering showy"],
   ["Star Magnolia","Magnolia stellata","asia japan","garden woodland","low",5,17,14,57,16,"smooth","#989388","obovate",222,8,0,18,"#51703a","deciduous flowering showy"],

@@ -717,7 +717,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const angle = Math.atan2(signed, dy)
         const radial = Math.hypot(signed, dy)
         const trident = profile.palm === 'trident'
-        const spread = trident ? 3.52 : red ? 0.64 : 0
+        const spread = profile.spread ?? (trident ? 3.52 : red ? 0.64 : 0)
         const a = angle * count + 0.081 * sin(3 * angle + variant) + spread * sin(angle)
         const sector = abs(a / (2 * PI) - Math.round(a / (2 * PI))) * 2
         const wave = 1 - sector
