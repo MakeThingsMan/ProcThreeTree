@@ -181,6 +181,10 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     },
     terrain: () => land?.group,
     forest: () => forest,
+    treeRecipe(entity) {
+      const { models, instances } = plan(true)
+      return models[instances.find((item) => item.id === entity.id).model]
+    },
     bakeTreeLevels(progress, signal) {
       return bakeTreeLevels(plan(true).models, scene.quality, progress, signal)
     },

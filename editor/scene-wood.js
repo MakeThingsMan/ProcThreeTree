@@ -3,8 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { ThreeJSTreeGen, createMeshLOD } from '../src/index.js'
 import { download, exportGroup } from './export.js'
-import { plantedRecipe, sampleStep, terrainSample } from './scene-terrain.js'
-import { materialRecipe } from './scene-materials.js'
+import { sampleStep, terrainSample } from './scene-terrain.js'
 import { piece, harvest, saw, showAge, simulate, woodGLB } from './wood-pieces.js'
 import { woodTextures } from './wood-textures.js'
 import './scene-wood.css'
@@ -46,8 +45,7 @@ export function install(ctx) {
 
 function workshop(ctx, entity, textures) {
   const scene = ctx.current()
-  const prefab = scene.prefabs.find((p) => p.id === entity.prefab)
-  const recipe = materialRecipe(scene, entity, plantedRecipe(entity, prefab.recipe))
+  const recipe = ctx.treeRecipe(entity)
   const scale = new T.Vector3(...entity.scale)
   const origin = new T.Vector3(...entity.position)
   const ground = (x, z) => terrainSample(scene.terrain, x + origin.x, z + origin.z) - origin.y
