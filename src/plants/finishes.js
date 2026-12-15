@@ -22,7 +22,7 @@ const families = {
   fibrous:
     'Windmill Palm|Tasmanian Tree Fern|Silver Tree Fern|Joshua Tree|Giant Sequoia|Coast Redwood|Dawn Redwood|Bald Cypress|Japanese Cedar|Hinoki Cypress|Western Redcedar|Chilean Cedar|Patagonian Cypress|Rocky Mountain Juniper|Italian Cypress',
   scaly:
-    'Blue Spruce|Norway Spruce|Sitka Spruce|Black Spruce|Eastern Hemlock|European Larch|Japanese Larch|Tamarack|Deodar Cedar|Atlas Cedar|West Himalayan Spruce|Bunya Pine|Wollemi Pine|Japanese Black Pine|Norfolk Island Pine|Monkey Puzzle|Paraná Pine',
+    'Blue Spruce|Norway Spruce|Sitka Spruce|Black Spruce|European Larch|Japanese Larch|Tamarack|Deodar Cedar|Atlas Cedar|West Himalayan Spruce|Bunya Pine|Wollemi Pine|Japanese Black Pine|Norfolk Island Pine|Monkey Puzzle|Paraná Pine',
 }
 const shrubGroups = [
   [
