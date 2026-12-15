@@ -296,6 +296,8 @@ export function foliageProfile(p) {
         : familySources[shape]
   const profile = { ...foliageProfiles[donor] }
   const native = donor === species || p.leafSource === donor
+  const gum = native && shape === 'lance' ? eucalypts[donor] : null
+  if (gum) profile.adultLength = gum.adultLength
   if (native && broadleaves[donor] && (!p.leafForm || p.leafForm === 'native')) {
     Object.assign(profile, broadleaves[donor].blade)
     profile.blade = donor
@@ -309,10 +311,26 @@ export function foliageProfile(p) {
     profile.blade = donor
     profile.petiole = petioles[donor]
   }
-  if (native && eucalypts[donor] && shape === 'lance' && (!p.leafForm || p.leafForm === 'native')) {
+  if (gum && (!p.leafForm || p.leafForm === 'native')) {
     profile.blade = donor
     profile.petiole ??= 0.105
     profile.bend = Math.max(0.15, profile.bend ?? 0)
+    if (donor !== 'River Red Gum') {
+      profile.gumBlade = true
+      profile.gumWax = ['Ghost Gum', 'Mugga Ironbark', 'Swamp Gum', 'Tasmanian Blue Gum'].includes(donor)
+        ? 0.23
+        : 0.045
+    }
+    if (['Red Mallee', 'Snow Gum', 'Tasmanian Blue Gum'].includes(donor)) {
+      const maturity = (p.leafAge ?? 1) * (p.development ?? (p.habit === 'sapling' ? 0.19 : 1))
+      profile.gumJuvenile = Math.max(0, 1 - maturity * 1.58)
+      if (profile.gumJuvenile) {
+        profile.width = (profile.width ?? 0.15) * (1 - profile.gumJuvenile) + 0.385 * profile.gumJuvenile
+        profile.petiole *= 1 - 0.66 * profile.gumJuvenile
+        profile.bend *= 1 - 0.82 * profile.gumJuvenile
+        profile.gumWax += 0.43 * profile.gumJuvenile
+      }
+    }
   }
   if (native && ['needle', 'pine', 'scale'].includes(shape)) {
     const shoot = branchletProfile(donor, presets[donor])
@@ -345,7 +363,7 @@ export function foliageProfile(p) {
   }
   const maturity =
     (p.leafAge ?? 1) * (profile.juvenile ? (p.development ?? (p.habit === 'sapling' ? 0.15 : 1)) : 1)
-  if (maturity < 1) {
+  if (maturity < 1 && profile.gumJuvenile === undefined) {
     profile.youth = 1 - maturity
     if (profile.width) profile.width *= 1 - profile.youth * (profile.juvenile ? 0.68 : 0.24)
     if (profile.juvenile) {

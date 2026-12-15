@@ -40,7 +40,7 @@ import { createRootSite } from './root-site.js'
 import { growSiteRoots, seatCollar, seatSpecialRoot } from './root-growth.js'
 import { foliageProfile } from './foliage.js'
 import { branchTiers, shootLayout, shootLength } from './shoot-layout.js'
-import { random, rules } from './rules.js'
+import { presets, random, rules } from './rules.js'
 const V = T.Vector3,
   up = new V(0, 1, 0),
   forward = new V(0, 0, 1),
@@ -1007,6 +1007,8 @@ function growBase(recipe) {
     axis = new V(),
     across = new V()
   const profile = foliageProfile(p)
+  const adultGumLength =
+    profile.adultLength && (profile.adultLength * shootSettings.leafSize) / presets[p.species].leafSize
   const leafHost = p.leafSource === 'native' ? p.species : p.leafSource
   const gumLeaves = p.shape === 'lance' && eucalypts[leafHost] && p.leafForm === 'native'
   const conifer = profile.spruce ?? profile.pine ?? profile.branchlet
@@ -1293,7 +1295,9 @@ function growBase(recipe) {
     const phase = leafRand() * 6.28
     const group =
       p.arrangement === 'opposite' ||
-      (p.arrangement === 'native' && gumLeaves && leafHost === 'Sydney Red Gum')
+      (p.arrangement === 'native' &&
+        gumLeaves &&
+        (leafHost === 'Sydney Red Gum' || profile.gumJuvenile > 0.45))
         ? 2
         : p.arrangement === 'whorled'
           ? p.whorlSize
@@ -1369,7 +1373,7 @@ function growBase(recipe) {
       if (gumLeaves) {
         // Adult gum leaves hang on angled petioles, with the blade often
         // close to vertical. Keep some outward lift on the youngest pair.
-        axis.y -= 0.64 + 0.24 * p.droop - 0.34 * t
+        axis.y -= (0.64 + 0.24 * p.droop - 0.34 * t) * (1 - 0.73 * (profile.gumJuvenile ?? 0))
         axis.normalize()
         across
           .crossVectors(axis, up)
@@ -1377,8 +1381,7 @@ function growBase(recipe) {
           .applyAxisAngle(axis, j() * 1.34)
       }
       const size =
-        p.leafSize *
-        scale *
+        (adultGumLength ?? p.leafSize * scale) *
         (bush
           ? p.species === 'Mānuka'
             ? 2.6
@@ -1679,7 +1682,10 @@ function growBase(recipe) {
     } else rosette(end, 0.24, a)
   }
   if (!drawnTrunk && joshua) rosette(at(trunk, 1), 0, 0)
-  const bough = !drawnTrunk && form && scaffold(p, form, trunk, { at, limb, radial, r })
+  const bough =
+    !drawnTrunk &&
+    form &&
+    scaffold(p, form, trunk, { at, limb, radial, r, crownRand: random(p.seed + 31543) })
   const offset = r() * PI
   for (let i = 0; !drawnTrunk && i < p.branches; i++) {
     // A different sequence from the whorl angle avoids removing a whole
@@ -2064,7 +2070,8 @@ function growBase(recipe) {
         (grandidier || crownForm?.bole ? 0.46 - 0.2 * u : 0.48 - 0.405 * u) *
         (spruce || redwood ? 0.44 : gum || oak ? 1.04 : 1)
     let arch
-    if (fork) arch = form.bend * (0.112 * r() + (form.fill ? 0.073 : -0.026))
+    if (fork?.gum) arch = 0.062 + 0.027 * r() - 0.021 * form.bend
+    else if (fork) arch = form.bend * (0.112 * r() + (form.fill ? 0.073 : -0.026))
     else if (silverBirch) arch = 0.13 + 0.16 * (1 - u) * p.droop
     else if (ginkgo) arch = -0.093 * (1 - u)
     else if (crownForm) arch = crownForm.arch * (1 - 0.55 * u) + 0.027 * r()
@@ -2110,14 +2117,15 @@ function growBase(recipe) {
         else limb(top, foot.sub(top), p.radius * 0.035, 10, 6, 1)
       }
     }
-    for (let f = 0; f < p.forks; f++) {
+    const forks = fork?.gum ? Math.max(1, Math.round(p.forks * (0.69 + 0.12 * r()))) : p.forks
+    for (let f = 0; f < forks; f++) {
       if (p.growth) {
         if ((f * 0.618034) % 1 > 0.18 + p.development * 1.55) continue
         const bud = p.seed + 104729 * (i + 1) + 4441 * (f + 1)
         rng = random(bud)
         leafRand = random(bud + 893)
       }
-      const v = (f + 0.6 + r() * 0.31) / p.forks
+      const v = (f + 0.6 + r() * 0.31) / forks
       const begin =
         andean ||
         kauri ||
@@ -2136,18 +2144,22 @@ function growBase(recipe) {
             : oak || gum || olive || banyan
               ? 0.35
               : 0.17
-      const forkStart = fork ? (form.fill ? 0.19 : 0.43) : begin
+      const forkStart = fork?.gum ? (form.fill ? 0.42 : 0.56) : fork ? (form.fill ? 0.19 : 0.43) : begin
       const tAttach = forkStart + (1 - forkStart) * v
       const anchor = at(main, tAttach)
       // The last fork continues the parent axis. The others grow out to either side.
       const phi =
         a +
         (f % 2 === 0 ? -1 : 1) *
-          (nativeBoughs
-            ? f === p.forks - 1
-              ? r() * 0.12
-              : 0.48 + (1 - v) * 0.82 + r() * 0.21
-            : 0.32 + (1 - v) * 1.19 + r() * 0.35)
+          (fork?.gum
+            ? f === forks - 1
+              ? 0.18 + 0.22 * r()
+              : 0.52 + (1 - v) * 0.9 + 0.37 * r()
+            : nativeBoughs
+              ? f === p.forks - 1
+                ? r() * 0.12
+                : 0.48 + (1 - v) * 0.82 + r() * 0.21
+              : 0.32 + (1 - v) * 1.19 + r() * 0.35)
       const extension =
         (spruce
           ? lateralHeight * (0.012 + 0.096 * (1 - u))
@@ -2191,7 +2203,8 @@ function growBase(recipe) {
       if (baobab) forkDir.y *= 1.37
       if (umbrella) forkDir.y = h * (0.93 + 0.026 * r()) - anchor.y
       if (willow) forkDir.y = extension * (0.33 + r() * 0.54)
-      if (fork)
+      if (fork?.gum) forkDir.y = extension * (0.38 + 0.67 * p.lift + 0.4 * r())
+      else if (fork)
         forkDir.y = extension * (0.68 + 0.63 * p.lift + 0.65 * r() - fork.edge * (0.47 + 0.41 * v))
       if (swept) forkDir.x += extension * 0.64
       // Limit the collar without drawing an extra random number per fork.
@@ -2242,8 +2255,9 @@ function growBase(recipe) {
         // Pine candles emerge together from buds near a year's end.
         // Keep a distinct tip and offset each lateral along the same node.
         const along = (slot + (added ? 0.39 : 0.88) + r() * 0.115) / shoots
-        const q =
-          nativeBoughs && pineShoots
+        const q = fork?.gum
+          ? 0.43 + 0.56 * along
+          : nativeBoughs && pineShoots
             ? m === shoots - 1
               ? 1
               : 0.38 * along +
@@ -2258,16 +2272,17 @@ function growBase(recipe) {
                 ? r() * 0.12
                 : 0.62 + 0.46 * (1 - q) + r() * 0.25
               : 1.2 + r() * 0.95)
-        const len =
-          (0.029 * lateralHeight + 0.28 * extension) *
-          (1 + 0.42 * r()) *
-          (spruce
-            ? 0.18 + 0.69 * (1 - u)
-            : cypress
-              ? 0.44
-              : redwood || bald || larch
-                ? 0.21 + 0.71 * (1 - u)
-                : 1)
+        const len = fork?.gum
+          ? Math.min(0.94, 0.16 + 0.29 * extension) * (0.82 + 0.33 * r())
+          : (0.029 * lateralHeight + 0.28 * extension) *
+            (1 + 0.42 * r()) *
+            (spruce
+              ? 0.18 + 0.69 * (1 - u)
+              : cypress
+                ? 0.44
+                : redwood || bald || larch
+                  ? 0.21 + 0.71 * (1 - u)
+                  : 1)
         const step = radial(heading).multiplyScalar(len * (narrow ? 0.56 : 1))
         step.y = len * (0.48 + 0.8 * r() - p.droop * 1.8) * (layered || umbrella ? 0.38 : 1)
         if (nativeBoughs) {
@@ -2296,7 +2311,7 @@ function growBase(recipe) {
           step.y += len * 0.47 * q
         }
         if (broadleaf) step.y += len * broadleaf.tip * (0.38 + 0.62 * v) * (1 - 0.63 * u)
-        if (fork && eucalypts[p.species]) step.y = len * (0.51 + 0.71 * r() - 1.62 * p.droop)
+        if (fork?.gum) step.y = -len * (0.25 + 0.83 * p.droop + 0.29 * r())
         if (chain) step.y -= 0.3 * len
         if (bald || redwood) step.y -= len * (0.31 - 0.21 * q)
         if (dawn) step.y = len * (0.56 * q - 0.9 * p.droop + 0.17 * u + 0.68 * r())
@@ -2342,7 +2357,8 @@ function growBase(recipe) {
             const side = radial(a + PI / 2)
             blade(point, axis, side, scale * p.leafSize * (1.69 + 0.28 * j()), cluster, light)
           }
-        } else
+        } else if (fork?.gum) spray(shoot, cluster, light, 1.22, 0.61)
+        else
           spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
         if (
           fruit &&
@@ -2505,8 +2521,9 @@ function growBase(recipe) {
   const cell = (v, shift) => min(N - 1, max(0, Math.floor(((v / h + shift) * N) / 1.7)))
   const index = (a, i) => cell(a[i], 0.85) + N * cell(a[i + 2], 0.85) + stride * cell(a[i + 1], 0.08)
   const bladeStride = curvedFans ? 3 * (ribs + 1) * fanRows : 9 * rows
+  const canopyLeafScale = adultGumLength ? adultGumLength / scale : p.leafSize
   for (let i = 0; i < foliage.count * 3; i += bladeStride)
-    vox[index(foliage.pos, i)] += p.leafSize ** 2 * 0.48
+    vox[index(foliage.pos, i)] += canopyLeafScale ** 2 * 0.48
   for (let y = N - 2; y >= 0; y--)
     for (let z = 1; z < N - 1; z++)
       for (let x = 1; x < N - 1; x++) {

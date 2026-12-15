@@ -189,7 +189,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       u = (u * 2) % 1
       v = (((v * 2) % 1) - 0.021) / 0.958
       const signed =
-        2 * u - 1 + sin(v * PI) * (0.035 * sin(v * 4 + variant * 3) + bend * (variant % 2 ? 1 : -1))
+        2 * u -
+        1 +
+        sin(v * PI) *
+          (0.035 * sin(v * 4 + variant * 3) +
+            bend * (variant % 2 ? 1 : -1) * (profile.gumBlade && !(variant % 2) ? 0.39 : 1))
       const x = abs(signed),
         side = Math.sign(signed)
       const serration =
@@ -283,6 +287,13 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       }
       if (!form && (p.shape === 'wattle' || p.shape === 'lance' || p.shape === 'frond'))
         outline = 0.9 * pow(lobes, 0.63) * (0.99 + 0.18 * sin(f * PI * 2)) + serration * 0.26
+      if (profile.gumBlade) {
+        const sickle = variant % 2
+        const adult = (sickle ? 0.84 : 0.91) * pow(lobes, 0.62 + 0.34 * f) * (1.13 - 0.32 * f)
+        const juvenile = 0.91 * pow(lobes, 0.46) * (1.03 - 0.16 * f)
+        outline = mix(adult, juvenile, profile.gumJuvenile ?? 0) + 0.11 * serration
+        lateral = f - 0.24 * x - 0.074 * x * x + 0.017 * side
+      }
       if (p.shape === 'round') {
         outline =
           0.94 * pow(lobes, 0.53) * (1.12 - 0.49 * f) + 0.023 * sin(f * (teeth || 18) * PI * 2 + variant)
@@ -298,6 +309,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const dist = abs(lateral * ribs - Math.round(lateral * ribs))
       const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
       vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
+      if (profile.gumBlade) {
+        const margin = exp(-abs(x - 0.89 * outline) * 76)
+        vein =
+          0.83 * rib + 0.39 * exp(-dist * 20) * (1 - 0.61 * x) + 0.18 * margin + 0.17 * exp(-network * 9)
+      }
       if (form === 'strap' || p.shape === 'frond')
         vein = rib + 0.43 * exp(-abs(sin(x * (1 + 0.5 * f) * ribs * PI)) * 7)
       if (profile.blade === 'Outeniqua Yellowwood')
@@ -759,6 +775,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       }
       ao = 0.81 + 0.18 * f - 0.19 * freckles
       rough = p.leafRoughness - 0.12 * vein + 0.12 * grain + 0.15 * freckles
+      const wax =
+        !flower && profile.gumWax ? profile.gumWax * (0.57 + 0.37 * mottled + 0.11 * variant) : 0
+      rough += 0.17 * wax
       value = 0.82 + 0.18 * f + mottle + 0.226 * vein - 0.25 * freckles
       if ((fruit || berry) && flower) {
         const d = sat(Math.hypot(signed, (f - 0.54) * 2.19))
@@ -774,6 +793,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           : 0
       for (let c = 0; c < 3; c++) {
         let colour = mix(tint[c], tip[c], t)
+        if (wax) colour = mix(colour, c === 0 ? 0.53 : c === 1 ? 0.64 : 0.68, wax)
         if (p.shape === 'bloom' && flower)
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
         if (p.shape === 'bloom' && flower) {

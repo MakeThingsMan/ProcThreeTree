@@ -47,7 +47,7 @@ const editable = {
   heightMode: {
     ...choice(options.heightMode),
     description:
-      'Tree and shrub height response. Use legacy for the original proportional canopy and leaf scaling.',
+      'Tree and shrub height response. Legacy scales canopies proportionally. Native gum blades keep their calibrated length in either mode.',
   },
   radius: number(0.002, limits.radius[1]),
   spread: number(0.01, 3),
