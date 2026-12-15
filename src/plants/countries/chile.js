@@ -22,7 +22,7 @@ export const chile = [
     'Check the narrow crown, paired oblong leaves with a shallow heart-shaped base and solitary four-petalled white flowers with a ring of stamens.',
     canopy('Flowering',[17.6,.349,.26,.254,.537,25,8,.104,.314,.217],
       ['bloom',.17,1.39,'#3c6d3c','#fffdf6'],
-      ['fine','#876b53',.61,1.05,.237],
+      ['furrowed','#84705f',.61,1.05,.237],
       crown(.971,[.81,1,.957,.721,.2],.031,.767),
       {...simple(.309,'oblong',10,14,.032),petiole:.087,axillary:'ulmo'},
       {arrangement:'opposite',basalNotch:.088,margin:'serrate',toothDepth:.034,
