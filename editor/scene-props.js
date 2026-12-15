@@ -40,9 +40,10 @@ export async function placeGenerated(ctx, { name, bytes, placements, replace, ca
     }
     const entities = placements.map(({ position, rotation, scale }, i) => {
       // Imported props use a centered, bottom-aligned pivot.
+      const dimensions = Array.isArray(scale) ? scale : [scale, scale, scale]
       const offset = source.pivot
         .clone()
-        .multiplyScalar(scale)
+        .multiply(new Vector3(...dimensions))
         .applyEuler(new Euler(...rotation))
       return {
         id: !i && replace ? replace.id : ctx.id(),
@@ -51,7 +52,7 @@ export async function placeGenerated(ctx, { name, bytes, placements, replace, ca
         prefab: prefab.id,
         position: new Vector3(...position).add(offset).toArray(),
         rotation,
-        scale: [scale, scale, scale],
+        scale: dimensions,
       }
     })
     const remove = existing && previous && previous !== existing
