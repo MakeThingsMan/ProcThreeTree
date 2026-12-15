@@ -13,6 +13,8 @@ export function deadStubsFromURL(params) {
     const param = 'deadStub' + key[0].toUpperCase() + key.slice(1)
     if (params.has(param)) settings[key] = Number(params.get(param))
   }
+  if (params.has('deadStubScale') && settings.length == null)
+    settings.scale = Number(params.get('deadStubScale'))
   try {
     return deadStubSettings(Object.keys(settings).length ? settings : true)
   } catch {
@@ -28,6 +30,8 @@ export function deadStubPanel(root, target, { change, begin, commit }) {
   const toggle = panel.firstElementChild,
     site = panel.lastElementChild
   const draft = { ...(target.deadStubs ?? deadStubDefaults) }
+  delete draft.scale
+  if (draft.length == null) draft.length = deadStubDefaults.length
   site.hidden = !target.deadStubs
   toggle.onclick = () => {
     begin?.()
@@ -51,7 +55,10 @@ export function deadStubPanel(root, target, { change, begin, commit }) {
     ['amount', 'Amount', 1, '%', 100],
     ['low', 'Lowest on bole', 1, '%', 100],
     ['high', 'Highest on bole', 1, '%', 100],
-    ['scale', 'Scale', 0.01, '×', 1],
+    ['length', 'Length', 1, '%', 100],
+    ['thickness', 'Thickness', 1, '%', 100],
+    ['taper', 'Taper', 1, '%', 100],
+    ['variation', 'Variation', 1, '%', 100],
   ]) {
     slider(
       site,
@@ -68,8 +75,4 @@ export function deadStubPanel(root, target, { change, begin, commit }) {
       multiplier,
     )
   }
-  const hint = document.createElement('p')
-  hint.textContent =
-    'Bare breaks on the trunk. Lowest and highest are fractions of full trunk height, so the band can run above crown start beside live branches. Scale sets the typical size; each stub still varies around it.'
-  site.append(hint)
 }
