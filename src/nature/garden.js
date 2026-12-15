@@ -1,4 +1,4 @@
-import { v, origin, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
+import { v, origin, up, polar, shift, shade, mix, colour, turn, pi, tau } from './brush.js'
 import { bamboo } from './canopy.js'
 const { sin, cos, abs, sqrt, max } = Math
 // Head structure: radius, petal count, whorls, cup depth, petal shape, spread.
