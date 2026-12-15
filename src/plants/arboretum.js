@@ -24,6 +24,7 @@ const habits={
  windswept:[.84,[.91,.87,1,.67,.28],.08,.56,.41,.82,.18,1.02,7,5],
 }
 const bladeDetails = {
+  'Field Elm': { acuminate: 0.16 },
   Durian: { acuminate: 0.42 },
   'Java Plum': { acuminate: 0.18 },
   'Malay Apple': { acuminate: 0.25 },
