@@ -55,10 +55,43 @@ window.addEventListener('load', async () => {
     choose(button.dataset.choice)
     check(button.getAttribute('aria-pressed') === 'true', 'Theme selection')
     check(localStorage.getItem('tree-theme') === button.dataset.choice, 'Theme preference')
-    colours.add(bg())
+    const tokens = getComputedStyle(document.documentElement)
+    colours.add(bg() + tokens.getPropertyValue('--accent'))
   }
-  check(colours.size === 12, 'Duplicate or missing themes')
+  check(colours.size === 25, 'Duplicate or missing themes')
+  const shown = () => [...el('themeGrid').children].filter((b) => !b.hidden).length
+  for (const [name, count] of [
+    ['light', 11],
+    ['dark', 14],
+    ['season', 5],
+    ['all', 25],
+  ]) {
+    picker.querySelector('[data-filter="' + name + '"]').click()
+    check(shown() === count, 'Theme filter ' + name + ' ' + shown())
+  }
+  // Christmas lights dress conifers in the viewport, with a switch of their own.
+  choose('christmas')
+  const lit = async (want, msg) => {
+    for (let i = 0; i < 30 && el('stage').hasAttribute('data-lit') !== want; i++)
+      await new Promise(requestAnimationFrame)
+    check(el('stage').hasAttribute('data-lit') === want, msg)
+  }
+  await lit(false, 'Lights on a broadleaf')
+  check(el('treeLights').hidden, 'Light switch on a broadleaf')
+  el('search').value = 'Blue Spruce'
+  el('search').oninput()
+  el('trees').firstElementChild.click()
+  await new Promise((done) => setTimeout(done, 100))
+  await idle()
+  await lit(true, 'No lights on a conifer')
+  el('treeLights').click()
+  await lit(false, 'Lights stayed on')
+  el('treeLights').click()
+  await lit(true, 'Lights stayed off')
+  el('search').value = ''
+  el('search').oninput()
   choose('system')
+  await lit(false, 'Lights outside Christmas')
   check(original === bg(), 'Theme reset failed')
   tag('boreal')
   await el('forest').onclick()
@@ -67,7 +100,7 @@ window.addEventListener('load', async () => {
   slider('Variants each', 1)
   await idle()
   check(el('mix').children.length === 2 && models === 2, 'Incorrect forest palette ' + models)
-  const selected = Array.from(el('trees').querySelectorAll('[aria-pressed=true]'))
+  const selected = (await libraryCards((card) => card)).filter((card) => card.ariaPressed === 'true')
   const mixNames = Array.from(el('mix').querySelectorAll('span'), (span) => span.textContent)
   check(
     selected.length === 2 &&
@@ -138,8 +171,9 @@ window.addEventListener('load', async () => {
   el('related').click()
   await idle()
   check(el('mix').textContent === mix && models === 2, 'Lost related-seed cache')
+  const library = await libraryCards((card) => card)
   check(
-    selected.every((card) => card.isConnected && card.ariaPressed === 'true'),
+    selected.every((card) => library.includes(card) && card.ariaPressed === 'true'),
     'Lost forest selection',
   )
   let blob

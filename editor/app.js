@@ -25,6 +25,7 @@ import { resolveSpecies } from '../src/plants/names.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
 import { setupThemes } from './themes.js'
+import { treeLights, isLitSpecies } from './tree-lights.js'
 import { rememberTree } from './scene-recovery.js'
 import { modelEffects } from './effects.js'
 import { spritePanel } from './sprites/panel.js'
@@ -189,6 +190,7 @@ document.addEventListener('visibilitychange', () => {
   else frameLoop.resume()
 })
 const effects = modelEffects(renderer, scene, studio.sun, invalidate)
+const festiveLights = treeLights(scene, studio.sun, invalidate)
 const bake = impostorSettings(defaults),
   undo = [],
   redo = []
@@ -1993,6 +1995,14 @@ toggle('wind', (on) => {
   renderer.shadowMap.needsUpdate = true
   if (!on && tree) (woods.forest ?? tree).updateWind(0, 0)
 })
+document.addEventListener('themechange', () => {
+  if (document.documentElement.dataset.theme !== 'christmas') {
+    festiveLights.release()
+    $('treeLights').hidden = true
+    $('stage').removeAttribute('data-lit')
+  }
+  invalidate()
+})
 toggle('spin', (on) => (controls.autoRotate = on))
 toggle('grid', (on) => (ground.grid.visible = on))
 toggle('scaleFigure', (on) => {
@@ -2610,6 +2620,28 @@ function effectsAvailable() {
     (!(quad || chain) || diagnostic === 'lit')
   )
 }
+// Christmas lights only dress a whole conifer in the ordinary mesh view.
+function lightsAvailable() {
+  return (
+    document.documentElement.dataset.theme === 'christmas' &&
+    effectsAvailable() &&
+    isLitSpecies(tree.recipe.species) &&
+    !quad &&
+    !chain &&
+    !plantFocus &&
+    !barkView &&
+    !siteEditor?.isolate
+  )
+}
+function drawFestive() {
+  const available = lightsAvailable()
+  const on = available && themes.treeLights.on
+  if ($('treeLights').hidden === available) $('treeLights').hidden = !available
+  if ($('stage').hasAttribute('data-lit') !== on) $('stage').toggleAttribute('data-lit', on)
+  if (!on) return renderSpecimen()
+  Object.assign(festiveLights.options, themes.treeLights)
+  return festiveLights.draw(tree, preview ?? tree, renderSpecimen)
+}
 function render(t, delta) {
   if (designer.active) {
     const moving = controls.enabled && controls.update(delta)
@@ -2650,7 +2682,7 @@ function render(t, delta) {
       effects.draw(
         tree,
         quad ?? chain?.children[chain.currentLevel] ?? preview ?? tree,
-        renderSpecimen,
+        drawFestive,
         plantFocus || barkView,
       )
     if (!lastAxisRotation.equals(camera.quaternion)) {
