@@ -67,6 +67,7 @@ const nativeBark = {
   'Paraná Pine': 'scaly',
   'Sitka Spruce': 'scaly',
   'West Himalayan Spruce': 'scaly',
+  'Wollemi Pine': 'scaly',
   'Blue Spruce': 'scaly',
   'European Larch': 'scaly',
   'Japanese Larch': 'scaly',
@@ -312,6 +313,16 @@ export function structure(type, field, settings) {
         channel = clamp(0.91 * seam + 0.33 * split)
         lift = 0.14 * cut(grooves - 0.31, 0.3) + (ginkgo ? 0.17 : 0.34) * (ribs - 0.5)
         stain = 0.18 * grain + 0.26 * (ribs - 0.5) - 0.08 * seam
+        break
+      }
+      case 'Wollemi Pine': {
+        // Mature Wollemi bark carries soft rounded nodules of uneven size.
+        const bumps = noise(x + 0.004 * chip, y, period(53), period(46))
+        const knobs = clamp((bumps - 0.37 + 0.13 * grain) * 2.2)
+        const dome = knobs * knobs * (3 - 2 * knobs)
+        channel = 0.39 * (1 - dome) * clamp(1 - 1.42 * bumps)
+        lift = 0.41 * dome + 0.095 * chip
+        stain = 0.19 * grain + 0.23 * (dome - 0.5) + 0.22 * chip
         break
       }
       case 'Norway Spruce':

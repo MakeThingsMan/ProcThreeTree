@@ -188,6 +188,7 @@ const local = {
   'Wild Plum': { bark: '#594d42', barkType: 'furrowed' },
   Coihue: { bark: '#77726a', barkType: 'plate' },
   'Peach Tree': { bark: '#5f5651', barkType: 'satin' },
+  'Wollemi Pine': { bark: '#654334', grooveScale: 0.89, lichen: 0.092 },
   Ginkgo: { spots: 0.083, veins: 0.93, lichen: 0.18, bark: '#706356' },
   'Blue Spruce': { bark: '#736c70', lichen: 0.12 },
   'European Larch': { bark: '#78513d', grooveDepth: 1.26, lichen: 0.19 },
