@@ -19,7 +19,11 @@ export function blender({ data, programs }, templates, scene) {
   const items = [...scene.objects, ...scene.entities]
   const targets = new Set()
   for (const [who, item] of data.items.entries()) {
-    if (item.graph < 0 || !programs[item.graph].triggers.some(({ event }) => event < 2 || event >= firstSignal)) continue
+    if (
+      item.graph < 0 ||
+      !programs[item.graph].triggers.some(({ event }) => event < 2 || event >= firstSignal)
+    )
+      continue
     for (const { type, target } of programs[item.graph].steps) {
       if (
         target !== undefined &&

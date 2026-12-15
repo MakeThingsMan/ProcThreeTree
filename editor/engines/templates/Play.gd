@@ -14,6 +14,7 @@ var trees: Array[int] = []
 var levels := {}
 var variables := {}
 var memo := {}
+var grass := {}
 var timers := {}
 var modes := {}
 var streams := {}
@@ -33,8 +34,46 @@ func soften_leaves(node: Node) -> void:
 	for child in node.get_children():
 		soften_leaves(child)
 
+# The imported cutouts work without this. The shader adds Studio's wind and soil blend.
+func plant_grass(node: Node) -> void:
+	if node is MeshInstance3D and node.name.begins_with("Grass"):
+		var source = node.mesh.surface_get_material(0)
+		var texture: Texture2D = source.albedo_texture if source is BaseMaterial3D else null
+		if texture:
+			if not grass.has(texture):
+				var material := ShaderMaterial.new()
+				material.shader = load("res://Grass.gdshader")
+				material.set_shader_parameter("albedo_map", texture)
+				grass[texture] = material
+			node.material_override = grass[texture]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Import LODs would merge the separate cards.
+		node.lod_bias = 128.0
+	for child in node.get_children():
+		plant_grass(child)
+
+func blow_grass() -> void:
+	var zones: Array[Vector4] = []
+	var gusts: Array[Vector4] = []
+	for i in winds:
+		if zones.size() == 8 or not nodes[i].visible:
+			continue
+		var zone: Dictionary = items[i].wind
+		var yaw := Read(i, 4)
+		zones.append(Vector4(Read(i, 0), Read(i, 1), Read(i, 2), zone.radius * Read(i, 6) if zone.mode == "sphere" else 0.0))
+		gusts.append(Vector4(cos(yaw) * zone.strength, -sin(yaw) * zone.strength, zone.flutter, zone.pulse))
+	var count := zones.size()
+	zones.resize(8)
+	gusts.resize(8)
+	for material in grass.values():
+		material.set_shader_parameter("tree_grass_time", Clock)
+		material.set_shader_parameter("zone_count", count)
+		material.set_shader_parameter("zones", zones)
+		material.set_shader_parameter("gusts", gusts)
+
 func _ready():
 	soften_leaves(self)
+	plant_grass($Ground)
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://manifest.json"))
 	items = data.items
 	for i in items.size():
@@ -256,6 +295,7 @@ func dispatch(starting: bool):
 func sway():
 	if winds.is_empty():
 		return
+	blow_grass()
 	var zones := []
 	for i in winds:
 		if nodes[i].visible and zones.size() < 8:

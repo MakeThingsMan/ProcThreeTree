@@ -31,6 +31,30 @@ public static class TreeSceneImporter
         return (Color.LerpUnclamped(ground.linear, top.linear, up) * (sky / Mathf.PI)).gamma;
     }
 
+    // Painted grass arrives as cutouts. The shader adds Studio's wind and soil blend.
+    static void PlantGrass(GameObject ground)
+    {
+        var shader = AssetDatabase.LoadAssetAtPath<Shader>(Folder + "TreeGrass.shader");
+        var planted = new System.Collections.Generic.Dictionary<Texture, Material>();
+        foreach (var mesh in ground.GetComponentsInChildren<MeshRenderer>()) {
+            if (!mesh.name.StartsWith("Grass ")) continue;
+            mesh.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var source = mesh.sharedMaterial;
+            var texture = source && source.HasProperty("baseColorTexture") ? source.GetTexture("baseColorTexture") : null;
+            // The shader needs URP. Other pipelines keep the imported cutout.
+            if (!texture || !shader || !shader.isSupported || !UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline) continue;
+            if (!planted.TryGetValue(texture, out Material material)) {
+                if (!AssetDatabase.IsValidFolder(Folder + "Materials"))
+                    AssetDatabase.CreateFolder(Folder.TrimEnd('/'), "Materials");
+                material = new Material(shader);
+                material.SetTexture("_MainTex", texture);
+                AssetDatabase.CreateAsset(material, Folder + "Materials/Grass" + planted.Count + ".mat");
+                planted.Add(texture, material);
+            }
+            mesh.sharedMaterial = material;
+        }
+    }
+
     [MenuItem("Tools/TreeGen/Create Grove")]
     public static void Create()
     {
@@ -51,7 +75,7 @@ public static class TreeSceneImporter
         var root = new GameObject("Grove").AddComponent<TreeScene>();
         root.manifest = source;
         root.nodes = new Transform[doc.items.Length];
-        PrefabUtility.InstantiatePrefab(ground, root.transform);
+        PlantGrass((GameObject)PrefabUtility.InstantiatePrefab(ground, root.transform));
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
         // Studio divides diffuse light by pi. Unity's light intensities already include it.
