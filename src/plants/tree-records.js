@@ -118,7 +118,7 @@ export const arboretum = [
   ["Torrey Pine","Pinus torreyana","north-america usa california","coastal dry","windswept",11,44,24,63,15,"furrowed","#724739","pine",472,6,5,36,"#607053","evergreen"],
   ["Knobcone Pine","Pinus attenuata","north-america usa california","dry chaparral","plume",12,29,21,32,20,"furrowed","#60483e","pine",337,7,3,21,"#587040","evergreen cone-bearing"],
   ["Bishop Pine","Pinus muricata","north-america usa california","coastal forest","windswept",14,39,29,52,17,"block","#684a3b","pine",353,8,2,25,"#3d6045","evergreen"],
-  ["Western White Pine","Pinus monticola","north-america canada usa","mountain forest","cone",28,55,27,24,31,"scaly","#6c6053","pine",341,9,5,22,"#436c53","evergreen silver"],
+  ["Western White Pine","Pinus monticola","north-america canada usa","mountain forest","cone",28,55,27,24,31,"block","#6c6053","pine",341,9,5,22,"#436c53","evergreen silver"],
   ["Whitebark Pine","Pinus albicaulis","north-america canada usa","mountain alpine","twisted",10,36,17,41,15,"scaly","#a09583","pine",313,8,5,17,"#38583b","evergreen"],
   ["Limber Pine","Pinus flexilis","north-america canada usa","mountain dry","windswept",12,41,22,43,17,"plate","#7b7466","pine",354,7,5,19,"#365e43","evergreen"],
   ["Rocky Mountain Bristlecone Pine","Pinus aristata","north-america usa","mountain alpine","twisted",8,41,16,47,13,"fibrous","#967251","pine",283,12,5,15,"#385b3c","evergreen"],
