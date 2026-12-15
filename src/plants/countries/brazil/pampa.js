@@ -45,7 +45,7 @@ export const pampa = [
     canopy('Broadleaf',[18.46,.453,.457,.381,.626,18,7,.181,.448,.174],
       ['compound',.242,1.046,'#3e6129','#98bc56'],
       ['furrowed','#76614e',1.468,1.341,.289],
-      crown(.903,[.752,.98,1,.756,.369],.043,.92),pinnate(.381,5,7,false))),
+      crown(.903,[.752,.98,1,.756,.369],.043,.92),{...pinnate(.381,5,7,false),divided:true})),
   plant(1207, 'Winged Broom', 'Baccharis trimera', 'Pampa woodland and scrub',
     'open grassland pasture', 'upright green winged',
     'Three green wings follow each jointed upright stem in place of prominent leaves.',
