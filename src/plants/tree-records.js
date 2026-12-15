@@ -276,7 +276,7 @@ export const arboretum = [
   ["Kiaat","Pterocarpus angolensis","africa south-africa","woodland dry","open",14,49,31,59,16,"reticulate","#655b50","compound",324,6,0,33,"#537737","deciduous"],
   ["Cape Beech","Myrsine melanophloeos","africa south-africa","mountain forest","column",13,33,26,34,18,"fine","#766a5e","obovate",214,14,0,21,"#34513a","evergreen"],
   ["African Pencil Cedar","Juniperus procera","africa","mountain forest","spire",24,52,26,24,34,"fibrous","#866249","scale",317,9,42,21,"#306046","evergreen"],
-  ["Tree Fuchsia","Halleria lucida","africa south-africa","forest coastal","dome",10,36,19,49,17,"scaly","#786d5c","ovate",281,11,18,21,"#376839","evergreen opposite flowering red"],
+  ["Tree Fuchsia","Halleria lucida","africa south-africa","forest coastal","dome",10,36,19,49,17,"furrowed","#918c84","ovate",281,11,18,21,"#376839","evergreen opposite flowering red"],
   ["Msasa","Brachystegia spiciformis","africa","woodland savanna","umbrella",14,53,24,63,15,"scaly","#77614b","even",352,4,0,31,"#557738","deciduous bronze"],
 
   // Southern temperate forests
