@@ -7,7 +7,7 @@ export const palms = [
     'A massive fibrous base supports a low fountain of long regular combs of dark green leaflets.',
     palm([5.88,.282,.119,.673,.741,23,9,.235,.178,.518],
       ['frond',.319,1.335,'#21452c','#7b9442'],
-      ['fibrous','#594238',1.71,.969,.261],
+      ['ringed','#735d4b',1.07,.969,.261],
       .048,[-.317,1.36,.237,.126,.015,.077,.116])),
   plant(1394, 'Solitary Açaí Palm', 'Euterpe precatoria', 'Native palms',
     'humid lowland forest', 'slender drooping',
