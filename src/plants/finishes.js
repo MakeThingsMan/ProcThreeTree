@@ -93,6 +93,9 @@ const finishes = {
   furrowed: [0.88, 0.5, 0.43, 0.39],
 }
 const local = {
+  'Patagonian Cypress': { leafSpacing: 0.619, irregularity: 0.823 },
+  'Winter’s Bark': { underside: '#dbdfcd', undersideMix: 0.64, leafRoughness: 0.37, leafCup: 0.073 },
+  'Chilean Hazelnut': { leafRoughness: 0.35, spots: 0.095, undersideMix: 0.31 },
   Babul: { twigSmooth: 0.78, youngBark: '#806d50', spots: 0.06, irregularity: 0.22 },
   Ber: { underside: '#d8dcc8', undersideMix: 0.69, venation: 'arcuate', margin: 'serrate' },
   'Ber Tree': { underside: '#d2d8ae', undersideMix: 0.55, venation: 'arcuate' },
@@ -173,7 +176,7 @@ const local = {
 }
 const glossy = new Set(
   names(
-    'Southern Magnolia|English Holly|Lilly Pilly|Avocado Tree|Sweet Orange|Lemon Tree|Rubber Tree|Mango|Oleander|Common Box|Myrtle|Kauri|Fiddle-leaf Fig|Sacred Fig|Surinam Cherry',
+    'Southern Magnolia|English Holly|Lilly Pilly|Avocado Tree|Sweet Orange|Lemon Tree|Rubber Tree|Mango|Oleander|Common Box|Myrtle|Kauri|Fiddle-leaf Fig|Sacred Fig|Surinam Cherry|Coigüe|Ulmo',
   ),
 )
 const opposite = new Set(

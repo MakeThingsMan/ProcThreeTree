@@ -21,6 +21,15 @@ Section choices stay in this browser, separately for each inspector tab and asse
 
 ## Adjust the trunk and mesh
 
+Open **Shape → Trunk** (**Stems** for shrubs). **Height** sets the growth target in metres. The **Mesh** readout measures the generated bounding box including roots. Width is the larger horizontal extent. The top of the crown can finish above or below the target, especially on a leaning, pollarded or wind-shaped tree.
+
+- **Natural growth** is the default. Raising Height lengthens the trunk, lets branches spread more slowly than the tree grows tall and gives longer shoots more foliage. Palms gain most of their height below the fronds. Leaves and fruit retain their preset size, with a size limit for extreme miniatures. Use **Shape → Foliage → Leaf scale** for larger leaves. **Base radius** stays independently editable.
+- **Legacy scaling** reproduces the previous height behaviour, including proportional broadleaf sizing. Older saved TreeGen plant projects with a custom height open in this mode. Choose **Natural growth** and save to switch.
+
+To compare, select **English Oak**, set seed **42**, choose **25 m** for the [viewport scale](#viewport-scale) and enable **Human scale**. Compare the same tree at **10 m** and **20 m**, then switch Height mode. **Fit** automatically changes the camera distance. A taller crown can increase the triangle count, so check your LODs before export.
+
+![English Oak with the 10 m preset and both 20 m height modes at the same viewport scale](height-comparison.png)
+
 Open **Shape → Mesh & textures → Advanced mesh**. **Along curve** sets the number of segments along each limb. **Ring profile** sets the number of sides around it. Both accept 0.25× to 2×. Start at 1×, reduce one slider at a time and check the silhouette in wireframe. These controls keep the seed, leaf positions and drawn endpoints fixed.
 
 Open **Shape → Trunk → Noise and smoothing**. Use **Trunk noise** for bends, **Noise scale** for their frequency and **Path smooth** to soften them. **Tip radius** is the fraction of the branch base radius retained at its tip. Increasing it closes the wider ends in both full and reduced meshes.
@@ -164,7 +173,7 @@ The editor remembers the choice in your browser when local storage is available.
 
 When the filter panel is collapsed, the active filters appear below Search. Select the × on a filter to remove just that condition, or choose **Clear filters** to reset the search and all filters. Favourites stay saved when you clear the filter.
 
-Use [country collections](countries.md) to narrow the library. **All categories → Countries** shows every tagged plant, including crops. **Native range · Kew** shows plants with a native record for that country. **Country additions** shows one of 67 groups from 448 new models. **Ecuador** has [mainland and Galápagos filters](ecuador.md). Select a tree and open **Shape → Epiphytes** to [attach plants to its branches](ecuador.md#attach-plants-to-a-tree). **Madagascar** has [separate filters](madagascar.md) for the six native baobabs and for species recorded as native only in Madagascar. **Brazil biomes** filters [Brazil](brazil.md) by six recorded phytogeographic domains. The number beside each menu item is the unfiltered count. Search and tags can reduce it further.
+Use [country collections](countries.md) to narrow the library. **All categories → Countries** shows every tagged plant, including crops. **Native range · Kew** shows plants with a native record for that country. **Country additions** shows one of 68 groups from 451 new models. **Ecuador** has [mainland and Galápagos filters](ecuador.md). Select a tree and open **Shape → Epiphytes** to [attach plants to its branches](ecuador.md#attach-plants-to-a-tree). **Madagascar** has [separate filters](madagascar.md) for the six native baobabs and for species recorded as native only in Madagascar. **Brazil biomes** filters [Brazil](brazil.md) by six recorded phytogeographic domains. The number beside each menu item is the unfiltered count. Search and tags can reduce it further.
 
 Under **All categories → Regional palettes**, choose [Colombian mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-forest&species=Quind%C3%ADo+Wax+Palm) or [Colombian páramo](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-paramo&species=Frailej%C3%B3n) to browse three mountain forest presets or eight páramo presets. Choose [Colombia](https://samg-coder.github.io/ProcThreeTree/?collection=colombia&species=Red+Mangrove) to see all 194 presets. [Compare the original six additions with the field photos](colombia.md).
 
@@ -176,7 +185,7 @@ Choose **All categories → Regional palettes → Kutch · 13** to browse [Kutch
 
 Choose **All categories → All new trees · 295** to browse the [arboretum](arboretum.md). Start with the 24 material studies or choose a regional collection. The original 640 asset IDs are unchanged.
 
-Open **All categories → Nature expansion · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 1,441 assets is in a named collection.
+Open **All categories → Nature expansion · 72** to browse the [nine new collections](collections.md). They include trees, berries, kitchen herbs, orchids, air plants, mosses, liverworts, lichens, fungi, marsh plants, shells, timber, corals and sponges. Every one of the 1,444 assets is in a named collection.
 
 For the earliest models, choose **First 101 trees**, **Original trees**, **Original shrubs**, **Original grasses** or **Original wildflowers** in the same menu. Under **Tree categories**, **Fern** shows the two tree ferns. The **Ferns** asset type lists the 16 ground ferns.
 
@@ -198,7 +207,7 @@ Select **Trees**, **Bushes & shrubs**, **Grasses**, **Wildflowers**, **Crops** o
 
 Search by common or botanical name, filter by category or star a favourite. Combine words from names and tags in any order. Try **Australia orchid**, **red fan** or **purple kitchen**. Grid, List and Details use the same filters. Favourites stay on this device when the browser allows local storage.
 
-Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 1,441 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
+Use **Add tag** to combine regions, habitats, tree types, visible traits, bark and foliage. Every selected tag must match. The tags below the current species name are clickable. Select **+** to reveal the remaining tags, remove an active tag with **×**, or choose **Clear filters** to return to all 1,444 assets. Sort by name, preset height, type, category, first region or geometry statistics. Filtering leaves the current tree in the viewport until you select another.
 
 Open [European conifers, tallest first](https://samg-coder.github.io/ProcThreeTree/?tags=europe,conifer&sort=height-desc) for a worked example. Locations and habitats are suggestions for scene design. A species can have several regions and the tags do not describe its entire range.
 
@@ -481,7 +490,7 @@ Effects run on real-time meshes, LOD previews and lit impostors. Forest, Compare
 
 For 2D games, open **Export → Textures & images → Sprite & sheet**. Choose a single image, wind animation or directional views. Set the frame resolution, resize filter, style and target engine. [Preview and import the exported sheet](sprites.md).
 
-For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.14.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
+For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.15.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skinning.md).
 
 Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](exports.md#roblox-studio).
 
@@ -495,7 +504,7 @@ Open **Lighting** and try Daylight, Sunset or Dark. Change the sun angle and sky
 2. Choose one of the [seven impostor methods](impostors.md) or **Mesh only**. **Full sphere** and **Latitude rows** support cameras below a model. **Advanced impostors** contains the capture, blend, lighting and map export controls.
 3. Click any level to preview its geometry. **Below** is the projected tree height as a percentage of the viewport. For example, 20% on a 1080p screen means 216 pixels. Enter descending values or click **Auto balance** to derive switches from the tree's triangle count and number of levels. Editing a value keeps it fixed across tree changes.
 4. Enable **Follow camera** and zoom out. **Switch buffer** adds hysteresis to avoid repeated swaps near a boundary. With a 20% switch and an 8% buffer, the higher level returns at 21.6%. Switching is discrete.
-5. Choose **Bundle format** and **Export LOD bundle**. The ZIP contains one file per mesh, `lod.json` with screen thresholds, bounds and triangle counts, `recipe.json` with the editor settings, and the selected atlas if enabled. Import the recipe to edit again. Use the [runtime example](rendering.md#screen-size-lods) to switch levels in Three.js.
+5. Choose **Bundle format** and **Export LOD bundle**. The ZIP contains [one GLB with shared textures](shared-lods.md) or one file per mesh, `lod.json` with screen thresholds, bounds and triangle counts, `recipe.json` with the editor settings, and the selected atlas if enabled. Import the recipe to edit again. Use the [runtime example](rendering.md#screen-size-lods) to switch levels in Three.js.
 
 ### Export a single asset
 

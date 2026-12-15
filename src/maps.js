@@ -159,6 +159,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const profile = foliageProfile(p),
     sample = {}
   const { form, ribs = 8, teeth = 0, bend = 0 } = profile
+  const ulmo = !extra && organ === 'bloom' && profile.axillary === 'ulmo'
   const organTint = extra ? new T.Color(p.organColour).convertLinearToSRGB().toArray() : null
   const gumFlowers = gumBlossom(p)
   const rng = random(p.seed)
@@ -188,7 +189,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       u = (u * 2) % 1
       v = (((v * 2) % 1) - 0.021) / 0.958
       const signed =
-        2 * u - 1 + sin(v * PI) * (0.035 * sin(v * 4 + variant * 3) + bend * (variant % 2 ? 1 : -1))
+        2 * u -
+        1 +
+        sin(v * PI) *
+          (0.035 * sin(v * 4 + variant * 3) +
+            bend * (variant % 2 ? 1 : -1) * (profile.gumBlade && !(variant % 2) ? 0.39 : 1))
       const x = abs(signed),
         side = Math.sign(signed)
       const serration =
@@ -282,6 +287,13 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       }
       if (!form && (p.shape === 'wattle' || p.shape === 'lance' || p.shape === 'frond'))
         outline = 0.9 * pow(lobes, 0.63) * (0.99 + 0.18 * sin(f * PI * 2)) + serration * 0.26
+      if (profile.gumBlade) {
+        const sickle = variant % 2
+        const adult = (sickle ? 0.84 : 0.91) * pow(lobes, 0.62 + 0.34 * f) * (1.13 - 0.32 * f)
+        const juvenile = 0.91 * pow(lobes, 0.46) * (1.03 - 0.16 * f)
+        outline = mix(adult, juvenile, profile.gumJuvenile ?? 0) + 0.11 * serration
+        lateral = f - 0.24 * x - 0.074 * x * x + 0.017 * side
+      }
       if (p.shape === 'round') {
         outline =
           0.94 * pow(lobes, 0.53) * (1.12 - 0.49 * f) + 0.023 * sin(f * (teeth || 18) * PI * 2 + variant)
@@ -297,6 +309,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const dist = abs(lateral * ribs - Math.round(lateral * ribs))
       const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
       vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
+      if (profile.gumBlade) {
+        const margin = exp(-abs(x - 0.89 * outline) * 76)
+        vein =
+          0.83 * rib + 0.39 * exp(-dist * 20) * (1 - 0.61 * x) + 0.18 * margin + 0.17 * exp(-network * 9)
+      }
       if (form === 'strap' || p.shape === 'frond')
         vein = rib + 0.43 * exp(-abs(sin(x * (1 + 0.5 * f) * ribs * PI)) * 7)
       if (profile.blade === 'Outeniqua Yellowwood')
@@ -616,6 +633,19 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const rim = core ? 0.91 - 0.16 * f : 0.94 * pow(sin(PI * f), 0.7) * (1.3 - 0.72 * f)
         alpha = v > 0 && v < 1 && x < rim ? 1 : 0
         vein = core ? 0.39 * pow(abs(cos(18 * x)), 4) : 0.35 * rib + 0.2 * (1 - x)
+      } else if (ulmo && flower) {
+        // The reduced mesh uses one cutout per flower. Four lobes taper
+        // back to the same amber centre as the solid corolla.
+        const dy = (f - 0.5) * 1.86
+        const angle = Math.atan2(signed, dy) + variant * 0.51
+        const r = Math.hypot(signed, dy)
+        const lobe = Math.max(abs(cos(angle)), abs(sin(angle)))
+        const u = (r * lobe) / 0.91
+        const v = r * Math.sqrt(Math.max(0, 1 - lobe * lobe))
+        const rim = 0.348 * pow(sin(PI * sat(u)), 0.54) * (0.55 + 0.93 * u)
+        alpha = stem || r < 0.21 || v < rim ? 1 : 0
+        vein = 0.23 * exp(-abs(sin(angle * 12)) * r * 8)
+        pollen = r < 0.29 + 0.026 * sin(angle * 31) ? 1 : 0
       } else if (flower) {
         const dy = (f - 0.5) * 1.74,
           angle = Math.atan2(signed, dy)
@@ -740,11 +770,14 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       height[i] =
         0.093 * (1 - x) + 0.059 * vein + 0.165 * mottle - 0.031 * freckles + 0.01 * sin(45 * x + f * 15)
       t = sat(t + 0.36 * v + 0.24 * vein + 0.07 * variant + 0.43 * mottle + edge)
-      if (mixed && !extra) {
+      if ((mixed || profile.axillary) && !extra) {
         t = flower ? 0.96 + 0.04 * t : 0.055 * t
       }
       ao = 0.81 + 0.18 * f - 0.19 * freckles
       rough = p.leafRoughness - 0.12 * vein + 0.12 * grain + 0.15 * freckles
+      const wax =
+        !flower && profile.gumWax ? profile.gumWax * (0.57 + 0.37 * mottled + 0.11 * variant) : 0
+      rough += 0.17 * wax
       value = 0.82 + 0.18 * f + mottle + 0.226 * vein - 0.25 * freckles
       if ((fruit || berry) && flower) {
         const d = sat(Math.hypot(signed, (f - 0.54) * 2.19))
@@ -760,9 +793,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           : 0
       for (let c = 0; c < 3; c++) {
         let colour = mix(tint[c], tip[c], t)
+        if (wax) colour = mix(colour, c === 0 ? 0.53 : c === 1 ? 0.64 : 0.68, wax)
         if (p.shape === 'bloom' && flower)
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
         if (p.shape === 'bloom' && flower) {
+          if (ulmo && pollen) colour = [0.98, 0.59, 0.12][c] * (0.78 + 0.36 * speck)
           if (berry) colour = tip[c] * (variant === 2 ? 0.85 : 1.12)
           if (profile.bracts && Math.hypot(signed, (f - 0.5) * 1.74) < 0.166)
             colour = [0.76, 0.72, 0.18][c]
@@ -808,7 +843,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (extra && flower)
           colour = pollen ? mix(organTint[c], [1, 0.78, 0.35][c], pollen) : organTint[c]
         if (!flower && profile.youth)
-          colour = mix(colour, c === 2 ? 0.13 : c === 1 ? 0.71 : 0.67, profile.youth * 0.56)
+          colour = profile.flush
+            ? mix(colour, profile.flush[c], profile.youth)
+            : mix(colour, c === 2 ? 0.13 : c === 1 ? 0.71 : 0.67, profile.youth * 0.56)
         if (season && !flower) {
           const fade = c === 0 ? 0.91 + 0.12 * age : 1.19 - (c === 1 ? 0.46 : 0.61) * age
           colour = mix(colour, parchment[c] * (0.93 + 0.17 * t + mottle) * fade, season)

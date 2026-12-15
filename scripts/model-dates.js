@@ -12,8 +12,11 @@ import { modelDates } from '../src/model-dates.js'
 const now = new Date().toISOString().slice(0, 19) + 'Z'
 const rows = assetCatalog.map(({ name, id, botanicalName, type, tags }) => {
   const [created, updated, previous] = modelDates[name] ?? []
+  // The shared Height control leaves the model at its authored height
+  // unchanged. Keep historical fingerprints when adding its default.
+  const preset = presets[name] ?? rockPresets[name]
   const fields = [
-    presets[name] ?? rockPresets[name],
+    preset?.heightMode === 'natural' ? { ...preset, heightMode: undefined } : preset,
     ...(Object.hasOwn(nature, name) ? [nature[name]] : []),
     foliageProfiles[name],
     shrubs[name],

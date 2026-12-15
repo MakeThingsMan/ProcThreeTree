@@ -1,4 +1,5 @@
 import { assetCatalog } from '../catalog.js'
+import { resolveSpecies } from '../plants/names.js'
 import { grow } from '../grow.js'
 import { rules } from '../rules.js'
 import { isPatchMesh } from '../plants/catalog.js'
@@ -46,7 +47,7 @@ function reference(asset) {
 }
 
 export function studyReference(species) {
-  const asset = assets.get(species)
+  const asset = assets.get(resolveSpecies(species))
   if (!asset) throw new RangeError('Unknown study asset')
   return structuredClone(reference(asset))
 }

@@ -32,8 +32,8 @@ import {
   plantVariants,
   cardLayouts,
 } from './plants/catalog.js'
-import { resolveSpecies } from './plants/kutch.js'
-// Lengths other than height and radius are relative to a 10 m specimen.
+import { resolveSpecies } from './plants/names.js'
+// Foliage dimensions use the species' reference height in 10 m units.
 const base = {
   seed: 334,
   detail: 'balanced',
@@ -2261,6 +2261,7 @@ for (const [name, p] of Object.entries(presets)) {
   sources.push(name)
   presets[name] = {
     ...p,
+    heightMode: 'natural',
     ...finish(name, p, plantKind[name] === 'shrub'),
     ...specimenPresets[name],
     ...arboretumPresets[name],
@@ -2313,6 +2314,7 @@ export const limits = {
   variation: [0, 1],
 }
 export const options = {
+  heightMode: ['natural', 'legacy'],
   planes: Object.keys(cardLayouts),
   detail: ['balanced', 'closeup'],
   shape: [
@@ -2357,6 +2359,9 @@ export const options = {
   resolution: [128, 256, 512, 1024, 2048, 4096],
   barkResolution: [0, 256, 512, 1024, 2048, 4096],
 }
+export function presetHeight(species) {
+  return presets[species]?.height ?? base.height
+}
 export function plantLimits(species, key) {
   if (isNature(species)) return natureLimits[key]
   if (isRock(species)) return rockLimits[key]
@@ -2371,6 +2376,7 @@ export function plantLimits(species, key) {
 export const pinePreset = (species) => species.endsWith(' Pine') || species === 'Two-needle Pinyon'
 
 export function barkPreset(species, barkSource) {
+  barkSource = resolveSpecies(barkSource)
   const donor = rules({ species: barkSource === 'native' ? species : barkSource })
   return { barkSource, ...Object.fromEntries(barkKeys.map((k) => [k, donor[k]])) }
 }
@@ -2396,6 +2402,10 @@ export function rules(input = {}) {
 function baseRecipe(input) {
   if (isNature(input.species)) return natureRecipe(input, options)
   if (isRock(input.species)) return rockRules(input, options)
+  const barkSource = resolveSpecies(input.barkSource)
+  const leafSource = resolveSpecies(input.leafSource)
+  if (barkSource !== input.barkSource || leafSource !== input.leafSource)
+    input = { ...input, barkSource, leafSource }
   const name = resolveSpecies(input.species)
   const species = Object.hasOwn(presets, name) ? name : 'English Oak'
   const woody = !presets[species].planes

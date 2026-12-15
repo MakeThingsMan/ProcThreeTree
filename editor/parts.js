@@ -12,7 +12,7 @@ import { generateMaps, createMaps } from '../src/maps.js'
 // vertex tint must invalidate geometry as well as the corresponding texture.
 const fields = {
   geometry:
-    'species seed habit variant planes coastalExposure windAngle detail curveRes ringRes bark barkType barkScale scars development leanZ height radius bend trunkNoise trunkNoiseScale trunkSmooth lean flare surfaceRoots branches start spread lift twist forks tipRadius irregularity density leafSize droop shape leaf tips variation weathering',
+    'species seed habit variant planes coastalExposure windAngle detail curveRes ringRes bark barkType barkScale scars development leanZ height heightMode radius bend trunkNoise trunkNoiseScale trunkSmooth lean flare surfaceRoots branches start spread lift twist forks tipRadius irregularity density leafSize droop shape leaf tips variation weathering',
   bark: 'species seed resolution barkResolution bark barkType barkDevelopment ridges roughness weathering lichen scars',
   leaf: 'species seed resolution shape leaf tips spots veins',
 }

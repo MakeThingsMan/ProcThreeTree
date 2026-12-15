@@ -11,7 +11,7 @@ The first milestone sets a minimum for each country, counting a botanical preset
 3. Keep the seed fixed and compare **Geometry → High detail** and **Mobile · low poly**. Check the branching and open spaces between trees. To inspect an individual plant, return to the model and use **Shape → Field references**.
 4. To change country, clear the active tags before choosing the next group. Selecting a group filters the list. Choose a plant to change the viewport.
 
-The first ten country collections added 100 presets at IDs 993–1092. [Brazil](brazil.md) adds 128 more at IDs 1093–1220, with six biome filters and 15 habitat groups. [Madagascar](madagascar.md) adds 100 native plants at IDs 1221–1320 in 12 groups. [Ecuador](ecuador.md) adds 120 native plants at IDs 1321–1440 in 12 groups, with separate mainland and Galápagos filters. The full catalogue has 1,362 plant presets. Multiple countries can share a species, so adding the rows together would count some species several times. The increase in a row also includes existing models with newly verified ranges.
+The first ten country collections added 100 presets at IDs 993–1092. [Brazil](brazil.md) adds 128 more at IDs 1093–1220, with six biome filters and 15 habitat groups. [Madagascar](madagascar.md) adds 100 native plants at IDs 1221–1320 in 12 groups. [Ecuador](ecuador.md) adds 120 native plants at IDs 1321–1440 in 12 groups, with separate mainland and Galápagos filters. [Chile](#chile) adds three native trees at IDs 1441–1443. The full catalogue has 1,365 plant presets. Multiple countries can share a species, so adding the rows together would count some species several times. The increase in a row also includes existing models with newly verified ranges.
 
 Use the country links to see the new renders. Click a total to open the filtered editor, or expand a reference table to compare one plant. The renders use the editor's Full profile. Photos informed the modelling choices and remain with the linked providers.
 
@@ -36,6 +36,7 @@ Four local export passes covered the first 100 additions, the 128 [Brazil additi
 | [Brazil](brazil.md) | 30 | 180 | [234](https://samg-coder.github.io/ProcThreeTree/?collection=brazil) | [232](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-native) | 128 |
 | [Madagascar](madagascar.md) | 5 | 130 | [136](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar) | [135](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-native) | 100 |
 | [Ecuador](ecuador.md) | 1 | 190 | [190](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador) | [190](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador-native) | 120 |
+| [Chile](#chile) | 25 | 50 | [56](https://samg-coder.github.io/ProcThreeTree/?collection=chile) | [55](https://samg-coder.github.io/ProcThreeTree/?collection=chile-native) | 3 |
 
 ## United States
 
@@ -277,9 +278,33 @@ Four local export passes covered the first 100 additions, the 128 [Brazil additi
 
 </details>
 
+## Chile
+
+[Temperate rainforest (3)](https://samg-coder.github.io/ProcThreeTree/?collection=chile-temperate-rainforest&species=Coig%C3%BCe)
+
+[Open Southern Chile (6)](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Coig%C3%BCe) under **Regional palettes**. Coigüe, Ulmo and Tepa have new models. Alerce, Canelo and Avellano chileno keep their original IDs and seeds.
+
+Use the scientific names to distinguish Coigüe (*Nothofagus nitida*) from *Nothofagus dombeyi*, and Tepa (*Laureliopsis philippiana*) from *Laurelia sempervirens*. The individual views fit each crown to its frame. Foliage and flowers use the editor’s canopy scale.
+
+![Six Southern Chile trees with foliage and Ulmo flower details](country-chile.webp)
+
+<details>
+<summary>Open the 6 models and their references</summary>
+
+| Model | Botanical name and native range | Reference | What to compare |
+| --- | --- | --- | --- |
+| [Alerce](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Alerce) | [*Fitzroya cupressoides*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:105034-2) | [Trees and Shrubs Online](https://www.treesandshrubsonline.org/articles/fitzroya/fitzroya-cupressoides/) · [Flora Arbórea de Chile](https://www.chilebosque.cl/fac/fac_fitzroya_cupressoides.html) | Compare the tall narrow crown, hanging scale sprays and reddish, vertically split bark. |
+| [Coigüe](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Coig%C3%BCe) | [*Nothofagus nitida*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:170375-2) | [Trees and Shrubs Online](https://www.treesandshrubsonline.org/articles/nothofagus/nothofagus-nitida/) · [Flora Arbórea de Chile](https://www.chilebosque.cl/fac/fac_nothofagus_nitida.html) | Look for ascending limbs and short, glossy leaves with an uneven base, a long point and four to six pairs of veins. |
+| [Canelo](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Canelo) | [*Drimys winteri*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:330748-2) | [Trees and Shrubs Online](https://www.treesandshrubsonline.org/articles/drimys/drimys-winteri/) · [Flora Arbórea de Chile](https://www.chilebosque.cl/fac/fac_drimys_winteri.html) | Look for leathery, smooth-edged blades that broaden towards the tip. |
+| [Ulmo](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Ulmo) | [*Eucryphia cordifolia*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:724849-1) | [Trees and Shrubs Online](https://www.treesandshrubsonline.org/articles/eucryphia/eucryphia-cordifolia/) · [Flora Arbórea de Chile](https://www.chilebosque.cl/fac/fac_eucryphia_cordifolia.html) | Check the narrow crown, paired oblong leaves with a shallow heart-shaped base and solitary four-petalled white flowers with a ring of stamens. |
+| [Avellano chileno](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Avellano+chileno) | [*Gevuina avellana*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:703659-1) | [Trees and Shrubs Online](https://www.treesandshrubsonline.org/articles/gevuina/gevuina-avellana/) · [Flora Arbórea de Chile](https://www.chilebosque.cl/fac/fac_gevuina_avellana.html) | Compare the spreading crown and glossy compound leaves with paired leaflets and a terminal leaflet. |
+| [Tepa](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Tepa) | [*Laureliopsis philippiana*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:136261-2) | [Trees and Shrubs Online](https://www.treesandshrubsonline.org/articles/laureliopsis/laureliopsis-philippiana/) · [Flora Arbórea de Chile](https://www.chilebosque.cl/fac/fac_laureliopsis_philippiana.html) | Follow the heavy descending lower limbs and hanging sprays of opposite, finely toothed leaves against a straight ash-grey trunk. |
+
+</details>
+
 ## Range data
 
-Brazil started with 30 tagged plants, Madagascar with five and Ecuador with one before their respective range reviews. The other starting counts refer to [the previous catalogue](https://github.com/SamG-Coder/ProcThreeTree/tree/c4a89c0). The [country index](../src/plants/country-ranges.js) derives country groups and taxon identifiers from R. Govaerts, [World Checklist of Vascular Plants v16](https://doi.org/10.34885/egs6-cp24), Royal Botanic Gardens, Kew (2026), used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Each record links the preset's botanical name to an accepted species. This does not establish the origin of a cultivar or local form.
+Brazil started with 30 tagged plants, Madagascar with five, Ecuador with one and Chile with 25 before their respective range reviews. The other starting counts refer to [the previous catalogue](https://github.com/SamG-Coder/ProcThreeTree/tree/c4a89c0). The [country index](../src/plants/country-ranges.js) derives country groups and taxon identifiers from R. Govaerts, [World Checklist of Vascular Plants v16](https://doi.org/10.34885/egs6-cp24), Royal Botanic Gardens, Kew (2026), used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Each record links the preset's botanical name to an accepted species. This does not establish the origin of a cultivar or local form.
 
 Reproduce the index with `node scripts/country-ranges.js <folder> --check` after extracting the two WCVP v16 CSV files into that folder. Omit `--check` to update it. No network connection is required by the editor. The [script](../scripts/country-ranges.js) lists the geographical codes and reviewed synonyms. It excludes introduced, extinct and doubtful records. The US includes the 50 states and DC. Shared areas such as Ireland and the cross-border Himalayan areas are omitted, so some native plants may be missing.
 

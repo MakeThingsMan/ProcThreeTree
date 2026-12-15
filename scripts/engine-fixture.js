@@ -11,6 +11,9 @@ const tree = createTree({
   seed: 413,
   resolution: 128,
   height: 9.3,
+  // Keep this reference asset identical to the native plugin test scenes
+  // and the published Unity screenshots across changes to height defaults.
+  heightMode: 'legacy',
   radius: 0.33,
 })
 const model = createMeshLOD(tree, 0.028)

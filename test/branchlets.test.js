@@ -24,6 +24,7 @@ const expected = {
   'Siberian Fir': 'fir',
   'English Yew': 'yew',
   'Italian Cypress': 'cypress',
+  'Patagonian Cypress': 'trimerous',
   'Monterey Cypress': 'cypress',
   'Western Redcedar': 'fan',
   'Western Larch': 'larch',
@@ -92,6 +93,7 @@ test('specialised shoots use connected stems, share the solid and texture layout
       if (layout === 'ranks' || layout === 'opposite') assert.equal(max, 2)
       if (layout === 'alternate' || layout === 'coastal') assert.equal(max, 1)
       if (layout === 'opposite') assert.ok([...sockets.values()].every((n) => n === 2))
+      if (layout === 'trimerous') assert.ok([...sockets.values()].every((n) => n === 3))
       if (layout === 'spur') assert.ok(max >= 12)
       if (layout === 'larch') {
         const tuft = species === 'Tamarack' || species === 'Japanese Larch' ? 15 : 18

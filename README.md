@@ -6,20 +6,22 @@
     <a href="https://samg-coder.github.io/ProcThreeTree/"><strong>Open Studio</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/docs/"><strong>Tutorials &amp; downloads</strong></a> &nbsp; · &nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/docs/#videos"><strong>Editor videos</strong></a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/TreeGen-Engines.zip">Engine kit</a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/TreeGen.zip">Offline Studio</a> &nbsp; · &nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.14.0">v2.14.0 release</a>
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/TreeGen-Engines.zip">Engine kit</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/TreeGen.zip">Offline Studio</a> &nbsp; · &nbsp;
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.15.0">v2.15.0 release</a>
   </p>
   <a href="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml"><img alt="Build and deployment status" src="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml/badge.svg?branch=main"></a>
 </div>
 
 [![TreeGen Studio with an English Oak and the Export menu](docs/screens/export.png)](https://samg-coder.github.io/ProcThreeTree/docs/#start)
 
-Choose from [1,362 plant presets](docs/studio.md#species-library), [54 scenery assets](docs/collections.md) and [25 rocks and formations](docs/rocks.md). Studio generates the geometry and textures locally in a WebGL2 browser. For offline use, extract the [current TreeGen.zip](https://samg-coder.github.io/ProcThreeTree/TreeGen.zip) and open `TreeGen.html`.
+Choose from [1,365 plant presets](docs/studio.md#species-library), [54 scenery assets](docs/collections.md) and [25 rocks and formations](docs/rocks.md). Studio generates the geometry and textures locally in a WebGL2 browser. For offline use, extract the [current TreeGen.zip](https://samg-coder.github.io/ProcThreeTree/TreeGen.zip) and open `TreeGen.html`.
 
-**New in 2.14.0** · [Start drawing](https://samg-coder.github.io/ProcThreeTree/?view=draw&ground&species=English+Oak&seed=17&v=2.14.0) · [Drawing tutorial](https://samg-coder.github.io/ProcThreeTree/docs/#draw)
+**New in 2.15.0** · [Southern Chile trees](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Coig%C3%BCe&v=2.15.0) · [Natural height](docs/studio.md#adjust-the-trunk-and-mesh) · [Fit roots to a site](docs/studio.md#root-sites)
 
-[Open Realism](https://samg-coder.github.io/ProcThreeTree/?view=shader&species=English+Oak&seed=42&shader=realism&v=2.14.0) · [Open Anime](https://samg-coder.github.io/ProcThreeTree/?view=shader&species=English+Oak&seed=42&shader=anime&v=2.14.0) · [Graph and export guide](docs/shader-graph.md)
+[Start drawing](https://samg-coder.github.io/ProcThreeTree/?view=draw&ground&species=English+Oak&seed=17&v=2.15.0) · [Drawing tutorial](https://samg-coder.github.io/ProcThreeTree/docs/#draw)
+
+[Open Realism](https://samg-coder.github.io/ProcThreeTree/?view=shader&species=English+Oak&seed=42&shader=realism&v=2.15.0) · [Open Anime](https://samg-coder.github.io/ProcThreeTree/?view=shader&species=English+Oak&seed=42&shader=anime&v=2.15.0) · [Graph and export guide](docs/shader-graph.md)
 
 ## Draw branches
 
@@ -60,9 +62,11 @@ The recordings use four source trees and 100 positions from `Planting.csv`. The 
 | [Godot 4.8 (0:40)](https://youtu.be/A_GRCrj6N7k) | Assign a shared Area3D to Wind Area and set Force Magnitude. | [0:44](https://youtu.be/YPlR0Tr0738?t=44) |
 | [Blender 5.2 (0:40)](https://youtu.be/q_VGgTOiThQ) | Link mesh data and animate the example scene’s wind shape keys. | [1:00](https://youtu.be/YPlR0Tr0738?t=60) |
 
+[Load several LODs from one GLB with shared textures](docs/shared-lods.md)
+
 ## Tutorial 1 · Export an English Oak
 
-1. [Open English Oak with seed 413](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&seed=413). Change the height under **Shape → Trunk**, then select **Save** to keep an editable JSON recipe.
+1. [Open English Oak with seed 413](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&seed=413). Adjust **Shape → Trunk → Height**. [Natural growth](docs/studio.md#adjust-the-trunk-and-mesh) adds shoots as the tree gets taller and keeps leaves near their preset size. Check the mesh dimensions and select **Save** for an editable JSON recipe.
 2. Under **LODs**, choose **Game**, three mesh levels and **Collision → Trunk + limbs**. Click a level to preview it. Adjust branch movement and leaf flutter under **Scene → Shader wind**.
 3. Choose **Export → Engine plugins** to save a `.treegen` file. Choose **Unreal Nanite** for a full-resolution source, **Wavefront mesh** for a single OBJ, or **Model + materials** for an OBJ ZIP with textures and a leaf mask.
 
@@ -70,7 +74,7 @@ The recordings use four source trees and 100 positions from `Planting.csv`. The 
 
 ## Tutorial 2 · Import the tree
 
-Extract the [complete engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/TreeGen-Engines.zip). Use your own export or [download the sample oak](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/TreeGen-Oak.zip). The sample includes an editable recipe, OBJ, FBX, PTT1, a three-level Mobile tree and the full Nanite source. Each file import works offline.
+Extract the [complete engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/TreeGen-Engines.zip). Use your own export or [download the sample oak](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/TreeGen-Oak.zip). The sample includes an editable recipe, OBJ, FBX, PTT1, a three-level Mobile tree and the full Nanite source. Each file import works offline.
 
 | Tutorial | Install from the kit | Check the result |
 | --- | --- | --- |
@@ -97,7 +101,7 @@ node scripts/bridge.js
 2. Choose a plant and adjust its shape. Use **Import current tree** or **Import from TreeGen Studio** in the editor to bring in a snapshot. Unreal also offers **Import Nanite from TreeGen Studio**.
 3. [Try a function call](https://samg-coder.github.io/ProcThreeTree/docs/#bridge) to read the model or change its height. Stop the local server with **Ctrl+C** when you finish.
 
-[Download individual plugins](https://samg-coder.github.io/ProcThreeTree/docs/#downloads) · [Offline illustrated guide](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/TreeGen-Guide.zip) · [Engine APIs and tests](docs/engines.md) · [Troubleshooting](https://samg-coder.github.io/ProcThreeTree/docs/#fixes)
+[Download individual plugins](https://samg-coder.github.io/ProcThreeTree/docs/#downloads) · [Offline illustrated guide](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/TreeGen-Guide.zip) · [Engine APIs and tests](docs/engines.md) · [Troubleshooting](https://samg-coder.github.io/ProcThreeTree/docs/#fixes)
 
 ## Explore Studio
 
@@ -115,7 +119,7 @@ Compare [23 palms, tree ferns, conifers and other trees](docs/evergreen-comparis
 
 ## Browser tools and grass tiles
 
-[Explore the 19 WebMCP tools](docs/webmcp.md) · [Open Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.14.0) · [Browse 40 new bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.14.0) · [Export shader wind](docs/skinning.md#shader-wind)
+[Explore the 19 WebMCP tools](docs/webmcp.md) · [Open Grass tiles](https://samg-coder.github.io/ProcThreeTree/?view=grass&v=2.15.0) · [Browse 40 new bushes](https://samg-coder.github.io/ProcThreeTree/?collection=bushes&v=2.15.0) · [Export shader wind](docs/skinning.md#shader-wind)
 
 Use a compatible browser agent to find, generate and edit plants, simulate growth, build a forest, bake impostors and prepare downloads. Open **Workspace → WebMCP tools** to inspect the commands. **Projects** also provides access on mobile. [See the local JavaScript interface and reusable tool registry](docs/webmcp.md).
 
@@ -127,15 +131,15 @@ The library now has 181 bushes and shrubs. Try the six additional growth forms. 
 
 ## Tree and material library
 
-[Browse 295 new trees](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.14.0) · [Explore 24 bark and leaf studies](docs/arboretum.md) · [Change the editor theme](docs/studio.md#theme-and-forests)
+[Browse 295 new trees](https://samg-coder.github.io/ProcThreeTree/?collection=arboretum&v=2.15.0) · [Explore 24 bark and leaf studies](docs/arboretum.md) · [Change the editor theme](docs/studio.md#theme-and-forests)
 
-Open [Manna Gum](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&view=bark&v=2.14.0) and choose **Material → Bark structure**. Adjust the rough base, lift the peeling ribbons and smooth the young limbs. Under **Foliage → Leaf source**, borrow a leaf from any of 683 trees or 181 shrubs. Edit the blade, arrangement and veins, then add flowers, fruit or cones.
+Open [Manna Gum](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&view=bark&v=2.15.0) and choose **Material → Bark structure**. Adjust the rough base, lift the peeling ribbons and smooth the young limbs. Under **Foliage → Leaf source**, borrow a leaf from any of 686 trees or 181 shrubs. Edit the blade, arrangement and veins, then add flowers, fruit or cones.
 
 [![TreeGen Studio with the Midnight theme and eight workspace previews](docs/themes.webp)](docs/studio.md#theme-and-forests)
 
 ## Skeletal meshes and GPU instancing
 
-[Open the skeletal preview](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.14.0) and drag a branch. Change the instance count to see one tree react while its neighbours keep swaying. Choose **Export → Skeletal mesh** on any of 883 flexible models to download a rig with an optional wind loop.
+[Open the skeletal preview](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.15.0) and drag a branch. Change the instance count to see one tree react while its neighbours keep swaying. Choose **Export → Skeletal mesh** on any of 883 flexible models to download a rig with an optional wind loop.
 
 [![An oak with its generated trunk and branch joints visible](docs/rig.webp)](docs/skinning.md)
 
@@ -159,7 +163,7 @@ Choose **Export → Sprite & sheet** on an individual model. Export a transparen
 
 [![Sprite export in Studio with an autumn English Oak and a 24-colour palette](docs/screens/sprites.png)](docs/sprites.md)
 
-The [2D projects](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/TreeGen-2D-projects.zip) compare still and animated River Red Gums in GameMaker, GDevelop and Construct 3. The RPG Maker MZ sample adds three English Oak events to a blank test map. [Setup instructions](examples/sprites/README.md) · [Seven export examples and offline style comparison](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.0/TreeGen-2D-examples.zip)
+The [2D projects](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/TreeGen-2D-projects.zip) compare still and animated River Red Gums in GameMaker, GDevelop and Construct 3. The RPG Maker MZ sample adds three English Oak events to a blank test map. [Setup instructions](examples/sprites/README.md) · [Seven export examples and offline style comparison](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.12.0/TreeGen-2D-examples.zip)
 
 ## Preview an impostor
 
@@ -179,7 +183,7 @@ Open one model, click **Compare** beside the scale menu, then select a second mo
 
 [![Garden Strawberry and Bell Pepper rendered in two linked viewports](docs/compare.webp)](docs/studio.md#compare-presets)
 
-Open [**Details**](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc) to sort 1,441 models by creation time, last update, category, region, height, foliage or triangle counts. On desktop, **Workspace → Compare statistics** expands the table. Drag a panel by its title bar to move it, or drag its edge to resize it. On mobile, tap the tree or sliders icon to open a resizable drawer. [Workspace controls and preset measurements](docs/studio.md#arrange-your-workspace)
+Open [**Details**](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc) to sort 1,444 models by creation time, last update, category, region, height, foliage or triangle counts. On desktop, **Workspace → Compare statistics** expands the table. Drag a panel by its title bar to move it, or drag its edge to resize it. On mobile, tap the tree or sliders icon to open a resizable drawer. [Workspace controls and preset measurements](docs/studio.md#arrange-your-workspace)
 
 ## Grow a tree over time
 
@@ -239,9 +243,11 @@ Path tracing opens at native viewport resolution with 128 samples per pixel and 
 
 Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The original 20 stones use 588 triangles at the first Mobile level. Formations have individual mesh budgets.
 
-## 1,362 plant presets
+## 1,365 plant presets
 
-[**Browse the 13 country collections**](docs/countries.md) for 448 new plants in 67 groups. Each entry links to its model, visual reference and native range. **All categories → Countries** includes cultivated and introduced plants. Choose **Native range · Kew** for a recorded native distribution, or **Country additions** to isolate a habitat.
+[**Browse the 14 country collections**](docs/countries.md) for 451 new plants in 68 groups. Each entry links to its model, visual reference and native range. **All categories → Countries** includes cultivated and introduced plants. Choose **Native range · Kew** for a recorded native distribution, or **Country additions** to isolate a habitat.
+
+Open [**Southern Chile**](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Coig%C3%BCe) under **Regional palettes** for Alerce, Coigüe, Canelo, Ulmo, Avellano chileno and Tepa. [Compare the six models with their botanical references](docs/countries.md#chile).
 
 To plant a grove, choose [Japan / Mountain forest](https://samg-coder.github.io/ProcThreeTree/?collection=japan-mountain-forest&species=Japanese+Hemlock). Open **Forest**, set the species limit to **4** and set the instance count above four. Keep the seed fixed when comparing the Full and Mobile profiles.
 
@@ -303,7 +309,7 @@ The editor opens all 92 wildflowers as full 3D patches with petals, leaves and s
 
 [Explore the 25 habitat additions](https://samg-coder.github.io/ProcThreeTree/?collection=habitats&theme=dark) · [Gallery and quality review](docs/habitats.md)
 
-The library contains **683 trees, 181 shrubs, 93 grasses, 92 wildflowers, 32 crops, 16 ferns and 265 additional botanical presets**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.
+The library contains **686 trees, 181 shrubs, 93 grasses, 92 wildflowers, 32 crops, 16 ferns and 265 additional botanical presets**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.
 
 [Browse shrubs](https://samg-coder.github.io/ProcThreeTree/?kind=shrub) · [Try crossed grass](https://samg-coder.github.io/ProcThreeTree/?kind=grass&variant=seeded&planes=cross) · [See peak bloom](https://samg-coder.github.io/ProcThreeTree/?kind=flower&variant=peak&planes=hash) · [Fly through a meadow](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=groundcover&count=1000&theme=dark) · [Gallery and reference guide](docs/plants.md)
 
@@ -325,7 +331,7 @@ The 10 spruces and 44 true pines now follow their supporting branches. Spruces c
 
 [![Procedural oak, spruce, acacia, ginkgo and palm foliage with cherry, magnolia, pōhutukawa, wattle and apple details](docs/shoots-highlights-preview.webp)](docs/shoots.md)
 
-The flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Foliage → Inspect foliage** on any of the 683 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse the first 105 foliage renders, 15 blooms, two fruits and reference notes](docs/shoots.md).
+The flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Foliage → Inspect foliage** on any of the 686 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse the first 105 foliage renders, 15 blooms, two fruits and reference notes](docs/shoots.md).
 
 [Monterey Cypress](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress) has its own [coastal growth controls](docs/studio.md#monterey-cypress). Hold the seed constant and change exposure to compare upright growth with sweeping, wind-pruned limbs.
 
@@ -389,10 +395,10 @@ For the complete 3D specimen, select **Close-up · 3D** and export GLB. [Compare
 
 ## Add a tree to Three.js
 
-Install the [2.14.0 library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/threejs-tree-gen-2.14.0.tgz) alongside Three.js r187.
+Install the [2.15.0 library archive](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/threejs-tree-gen-2.15.0.tgz) alongside Three.js r187.
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.14.0/threejs-tree-gen-2.14.0.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/threejs-tree-gen-2.15.0.tgz
 ```
 
 In an existing, lit Three.js scene, pass a recipe object or the JSON saved by the editor.

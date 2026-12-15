@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { brazilBiomes, brazilSource, countryCatalog, countrySource } from '../src/index.js'
 import { countryPlants, countryPhotos } from '../src/plants/countries/index.js'
-import { countryPalettes } from '../editor/catalog.js'
+import { collections, countryPalettes } from '../editor/catalog.js'
 
 const starting = {
   usa: 213,
@@ -18,6 +18,7 @@ const starting = {
   brazil: 30,
   madagascar: 5,
   ecuador: 1,
+  chile: 25,
 }
 const url = (key, species) =>
   'https://samg-coder.github.io/ProcThreeTree/?' +
@@ -135,6 +136,15 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
     }
     continue
   }
+  // The Chile photo plate covers the three new trees and three existing
+  // models. Keep the additions column and its filter limited to new IDs.
+  const palette = key === 'chile' ? 'southern-chile' : null
+  const models = palette
+    ? Object.keys(collections[palette]).map((name) => {
+        const plant = native.find((entry) => entry.name === name)
+        return { name, latin: plant.botanicalName, alias: plant.alias }
+      })
+    : added
   guides.push(
     '## ' + label,
     '',
@@ -145,21 +155,45 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
       })
       .join(' · '),
     '',
-    '![' + label + ' additions at Full detail](country-' + key + '.webp)',
+    ...(palette
+      ? [
+          link('Open Southern Chile (6)', url(palette, 'Coigüe')) +
+            ' under **Regional palettes**. Coigüe, Ulmo and Tepa have new models. Alerce, Canelo and Avellano chileno keep their original IDs and seeds.',
+          '',
+          'Use the scientific names to distinguish Coigüe (*Nothofagus nitida*) from *Nothofagus dombeyi*, and Tepa (*Laureliopsis philippiana*) from *Laurelia sempervirens*. The individual views fit each crown to its frame. Foliage and flowers use the editor’s canopy scale.',
+          '',
+        ]
+      : []),
+    palette
+      ? '![Six Southern Chile trees with foliage and Ulmo flower details](country-chile.webp)'
+      : '![' + label + ' additions at Full detail](country-' + key + '.webp)',
     '',
     '<details>',
-    '<summary>Open the ' + added.length + ' models and their references</summary>',
+    '<summary>Open the ' + models.length + ' models and their references</summary>',
     '',
     '| Model | Botanical name and native range | Reference | What to compare |',
     '| --- | --- | --- | --- |',
   )
-  for (const { name, latin } of added) {
+  for (const { name, latin, alias } of models) {
     const [provider, photo, note] = countryPhotos[name]
-    const [group] = palettes.find(([, g]) => g.names.includes(name))
+    const group = palette ?? palettes.find(([, g]) => g.names.includes(name))[0]
     const source = countrySource(latin)
     if (!source) throw Error('Missing Kew identifier for ' + latin)
+    const display = alias ?? name
+    const botany = palette
+      ? ' · ' +
+        link(
+          'Flora Arbórea de Chile',
+          'https://www.chilebosque.cl/fac/fac_' + latin.toLowerCase().replace(' ', '_') + '.html',
+        )
+      : ''
     guides.push(
-      row(link(name, url(group, name)), link('*' + latin + '*', source), link(provider, photo), note),
+      row(
+        link(display, url(group, display)),
+        link('*' + latin + '*', source),
+        link(provider, photo) + botany,
+        note,
+      ),
     )
   }
   guides.push('', '</details>', '')

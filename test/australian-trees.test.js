@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assetCatalog, foliageProfile, grow, rules } from '../src/index.js'
+import {
+  assetCatalog,
+  foliageProfile,
+  generateMaps,
+  getLeafTransforms,
+  grow,
+  rules,
+} from '../src/index.js'
 import { barkField, barkSettings } from '../src/bark.js'
 import { noiseSource } from '../src/noise.js'
 import { australianCrowns, australianDefaults, eucalypts } from '../src/plants/australian-trees.js'
@@ -24,8 +31,8 @@ test('Australian crowns use named catalogue trees and editable specimen settings
 
 test('basal stems, woodland forks and tall clear boles have different attachment heights', () => {
   for (const [species, low, start] of [
-    ['Red Mallee', 7, 0],
-    ['Snow Gum', 3, 0],
+    ['Red Mallee', [6, 8], 0],
+    ['Snow Gum', [2, 4], 0],
     ['River Red Gum', 0, 0.2],
     ['Mountain Ash Eucalypt', 0, 0.55],
   ]) {
@@ -38,7 +45,9 @@ test('basal stems, woodland forks and tall clear boles have different attachment
         if (grids[k + 2] === 1 && links[k] === 0) primary.push(links[k + 1])
       }
       const stems = primary.slice(0, australianCrowns[species].arms)
-      assert.equal(stems.filter((t) => t < 0.08).length, low, species)
+      const basal = primary.filter((t) => t < 0.08).length
+      if (Array.isArray(low)) assert.ok(basal >= low[0] && basal <= low[1], species)
+      else assert.equal(basal, low, species)
       assert.ok(
         stems.every((t) => t >= start),
         species,
@@ -51,6 +60,78 @@ test('basal stems, woodland forks and tall clear boles have different attachment
       foliage.dispose()
     }
   }
+})
+
+test('mature gum dimensions differ by habit and blade length is independent of height', () => {
+  for (const [name, crown] of Object.entries(eucalypts))
+    assert.ok(crown.adultLength >= 0.1 && crown.adultLength <= 0.25, name)
+  const cases = [
+    ['Mountain Ash Eucalypt', 60, 73, 0.58, 0.36],
+    ['River Red Gum', 20, 30, 0.24, 1.24],
+    ['Snow Gum', 5, 11, 0.08, 1.6],
+    ['Red Mallee', 3, 7, 0.07, 2.2],
+  ]
+  for (const [species, low, high, bole, width] of cases) {
+    const p = rules({ species, seed: 42 })
+    const tree = grow(p)
+    const shorter = grow({ ...p, height: p.height * 0.64, heightMode: 'legacy' })
+    try {
+      tree.wood.computeBoundingBox()
+      tree.foliage.computeBoundingBox()
+      const box = tree.wood.boundingBox.clone().union(tree.foliage.boundingBox)
+      const { x, y, z } = box.max.clone().sub(box.min)
+      assert.ok(y >= low && y <= high, species)
+      assert.ok(Math.max(x, z) <= y * width, species)
+      if (species === 'River Red Gum') assert.ok(Math.max(x, z) > y * 0.85, species)
+      assert.ok(tree.foliage.boundingBox.min.y >= y * bole, species)
+      for (const geometry of [tree, shorter]) {
+        const leaves = getLeafTransforms(geometry)
+        const length = leaves.reduce((sum, frame) => sum + frame.size[1], 0) / leaves.length
+        assert.ok(Math.abs(length - eucalypts[species].adultLength) < 0.003, species)
+      }
+    } finally {
+      for (const g of [tree, shorter]) {
+        g.wood.dispose()
+        g.foliage.dispose()
+      }
+    }
+  }
+})
+
+test('gum seeds vary the scaffold and remain below the original triangle budget', () => {
+  const species = 'River Red Gum'
+  const baselines = [
+    [42, 158444],
+    [413, 158996],
+    [907, 158228],
+  ]
+  const counts = new Set()
+  const attachments = []
+  for (const [seed, triangles] of baselines) {
+    const { wood, foliage } = grow({ species, seed })
+    try {
+      const { lodGrids: grids, rigLinks: links } = wood
+      const primary = []
+      const replacements = []
+      for (let i = 3; i < grids.length; i += 3) {
+        if (links[i] !== 0 || grids[i + 2] !== 1) continue
+        const rows = grids[i] - links[i + 2]
+        if (rows === 18) primary.push(links[i + 1])
+        if (rows === 13) replacements.push(links[i + 1])
+      }
+      assert.equal(replacements.length, 1, 'offset leader replaces the main axis')
+      assert.ok(replacements[0] > 0.53 && replacements[0] < 0.8)
+      assert.ok((wood.index.count + foliage.index.count) / 3 <= triangles, String(seed))
+      counts.add(primary.length)
+      attachments.push(primary)
+    } finally {
+      wood.dispose()
+      foliage.dispose()
+    }
+  }
+  assert.ok(counts.size > 1)
+  assert.notDeepEqual(attachments[0], attachments[1])
+  assert.notDeepEqual(attachments[1], attachments[2])
 })
 
 test('gum leaves hang and flower heads face upwards on the seeded shoots', () => {
@@ -77,6 +158,65 @@ test('gum leaves hang and flower heads face upwards on the seeded shoots', () =>
   assert.equal(foliageProfile({ ...recipe, leafForm: 'oval' }).blade, undefined)
 })
 
+test('gum branch collars step down from thick leaders to wiry terminal shoots', () => {
+  const { wood, foliage } = grow({ species: 'River Red Gum', seed: 42 })
+  try {
+    const { lodGrids: grids, rigLinks: links } = wood
+    const points = wood.attributes.position
+    const first = []
+    const center = new Float64Array(3)
+    function ringRadius(id, row) {
+      const i = id * 3
+      const sides = grids[i + 1]
+      const start = first[id] + (links[i + 2] + row) * (sides + 1)
+      center.fill(0)
+      for (let j = start; j < start + sides; j++) {
+        center[0] += points.getX(j) / sides
+        center[1] += points.getY(j) / sides
+        center[2] += points.getZ(j) / sides
+      }
+      let radius = 0
+      for (let j = start; j < start + sides; j++)
+        radius += Math.hypot(
+          points.getX(j) - center[0],
+          points.getY(j) - center[1],
+          points.getZ(j) - center[2],
+        )
+      return radius / sides
+    }
+    let offset = 0
+    let largest = 0
+    let shoots = 0
+    for (let i = 0; i < grids.length; i += 3) {
+      const id = i / 3
+      first.push(offset)
+      offset += (grids[i] + 1) * (grids[i + 1] + 1)
+      const level = grids[i + 2]
+      if (!level || links[i] < 0) continue
+      const segments = grids[i] - links[i + 2]
+      const base = ringRadius(id, 0)
+      assert.ok(ringRadius(id, Math.ceil(segments * 0.75)) < base * 0.43, `limb ${id} taper`)
+      if (level === 1) largest = Math.max(largest, base)
+      if (level === 2) {
+        const parentId = links[i]
+        const row = links[i + 1] * (grids[parentId * 3] - links[parentId * 3 + 2])
+        const lower = ringRadius(parentId, Math.floor(row))
+        const upper = ringRadius(parentId, Math.ceil(row))
+        assert.ok(base < (lower + (upper - lower) * (row % 1)) * 0.81, `fork ${id} collar`)
+      }
+      if (level === 3) {
+        assert.ok(base < 0.009)
+        shoots++
+      }
+    }
+    assert.ok(largest > 0.42)
+    assert.ok(shoots > 100)
+  } finally {
+    wood.dispose()
+    foliage.dispose()
+  }
+})
+
 test('shedding bark is periodic, follows the bark source and yields to a manual finish', () => {
   const noise = noiseSource(34)
   for (const species of Object.keys(eucalypts)) {
@@ -89,10 +229,41 @@ test('shedding bark is periodic, follows the bark source and yields to a manual 
         v = ((i * 7) % 17) / 17
       const a = { ...field(u, v) },
         b = field(u + 1, v - 1)
-      for (const k of ['relief', 'stain', 'groove', 'fleck'])
+      for (const k of ['relief', 'stain', 'groove', 'fleck', 'peelRoughness'])
         assert.ok(Math.abs(a[k] - b[k]) < 1e-7, species + ' ' + k)
     }
   }
   const donor = barkSettings(rules({ species: 'English Oak', barkSource: 'Snow Gum' }))
   assert.ok(gumSkin(donor.barkType, donor.species))
+  for (const [species, style] of [
+    ['Ghost Gum', 'powder'],
+    ['Spotted Gum', 'dimple'],
+    ['Scribbly Gum', 'gallery'],
+  ])
+    assert.equal(gumSkin(rules({ species }).barkType, species).style, style)
+})
+
+test('younger mallee and snow gum leaves are wider and bake a different alpha-cut atlas', () => {
+  for (const species of ['Red Mallee', 'Snow Gum']) {
+    const p = rules({ species, resolution: 128 })
+    const youth = { ...p, leafAge: 0 }
+    assert.ok(foliageProfile(youth).width > 2 * foliageProfile(p).width, species)
+    const adult = generateMaps(p, 'leaf')
+    const juvenile = generateMaps(youth, 'leaf')
+    try {
+      const a = adult.albedo.image.data
+      const b = juvenile.albedo.image.data
+      assert.notDeepEqual(a, b)
+      assert.ok(
+        b.some((v, i) => i % 4 === 3 && v === 0),
+        species,
+      )
+      assert.ok(
+        b.some((v, i) => i % 4 === 3 && v === 255),
+        species,
+      )
+    } finally {
+      for (const maps of [adult, juvenile]) for (const texture of Object.values(maps)) texture.dispose()
+    }
+  }
 })

@@ -39,7 +39,16 @@ const editable = {
   ...fields(options, (vals) => choice(vals)),
   leafSource: donor,
   barkSource: donor,
-  height: number(0.001, 150),
+  height: {
+    ...number(0.001, 150),
+    description:
+      'Tree height in metres. Natural growth keeps the species leaf size and develops the crown. Base radius is independent.',
+  },
+  heightMode: {
+    ...choice(options.heightMode),
+    description:
+      'Tree and shrub height response. Legacy scales canopies proportionally. Native gum blades keep their calibrated length in either mode.',
+  },
   radius: number(0.002, limits.radius[1]),
   spread: number(0.01, 3),
   leaf: color,
@@ -266,7 +275,7 @@ export function studioTools({
         profile: choice(['full', 'game', 'mobile']),
         count: number(1, 6, 'integer'),
         collision: choice(['none', 'trunk', 'branches']),
-        format: choice(['glb', 'gltf', 'obj']),
+        format: choice(['glb', 'glb-scenes', 'gltf', 'obj']),
       },
       run: lod,
     },
