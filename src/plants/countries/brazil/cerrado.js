@@ -37,7 +37,7 @@ export const cerrado = [
     'Fine crooked branches carry opposite pointed blades and small white flowers above a rough trunk.',
     canopy('Flowering',[6.96,.184,.226,.462,.516,17,6,.414,.714,.193],
       ['bloom',.212,1.07,'#465f2b','#fffbe3'],
-      ['furrowed','#705547',1.278,.924,.224],
+      ['furrowed','#865442',1.278,.924,.224],
       crown(.81,[.746,.96,1,.742,.469],.072,.843),{...simple(.173,'lance',7,0,.042),bloom:.195},{arrangement:'opposite'})),
   plant(1146, 'Stryphnodendron adstringens', 'Stryphnodendron adstringens', 'Cerrado woodland',
     'savanna slope woodland', 'bipinnate corky spreading',
