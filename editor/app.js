@@ -2122,6 +2122,7 @@ async function enterScene(file) {
   }
   if (!designer.active) {
     if (!(await ready())) return
+    if (siteEditor.editing) siteEditor.close()
     meshMode(true)
     timeline?.pause()
     for (const key of ['spin', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
@@ -2203,7 +2204,7 @@ siteEditor = rootEditor({
   ready,
   notify,
   begin: record,
-  canView: () => !woods.active && !pair.active && !path.active && !quad && !chain,
+  canView: () => !designer.active && !woods.active && !pair.active && !path.active && !quad && !chain,
   redraw: inspector,
   invalidate,
   filename,
