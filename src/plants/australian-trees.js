@@ -29,7 +29,7 @@ export const eucalypts = {
   'Yellow Box': g(woodland, 0.11, 3.15),
   'Blakely’s Red Gum': g(woodland, 0.15, 2.7),
   'Sydney Red Gum': g(crooked, 0.15, 2.45),
-  'Mountain Ash Eucalypt': g(tall, 0.17),
+  'Mountain Ash Eucalypt': g(tall, 0.17, 4.5),
   'Ghost Gum': g(form(3, 0.79, 0.51, 0.21, 0.66), 0.12),
   'Red Mallee': g(form(7, 0.69, 0.72, 0.25, 0.66, { basal: true }), 0.1),
   'Tasmanian Blue Gum': g(forest, 0.24),
