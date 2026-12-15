@@ -376,7 +376,19 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
       fa = fb
       b = next
     }
-    return 0
+    // A ridge can make successive secant errors equal. Terrain is bounded by
+    // ±4096 m, so bracket a crossing even if the local slope changes sign.
+    if (Math.abs(up.y) < 1e-9) return 0
+    a = 0
+    const above = gap(a) > 0
+    b = ((above ? 4096 : -4096) - p.y) / up.y
+    for (let k = 0; k < 48; k++) {
+      const mid = (a + b) / 2, error = gap(mid)
+      if (Math.abs(error) < 1e-6) return mid
+      if ((error > 0) === above) a = mid
+      else b = mid
+    }
+    return (a + b) / 2
   }
   const heights = []
   for (let j = -5; j <= 5; j++)

@@ -129,3 +129,10 @@ test('A yawed prop proxy does not cover the empty corners of its local bounds', 
   assert.equal(site.height(1, 0), 1)
   site.dispose()
 })
+test('Tilted ground columns intersect ridges even when the first samples are parallel', () => {
+  const t = terrain()
+  t.heights = t.heights.map((_, i) => i % 33 === 16 ? 1 : i % 33 === 15 ? 2 : 0)
+  const e = { position: [0, 0, 0], rotation: [0, 0, Math.PI / 4], scale: [1, 1, 1] }
+  const { ground } = treeSite(t, e, { radius: 0.5 }, [], true).rootSite
+  assert.ok(Math.abs(ground.heights[60] - 4 * Math.SQRT2 / 3) < 0.005)
+})
