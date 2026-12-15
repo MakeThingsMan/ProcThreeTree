@@ -75,7 +75,7 @@ export const foliageProfiles = {
   'Sweet Thorn': { ...pinnate(0.39, 4, 10, false), divided: true },
   'White Karee': { ...pinnate(0.397, 1), slender: 0.103, terminalWidth: 0.135, rise: 0.286 },
   'Blue Guarri': simple(0.238, 'ellipse', 10),
-  'Yellow Ipê': { width: 0.5, fingers: 5, fingerWidth: 0.49 },
+  'Yellow Ipê': { width: 0.5, fingers: 5, fingerWidth: 0.82, petiolule: 0.15 },
   'Pau-terra': simple(0.28, 'oblong', 15),
   'Cerrado Powder Puff': { ...pinnate(0.44, 4, 12), compound: true },
   'Valley Oak': { width: 0.364, ribs: 5, rounded: true, waist: true },
