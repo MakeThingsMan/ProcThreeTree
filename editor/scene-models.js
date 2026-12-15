@@ -56,16 +56,22 @@ function checkGeometryBudget(json) {
       const count = json.accessors?.[p.attributes.POSITION]?.count
       bytes += 1024 + count * (32 + 12 * (p.targets?.length ?? 0))
     }
+    spend(bytes)
     return bytes
   })
-  for (const node of json.nodes ?? []) spend(1024 + (node.mesh == null ? 0 : meshes?.[node.mesh]))
+  for (const node of json.nodes ?? []) {
+    const mesh = json.meshes?.[node.mesh]
+    spend(1024 + (mesh?.primitives.length ?? 0) * 1024)
+    if (mesh && (node.weights ?? mesh.weights)?.some(Boolean)) spend(meshes[node.mesh])
+  }
 }
 
-function staticGeometry(node) {
+function staticGeometry(node, primitive) {
   const weights = node.morphTargetInfluences
-  if (!weights?.length) return node.geometry
+  if (!weights?.some(Boolean)) return node.geometry
   const geometry = node.geometry.clone()
   for (const [name, targets] of Object.entries(geometry.morphAttributes)) {
+    const semantic = name === 'color' ? 'COLOR_0' : name.toUpperCase()
     const base = geometry.getAttribute(name)
     if (!base) continue
     const values = new Float32Array(base.count * base.itemSize)
@@ -73,7 +79,7 @@ function staticGeometry(node) {
       for (let k = 0; k < base.itemSize; k++) {
         let value = base.getComponent(i, k)
         for (let j = 0; j < targets.length; j++)
-          if (weights[j] && k < targets[j].itemSize)
+          if (weights[j] && primitive.targets[j][semantic] !== undefined && k < targets[j].itemSize)
             value += weights[j] * targets[j].getComponent(i, k)
         values[i * base.itemSize + k] = value
       }
@@ -109,10 +115,25 @@ export async function loadModel(data) {
     if (!url.startsWith('blob:')) throw Error('Only embedded GLB resources are supported.')
     return url
   })
-  const { scene } = await new GLTFLoader(manager).parseAsync(bytes.buffer, '')
+  const loader = new GLTFLoader(manager)
+  // Each loaded scene filters parser.associations. Keep mappings for the imported scene only.
+  loader.register(({ json }) => ({
+    name: 'TreeGenDefaultScene',
+    beforeRoot() {
+      json.scenes = [json.scenes[json.scene ?? 0]]
+      json.scene = 0
+    },
+  }))
+  const { scene, parser } = await loader.parseAsync(bytes.buffer, '')
   const group = new T.Group()
   try {
     scene.updateMatrixWorld(true)
+    scene.traverse((node) => {
+      if (!node.isMesh || !node.morphTargetInfluences?.length) return
+      const { meshes, primitives } = parser.associations.get(node)
+      node.geometry = staticGeometry(node, json.meshes[meshes].primitives[primitives])
+      node.morphTargetInfluences = undefined
+    })
     const bounds = new T.Box3().setFromObject(scene, true)
     const size = bounds.getSize(new T.Vector3())
     if (!(size.length() > 0 && size.length() < 16384)) throw Error('Invalid model bounds.')
@@ -120,12 +141,14 @@ export async function loadModel(data) {
     base.y = bounds.min.y
     scene.traverse((node) => {
       if (!node.isMesh) return
-      const part = new T.Mesh(staticGeometry(node), node.material)
+      const part = new T.Mesh(node.geometry, node.material)
       part.matrix.makeTranslation(-base.x, -base.y, -base.z).multiply(node.matrixWorld)
       part.matrixAutoUpdate = false
       part.castShadow = part.receiveShadow = true
       group.add(part)
     })
+    // Drop unused targets only after all weighted nodes have read the shared attributes.
+    for (const part of group.children) part.geometry.morphAttributes = {}
     if (!group.children.length) throw Error('No mesh found in this model.')
     group.bounds = bounds.translate(base.negate())
     group.dispose = () => dispose(group)

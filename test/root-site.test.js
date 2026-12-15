@@ -136,11 +136,29 @@ test('Scene models preserve static GLB placement and require embedded resources'
   await assert.rejects(loadModel(encodeModel(large)), /geometry budget/)
   const data = encodeModel(glbFixture(true))
   const morphed = await loadModel(encodeModel(glbFixture(true, doc => {
+    doc.scenes.unshift({ nodes: [] })
+    doc.scene = 1
     doc.meshes[0].primitives[0].targets = [{POSITION:0}]
     doc.meshes[0].weights = [.5]
   })))
   assert.equal(morphed.children[0].geometry.attributes.position.getX(2), 3)
   morphed.dispose()
+  const shared = await loadModel(encodeModel(glbFixture(true, doc => {
+    doc.meshes[0].primitives[0].targets = [{POSITION:0}]
+    doc.nodes.push({mesh:0, weights:[0]})
+    doc.nodes[0].children.push(2)
+  })))
+  assert.equal(shared.children[0].geometry, shared.children[1].geometry)
+  shared.dispose()
+  const partial = await loadModel(encodeModel(glbFixture(true, doc => {
+    const primitive = doc.meshes[0].primitives[0]
+    primitive.attributes.NORMAL = 0
+    primitive.targets = [{POSITION:0}, {NORMAL:0}]
+    doc.meshes[0].weights = [0,1]
+  })))
+  assert.equal(partial.children[0].geometry.attributes.position.getX(2), 2)
+  assert.equal(partial.bounds.max.x, 2)
+  partial.dispose()
   const tree = await loadModel(data)
   assert.deepEqual(tree.bounds.min.toArray(), [-2, 0, -.5])
   tree.dispose()
