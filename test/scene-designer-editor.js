@@ -26,6 +26,14 @@ window.addEventListener('load', async () => {
     await el('sceneDesigner').onclick()
     await ticks()
     check(document.body.classList.contains('sceneDesigner'), 'Scene mode not active')
+    check(el('theme').clientWidth, 'Theme picker hidden')
+    for (const theme of ['midnight', 'light']) {
+      document.querySelector(`#themePicker [data-choice="${theme}"]`).click()
+      for (const token of ['--base', '--accent', '--ink', '--well']) {
+        check(getComputedStyle(el('sceneInspector')).getPropertyValue(token) ===
+          getComputedStyle(document.documentElement).getPropertyValue(token), 'Scene overrides ' + token)
+      }
+    }
     check(getComputedStyle(el('inspector')).display === 'none', 'Specimen inspector is visible')
     const canvas = el('viewport').querySelector('canvas')
     const firstCard = el('scenePrefabs').firstElementChild
