@@ -217,7 +217,7 @@ export const arboretum = [
   ["Japanese Hornbeam","Carpinus japonica","asia japan","woodland mountain","oval",13,36,22,43,19,"smooth","#80796f","ovate",262,19,28,19,"#4f7437","deciduous"],
   ["Japanese Hop Hornbeam","Ostrya japonica","asia japan","mountain forest","tower",18,43,32,41,17,"shaggy","#806b5b","ovate",318,15,23,19,"#516d2c","deciduous peeling"],
   ["Japanese Linden","Tilia japonica","asia japan","woodland temperate","dome",19,51,24,48,21,"furrowed","#726253","cordate",414,8,27,21,"#527634","deciduous"],
-  ["Japanese Snowbell","Styrax japonicus","asia japan","garden woodland","layered",9,24,23,61,17,"smooth","#796858","ellipse",282,9,8,18,"#486c2f","deciduous flowering"],
+  ["Japanese Snowbell","Styrax japonicus","asia japan","garden woodland","layered",9,24,23,61,17,"reticulate","#936e54","ellipse",282,9,8,18,"#486c2f","deciduous flowering"],
   ["Japanese Stewartia","Stewartia pseudocamellia","asia japan","garden forest","oval",11,27,29,37,17,"lace","#b48964","ovate",308,8,23,18,"#40602b","deciduous flowering"],
   ["Japanese Pagoda Tree","Styphnolobium japonicum","asia china","urban garden","broad",19,52,23,61,17,"reticulate","#6d5e52","compound",336,6,0,26,"#345c2d","deciduous flowering"],
   ["Golden Rain Tree","Koelreuteria paniculata","asia china","urban dry","dome",10,33,22,57,16,"furrowed","#786550","compound",388,6,0,34,"#557535","deciduous flowering yellow"],
