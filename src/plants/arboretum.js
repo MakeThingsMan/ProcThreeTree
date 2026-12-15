@@ -71,6 +71,7 @@ const bladeDetails = {
   'Large-leaved Lime': { pointedHeart: true, petiole: 0.154 },
   'Silver Lime': { pointedHeart: true, petiole: 0.163 },
   'Manna Ash': { slender: 0.297, tooth: 0.085 },
+  'Narrow-leaved Ash': { slender: 0.265, tooth: 0.086, terminalWidth: 0.134 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
