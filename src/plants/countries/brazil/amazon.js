@@ -94,7 +94,7 @@ export const amazon = [
     canopy('Broadleaf',[17.6,.58,.371,.446,.578,17,7,.296,.623,.207],
       ['palmate',.369,1.2,'#365c28','#99b458'],
       ['smooth','#878567',.413,1.39,.19],
-      crown(.847,[.716,1,.937,.761,.381],.058,.887),{width:.485,fingers:7,fingerWidth:.384})),
+      crown(.847,[.716,1,.937,.761,.381],.058,.887),{width:.485,fingers:7,fingerWidth:.84,petiolule:.13})),
   plant(1106, 'Camu Camu', 'Myrciaria dubia', 'Amazon riverbanks',
     'wetland riparian scrub', 'evergreen red berries dense',
     'Red fruits sit close against the twigs between pairs of small glossy leaves.',
