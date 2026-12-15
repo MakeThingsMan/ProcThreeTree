@@ -42,7 +42,7 @@ export const palms = [
     'The crown flares from a rough brown collar into numerous arching fronds with hanging leaf tips.',
     palm([9.47,.292,.278,.544,.621,25,9,.117,.189,.659],
       ['frond',.292,1.18,'#306326','#9cb347'],
-      ['fibrous','#775138',1.618,1.359,.178],
+      ['ringed','#a48568',.83,1.359,.178],
       .069,[-.839,1.458,.293,.09,-.218,.186,.184])),
   plant(1251, 'Majesty Palm', 'Ravenea rivularis', 'Palms',
     'riparian forest', 'evergreen feather',
