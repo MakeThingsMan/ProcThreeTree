@@ -247,7 +247,7 @@ export const arboretum = [
   ["Guava","Psidium guajava","central-america mexico","tropical orchard","low",6,22,16,54,15,"mottled","#b78a67","ellipse",241,13,0,21,"#4c7937","evergreen opposite edible"],
   ["Strawberry Guava","Psidium cattleyanum","south-america brazil","subtropical coastal","oval",6,17,19,39,19,"mottled","#a57d61","obovate",291,7,0,17,"#245129","evergreen opposite edible glossy"],
   ["Java Plum","Syzygium cumini","asia india","tropical riparian","broad",19,61,28,52,21,"plate","#544e48","ellipse",232,18,0,24,"#22532c","evergreen opposite edible"],
-  ["Rose Apple","Syzygium jambos","asia southeast-asia","tropical orchard","open",10,33,23,49,18,"fine","#826b58","lance",168,15,0,31,"#345c29","evergreen opposite edible"],
+  ["Rose Apple","Syzygium jambos","asia southeast-asia","tropical orchard","open",10,33,23,49,18,"plate","#865846","lance",168,15,0,31,"#345c29","evergreen opposite edible"],
   ["Wax Apple","Syzygium samarangense","asia southeast-asia","tropical garden","dome",9,28,18,55,19,"scaly","#ad9089","oblong",244,12,0,31,"#275333","evergreen opposite edible bronze"],
   ["Malay Apple","Syzygium malaccense","asia southeast-asia","tropical rainforest","cone",14,38,17,37,24,"fine","#796353","ellipse",283,13,0,33,"#21482a","evergreen opposite edible flowering pink"],
   ["Starfruit","Averrhoa carambola","asia southeast-asia","tropical orchard","weeping",8,23,21,48,17,"fine","#837364","compound",336,4,0,27,"#4a7633","evergreen edible"],
