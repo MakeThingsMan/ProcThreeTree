@@ -687,7 +687,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const count = profile.lobes ?? 5,
           depth = profile.depth ?? 0.52
         const red = profile.palm === 'red'
-        const dy = red ? (f - 0.309) * 1.47 : (f - 0.386) * 1.63
+        const dy = red || profile.palm === 'sugar' ? (f - 0.309) * 1.47 : (f - 0.386) * 1.63
         const angle = Math.atan2(signed, dy)
         const radial = Math.hypot(signed, dy)
         const a = angle * count + 0.081 * sin(3 * angle + variant) + (red ? 0.64 * sin(angle) : 0)
@@ -738,7 +738,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const line = abs(sin(a * 0.5)) * radial
         const branch = abs(sin(radial * 26 - 6 * line))
         vein = 0.89 * exp(-line * 32) + 0.46 * exp(-branch * 11) + 0.17 * exp(-network * 8)
-        if (red || style === 'fine') {
+        if (red || style === 'fine' || style === 'sugar') {
           // Secondaries fork outwards from the nearest palmate rib.
           const cross = radial * sin((sector * PI) / count)
           const fork = (radial - 0.85 * cross) * 7 + 0.18 * side + 0.021 * speck
