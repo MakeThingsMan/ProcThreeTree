@@ -253,7 +253,7 @@ export const arboretum = [
   ["Starfruit","Averrhoa carambola","asia southeast-asia","tropical orchard","weeping",8,23,21,48,17,"fine","#948472","compound",336,4,0,27,"#4a7633","evergreen edible"],
   ["Tamarind","Tamarindus indica","africa","dry tropical","dome",16,73,21,61,19,"furrowed","#544f49","even",253,14,0,24,"#497034","evergreen edible"],
   ["Cashew","Anacardium occidentale","south-america brazil","coastal tropical","low",8,41,14,74,18,"plate","#75655c","obovate",352,11,0,27,"#48732e","evergreen bronze edible"],
-  ["Soursop","Annona muricata","central-america mexico","tropical orchard","oval",7,22,24,41,15,"fine","#756654","oblong",216,10,0,21,"#214825","evergreen glossy edible"],
+  ["Soursop","Annona muricata","central-america mexico","tropical orchard","oval",7,22,24,41,15,"fine","#594e46","oblong",216,10,0,21,"#214825","evergreen glossy edible"],
   ["Sugar Apple","Annona squamosa","central-america mexico","tropical dry","open",5,16,18,48,13,"smooth","#8f7e67","lance",187,10,0,19,"#688643","deciduous edible"],
   ["Cherimoya","Annona cherimola","south-america","mountain orchard","broad",7,21,22,56,16,"smooth","#897257","ovate",294,8,0,21,"#5c8038","semi-evergreen edible"],
   ["Sapodilla","Manilkara zapota","central-america mexico","tropical orchard","oval",14,47,21,41,23,"block","#674d38","ellipse",213,14,0,21,"#214620","evergreen edible glossy"],
