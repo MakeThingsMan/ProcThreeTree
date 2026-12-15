@@ -340,14 +340,11 @@ export function structure(type, field, settings) {
         const giant = pattern === 'Giant Sequoia',
           dawn = pattern === 'Dawn Redwood'
         const bald = pattern === 'Bald Cypress'
-        const grooves = cells(
-          x,
-          y,
-          period(giant ? 10 : dawn ? 19 : bald ? 22 : 14),
-          period(bald ? 4 : 2),
-        )
-        const seam = cut(grooves, giant ? 0.43 : bald ? 0.24 : 0.32)
+        const columns = period(giant ? 10 : dawn ? 19 : bald ? 22 : 14)
+        const grainLine = noise(x, y, columns, period(bald ? 4 : 2)) - 0.5
         const ribs = noise(x + 0.006 * chip, y, period(giant ? 77 : 96), period(dawn ? 13 : 7))
+        const grooves = ridge(columns * x + 0.78 * grainLine + 0.29 * (ribs - 0.5) + 0.14 * chip)
+        const seam = cut(grooves, giant ? 0.57 : bald ? 0.29 : 0.43) * clamp(0.79 + grain + 0.54 * chip)
         const split = cut(ribs - 0.78, 0.17)
         channel = clamp(0.91 * seam + 0.33 * split)
         lift = 0.14 * cut(grooves - 0.31, 0.3) + 0.34 * (ribs - 0.5)
