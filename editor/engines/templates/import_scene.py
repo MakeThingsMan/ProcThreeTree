@@ -6,7 +6,9 @@ from pathlib import Path
 import bpy
 from mathutils import Euler, Matrix, Vector
 
-folder = Path(__file__).resolve().parent
+space = bpy.context.space_data
+script = space.text.filepath if space and space.type == "TEXT_EDITOR" and space.text else __file__
+folder = Path(bpy.path.abspath(script)).resolve().parent
 data = json.loads((folder / "manifest.json").read_text(encoding="utf8"))
 animation = json.loads((folder / "animation.json").read_text(encoding="utf8"))
 scene = bpy.context.scene
