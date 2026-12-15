@@ -94,6 +94,7 @@ const bladeDetails = {
   'Shea Tree': { petiole: 0.267 },
   'African Locust Bean': { divided: true },
   Kiaat: { slender: 0.334, stagger: 0.221 },
+  Pūriri: { petiolule: 0.111, fingerWidth: 0.94 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
