@@ -23,7 +23,7 @@ export const amazon = [
     'Each compound leaf ends in two broad blades on a short stalk above stout spreading limbs.',
     canopy('Broadleaf',[20.6,.658,.371,.515,.393,25,8,.222,.67,.182],
       ['compound',.202,1.29,'#30572b','#94ba52'],
-      ['scaly','#786958',1.12,1.37,.302],
+      ['smooth','#827c73',1.12,1.37,.302],
       crown(.805,[.915,1,.954,.741,.434],.104,.742),{...pinnate(.425,1,0,false),bifoliate:true})),
   plant(1096, 'Crabwood', 'Carapa guianensis', 'Amazon canopy',
     'swamp lowland rainforest', 'evergreen pinnate buttress',
