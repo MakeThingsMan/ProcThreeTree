@@ -9,7 +9,6 @@ import {
   createMeshLOD,
 } from '../src/index.js'
 import {
-  createWebGPUWindUniforms,
   makeDoubleFacedGeometry,
   upgradeTreeToWebGPU,
   createWebGPUForest,

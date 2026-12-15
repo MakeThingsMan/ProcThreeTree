@@ -24,8 +24,7 @@ export function peelBark(p, wood, grids, links) {
     const row = Math.min(segments - 1, Math.max(2, Math.round(t * segments)))
     const cols = paper ? 5 : fibre ? 1 : 3
     const side = Math.floor(rng() * (sides - cols))
-    const start = wood.count,
-      rows = paper ? 10 : 7
+    const rows = paper ? 10 : 7
     const roll = paper ? 3.6 + rng() * 1.72 : shag ? 1.35 : 0.47
     const len = Math.min(
       p.height * 0.21,

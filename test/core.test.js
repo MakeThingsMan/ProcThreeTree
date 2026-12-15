@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   createTree,
+  options,
+  ThreeJSTreeGen,
   rules,
   presets,
   rockPresets,
@@ -96,7 +98,6 @@ import {
   biomeCollection,
   centuryCollection,
 } from '../editor/catalog.js'
-import { options, ThreeJSTreeGen } from '../src/index.js'
 
 test('catalogue matches the module and all growth forms have distinct skeletons', () => {
   const species = Object.keys(presets)

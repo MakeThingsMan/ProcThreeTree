@@ -1,6 +1,6 @@
-import { origin, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
+import { origin, up, polar, shift, shade, mix, colour, turn, pi, tau } from './brush.js'
 import { tropical } from './canopy.js'
-const { sqrt, sin, cos, max, abs } = Math
+const { sqrt, sin, cos, max } = Math
 export function water(b) {
   const {
     patch,
@@ -173,7 +173,6 @@ export function carnivores(b) {
     rng,
     random,
     close,
-    varied,
     m: { form: f, count, width: w },
   } = b
   for (let i = 0; i < count; i++) {
