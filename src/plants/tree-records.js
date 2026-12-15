@@ -190,7 +190,7 @@ export const arboretum = [
   ["Wild Service Tree","Sorbus torminalis","europe","woodland dry","dome",16,48,29,47,18,"block","#6a594c","maple",411,5,33,21,"#47632e","deciduous"],
   ["Service Tree","Sorbus domestica","europe mediterranean","dry woodland","broad",14,46,24,55,16,"block","#786858","compound",287,7,0,28,"#506e32","deciduous"],
   ["Bird Cherry","Prunus padus","europe","riparian woodland","vase",12,31,19,47,20,"lenticel","#71665c","ellipse",291,10,25,18,"#537131","deciduous flowering"],
-  ["Mahaleb Cherry","Prunus mahaleb","europe mediterranean","dry mountain","low",8,26,17,59,14,"lenticel","#825949","round",417,7,22,15,"#42612b","deciduous flowering"],
+  ["Mahaleb Cherry","Prunus mahaleb","europe mediterranean","dry mountain","low",8,26,17,59,14,"lenticel","#736759","round",417,7,22,15,"#42612b","deciduous flowering"],
   ["Cherry Plum","Prunus cerasifera","europe","garden woodland","dome",7,24,18,54,18,"lenticel","#744936","ovate",288,9,22,15,"#7e3f3b","deciduous flowering pink"],
   ["European Crab Apple","Malus sylvestris","europe uk","woodland hedgerow","twisted",8,33,16,58,14,"plate","#705143","ovate",326,8,23,16,"#506932","deciduous flowering pink"],
   ["Almond-leaved Pear","Pyrus spinosa","europe mediterranean","woodland dry","oval",9,33,23,39,17,"block","#55483c","lance",188,8,5,15,"#43672d","deciduous flowering"],
