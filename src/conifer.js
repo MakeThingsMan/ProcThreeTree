@@ -184,7 +184,7 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
     for (const { a, b, radius, green } of stems) stroke(a, b, radius, 0.38, !green, false)
     for (const { a, mid, b, light, radius = 0.00083 } of needles) {
       if (mid) stroke(a, mid, radius, light - 0.09, false, false)
-      stroke(mid ?? a, b, radius, light)
+      stroke(mid ?? a, b, radius, light, false, !profile.blunt)
     }
     for (const { b, dir, radius } of buds) stroke(b, point(b, dir, 2.2 * radius), radius, 0.74, true)
   }

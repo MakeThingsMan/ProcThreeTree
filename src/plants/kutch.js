@@ -65,7 +65,7 @@ export const kutchShrubs = {
 }
 
 export const kutchLeaves = {
-  Babul: pinnate(0.42, 5, 10, false),
+  Babul: { ...pinnate(0.42, 5, 12, false), divided: true, curve: 0.41 },
   Ber: simple(0.44, 'round', 4, 14),
   'Ber Tree': simple(0.34, 'ovate', 5, 20),
   Pilu: simple(0.29, 'ellipse', 6, 0, 0.04),

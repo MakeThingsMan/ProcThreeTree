@@ -101,6 +101,13 @@ test('sky visibility attenuates covered regions, supports shared field slots and
   tree.dispose()
   styled.dispose()
 })
+test('shader opacity below the leaf cutoff stays hidden at every distance', () => {
+  const graph = shader([value('alpha', 0.35), surface({ opacity: 'alpha' })])
+  const maps = generateMaps({ ...spec, shader: graph }, 'leaf')
+  for (const { data, width } of maps.albedo.mipmaps)
+    assert.ok(data.every((v, i) => i % 4 !== 3 || v < 110), 'mip width ' + width)
+  for (const texture of Object.values(maps)) texture.dispose()
+})
 test('channel routing keeps leaf coverage, normals and the packed material channels independent', () => {
   const graph = shader([
     node('n', 'normalXY', { x: 'rough', y: 'ao' }),
