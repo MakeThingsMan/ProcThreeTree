@@ -35,7 +35,7 @@ export const foliageProfiles = {
   'Wollemi Pine': spray(0.391, 15, 0.09),
   'Bunya Pine': { width: 0.278, scales: true, rows: 14, rise: 0.65 },
   'Cedar of Lebanon': spray(0.354, 8, 0.36, 5),
-  'Australian Boab': { width: 0.51, fingers: 5, fingerWidth: 0.45 },
+  'Australian Boab': { width: 0.51, fingers: 5, fingerWidth: 0.89, petiolule: 0.05 },
   'Tasmanian Blue Gum': simple(0.088, 'lance', 23, 0, 0.28),
   'Horse Chestnut': { width: 0.532, fingers: 7, fingerWidth: 0.47 },
   'English Holly': simple(0.294, 'ellipse', 6, 5),
