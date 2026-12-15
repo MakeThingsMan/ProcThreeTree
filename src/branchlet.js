@@ -15,6 +15,7 @@ const designs = {
   'Deodar Cedar': ['spur', 0.75, 41, 0.94, 0.9, 8],
   'Cedar of Lebanon': ['spur', 0.73, 32, 0.95, 0.89, 10],
   'Douglas Fir': ['fir', 0.57, 28, 0.98, 0.92, 8],
+  'Balsam Fir': ['fir', 0.545, 24, 1.03, 0.95, 8],
   'European Larch': ['larch', 0.59, 31, 0.68, 0.92, 7],
   Tamarack: ['larch', 0.47, 24, 0.63, 0.87, 6],
   'Japanese Larch': ['larch', 0.64, 34, 0.75, 0.98, 8],
@@ -233,6 +234,11 @@ export function branchletShoot(p, profile, tile) {
         // the pointed terminal bud exposed.
         const bank = 0.15 + 0.52 * jitter() + 0.3 * age
         blade(socket, i % 2 ? PI - bank : bank, rise + 0.28 * age + 0.13 * jitter(), reach, age)
+        // Shorter upper needles partly cover the twig between the two long ranks.
+        if (profile.blunt && rand() < 0.47) {
+          const upper = a.clone().lerp(b, t - 0.28 / sites)
+          blade(upper, PI / 2 + 0.66 * jitter(), rise + 0.47 + 0.19 * jitter(), reach * 0.7, age)
+        }
       } else if (ranks) {
         // Wollemi's adult leaves form two alternating pairs of upper ranks.
         const bank = (!juvenile && i % 2 ? 0.83 : 0.09) + 0.13 * jitter()
