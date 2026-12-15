@@ -180,6 +180,7 @@ const local = {
   'Deodar Cedar': { bark: '#645e55', barkType: 'plate' },
   'Norfolk Island Pine': { bark: '#69594e', grooveScale: 0.84, grooveDepth: 0.64 },
   Guanacaste: { bark: '#948b7f', barkType: 'furrowed', grooveDepth: 0.73 },
+  'Sitka Spruce': { bark: '#846457', grooveScale: 1.25 },
   Ginkgo: { spots: 0.083, veins: 0.93, lichen: 0.18, bark: '#706356' },
   'Blue Spruce': { bark: '#736c70', lichen: 0.12 },
   'European Larch': { bark: '#78513d', grooveDepth: 1.26, lichen: 0.19 },
