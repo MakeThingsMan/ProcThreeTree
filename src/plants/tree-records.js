@@ -198,7 +198,7 @@ export const arboretum = [
   ["Wych Elm","Ulmus glabra","europe uk","mountain woodland","broad",22,68,23,57,17,"furrowed","#766f66","elm",373,17,29,25,"#44642d","deciduous"],
   ["Field Elm","Ulmus minor","europe","dry woodland","oval",19,52,28,41,19,"shaggy","#796e63","elm",267,12,23,16,"#496a30","deciduous"],
   ["Large-leaved Lime","Tilia platyphyllos","europe","temperate forest","dome",25,76,22,51,22,"furrowed","#7a6d5a","cordate",437,9,29,24,"#497436","deciduous"],
-  ["Silver Lime","Tilia tomentosa","europe","urban woodland","oval",21,54,24,46,20,"smooth","#827d70","cordate",461,8,26,20,"#507b43","deciduous silver"],
+  ["Silver Lime","Tilia tomentosa","europe","urban woodland","oval",21,54,24,46,20,"furrowed","#827e78","cordate",461,8,26,20,"#507b43","deciduous silver"],
   ["Oriental Hackberry","Celtis tournefortii","europe mediterranean","dry mountain","twisted",8,29,17,51,14,"smooth","#998776","elm",298,8,12,16,"#536c3e","deciduous"],
   ["Grey Willow","Salix cinerea","europe","wetland woodland","low",6,18,11,69,15,"fine","#7c705d","obovate",218,11,16,18,"#677859","deciduous silver"],
   ["Goat Willow","Salix caprea","europe uk","wetland woodland","open",9,27,19,54,17,"diamond","#706858","ellipse",311,10,13,19,"#587349","deciduous"],

@@ -69,6 +69,7 @@ const bladeDetails = {
   'Wild Service Tree': { palm: 'broad', tooth: 0.032, petiole: 0.154 },
   'Service Tree': { slender: 0.351, tooth: 0.073 },
   'Large-leaved Lime': { pointedHeart: true, petiole: 0.154 },
+  'Silver Lime': { pointedHeart: true, petiole: 0.163 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
