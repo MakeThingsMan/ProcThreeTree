@@ -56,6 +56,6 @@ export const palms = [
     'An exceptionally slim pale shaft with fine grey rings ends in a small sparse head of arching feathers.',
     palm([21.2,.152,.643,.264,.513,11,7,.143,.112,.649],
       ['frond',.26,1.149,'#324527','#8da054'],
-      ['satin','#b2b1a2',.351,1.258,.207],
+      ['ringed','#a6ad89',.34,1.258,.207],
       .059,[-.754,1.174,.246,.146,.211,.113,.173])),
 ]
