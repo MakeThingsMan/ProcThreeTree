@@ -19,6 +19,7 @@ const designs = {
   'Grand Fir': ['fir', 0.57, 44, 1.22, 0.98, 7],
   'Noble Fir': ['fir', 0.53, 31, 1.04, 1.02, 8],
   'White Fir': ['fir', 0.615, 48, 1.28, 0.93, 7],
+  'Nordmann Fir': ['fir', 0.545, 29, 1.13, 0.94, 9],
   'European Larch': ['larch', 0.59, 31, 0.68, 0.92, 7],
   Tamarack: ['larch', 0.47, 24, 0.63, 0.87, 6],
   'Japanese Larch': ['larch', 0.64, 34, 0.75, 0.98, 8],
