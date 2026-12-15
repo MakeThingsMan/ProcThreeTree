@@ -52,11 +52,13 @@ export function evergreenBark(type, settings, { noise, cells }) {
       const top = a - floor(a) + b - floor(b) - 1
       const fibres = noise(x + 0.015 * sin(4 * PI * y), y, period(85), period(7)) - 0.5
       if (silver) {
-        const sheath = clamp(1.33 - abs(a - floor(a) - b + floor(b)) * 2.6)
-        cut = 0.47 * outer + 0.22 * (1 - sheath)
-        lift = 0.23 * bevel + 0.21 * sheath + 0.31 * fibres
-        colour = 0.66 * fibres + 0.18 * top + 0.39 * bevel - 0.21 * outer
-        flake = bevel * sheath
+        // Pale projecting stipe bases sit above the darker trunk fibres.
+        const base = band(a - 0.48, 0.44) * band(b - 0.48, 0.46)
+        const stub = clamp(2.7 * base + 0.48 * chip - 0.16) * clamp(0.81 + grain + drift)
+        cut = 0.31 * outer * clamp(0.4 + grain + chip) + 0.2 * band(fibres, 0.16)
+        lift = 0.42 * stub + 0.37 * fibres + 0.16 * chip
+        colour = 0.65 * fibres + 0.54 * stub + 0.23 * grain
+        flake = stub
       } else {
         cut = (phoenix ? 0.76 : 0.46) * outer
         lift = 0.186 * bevel + 0.194 * top + 0.19 * fibres
