@@ -75,7 +75,7 @@ const records = [
  tree(94871,[10,.173,.49,.244,.79,12,6,.117,.26,.42],['lance',.375,1.01,'#384832','#b3aa5f'],['fine','#696054',.85,.62,.31]),
  crown(.983,[.57,.85,1,.89,.42],.143,1.26),{...simple(.139,'obovate',14,6),juvenile:true},{leafAge:.86,veinWidth:1.25}],
  [['Surinam Cherry','Eugenia uniflora','Broadleaf','south-america brazil','subtropical coastal garden','evergreen edible red hedge'],
- tree(57913,[6.2,.195,.137,.461,.65,19,8,.47,.56,.14],['oval',.183,1.49,'#245330','#b36543'],['lenticel','#927157',.61,.66,.14]),
+ tree(57913,[6.2,.195,.137,.461,.65,19,8,.47,.56,.14],['oval',.183,1.49,'#245330','#b36543'],['mottled','#927157',.61,.66,.14]),
  crown(.88,[.88,1,.88,.64,.2],.096,.88),simple(.291,'ovate',11),{organ:'fruit',organDensity:.065,organColour:'#d63218',organSize:.47,venation:'marginal'}],
 ]
 export const specimenRows = records.map(([tags]) => tags)
