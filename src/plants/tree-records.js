@@ -171,7 +171,7 @@ export const arboretum = [
   ["Black Ash","Fraxinus nigra","north-america canada usa","wetland forest","column",18,36,32,28,17,"plate","#726a5d","compound",371,5,0,31,"#467137","deciduous opposite"],
   ["Pumpkin Ash","Fraxinus profunda","north-america usa","wetland forest","tower",24,69,35,41,17,"diamond","#888174","compound",438,4,0,36,"#51763b","deciduous opposite"],
   ["Butternut","Juglans cinerea","north-america canada usa","temperate woodland","open",16,51,26,59,14,"shaggy","#8e806f","compound",347,7,0,37,"#6c853c","deciduous"],
-  ["Pecan","Carya illinoinensis","north-america usa","floodplain orchard","dome",24,74,28,54,19,"scaly","#7b6c5b","compound",379,6,0,35,"#476433","deciduous edible"],
+  ["Pecan","Carya illinoinensis","north-america usa","floodplain orchard","dome",24,74,28,54,19,"shaggy","#7b6c5b","compound",379,6,0,35,"#476433","deciduous edible"],
   ["Bitternut Hickory","Carya cordiformis","north-america canada usa","woodland temperate","oval",21,47,34,43,18,"diamond","#8c8273","compound",363,4,0,29,"#4f7232","deciduous"],
   ["Shellbark Hickory","Carya laciniosa","north-america usa","riparian forest","tower",23,56,36,39,16,"shaggy","#8b8172","compound",476,3,0,38,"#567435","deciduous peeling"],
   ["Mockernut Hickory","Carya tomentosa","north-america usa","dry forest","oval",20,49,29,44,17,"reticulate","#756452","compound",439,3,0,34,"#40642a","deciduous"],
