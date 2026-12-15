@@ -1166,7 +1166,7 @@ export const modelDates = {
   "Crimson Bluestem": ["2026-12-13T20:42:42Z","2026-12-15T01:58:53Z","1e31b40fddca34e8c047"],
   "Echinolaena inflexa": ["2026-12-13T20:42:42Z","2026-12-13T20:42:42Z","305c2eb150dc81501dfa"],
   "Baccharis dracunculifolia": ["2026-12-13T20:42:42Z","2026-12-13T20:42:42Z","3973c2359d7cd3a9de62"],
-  "Umbu Tree": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","6a0d7972eeb5a5188536"],
+  "Umbu Tree": ["2026-12-13T20:42:42Z","2026-12-15T20:05:35Z","f3a1225917cfd62741f6"],
   "Myracrodruon urundeuva": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","7369d22aa37a9d87dd0a"],
   "Schinopsis brasiliensis": ["2026-12-13T20:42:42Z","2026-12-13T20:42:42Z","20ba91cb1339f3050527"],
   "Amburana cearensis": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","600f1ad402e07f2e6676"],

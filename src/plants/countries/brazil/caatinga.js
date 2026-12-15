@@ -10,7 +10,7 @@ export const caatinga = [
     canopy('Broadleaf',[5.46,.307,.109,.758,.347,23,7,.637,.807,.233],
       ['citrus',.213,1.393,'#385828','#98ad40'],
       ['plate','#806f60',1.13,.883,.196],
-      crown(.634,[1,.979,.965,.785,.473],.087,.672),{...pinnate(.334,4),slender:.337,compound:true})),
+      crown(.634,[1,.979,.965,.785,.473],.087,.672),{...pinnate(.334,4),slender:.337,compound:true,petiolule:.083,rise:.096})),
   plant(1166, 'Myracrodruon urundeuva', 'Myracrodruon urundeuva', 'Caatinga dry forest',
     'seasonal forest dry', 'deciduous pinnate upright',
     'A long upright trunk sheds grey plates to reveal red-brown bark beneath an airy seasonal canopy.',
