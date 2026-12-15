@@ -257,6 +257,22 @@ window.addEventListener('load', async () => {
     await reopen(woodland)
     check(JSON.stringify((await save()).rootNetwork) === JSON.stringify(network), 'Root network not preserved')
     check((await save()).models.length === 2, 'Generated props lost')
+    el('sceneEntities').querySelector(`[data-entity="${woodland.entities[0].id}"]`).click()
+    check(el('cutWood').textContent === 'Edit wood…', 'Saved wood is not editable')
+    await el('cutWood').onclick()
+    const editWood = document.querySelector('dialog.wood-editor[open]')
+    const editControl = name => editWood.querySelector(`[name="${name}"]`)
+    check(editControl('pieces').length === count && +editControl('years').value === 50, 'Lost pieces or age')
+    editControl('auto').checked = false
+    editControl('delete').click()
+    editControl('fresh').click()
+    await editControl('save').onclick()
+    const edited = await save()
+    const woodPrefab = edited.prefabs.find(p => p.id === edited.entities[0].prefab)
+    check(!editWood.open && edited.models.length === 2 && woodPrefab.wood.pieces.length === count - 1 &&
+      woodPrefab.wood.years === 0, 'Workshop edits did not replace the single-use prefab')
+    el('undo').click()
+    check((await save()).prefabs.find(p => p.id === woodPrefab.id).wood.years === 50, 'Wood edits not undoable')
     el('sceneEntities').querySelectorAll('[data-entity]')[1].click()
     quality.value = 'Mobile'
     quality.onchange()
