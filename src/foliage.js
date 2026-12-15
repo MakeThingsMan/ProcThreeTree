@@ -57,7 +57,7 @@ export const foliageProfiles = {
   Mulga: simple(0.071, 'lance', 5, 0, 0.095),
   'Ghost Gum': simple(0.107, 'lance', 19, 0, 0.19),
   'Red Mallee': simple(0.169, 'lance', 14, 0, 0.17),
-  'Desert Oak': { ...spray(0.263, 12, 0.68, 3), jointed: true },
+  'Desert Oak': { ...spray(0.263, 12, 0.68, 3), jointed: true, joints: 6 },
   'Lemon Tree': simple(0.295, 'ellipse', 10, 14),
   'Peach Tree': simple(0.159, 'lance', 14, 22),
   'Pear Tree': simple(0.344, 'ovate', 10, 19),
