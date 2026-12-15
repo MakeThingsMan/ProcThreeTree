@@ -16,6 +16,7 @@ const designs = {
   'Cedar of Lebanon': ['spur', 0.73, 32, 0.95, 0.89, 10],
   'Douglas Fir': ['fir', 0.57, 28, 0.98, 0.92, 8],
   'Western Hemlock': ['fir', 0.372, 18, 0.87, 1.14, 9],
+  'European Silver Fir': ['fir', 0.515, 27, 1.04, 1.03, 8],
   'Balsam Fir': ['fir', 0.545, 24, 1.03, 0.95, 8],
   'Grand Fir': ['fir', 0.57, 44, 1.22, 0.98, 7],
   'Noble Fir': ['fir', 0.53, 31, 1.04, 1.02, 8],
