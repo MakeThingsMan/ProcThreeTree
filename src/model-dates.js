@@ -1359,7 +1359,7 @@ export const modelDates = {
   "Cavendishia bracteata": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","e3e379e231c9d11df359"],
   "Blue Iochroma": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","6075507be9c72072c631"],
   "Polylepis reticulata": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","373fa300449c77c2d989"],
-  "Polylepis incana": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","c1f21680e4143255fa61"],
+  "Polylepis incana": ["2026-12-14T00:18:41Z","2026-12-15T20:04:46Z","bef98eb836e27e279981"],
   "Polylepis pauta": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","255073560312340a1cd2"],
   "Gynoxys buxifolia": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","bac8089df5452cb81dec"],
   "Hesperomeles ferruginea": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","1104853b6f7505b18ce6"],
