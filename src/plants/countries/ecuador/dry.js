@@ -10,7 +10,7 @@ export const dry = [
     canopy('Broadleaf',[15.82,.887,.349,.686,.429,10,7,.31,.702,.084],
       ['palmate',.211,.719,'#627034','#a3ad42'],
       ['smooth','#727138',.61,.911,.147],
-      {...crown(.808,[.995,1,.892,.61,.277],.112,.853),bole:[1.12,1.25,1.03,.663,.216]},{width:.38,fingers:5,fingerWidth:.247},{flare:.168})),
+      {...crown(.808,[.995,1,.892,.61,.277],.112,.853),bole:[1.12,1.25,1.03,.663,.216]},{width:.38,fingers:5,fingerWidth:.898,petiolule:.13,obovate:true,tooth:0},{flare:.168})),
   plant(1376, 'Ceiba insignis', 'Ceiba insignis', 'Pacific dry forest',
     'dry forest plain', 'bottle trunk pink flowers',
     'A swollen grey green bottle tapers sharply under an open umbrella of fingered leaves and blush flowers.',
