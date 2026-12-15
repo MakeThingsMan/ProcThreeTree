@@ -230,7 +230,7 @@ export const arboretum = [
   ["Star Magnolia","Magnolia stellata","asia japan","garden woodland","low",5,17,14,57,16,"smooth","#989388","obovate",222,8,0,18,"#51703a","deciduous flowering showy"],
   ["Camphor Tree","Cinnamomum camphora","asia taiwan","forest subtropical","broad",19,78,18,65,22,"furrowed","#706457","ovate",254,6,0,21,"#26502e","evergreen aromatic glossy"],
   ["Chinese Toon","Toona sinensis","asia china","mountain forest","tower",18,44,39,38,16,"shaggy","#654e46","even",284,9,0,39,"#507636","deciduous bronze"],
-  ["Indian Laburnum","Cassia fistula","asia india","dry garden","open",12,32,25,51,17,"smooth","#7d6a58","even",383,5,0,37,"#527537","deciduous flowering yellow showy"],
+  ["Indian Laburnum","Cassia fistula","asia india","dry garden","open",12,32,25,51,17,"plate","#625244","even",383,5,0,37,"#527537","deciduous flowering yellow showy"],
   ["Indian Beech","Pongamia pinnata","asia india","coastal subtropical","dome",14,48,21,54,19,"fine","#786856","compound",399,3,0,27,"#315a24","evergreen glossy flowering pink"],
   ["Indian Almond","Terminalia catappa","asia southeast-asia","coastal tropical","layered",17,48,28,61,19,"plate","#756452","obovate",332,11,0,34,"#436a27","deciduous bronze"],
   ["Teak","Tectona grandis","asia india","tropical forest","tower",24,53,41,37,17,"reticulate","#8c795f","ellipse",341,12,0,39,"#547332","deciduous opposite"],
