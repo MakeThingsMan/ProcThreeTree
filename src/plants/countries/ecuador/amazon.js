@@ -37,7 +37,7 @@ export const amazon = [
     'A slim trunk and steep forks lift pointed leaves and spikes of deep pink bracts.',
     canopy('Flowering',[12.2,.214,.458,.259,.798,19,6,.095,.314,.124],
       ['raceme',.293,1.128,'#6c752f','#dc305a'],
-      ['fine','#978975',.612,1.55,.192],
+      ['shaggy','#998573',.612,1.55,.192],
       crown(.946,[.58,.86,1,.852,.302],.041,.967),simple(.287,'pointed',11,0,.112))),
   plant(1326, 'Wild Fig', 'Ficus insipida', 'Amazon canopy',
     'riparian rainforest', 'buttress evergreen spreading',

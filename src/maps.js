@@ -540,7 +540,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         alpha = stem || (f > sinus && f < 1 && rad < rim) ? 1 : 0
         vein = rib + 0.68 * exp(-abs(sin(5 * a)) * rad * 30) + 0.2 * exp(-network * 9)
       }
-      if (!flower && p.shape === 'raceme' && !profile.petiolule) {
+      if (!flower && p.shape === 'raceme' && !profile.petiolule && !form) {
         const a = Math.atan2(signed, (f - 0.21) * 1.64)
         const finger = Math.max(-1, Math.min(1, Math.round(a / 1.17)))
         const d = a - finger * 1.17
