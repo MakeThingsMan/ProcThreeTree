@@ -114,18 +114,26 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const history = {
     run(command) {
       if (authoring) return
-      if (scene.cameraId && command.objects?.some(([before,after])=>before?.id===scene.cameraId && !after))
-        command.settings = {...command.settings,cameraId:[scene.cameraId,null]}
+      if (
+        scene.cameraId &&
+        command.objects?.some(([before, after]) => before?.id === scene.cameraId && !after)
+      )
+        command.settings = { ...command.settings, cameraId: [scene.cameraId, null] }
       commands.run(command)
     },
-    undo:()=>!authoring && commands.undo(), redo:()=>!authoring && commands.redo(),
-    clear:commands.clear,
-    get canUndo(){return !authoring && commands.canUndo},
-    get canRedo(){return !authoring && commands.canRedo}
+    undo: () => !authoring && commands.undo(),
+    redo: () => !authoring && commands.redo(),
+    clear: commands.clear,
+    get canUndo() {
+      return !authoring && commands.canUndo
+    },
+    get canRedo() {
+      return !authoring && commands.canRedo
+    },
   }
   function changeItems(changes) {
-    const groups = {entities:[],objects:[]}
-    for (const pair of changes) groups[(pair[0] ?? pair[1]).kind ? 'objects':'entities'].push(pair)
+    const groups = { entities: [], objects: [] }
+    for (const pair of changes) groups[(pair[0] ?? pair[1]).kind ? 'objects' : 'entities'].push(pair)
     history.run(groups)
   }
   const project = sceneProject({ trees, current: () => scene, history, notify, id, models, place, selection: () => entities().filter(e=>e.prefab) })
@@ -145,37 +153,69 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       invalidate()
     }})
   const components = sceneComponents({
-    world, renderer, camera, controls, canvas, id, notify, invalidate, sun, ambient, bounds, frame, select,
-    editable, selected:entities, current:()=>scene, run:history.run, playing:()=>!!authoring,
-    ground(e){point(e);return hitGround()}, terrain:()=>land?.group, forest:()=>forest, props:()=>models.group,
-    start,stop,paused:()=>paused,pause(value){paused=value;invalidate()},
-    pack:()=>packScene(scene), async ready(){
+    world,
+    renderer,
+    camera,
+    controls,
+    canvas,
+    id,
+    notify,
+    invalidate,
+    sun,
+    ambient,
+    bounds,
+    frame,
+    select,
+    editable,
+    selected: entities,
+    current: () => scene,
+    run: history.run,
+    playing: () => !!authoring,
+    ground(e) {
+      point(e)
+      return hitGround()
+    },
+    terrain: () => land?.group,
+    forest: () => forest,
+    props: () => models.group,
+    start,
+    stop,
+    paused: () => paused,
+    pause(value) {
+      paused = value
+      invalidate()
+    },
+    pack: () => packScene(scene),
+    async ready() {
       let task
-      do { task=pendingBuild;await task } while(task!==pendingBuild)
+      do {
+        task = pendingBuild
+        await task
+      } while (task !== pendingBuild)
       if (buildError) throw buildError
       if (!active || preview || gesture) throw Error('Finish editing before baking or exporting.')
-    }
+    },
   })
-  function start(){
+  function start() {
     if (!active || authoring) return
-    release({},false)
+    release({}, false)
     endPreview(false)
     painter.cancel()
     project.close()
     const copy = structuredClone(scene)
     runtime = createRuntime(copy)
-    authoring = {scene, position:camera.position.clone(), target:controls.target.clone()}
+    authoring = { scene, position: camera.position.clone(), target: controls.target.clone() }
     scene = copy
     seconds = 0
     paused = false
     gizmo.detach()
     gizmo.enabled = false
-    controls.enabled = !scene.objects.some(o=>o.id===scene.cameraId && !o.hidden)
+    controls.enabled = !scene.objects.some((o) => o.id === scene.cameraId && !o.hidden)
     document.body.classList.add('scenePlaying')
-    for (const key of ['sceneAssets','sceneInspector','sceneHierarchy']) $(key).inert = true
+    for (const key of ['sceneAssets', 'sceneInspector', 'sceneHierarchy']) $(key).inert = true
     refresh()
   }
-  function stop(){
+  function stop() {
     if (!authoring) return
     runtime.dispose()
     runtime = null
@@ -188,7 +228,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     paused = false
     seconds = 0
     document.body.classList.remove('scenePlaying')
-    for (const key of ['sceneAssets','sceneInspector','sceneHierarchy']) $(key).inert = false
+    for (const key of ['sceneAssets', 'sceneInspector', 'sceneHierarchy']) $(key).inert = false
     project.open()
     grid()
     refresh()
@@ -286,8 +326,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       if (!groups.has(e.prefab)) groups.set(e.prefab, [])
       groups.get(e.prefab).push(e)
     }
-    groups.set(null,scene.objects)
-    for (const prefab of [{id:null,name:'Objects'},...scene.prefabs]) {
+    groups.set(null, scene.objects)
+    for (const prefab of [{ id: null, name: 'Objects' }, ...scene.prefabs]) {
       const name = assetName(prefab)
       const rows = groups.get(prefab.id)
       if (!rows?.length) continue
@@ -300,42 +340,52 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       })
       const title = document.createElement('summary')
       title.textContent = name + ' · ' + rows.length
-      title.insertAdjacentHTML('afterbegin', svg(prefab.id?'Trees':'Boxes'))
+      title.insertAdjacentHTML('afterbegin', svg(prefab.id ? 'Trees' : 'Boxes'))
       group.append(title)
       let cursor = 0
       function page() {
         const end = group.childElementCount + 150
         while (cursor < rows.length && group.childElementCount < end) {
-        const i = cursor++, e = rows[i]
-        const label = e.name ?? (e.override?.species ?? name) + ' ' + (i + 1)
-        if (!matches(label, query) && !matches(name, query)) continue
-        const row = document.createElement('div')
-        row.className = 'sceneEntity'
-        const pick = button(label)
-        pick.insertAdjacentHTML('afterbegin', svg(e.camera?'Camera':e.wind?'Wind':e.light?'Sun':'Box'))
-        pick.title = label
-        pick.classList.toggle('hiddenObject', !!e.hidden)
-        pick.dataset.entity = e.id
-        pick.setAttribute('aria-pressed', String(selected.has(e.id)))
-        pick.onclick = (event) => { if (event.detail < 2) select([e.id], event) }
-        pick.ondblclick = () => openRecipe(e)
-        const visibility = button('')
-        visibility.innerHTML = svg(e.hidden ? 'EyeOff' : 'Eye')
-        visibility.setAttribute('aria-label', (e.hidden ? 'Show ' : 'Hide ') + label)
-        visibility.onclick = () => changeItems([delta(e, { ...e, hidden: !e.hidden })])
-        row.append(pick, visibility)
-        group.append(row)
+          const i = cursor++,
+            e = rows[i]
+          const label = e.name ?? (e.override?.species ?? name) + ' ' + (i + 1)
+          if (!matches(label, query) && !matches(name, query)) continue
+          const row = document.createElement('div')
+          row.className = 'sceneEntity'
+          const pick = button(label)
+          pick.insertAdjacentHTML(
+            'afterbegin',
+            svg(e.camera ? 'Camera' : e.wind ? 'Wind' : e.light ? 'Sun' : 'Box'),
+          )
+          pick.title = label
+          pick.classList.toggle('hiddenObject', !!e.hidden)
+          pick.dataset.entity = e.id
+          pick.setAttribute('aria-pressed', String(selected.has(e.id)))
+          pick.onclick = (event) => {
+            if (event.detail < 2) select([e.id], event)
+          }
+          pick.ondblclick = () => openRecipe(e)
+          const visibility = button('')
+          visibility.innerHTML = svg(e.hidden ? 'EyeOff' : 'Eye')
+          visibility.setAttribute('aria-label', (e.hidden ? 'Show ' : 'Hide ') + label)
+          visibility.onclick = () => changeItems([delta(e, { ...e, hidden: !e.hidden })])
+          row.append(pick, visibility)
+          group.append(row)
         }
         if (cursor < rows.length) {
           const more = button('Show more…')
-          more.onclick = () => { more.remove(); page() }
+          more.onclick = () => {
+            more.remove()
+            page()
+          }
           group.append(more)
         }
       }
       page()
       if (group.childElementCount > 1) host.append(group)
     }
-    if (!host.childElementCount && query) host.innerHTML = '<p class="sceneEmpty">No matching objects</p>'
+    if (!host.childElementCount && query)
+      host.innerHTML = '<p class="sceneEmpty">No matching objects</p>'
     if (focused) host.querySelector('[data-entity="' + focused + '"]')?.focus({ preventScroll: true })
     host.scrollTop = scroll
   }

@@ -73,7 +73,8 @@ function staticGeometry(node) {
       for (let k = 0; k < base.itemSize; k++) {
         let value = base.getComponent(i, k)
         for (let j = 0; j < targets.length; j++)
-          if (weights[j] && k < targets[j].itemSize) value += weights[j] * targets[j].getComponent(i, k)
+          if (weights[j] && k < targets[j].itemSize)
+            value += weights[j] * targets[j].getComponent(i, k)
         values[i * base.itemSize + k] = value
       }
     geometry.setAttribute(name, new T.BufferAttribute(values, base.itemSize))
