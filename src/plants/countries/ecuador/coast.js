@@ -23,7 +23,7 @@ export const coast = [
     'Pale arching supports raise the dark mass of pointed, leathery foliage above the tidal margin.',
     canopy('Broadleaf',[10.4,.321,.355,.573,.568,20,7,.455,.639,.188],
       ['oval',.256,1.319,'#294c25','#88a739'],
-      ['scaly','#735746',1.184,1.138,.181],
+      ['furrowed','#805e4e',1.184,1.138,.181],
       crown(.837,[.922,1,.842,.579,.311],.092,.777),simple(.252,'pointed',9,0,.102),{arrangement:'opposite'})),
   plant(1388, 'Buttonwood', 'Conocarpus erectus', 'Coast and mangroves',
     'sandy coastal strand', 'wind bent twisted',
