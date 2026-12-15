@@ -232,7 +232,7 @@ export const floraLeaves = {
   'Mountain Snowberry': simple(.363,'round',6),
   'European Rowan': {...pinnate(.333,7),slender:.4,tooth:.158},
   'Field Maple': {width:.506,lobes:5,depth:.51,tooth:0,palm:'rounded',petiole:.19},
-  'Common Hawthorn': {width:.385,lobes:5,depth:.59,tooth:.033,bloom:.35},
+  'Common Hawthorn': {width:.395,lobes:5,depth:.54,tooth:.027,bloom:.35,palm:'hawthorn',petiole:.234},
   'White Willow': simple(.091,'lance',23,36,.075),
   'Blackthorn': simple(.268,'obovate',9,19),
   'Dog Rose': pinnate(.428,3),
