@@ -59,7 +59,7 @@ export const cerrado = [
     canopy('Broadleaf',[12.34,.418,.283,.538,.479,24,7,.319,.571,.277],
       ['compound',.268,1.253,'#305329','#92ad4d'],
       ['reticulate','#806958',1.36,1.329,.326],
-      crown(.837,[.923,1,.97,.827,.463],.083,.76),pinnate(.324,5,0,false))),
+      crown(.837,[.923,1,.97,.827,.463],.083,.76),{...pinnate(.324,5,0,false),slender:.349,stagger:.26})),
   plant(1149, 'Nance', 'Byrsonima crassifolia', 'Cerrado savanna',
     'seasonal savanna edge', 'evergreen yellow flowering',
     'Golden flower spikes extend above dense pairs of thick oval leaves on low crooked branches.',
