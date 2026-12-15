@@ -73,7 +73,7 @@ export const amazon = [
     canopy('Broadleaf',[13.1,.533,.268,.617,.352,13,7,.471,.762,.287],
       ['compound',.32,.998,'#40652a','#96b44c'],
       ['cork','#685847',1.68,.89,.215],
-      crown(.796,[.908,1,.753,.579,.29],.115,.632),pinnate(.302,6),{flare:.167})),
+      crown(.796,[.908,1,.753,.579,.29],.115,.632),{...pinnate(.302,6),slender:.325,stagger:.099,curve:.144},{flare:.167})),
   plant(1331, 'Amazon Grape', 'Pourouma cecropiifolia', 'Amazon canopy',
     'rainforest clearing', 'silver lobed high crown',
     'Silvery backs break up the star-shaped clusters of broad leaves at the ends of high forks.',
