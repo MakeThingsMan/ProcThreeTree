@@ -26,12 +26,17 @@ const underside = (underside, undersideMix) => ({ underside, undersideMix })
 const species = (crown, wood, blade, settings) => ({ crown, blade, defaults: { ...wood, ...settings } })
 
 export const broadleaves = {
-  'English Oak': species(dome, wood('#776854', 1.21, 1.19, 0.21, 0.38), blade(0.055, { oak: 'round' }), {
-    leafFold: 0.07,
-    leafCurl: 0.06,
-    veins: 0.82,
-    spots: 0.17,
-  }),
+  'English Oak': species(
+    dome,
+    wood('#776854', 1.21, 1.19, 0.21, 0.38),
+    blade(0.055, { oak: 'round', depth: 0.61, ribs: 4 }),
+    {
+      leafFold: 0.07,
+      leafCurl: 0.06,
+      veins: 0.82,
+      spots: 0.17,
+    },
+  ),
   'Northern Red Oak': species(
     oval,
     wood('#766d65', 1.18, 1.08, 0.12, 0.28),

@@ -306,8 +306,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       outline = outlineWidth(form, f, x, side, variant, profile, p, outline)
       const stem = x < (profile.petiole ? 0.022 : 0.029) && v >= 0 && v < 0.49
       alpha = (f > 0 && f < 1 && x < outline) || stem ? 1 : 0
+      if (profile.blade === 'English Oak' && !stem && f < 0.042 * exp(-x * 7)) alpha = 0
       if (form === 'notched' && f > 0.965 - 0.093 * exp(-x * 11)) alpha = 0
       const rib = exp(-x * 66)
+      if (profile.blade === 'English Oak')
+        lateral = f - 0.12 * x + (0.17 * side + 0.083 * variant + 0.074 * sin(16 * f + variant)) / ribs
       const dist = abs(lateral * ribs - Math.round(lateral * ribs))
       const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
       vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)

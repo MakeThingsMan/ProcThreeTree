@@ -202,7 +202,11 @@ export function outlineWidth(form, f, x, side, variant, profile, p, outline) {
     if (bur) outline += 0.16 * exp(-((f - 0.732) ** 2) * 63)
     if (red) outline *= 1 - 0.28 * pow(f, 7)
     if (bur) outline *= 0.89 + 0.13 * f - 0.59 * exp(-((f - 0.46) ** 2) * 162)
-    if (!red && !bur) outline += 0.18 * exp(-((f - 0.064) ** 2) * 490)
+    if (profile.blade === 'English Oak') {
+      // The first pair of lobes turns back around the short petiole.
+      const ear = (f - 0.055 - 0.012 * side) / 0.062
+      outline = max(outline, 0.43 * Math.sqrt(max(0, 1 - ear * ear)))
+    } else if (!red && !bur) outline += 0.18 * exp(-((f - 0.064) ** 2) * 490)
   }
   const teeth = profile.teeth || 12
   if (p.margin !== 'native') outline += edgeOffset(p.margin, f * teeth + 0.19 * side, p.toothDepth)
