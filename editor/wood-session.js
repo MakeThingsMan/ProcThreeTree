@@ -1,6 +1,7 @@
 import { Box3, Euler, Matrix3, Matrix4, Plane, Quaternion, Vector3 } from 'three'
 import { piece, harvest } from './wood-pieces.js'
 import { splitWood } from './wood-cut.js'
+import { readDamage } from './wood-damage.js'
 
 // Only the edit recipe lives on the prefab. Scene rendering still shares the flattened GLB.
 export function readWood(data, readRecipe) {
@@ -35,7 +36,8 @@ export function readWood(data, readRecipe) {
     check(Math.abs(Math.hypot(...plane.slice(0, 3)) - 1) < 1e-5)
     available.add(count + 2 * i)
     available.add(count + 2 * i + 1)
-    return { ...source, plane }
+    if (row.fractured !== undefined) check(row.fractured === true && kind === 'tree' && i === 0)
+    return { ...source, plane, ...(row.fractured && { fractured: true }) }
   })
   const pieces = Array.from(data.pieces, (row) => {
     const source = take(row)
@@ -43,7 +45,8 @@ export function readWood(data, readRecipe) {
     check(typeof name === 'string' && name.length <= 64 && typeof fixed === 'boolean')
     const quaternion = vector(row.quaternion, 4)
     check(Math.abs(Math.hypot(...quaternion) - 1) < 1e-5)
-    return { ...source, name, fixed, position: vector(row.position), quaternion }
+    const damage = row.damage === undefined ? {} : { damage: readDamage(row.damage) }
+    return { ...source, ...damage, name, fixed, position: vector(row.position), quaternion }
   })
   return {
     version: 1,
@@ -90,6 +93,7 @@ export function saveWood(session, pieces, years, placement) {
         ...woodSource({ index: p.index, stretch }),
         name: p.name,
         fixed: p.fixed,
+        ...(p.damage && { damage: { ...p.damage } }),
         position: position.toArray(),
         quaternion: quaternion.toArray(),
       }
@@ -131,7 +135,7 @@ export function restoreWood(session, original, tree, material, entity) {
   if (pool.length !== count) throw Error('The original wood sections could not be regenerated.')
   for (const cut of session.cuts) {
     const parent = stretchPiece(pool[cut.index], cut.stretch)
-    const halves = splitWood(parent.group, new Plane().setComponents(...cut.plane))
+    const halves = splitWood(parent.group, new Plane().setComponents(...cut.plane), cut.fractured)
     if (!halves) throw Error('A saved cut no longer intersects its source.')
     pool[cut.index] = null
     for (const group of halves) pool.push(piece(group, 'Cut wood'))

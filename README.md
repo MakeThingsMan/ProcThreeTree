@@ -29,6 +29,14 @@ Press **B** on a tree. Click wood to sprout a branch, drag to draw its curve, or
 
 [Drawing guide and controls](docs/studio.md#draw-branches) · [Editable English Oak](docs/drawn-english-oak.json) · [Editor screenshot](docs/screens/draw-branches.webp)
 
+## Damage and cut wood
+
+In **Scene Designer**, select a tree and choose **Cut into wood…**. Apply **Termites** and use **+1 year** to advance decay or **Skip to fall** to bake the break and replay the fall. A strong **Lightning strike** or **Bushfire** can break an intact tree immediately. This is an art tool, not a prediction of real tree failure. **Surface age** controls weathering separately.
+
+Use **Chainsaw** to cut the fallen tree repeatedly. Apply **Moisture** or **Wood borers** to a selected piece, or check **Apply to all pieces**. **Logs** and **Sticks** regenerate sections from the original tree with the selected piece’s treatments; they replace the current cuts. **Undo** reverses the last edit.
+
+Choose **Replace tree & save prefab** to reopen the pieces later with **Edit wood…**. **Export GLB** saves the finished geometry and materials, not the simulation or editing controls.
+
 ## Shader graph
 
 Open **Workspace → Shader graph** on an English Oak at seed 42. Choose **Anime**, then change **Canopy light**, **Leaf bands** and **Foliage palette**. Use **Original** to compare. **Apply style** bakes the result into the tree. Select another species to reuse the graph.

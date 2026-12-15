@@ -392,8 +392,32 @@ export function endGrain(paths, normal) {
   return [opposite, geometry]
 }
 
+// Matching displacements on the two faces keep a fracture closed before it falls.
+function splinter(parts, plane, caps) {
+  caps[0].computeBoundingBox()
+  const size = caps[0].boundingBox.getSize(new T.Vector3()).length()
+  const depth = Math.min(0.32, size * 0.11)
+  const p = new T.Vector3()
+  for (const part of parts) {
+    for (const { geometry, userData } of part.children) {
+      if (userData.woodKind === 'leaves') continue
+      const { position } = geometry.attributes
+      for (let i = 0; i < position.count; i++) {
+        p.fromBufferAttribute(position, i)
+        const weight = Math.max(0, 1 - Math.abs(plane.distanceToPoint(p)) / (depth * 2))
+        if (!weight) continue
+        const grain = Math.sin(43 * p.x + 57 * p.z) * Math.cos(29 * p.z - 15 * p.x)
+        p.addScaledVector(plane.normal, weight * depth * grain)
+        position.setXYZ(i, p.x, p.y, p.z)
+      }
+      geometry.computeVertexNormals()
+      geometry.boundingBox = geometry.boundingSphere = null
+    }
+  }
+}
+
 /** Split in group-local space. Returns [positive, negative] or null on a miss. */
-export function splitWood(group, plane) {
+export function splitWood(group, plane, fractured = false) {
   const local = plane.clone().normalize()
   const section = crossSection()
   const wood = group.children.filter((mesh) => woodKind(mesh) !== 'leaves')
@@ -426,6 +450,10 @@ export function splitWood(group, plane) {
         roughness: 0.83,
       })
     caps.forEach((geometry, side) => parts[side].add(piece(wood[0], geometry, material, 'end')))
+    if (fractured) {
+      splinter(parts, local, caps)
+      parts[0].userData.fallen = true
+    }
   }
   return parts
 }

@@ -5,7 +5,8 @@ import { ThreeJSTreeGen, createMeshLOD } from '../src/index.js'
 import { download, exportGroup } from './export.js'
 import { exportCutout } from './preferences.js'
 import { sampleStep, terrainSample } from './scene-terrain.js'
-import { piece, pickWood, harvest, saw, showAge, simulate, woodGLB } from './wood-pieces.js'
+import { piece, pickWood, harvest, saw, separate, showAge, simulate, woodGLB } from './wood-pieces.js'
+import { advanceDamage, applyDamage, breakPlane, condition, passes } from './wood-damage.js'
 import { woodTextures } from './wood-textures.js'
 import { placePiece, restoreWood, saveWood, woodSource } from './wood-session.js'
 import './scene-wood.css'
@@ -83,7 +84,7 @@ function workshop(ctx, entity, textures) {
   let cuts = saved?.cuts ?? []
   let pieces
   try {
-    pieces = saved ? restoreWood(saved, original, tree, bark.material, entity) : [original]
+    pieces = saved ? restoreWood(saved, original, tree, bark.material, entity) : [{ ...original }]
   } catch (error) {
     reduced.dispose()
     tree.dispose()
@@ -178,14 +179,26 @@ function workshop(ctx, entity, textures) {
     <h3>Pieces</h3>
     <select size="4" name="pieces" aria-label="Wood pieces"></select>
     <div><label><input type="checkbox" name="fixed"> Pin</label><button name="delete">Delete</button></div>
+    <h3>Environmental damage</h3>
+    <select name="pass" aria-label="Damage pass">
+      ${Object.entries(passes)
+        .map(([id, label]) => `<option value="${id}">${label}</option>`)
+        .join('')}
+    </select>
+    <label>Intensity (%)<input name="amount" type="number" min="1" max="100" value="60" required></label>
+    <label><input type="checkbox" name="whole"> Apply to all pieces</label>
+    <button name="apply">Apply pass</button>
+    <p name="condition" aria-live="polite"></p>
+    <div><button name="advance" title="Advance decay on all pieces">+1 year</button>
+    <button name="fall">Skip to fall</button></div>
     <h3>Physics</h3>
     <label><input type="checkbox" name="auto" checked> Settle after cuts &amp; edits</label>
     <label>Seconds<input name="seconds" type="number" min="0.1" max="15" step=".1" value="6"></label>
     <div><button name="settle">Bake physics</button><button name="replay">Replay</button></div>
     <input name="time" type="range" aria-label="Physics frame" min="0" max="0" value="0">
     <label>Frame time<output name="clock">0.00 s</output></label>
-    <h3>Weathering</h3>
-    <label>Years elapsed<output name="age">Fresh</output></label>
+    <h3>Surface weathering</h3>
+    <label>Surface age<output name="age">Fresh</output></label>
     <input name="years" type="range" aria-label="Years elapsed" min="0" max="50" step=".25" value="0">
     <div><button name="fresh">Fresh</button><button name="dry">Dry</button><button name="aged">Deadwood</button></div>
     </aside></section>
@@ -258,6 +271,7 @@ function workshop(ctx, entity, textures) {
     const item = pieces[index]
     el('fixed').checked = !!item?.fixed
     el('fixed').disabled = el('delete').disabled = !item
+    showDamage(item)
     gizmo.detach()
     gizmo.enabled = tool !== 'saw' && !!item && !playing
     if (gizmo.enabled) gizmo.attach(stage.children[selected])
@@ -291,7 +305,7 @@ function workshop(ctx, entity, textures) {
     gizmo.detach()
     releaseView()
     pieces.forEach((p) => stage.add(showAge(p, +el('years').value, recipe.seed)))
-    textures.apply(stage, +el('years').value)
+    textures.apply(stage, +el('years').value, recipe.seed)
     stage.traverse((obj) => {
       if (obj.isMesh) obj.castShadow = obj.receiveShadow = true
     })
@@ -388,6 +402,7 @@ function workshop(ctx, entity, textures) {
     cuts = []
     items.forEach((item, i) => {
       item.index = i
+      if (automatic && pieces[selected]?.damage) item.damage = pieces[selected].damage
     })
     pieces = saved && !automatic ? items.map((item) => placePiece(item, entity)) : items
     selected = 0
@@ -422,6 +437,66 @@ function workshop(ctx, entity, textures) {
       2,
     )
   const initial = original.position.clone()
+  const intact = () => base.kind === 'tree' && cuts.length === 0 && pieces.length === 1
+  function showDamage(item) {
+    const d = item?.damage
+    const { strength, years } = condition(d)
+    el('apply').disabled = !item
+    el('advance').disabled = !pieces.some((p) => p.damage && p.damage.decay < 1)
+    el('fall').disabled = !intact() || !Number.isFinite(years)
+    const labels = Object.entries(passes)
+      .filter(([key]) => d?.[key])
+      .map(([key, label]) => `${label} ${Math.round(d[key] * 100)}%`)
+    if (d) {
+      labels.push(`Strength ${Math.round(strength * 100)}%`)
+      if (intact()) labels.push(`Fall in ${years} yr`)
+    }
+    el('condition').textContent = labels.join(' · ') || (item ? 'No damage' : 'No piece selected')
+  }
+  function damageStep(years) {
+    if (!pieces.length) return
+    const amount = +el('amount').value / 100
+    if (!years && !el('amount').checkValidity()) return el('amount').reportValidity()
+    if (playing) seek(frames.length - 1)
+    const next = pieces.map((p, i) => {
+      if (years) return p.damage ? advanceDamage(p.damage, years) : undefined
+      if (!el('whole').checked && i !== selected) return p.damage
+      return applyDamage(p.damage, el('pass').value, amount)
+    })
+    let parts, plane
+    if (intact() && condition(next[0]).strength === 0) {
+      const tree = { ...pieces[0], damage: next[0] }
+      const surface = breakPlane(tree, initial, recipe, rotation, size)
+      parts = separate(
+        tree,
+        surface,
+        (local) => {
+          plane = local
+        },
+        true,
+      )
+      if (!parts) {
+        hint.textContent = 'No trunk at the break point. Cut manually with the chainsaw.'
+        return
+      }
+    }
+    checkpoint()
+    if (parts) {
+      recordCut(parts, plane, true)
+      hint.textContent = 'Trunk fractured. Replay the fall or cut the pieces again.'
+    } else {
+      pieces.forEach((p, i) => {
+        p.damage = next[i]
+      })
+      rebuild()
+      hint.textContent = years
+        ? `Decay advanced by ${years} yr on all pieces.`
+        : `${passes[el('pass').value]} applied.`
+    }
+  }
+  el('apply').onclick = () => damageStep(0)
+  el('advance').onclick = () => damageStep(1)
+  el('fall').onclick = () => damageStep(condition(pieces[0].damage).years)
   el('frame').onclick = () => frame(stage.children[selected])
   el('all').onclick = () => frame()
   el('pieces').onchange = () => select(el('pieces').selectedIndex)
@@ -566,14 +641,17 @@ function workshop(ctx, entity, textures) {
       return
     }
     checkpoint()
+    recordCut(parts, plane)
+  })
+  function recordCut(parts, plane, fractured = false) {
     parts.forEach((part, side) => {
       part.index = base.count + 2 * cuts.length + side
     })
-    cuts = [...cuts, { ...woodSource(pieces[selected]), plane }]
+    cuts = [...cuts, { ...woodSource(pieces[selected]), plane, ...(fractured && { fractured }) }]
     pieces.splice(selected, 1, ...parts)
     rebuild()
-    if (el('auto').checked) bake()
-  })
+    if (fractured || el('auto').checked) bake()
+  }
   for (const button of dialog.querySelectorAll('[data-tool]'))
     button.onclick = () => mode(button.dataset.tool)
   dialog.onkeydown = (e) => {

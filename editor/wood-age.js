@@ -243,16 +243,18 @@ function ageBark(group, mesh, years, noise) {
 
 /** Always age the original, tree-local group. Each result owns its meshes,
  * geometries and materials. Keep source textures alive until all users finish. */
-export function ageWood(group, years = 0, seed = 0) {
+export function ageWood(group, years = 0, seed = 0, damage) {
   const result = new Group()
   const age = MathUtils.clamp(Number(years) || 0, 0, 50)
+  const leaves = damage ? Math.max(age, 5 * damage.fire, 1.1 * damage.lightning, 2 * damage.decay) : age
+  const bark = damage ? Math.max(age, damage.decay * 14) : age
   let noise
   for (const mesh of group.children) {
     const kind = mesh.userData.woodKind
-    if (age && kind === 'leaves') ageLeaves(result, mesh, age, seed)
-    else if (age && kind === 'bark') {
+    if (leaves && kind === 'leaves') ageLeaves(result, mesh, leaves, seed)
+    else if (bark && kind === 'bark') {
       noise ??= noiseSource(seed | 0).noise
-      ageBark(result, mesh, age, noise)
+      ageBark(result, mesh, bark, noise)
     } else {
       const geometry = mesh.geometry.clone()
       geometry.userData = structuredClone(mesh.geometry.userData)

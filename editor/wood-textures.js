@@ -1,6 +1,19 @@
 import * as T from 'three'
 import endURL from './red-gum-end.webp?inline'
 import timberURL from './dry-gum-grain.webp?inline'
+import { insectMarks, stainWood } from './wood-damage.js'
+
+function treatedMap(source, damage, seed, end) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 512
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(source.image, 0, 0, 512, 512)
+  const pixels = ctx.getImageData(0, 0, 512, 512)
+  stainWood(pixels, damage, seed, end)
+  ctx.putImageData(pixels, 0, 0)
+  insectMarks(ctx, damage, seed)
+  return map(canvas)
+}
 
 function map(image, color = true) {
   const texture = new T.Texture(image)
@@ -58,8 +71,9 @@ export async function woodTextures() {
   const dry = map(timber),
     dryNormal = relief(timber)
   let lastAge
+  const treated = new Map()
   return {
-    apply(stage, years) {
+    apply(stage, years, seed) {
       if (years !== lastAge) {
         const age = 1 - Math.exp(-years / 9)
         ctx.filter = `saturate(${0.8 - age * 0.69}) brightness(${1.13 - age * 0.09})`
@@ -67,7 +81,8 @@ export async function woodTextures() {
         cut.needsUpdate = true
         lastAge = years
       }
-      stage.traverse(({ material, userData, geometry }) => {
+      const used = new Set()
+      stage.traverse(({ material, userData, geometry, parent }) => {
         if (userData.woodKind === 'end') {
           material.map = cut
           material.normalMap = cutNormal
@@ -80,10 +95,22 @@ export async function woodTextures() {
           const tint = geometry.attributes.color.array
           for (let i = 0; i < tint.length; i++) tint[i] = Math.min(1, tint[i] * 2.25)
         }
+        const damage = parent?.userData.damage
+        if (!damage || !material?.map || userData.woodKind === 'leaves') return
+        const end = userData.woodKind === 'end'
+        const key = JSON.stringify([material.map.uuid, end && years, damage])
+        used.add(key)
+        if (!treated.has(key)) treated.set(key, treatedMap(material.map, damage, seed, end))
+        material.map = treated.get(key)
       })
+      for (const [key, texture] of treated) {
+        if (used.has(key)) continue
+        texture.dispose()
+        treated.delete(key)
+      }
     },
     dispose() {
-      for (const texture of [cut, cutNormal, dry, dryNormal]) texture.dispose()
+      for (const texture of [cut, cutNormal, dry, dryNormal, ...treated.values()]) texture.dispose()
     },
   }
 }

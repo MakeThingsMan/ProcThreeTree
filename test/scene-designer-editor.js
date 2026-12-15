@@ -223,14 +223,27 @@ window.addEventListener('load', async () => {
       'Wood GLB lost leaf opacity')
     const trunk = fresh.meshes[fresh.nodes.find(n => n.name === 'bark').mesh].primitives[0]
     check(fresh.accessors[trunk.attributes.POSITION].min[1] <= -1, 'Wood GLB lost frozen root depth')
+    control('apply').click()
+    check(!control('fall').disabled && control('condition').textContent.includes('Termites'), 'No termite forecast')
+    control('advance').click()
+    control('fall').click()
+    check(control('pieces').length === 2 && +control('time').max === 180, 'Trunk did not break and fall')
+    control('undo').click()
+    check(control('pieces').length === 1 && !control('fall').disabled, 'Cannot undo fall')
+    control('reset').click()
+    check(control('fall').disabled, 'Reset retained infestation')
+    control('pass').value = 'fire'
+    control('apply').click()
     control('logs').onclick()
     check(control('pieces').length > 1 && +control('time').max === 180, 'No simulated logs')
+    check(control('condition').textContent.includes('Bushfire'), 'Harvest lost scorch')
     control('time').value = 180
     control('time').oninput()
     control('fixed').click()
     check(control('time').disabled, 'Pin did not invalidate the previous bake')
     control('fixed').click()
     check(!control('time').disabled && +control('time').value === 180, 'Unpin failed to settle wood')
+    control('reset').click()
     control('sticks').onclick()
     control('time').value = 180
     control('time').oninput()
@@ -266,11 +279,23 @@ window.addEventListener('load', async () => {
     editControl('auto').checked = false
     editControl('delete').click()
     editControl('fresh').click()
+    for (const pass of ['moisture', 'borers']) {
+      editControl('pass').value = pass
+      editControl('apply').click()
+    }
     await editControl('save').onclick()
     const edited = await save()
     const woodPrefab = edited.prefabs.find(p => p.id === edited.entities[0].prefab)
     check(!editWood.open && edited.models.length === 2 && woodPrefab.wood.pieces.length === count - 1 &&
       woodPrefab.wood.years === 0, 'Workshop edits did not replace the single-use prefab')
+    const [treated, untreated] = woodPrefab.wood.pieces
+    check(treated.damage.moisture === 0.6 && treated.damage.borers === 0.6 && !untreated.damage,
+      'Pass did not stay on one piece')
+    const treatedModel = edited.models.find(m => m.id === woodPrefab.model)
+    const ends = parseGLB(Uint8Array.from(atob(treatedModel.data), c=>c.charCodeAt(0)))
+      .materials.filter(m => m.name === 'End grain').map(m => m.pbrMetallicRoughness)
+    check(ends.length === 2 && ends[0].roughnessFactor !== ends[1].roughnessFactor &&
+      ends[0].baseColorTexture.index !== ends[1].baseColorTexture.index, 'GLB lost separate treatments')
     el('undo').click()
     check((await save()).prefabs.find(p => p.id === woodPrefab.id).wood.years === 50, 'Wood edits not undoable')
     const scaled = structuredClone(woodland)
