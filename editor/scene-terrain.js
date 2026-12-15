@@ -409,16 +409,24 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
     if (min.x > reach || min.z > reach || max.x < -reach || max.z < -reach) continue
     const px = (min.x + max.x) / 2, pz = (min.z + max.z) / 2
     if (Math.max(Math.abs(px), Math.abs(pz)) > 200) continue
-    // The local AABB is for culling only. Inverse nonuniform scale can shear a
-    // rotated world box, so preserve its actual faces for the collision probe.
-    const shape = { kind: 'box' }
-    if (e.rotation.some(Boolean)) {
-      if (vertices + 24 > siteLimits.vertices || triangles + 12 > siteLimits.triangles) break
-      const size = new Box3().copy(box).getSize(new Vector3())
-      if (size.lengthSq() < 1e-12) continue
+    const size = new Box3().copy(box).getSize(new Vector3())
+    if (size.lengthSq() < 1e-12) continue
+    const dimensions = local.getSize(new Vector3())
+    const [pitch, yaw, roll] = e.rotation
+    let shape = { kind: 'box' }
+    if (!pitch && !roll && e.scale[0] === e.scale[2]) {
+      shape.yaw = -yaw * 180 / Math.PI
+      dimensions.copy(size).divide(new Vector3(...e.scale))
+    } else if (e.rotation.some(Boolean) && vertices + 24 <= siteLimits.vertices &&
+               triangles + 12 <= siteLimits.triangles) {
+      // Inverse scale can shear the proxy. Store unit-size faces, since the
+      // site applies dimensions separately. At the mesh cap retain the AABB.
       const geometry = new BoxGeometry(...size.toArray().map(v => Math.max(v, 0.001)))
       geometry.applyMatrix4(inverse.clone().setPosition(0, 0, 0))
-      Object.assign(shape, rootMesh(geometry.attributes.position.array, geometry.index.array, 'Prop bounds'))
+      geometry.computeBoundingBox()
+      const span = geometry.boundingBox.getSize(new Vector3())
+      geometry.scale(1 / span.x, 1 / span.y, 1 / span.z)
+      shape = rootMesh(geometry.attributes.position.array, geometry.index.array, 'Prop bounds')
       geometry.dispose()
       vertices += 24
       triangles += 12
@@ -427,9 +435,9 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
       ...shape,
       x: px,
       z: pz,
-      width: clamp(max.x - min.x, 0.001, 200),
-      depth: clamp(max.z - min.z, 0.001, 200),
-      height: clamp(max.y - min.y, 0.001, 200),
+      width: clamp(dimensions.x, 0.001, 200),
+      depth: clamp(dimensions.z, 0.001, 200),
+      height: clamp(dimensions.y, 0.001, 200),
       lift: clamp(min.y - sample(px, pz), -200, 200),
     })
     if (props.length === 12) break
