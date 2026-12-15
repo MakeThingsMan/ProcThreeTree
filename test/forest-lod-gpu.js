@@ -61,6 +61,31 @@ step(100, 18, true)
 step(50, 180, true)
 if (JSON.stringify(state.map((q) => q.active)) !== '[[0],[1],[2],[]]')
   throw Error('Expected three distinct near trees followed by a full stand of impostors')
+// Keep all trees on the far draw while inspecting the centre tree close up.
+cam.position.z = atlas.radius * 2
+scene.remove(scene.children.find((node) => node.isHemisphereLight))
+function pixels() {
+  renderer.render(scene, cam)
+  const data = new Uint8Array(128 * 128 * 4)
+  gl.readPixels(0, 0, 128, 128, gl.RGBA, gl.UNSIGNED_BYTE, data)
+  return data
+}
+function red() {
+  return pixels().reduce((sum, value, i) => sum + (i % 4 === 0 ? value : 0), 0)
+}
+for (const lamp of [new T.PointLight(), new T.SpotLight()]) {
+  lamp.position.copy(cam.position)
+  lamp.intensity = 2000
+  if (lamp.target) {
+    lamp.target.position.set(50, atlas.center.y, 0)
+    scene.add(lamp.target)
+  }
+  scene.add(lamp)
+  const lit = red()
+  lamp.distance = 0.1
+  if (lit <= red()) throw Error(lamp.type + ' failed to illuminate far trees')
+  scene.remove(lamp)
+}
 forest.dispose()
 atlas.dispose()
 tree.dispose()

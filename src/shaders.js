@@ -132,6 +132,8 @@ void main(){
 export const viewFragment =
   common +
   `
+#include <common>
+#include <lights_pars_begin>
 #include <fog_pars_fragment>
 #if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && NUM_DIR_LIGHT_SHADOWS > 0
 #ifndef PI2
@@ -146,15 +148,11 @@ uniform float yaw,pitch,parallaxScale,cutoff,softness,brightness,saturation,back
 uniform int diagnostic;
 uniform bool graphUnlit;
 uniform mat4 projectionMatrix;
-uniform vec3 ambientLightColor;
-#if NUM_DIR_LIGHTS > 0
-struct DirectionalLight {vec3 direction; vec3 color;};
-uniform DirectionalLight directionalLights[NUM_DIR_LIGHTS];
-#endif
-#if NUM_HEMI_LIGHTS > 0
-struct HemisphereLight {vec3 direction;vec3 skyColor;vec3 groundColor;};
-uniform HemisphereLight hemisphereLights[NUM_HEMI_LIGHTS];
-#endif
+void illuminate(vec3 color,vec3 direction,vec3 n,vec3 V,float rough,inout vec3 light,inout vec3 spec){
+ float nl=max(0.,dot(n,direction));
+ light+=color*(.125+.74*nl+backlight*max(0.,-dot(n,direction)));
+ spec+=color*.014*nl*pow(max(0.,dot(n,normalize(V+direction))),2./pow(rough,4.));
+}
 ${decodeNormal}
 vec2 coord(vec2 id,vec2 xy){
  vec2 uv=xy*.5+.5;
@@ -323,6 +321,7 @@ void main(){
  #else
  if(diagnostic!=2&&coverage<threshold)discard;
  #endif
+ vec3 hit=eyeCenter+extent*rotation*(point+ray*(depthSum/coverage));
  #ifndef DEPTH_ONLY
  vec3 V=normalize(rotation*ray);
  vec3 n=normalize(transpose(inverse(rotation))*normalSum);
@@ -354,15 +353,26 @@ void main(){
   }
   #endif
   #endif
-  float nl=max(0.,dot(n,l.direction));
-  light+=l.color*sh*(.125+.74*nl+backlight*max(0.,-dot(n,l.direction)));
-  spec+=l.color*sh*.014*nl*pow(max(0.,dot(n,normalize(V+l.direction))),2./pow(rough,4.));
+ illuminate(l.color*sh,l.direction,n,V,rough,light,spec);
   }
  }
  #pragma unroll_loop_end
  #endif
+ #if NUM_POINT_LIGHTS > 0
+ for(int i=0;i<NUM_POINT_LIGHTS;i++){
+  IncidentLight l;
+  getPointLightInfo(pointLights[i],hit,l);
+  if(l.visible)illuminate(l.color,l.direction,n,V,rough,light,spec);
+ }
  #endif
- vec3 hit=eyeCenter+extent*rotation*(point+ray*(depthSum/coverage));
+ #if NUM_SPOT_LIGHTS > 0
+ for(int i=0;i<NUM_SPOT_LIGHTS;i++){
+  IncidentLight l;
+  getSpotLightInfo(spotLights[i],hit,l);
+  if(l.visible)illuminate(l.color,l.direction,n,V,rough,light,spec);
+ }
+ #endif
+ #endif
  vec4 clip=projectionMatrix*vec4(hit,1.);
  #ifdef PLANE_DEPTH
  gl_FragDepth=gl_FragCoord.z;
