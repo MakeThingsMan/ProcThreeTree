@@ -5,6 +5,9 @@ import { assembleForest, needsForestAtlas } from '../src/forest/render.js'
 import { modelCache } from './forest/cache.js'
 import { sceneProject, assetName } from './scene-project.js'
 import { modelInstances } from './scene-models.js'
+import { landscape } from './scene-landscape.js'
+import { brushes } from './scene-brushes.js'
+import { treeSite } from './scene-terrain.js'
 import { newScene, readScene, sceneHistory, selectEntities } from './scene-document.js'
 import { recoverScene, rememberScene } from './scene-recovery.js'
 import { svg } from './icons.js'
@@ -68,7 +71,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   gizmo.setSize(0.95)
   world.add(ambient, sun, pivot, gizmo.getHelper())
   const cache = modelCache()
-  let scene = newScene(), selected = new Set(), active = false, edit = null, floor, grid, forest,
+  let scene = newScene(), selected = new Set(), active = false, edit = null, land, forest,
     revision = 0, snapshot, recovery = true, savedCamera, gesture, preview, lastPlan, lastModels, lastAtlases
   let modelByEntity = new Map()
   const collapsed = new Set()
@@ -82,7 +85,10 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const pointer = new T.Vector2()
   const history = sceneHistory((update, command) => {
     const previous = scene.environment
+    painter.finish(false)
     scene = update(scene)
+    if (command.settings?.terrain) terrain()
+    if (command.terrain) land.update(scene.terrain,command.terrain[0].keys())
     if (scene.environment !== previous) {
       light(scene.environment)
       persist()
@@ -97,40 +103,47 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     refresh()
   })
   const project = sceneProject({ trees, current: () => scene, history, notify, id, models, place, selection: () => entities() })
+  function boxes() {
+    const props = new Set(scene.prefabs.filter(p => p.model).map(p => p.id))
+    return scene.entities.filter(e => !e.hidden && props.has(e.prefab)).map(bounds)
+  }
+  const painter = brushes({current:()=>scene, selected:entities, project, id, run:history.run, notify,
+    land:()=>land, invalidate, boxes, activate(tool) {
+      if (!tool) return transformMode('translate')
+      hand = false
+      controls.mouseButtons.LEFT = null
+      canvas.style.cursor = 'crosshair'
+      gizmo.enabled = false
+      gizmo.detach()
+      for (const btn of $('sceneTools').querySelectorAll('[data-transform]')) btn.ariaPressed = 'false'
+      invalidate()
+    }})
   function persist() {
     rememberScene(scene).catch(() => {
       if (recovery) notify('Scene recovery is unavailable. Use Save to keep your scene.')
       recovery = false
     })
   }
+  function grid() {
+    land.grid.value = $('sceneGrid').ariaPressed === 'true' ? +$('sceneSpacing').value : 0
+    invalidate()
+  }
   function terrain() {
-    if (floor) {
-      world.remove(floor, grid)
-      floor.geometry.dispose()
-      floor.material.dispose()
-      grid.geometry.dispose()
-      grid.material.dispose()
+    if (land) {
+      world.remove(land.group)
+      land.dispose()
     }
-    const { size, resolution, heights } = scene.terrain
-    const geometry = new T.PlaneGeometry(size, size, resolution - 1, resolution - 1)
-    geometry.rotateX(-Math.PI / 2)
-    for (let i = 0; i < heights.length; i++) geometry.attributes.position.setY(i, heights[i])
-    geometry.computeVertexNormals()
-    floor = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: 0x718d69, roughness: 1 }))
-    floor.receiveShadow = true
-    const extent = size * .55
+    land = landscape(scene.terrain)
+    world.add(land.group)
+    grid()
+    const extent = scene.terrain.size * .55
     Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent })
     sun.shadow.camera.updateProjectionMatrix()
-    grid = new T.GridHelper(size, Math.min(1024, size / +$('sceneSpacing').value), 0x364740, 0x505956)
-    grid.material.transparent = true
-    grid.material.opacity = .32
-    grid.position.y = 0.018
-    grid.visible = $('sceneGrid').ariaPressed === 'true' && heights.every((v) => v === 0)
-    world.add(floor, grid)
   }
   const prefabMap = () => new Map(scene.prefabs.map((p) => [p.id, p]))
-  const entities = () => scene.entities.filter((e) => selected.has(e.id) && !e.hidden)
+  function entities() { return scene.entities.filter((e) => selected.has(e.id) && !e.hidden) }
   function transformMode(mode) {
+    if (painter.tool) painter.cancel()
     hand = mode === 'hand'
     if (!hand) gizmo.setMode(mode)
     controls.mouseButtons.LEFT = hand ? T.MOUSE.PAN : null
@@ -159,7 +172,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       markers.add(marker)
     }
     gizmo.detach()
-    if (items.length && !hand) {
+    if (items.length && !hand && !painter.tool) {
       selectionBounds(items).getCenter(pivot.position)
       pivot.position.y = Math.min(...items.map((e) => e.position[1]))
       pivot.rotation.set(0, 0, 0)
@@ -171,6 +184,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     inspect(items, items[0] && (items[0].override?.species ?? assetName(prefabMap().get(items[0].prefab))))
     $('sceneCount').textContent = scene.entities.length.toLocaleString()
     $('sceneGround').ariaPressed = String(!items.length)
+    $('sceneContext').hidden = !!items.length
+    painter.refresh()
     $('sceneHint').textContent = items.length
       ? items.length + ' selected · Double-click a tree to edit its recipe'
       : 'Drag prefabs to place  ·  Alt + drag to orbit  ·  Middle mouse to pan'
@@ -248,12 +263,18 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   function plan() {
     const p = prefabMap(), indices = new Map(), models = [], instances = []
+    const props = boxes(), fit = scene.liveRoots && (props.length || scene.terrain.heights.some(Boolean))
+    let fitted = 0
     for (const e of scene.entities) {
       if (e.hidden || p.get(e.prefab).model) continue
-      const key = e.override ? JSON.stringify(e.override) : e.prefab
+      const base = e.override ?? p.get(e.prefab).recipe
+      const recipe = e.rootBake ? {...base,rootSite:e.rootBake} :
+        fit && fitted < 32 ? treeSite(scene.terrain,e,base,props) : base
+      const key = e.override || recipe !== base ? JSON.stringify(recipe) : e.prefab
       if (!indices.has(key)) {
+        if (!e.rootBake && recipe !== base) fitted++
         indices.set(key, models.length)
-        models.push(e.override ?? p.get(e.prefab).recipe)
+        models.push(recipe)
       }
       const [x, y, z] = e.position, [width, height, depth] = e.scale
       instances.push({ id: e.id, model: indices.get(key), x, y, z, yaw: e.rotation[1],
@@ -281,6 +302,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       notify('Could not load scene model: ' + error.message)
       byEntity = models.draw(scene, previews)
     }
+    modelByEntity = byEntity
     const next = plan()
     if (!next.instances.length) {
       replaceForest(null)
@@ -346,7 +368,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     pointer.set((2 * (event.clientX - rect.left)) / rect.width - 1, 1 - (2 * (event.clientY - rect.top)) / rect.height)
     ray.setFromCamera(pointer, camera)
   }
-  const hitGround = () => ray.intersectObject(floor)[0]?.point
+  const hitGround = () => ray.intersectObject(land.group)[0]?.point
   function pick() {
     let hit, distance = Infinity
     const at = new T.Vector3()
@@ -426,6 +448,13 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   gizmo.addEventListener('change', invalidate)
   canvas.addEventListener('pointerdown', (e) => {
     if (!active || e.button !== 0) return
+    if (painter.tool && !e.altKey) {
+      e.stopImmediatePropagation()
+      point(e)
+      painter.start(hitGround())
+      if (e.isTrusted) canvas.setPointerCapture(e.pointerId)
+      return
+    }
     controls.mouseButtons.LEFT = e.altKey ? T.MOUSE.ROTATE : hand ? T.MOUSE.PAN : null
     gizmo.enabled = !e.altKey && !hand
   }, true)
@@ -439,6 +468,11 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (e.isTrusted) canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove', (e) => {
+    if (active && painter.tool && !e.altKey) {
+      point(e)
+      painter.move(hitGround())
+      return
+    }
     if (!gesture || !active) return
     const { x, y, hit, ground, shift, keep } = gesture
     if (!gesture.moved && Math.hypot(e.clientX - x, e.clientY - y) < 5) return
@@ -463,6 +497,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     }
   })
   function release(e, commit) {
+    if (painter.tool) painter.finish(commit)
     if (!gesture) return
     const { hit, moved, x, y, shift, keep } = gesture
     gesture = null
@@ -488,7 +523,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   canvas.addEventListener('pointerup', (e) => release(e, true))
   canvas.addEventListener('pointercancel', (e) => release(e, false))
   canvas.addEventListener('dblclick', (e) => {
-    if (!active || e.altKey || hand) return
+    if (!active || e.altKey || hand || painter.tool) return
     point(e)
     const hit = pick()
     if (hit) openRecipe(hit)
@@ -521,10 +556,9 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   $('sceneGrid').onclick = () => {
     $('sceneGrid').ariaPressed = String($('sceneGrid').ariaPressed !== 'true')
-    terrain()
-    invalidate()
+    grid()
   }
-  $('sceneSpacing').onchange = () => { terrain(); invalidate() }
+  $('sceneSpacing').onchange = grid
   function snapping() {
     const enabled = $('sceneSnap').ariaPressed === 'true'
     gizmo.setTranslationSnap(enabled ? +$('sceneStep').value || 1 : null)
@@ -566,6 +600,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   function exit(keepView = false) {
     if (!active) return
+    if (painter.tool) painter.cancel()
     release({}, false)
     endPreview(false)
     active = false
@@ -593,6 +628,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   async function enter(file, resume = false) {
     if (active && !file) return
+    if (painter.tool) painter.cancel()
     const first = !active && !savedCamera
     if (file || first) {
       try {
@@ -673,7 +709,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       else if (!mod && key === 'delete') remove()
       else if (!mod && key === 'f') frame()
       else if (!mod && ['w', 'e', 'r'].includes(key)) transformMode({ w: 'translate', e: 'rotate', r: 'scale' }[key])
-      else if (key === 'escape') { release({}, false); select([]) }
+      else if (key === 'escape') { release({}, false); if (painter.tool) painter.cancel(); select([]) }
       else return false
       event.preventDefault()
       return true

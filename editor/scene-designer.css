@@ -115,6 +115,10 @@ body.sceneDesigner #scenePrefabs button[aria-pressed=true] { background: var(--s
 #sceneInspector label :is(input:not([type=checkbox]),select) { width: 54% }
 #sceneInspector input[type=number] { appearance: textfield }
 #sceneInspector input::-webkit-inner-spin-button { display: none }
+.brushTools { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin:9px }
+.brushTools button, #planting .dockActions button { background:var(--well) }
+#brushWeights { max-height:120px; overflow:auto; background:var(--rail) }
+#sceneInspector #brushWeights input { width:52px; flex:none }
 .sceneField > span { width: 54px }
 .sceneField input { flex: 1; width: 0 }
 .sceneField b { font-size: 10px; font-weight: 600; color: color-mix(in srgb, var(--ink), #df4343) }

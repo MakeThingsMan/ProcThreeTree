@@ -1,0 +1,284 @@
+import {
+  brushSamples,
+  sculpt,
+  erode,
+  applySamples,
+  randomStream,
+  layers,
+  plantStroke,
+  resizeTerrain,
+  followTerrain,
+  treeSite,
+  sampleStep,
+  clamp,
+} from './scene-terrain.js'
+import { rootSiteSettings } from '../src/root-site.js'
+
+const $ = (id) => document.getElementById(id)
+const fields = {
+  radius: ['Radius (m)', 8, 0.5, 128],
+  density: ['Attempts / dab', 10, 1, 100],
+  spacing: ['Spacing (m)', 3, 0.1, 100],
+  yaw: ['Yaw ±°', 180, 0, 180],
+  minScale: ['Min scale', 0.8, 0.01, 100],
+  maxScale: ['Max scale', 1.2, 0.01, 100],
+  minHeight: ['Min height (m)', -4096, -4096, 4096],
+  maxHeight: ['Max height (m)', 4096, -4096, 4096],
+  minSlope: ['Min slope °', 0, 0, 90],
+  maxSlope: ['Max slope °', 45, 0, 90],
+}
+function field(parent, name, value, min, max) {
+  const label = document.createElement('label'),
+    input = document.createElement('input')
+  Object.assign(input, { type: 'number', value, min, max, step: 'any' })
+  label.append(name, input)
+  parent.append(label)
+  return input
+}
+const read = (el) => clamp(+el.value, +el.min, +el.max)
+const seed = () => crypto.getRandomValues(new Uint32Array(1))[0]
+export function brushes({
+  current,
+  selected,
+  project,
+  id,
+  run,
+  notify,
+  land,
+  invalidate,
+  activate,
+  boxes,
+}) {
+  let tool, stroke, stamp, chosen, displayed
+  const list = $('brushList')
+  const inputs = Object.fromEntries(
+    Object.entries(fields).map(([key, args]) => [key, field($('brushFields'), ...args)]),
+  )
+  $('brushLayer').add(new Option('Any', -1))
+  layers.forEach((name, i) => {
+    $('terrainLayer').add(new Option(name, i))
+    $('brushLayer').add(new Option(name, i))
+  })
+  function edit() {
+    const scene = current()
+    displayed = scene.brushes.find((b) => b.id === list.value)
+    chosen = displayed?.id
+    $('brushEditor').hidden = !displayed
+    if (!displayed) return
+    $('brushName').value = displayed.name
+    $('brushLayer').value = displayed.layer
+    for (const [key, input] of Object.entries(inputs)) input.value = displayed[key]
+    $('brushWeights').replaceChildren()
+    for (const { prefab, weight } of displayed.palette) {
+      const p = scene.prefabs.find((p) => p.id === prefab)
+      field($('brushWeights'), p.name ?? p.recipe.species, weight, 1, 100)
+    }
+  }
+  function brush() {
+    if (!displayed) return
+    const b = {
+      ...displayed,
+      name: $('brushName').value.trim() || displayed.name,
+      layer: +$('brushLayer').value,
+    }
+    for (const [key, input] of Object.entries(inputs)) b[key] = read(input)
+    b.density = Math.round(b.density)
+    for (const key of ['Height', 'Slope', 'Scale'])
+      b['max' + key] = Math.max(b['min' + key], b['max' + key])
+    const weights = $('brushWeights').querySelectorAll('input')
+    b.palette = b.palette.map((p, i) => ({ ...p, weight: read(weights[i]) }))
+    return b
+  }
+  list.onchange = edit
+  $('saveBrush').onclick = () => run({ brushes: [[displayed, brush()]] })
+  $('deleteBrush').onclick = () => run({ brushes: [[displayed, null]] })
+  $('newBrush').onclick = () => {
+    const scene = current()
+    if (scene.brushes.length >= 128) return notify('Maximum 128 brushes.')
+    const sources = project.selected().filter((p) => p.recipe)
+    if (!sources.length) return notify('Select trees in Project or Hierarchy first.')
+    if (sources.length > 512) return notify('Choose up to 512 trees.')
+    const change = project.resolve(sources)
+    if (!change) return
+    chosen = id()
+    const b = {
+      id: chosen,
+      name: 'Planting ' + (scene.brushes.length + 1),
+      layer: -1,
+      palette: change.items.map((p) => ({ prefab: p.id, weight: 1 })),
+    }
+    for (const [key, [, value]] of Object.entries(fields)) b[key] = value
+    run({ prefabs: change.prefabs, brushes: [[null, b]] })
+    choose('plant')
+  }
+  $('landResize').onclick = () => {
+    const scene = current(),
+      next = resizeTerrain(scene.terrain, read($('landSize')), +$('landResolution').value)
+    run({ settings: { terrain: [scene.terrain, next] }, entities: followTerrain(scene, next) })
+  }
+  $('liveRoots').onchange = () =>
+    run({ settings: { liveRoots: [current().liveRoots, $('liveRoots').checked] } })
+  function bake(clear) {
+    const scene = current(),
+      items = selected(),
+      props = boxes()
+    const prefabs = new Map(scene.prefabs.map((p) => [p.id, p.recipe]))
+    const changes = []
+    for (const e of items.length ? items : scene.entities) {
+      const recipe = e.override ?? prefabs.get(e.prefab)
+      if (!recipe || (clear && !e.rootBake)) continue
+      const after = { ...e }
+      if (clear) delete after.rootBake
+      else after.rootBake = rootSiteSettings(treeSite(scene.terrain, e, recipe, props, true).rootSite)
+      changes.push([e, after])
+    }
+    if (!changes.length) return notify('No matching trees.')
+    if (!clear && changes.length > 64) return notify('Select up to 64 trees per root bake.')
+    run({ entities: changes })
+  }
+  $('rootBake').onclick = () => bake(false)
+  $('rootClear').onclick = () => bake(true)
+  $('terrainStamp').onchange = async (event) => {
+    stamp = null
+    const file = event.target.files[0]
+    if (!file) return
+    try {
+      const bitmap = await createImageBitmap(file, { resizeWidth: 256, resizeHeight: 256 })
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 256
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(bitmap, 0, 0)
+      bitmap.close()
+      const data = ctx.getImageData(0, 0, 256, 256).data
+      stamp = (x, z) => data[4 * (Math.floor((x + 1) * 128) + 256 * Math.floor((z + 1) * 128))] / 255
+    } catch {
+      notify('Cannot read height stamp.')
+    }
+  }
+  const buttons = document.querySelectorAll('#sceneInspector [data-brush]')
+  function choose(next) {
+    finish(false)
+    tool = next
+    for (const btn of buttons) btn.ariaPressed = String(btn.dataset.brush === tool)
+    for (const [control, mode] of [
+      ['terrainHeight', 'flatten'],
+      ['terrainLayer', 'paint'],
+      ['terrainStamp', 'stamp'],
+    ])
+      $(control).parentElement.hidden = tool !== mode
+    if (land()) land().cursor.value.z = -1
+    activate(tool)
+  }
+  for (const btn of buttons)
+    btn.onclick = () => choose(btn.dataset.brush === tool ? null : btn.dataset.brush)
+  function refresh() {
+    const scene = current(),
+      t = scene.terrain
+    $('landSize').value = t.size
+    const options = new Set([65, 129, 257, 513, t.resolution])
+    $('landResolution').replaceChildren(...Array.from(options, (n) => new Option(`${n} × ${n}`, n)))
+    $('landResolution').value = t.resolution
+    $('liveRoots').checked = scene.liveRoots
+    const items = selected()
+    const count = (items.length ? items : scene.entities).filter((e) => e.rootBake).length
+    $('rootStatus').textContent =
+      `${items.length ? 'Selection' : 'All trees'} · ${count} frozen. Live fitting uses terrain and prop bounds for up to 32 unique sites. Bake a selection to lock its fit.`
+    $('rootClear').disabled = !count
+    list.replaceChildren(...scene.brushes.map((b) => new Option(b.name, b.id)))
+    if (scene.brushes.some((b) => b.id === chosen)) list.value = chosen
+    if (!displayed || displayed !== scene.brushes.find((b) => b.id === list.value)) edit()
+    if (!displayed && tool === 'plant') choose(null)
+  }
+  function radius() {
+    return (tool === 'plant' || tool === 'erase') && displayed
+      ? read(inputs.radius)
+      : read($('terrainRadius'))
+  }
+  function start(p) {
+    if (!p) return
+    if (tool === 'stamp' && !stamp) return notify('Choose a height stamp first.')
+    const t = current().terrain
+    const planting = tool === 'plant' || tool === 'erase'
+    const r = radius()
+    if (!planting && r < sampleStep(t) * 0.72)
+      return notify('Increase radius to at least ' + Math.ceil(sampleStep(t) * 0.72) + ' m.')
+    stroke = {
+      tool,
+      radius: r,
+      points: [],
+      rng: randomStream(seed()),
+      changes: new Map(),
+      terrain: planting ? null : { ...t, heights: t.heights.slice(), weights: t.weights.slice() },
+      strength: read($('terrainStrength')),
+      layer: +$('terrainLayer').value,
+      height: read($('terrainHeight')),
+      falloff: read($('terrainFalloff')),
+      stamp,
+      brush: brush(),
+    }
+    move(p)
+  }
+  function move(p) {
+    land().cursor.value.set(p?.x ?? 0, p?.z ?? 0, p ? radius() : -1)
+    invalidate()
+    if (!stroke || !p) return
+    const { points, terrain: t, radius: r, rng, changes } = stroke
+    const last = points.at(-1)
+    if (last && Math.hypot(last.x - p.x, last.z - p.z) < r * 0.2) return
+    points.push(p)
+    if (!t) return
+    const samples = brushSamples(t, p.x, p.z, r, stroke.falloff)
+    const patch =
+      tool === 'thermal' || tool === 'hydraulic'
+        ? erode(t, samples, stroke)
+        : sculpt(t, samples, stroke, rng)
+    applySamples(t, patch)
+    for (const [i, v] of patch) changes.set(i, v)
+    land().update(t, patch.keys())
+  }
+  function finish(commit) {
+    if (!stroke) return
+    const { terrain: t, changes, points, radius: r, brush: b } = stroke
+    stroke = null
+    const scene = current(),
+      old = scene.terrain
+    if (!commit) {
+      if (t) land().update(old, changes.keys())
+      invalidate()
+      return
+    }
+    if (tool === 'plant') {
+      const trees = plantStroke(old, scene.entities, b, points, seed(), id)
+      if (!trees.length) return notify('No space matches the brush filters.')
+      run({ entities: trees.map((e) => [null, e]) })
+    } else if (tool === 'erase') {
+      const ids = new Set(scene.prefabs.filter((p) => p.recipe).map((p) => p.id))
+      run({
+        entities: scene.entities
+          .filter(
+            (e) =>
+              !e.hidden &&
+              ids.has(e.prefab) &&
+              points.some((p) => Math.hypot(e.position[0] - p.x, e.position[2] - p.z) < r),
+          )
+          .map((e) => [e, null]),
+      })
+    } else if (changes.size) {
+      const before = new Map(),
+        n = layers.length
+      for (const i of changes.keys())
+        before.set(i, tool === 'paint' ? old.weights.slice(i * n, i * n + n) : old.heights[i])
+      run({ terrain: [before, changes], entities: tool === 'paint' ? [] : followTerrain(scene, t) })
+    }
+  }
+  return {
+    refresh,
+    start,
+    move,
+    finish,
+    cancel: () => choose(null),
+    get tool() {
+      return tool
+    },
+  }
+}
