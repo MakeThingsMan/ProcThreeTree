@@ -115,7 +115,16 @@ export async function loadModel(data) {
     if (!url.startsWith('blob:')) throw Error('Only embedded GLB resources are supported.')
     return url
   })
-  const { scene, parser } = await new GLTFLoader(manager).parseAsync(bytes.buffer, '')
+  const loader = new GLTFLoader(manager)
+  // Each loaded scene filters parser.associations. Keep mappings for the imported scene only.
+  loader.register(({ json }) => ({
+    name: 'TreeGenDefaultScene',
+    beforeRoot() {
+      json.scenes = [json.scenes[json.scene ?? 0]]
+      json.scene = 0
+    },
+  }))
+  const { scene, parser } = await loader.parseAsync(bytes.buffer, '')
   const group = new T.Group()
   try {
     scene.updateMatrixWorld(true)

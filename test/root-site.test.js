@@ -136,6 +136,8 @@ test('Scene models preserve static GLB placement and require embedded resources'
   await assert.rejects(loadModel(encodeModel(large)), /geometry budget/)
   const data = encodeModel(glbFixture(true))
   const morphed = await loadModel(encodeModel(glbFixture(true, doc => {
+    doc.scenes.unshift({ nodes: [] })
+    doc.scene = 1
     doc.meshes[0].primitives[0].targets = [{POSITION:0}]
     doc.meshes[0].weights = [.5]
   })))
