@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Vector3 } from 'three'
+import { Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import { ThreeJSTreeGen, createMeshLOD } from '../src/index.js'
+import { endGrain } from '../editor/wood-cut.js'
+import { ageWood } from '../editor/wood-age.js'
 import {
   advanceDamage,
   applyDamage,
@@ -27,7 +29,7 @@ test('infestation compounds over time, damp accelerates it and impacts can cause
   assert.throws(() => applyDamage(null, 'unknown', 1))
 })
 
-test('bushfire and lightning mark the outside but a new cut exposes fresh wood', () => {
+test('bushfire chars the rim but leaves fresh grain in the centre of a new cut', () => {
   const base = new Uint8ClampedArray(64 * 64 * 4).fill(160)
   function surface(pass, seed, end = false) {
     const data = base.slice()
@@ -39,9 +41,34 @@ test('bushfire and lightning mark the outside but a new cut exposes fresh wood',
     assert.notDeepEqual(bark, base)
     assert.deepEqual(bark, surface(pass, 42))
     assert.notDeepEqual(bark, surface(pass, 62))
-    assert.deepEqual(surface(pass, 42, true), base)
+    const cut = surface(pass, 42, true)
+    const centre = (32 * 64 + 32) * 4
+    assert.deepEqual(cut.slice(centre, centre + 4), base.slice(centre, centre + 4))
+    if (pass === 'lightning') assert.deepEqual(cut, base)
+    else {
+      const edge = (32 * 64 + 1) * 4
+      assert.ok(cut[edge] < 80 && cut[edge] < cut[edge + 4 * 5])
+      assert.equal(cut[edge + 3], base[edge + 3])
+    }
   }
   assert.notDeepEqual(surface('moisture', 42, true), base)
+})
+
+test('burnt caps of different widths align their outer vertices to the scorch without changing fresh cuts', () => {
+  const ring = Array.from({ length: 24 }, (_, i) => {
+    const angle = (i * Math.PI) / 12
+    return new Vector3(0.1 * Math.cos(angle), 0, 0.35 * Math.sin(angle))
+  })
+  const [cap] = endGrain([ring], new Vector3(0, 1, 0))
+  const mesh = new Mesh(cap, new MeshStandardMaterial())
+  mesh.userData.woodKind = 'end'
+  const group = new Group().add(mesh)
+  const { uv } = ageWood(group, 0, 42, applyDamage(null, 'fire', 0.8)).children[0].geometry.attributes
+  assert.notDeepEqual(uv.array, cap.attributes.uv.array)
+  for (let i = uv.count - ring.length; i < uv.count; i++) {
+    assert.ok(Math.abs(Math.hypot(uv.getX(i) - 0.5, uv.getY(i) - 0.5) - 0.49) < 1e-6)
+  }
+  assert.deepEqual(ageWood(group).children[0].geometry.attributes.uv.array, cap.attributes.uv.array)
 })
 
 test('a lightning strike intersects a one-year sapling below mature trunk height', () => {

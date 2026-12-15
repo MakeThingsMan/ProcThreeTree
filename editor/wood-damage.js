@@ -91,7 +91,7 @@ export function breakPlane(item, originalCenter, { seed, height }, rotation, sca
 
 // Tile in the source UVs so neighbouring sections keep the same scars after cutting.
 export function stainWood({ data, width, height }, d, seed, end) {
-  const { noise, cells } = noiseSource(seed)
+  const { noise } = noiseSource(seed)
   const rng = random(seed ^ 0x457c)
   const scar = 0.2 + rng() * 0.6
   for (let y = 0; y < height; y++) {
@@ -123,12 +123,22 @@ export function stainWood({ data, width, height }, d, seed, end) {
           b += (b * scorch + 56 * light - b) * edge
         }
       }
-      if (!end && d.fire) {
-        const burn = Math.min(1, Math.max(0, (d.fire - patch * 0.8) * 3))
-        const ash = cells(u + 0.015 * patch, v, 31, 17) < 0.07 ? 5 : 16 + patch * 29 + rng() * 8
-        r += (ash * 1.09 - r) * burn
-        g += (ash - g) * burn
-        b += (ash * 0.92 - b) * burn
+      if (d.fire) {
+        const dust = noise(u, v, 248, 244)
+        const grain = u + 0.024 * noise(u, v, 9, 4) + 0.004 * noise(u, v, 53, 32)
+        const fibre = noise(grain, v, 188, 13)
+        const fissure = Math.abs(noise(grain, v, 34, 5) - 0.5)
+        const split = MathUtils.smoothstep(fissure + 0.04 * fibre, 0.018, 0.082)
+        const deposit = 0.48 * patch + 0.26 * fibre + 0.26 * dust
+        const depth = end
+          ? d.fire * (0.17 + 0.2 * deposit) + (Math.hypot(u - 0.5, v - 0.5) - 0.49) * 2
+          : d.fire - 0.72 * deposit
+        const heat = MathUtils.smoothstep(depth, 0, 0.16)
+        const burn = MathUtils.smoothstep(depth, 0.065, 0.24)
+        const ash = (6 + g * 0.13 + 95 * deposit ** 3 + rng() * 11) * (end ? 0.8 : 0.2 + 0.8 * split)
+        r = MathUtils.lerp(r * (1 - 0.42 * heat), ash * 1.06, burn)
+        g = MathUtils.lerp(g * (1 - 0.67 * heat), ash, burn)
+        b = MathUtils.lerp(b * (1 - 0.78 * heat), ash * 0.96, burn)
       }
       data[i] = r
       data[i + 1] = g

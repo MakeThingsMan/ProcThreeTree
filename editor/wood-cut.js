@@ -275,6 +275,7 @@ export function endGrain(paths, normal) {
   const positions = [],
     colors = [],
     uv = [],
+    burnUV = [],
     indices = []
   const p = new T.Vector3(),
     q = new T.Vector3(),
@@ -342,6 +343,9 @@ export function endGrain(paths, normal) {
       p.lerpVectors(heart, point, scale)
       positions.push(Math.fround(p.x), Math.fround(p.y), Math.fround(p.z))
       uv.push(0.5 + xy.x * scale * uvScale, 0.5 + xy.y * scale * uvScale)
+      // Map each perimeter to the same scorch radius, including oblique cuts.
+      const rim = (0.49 * scale) / (xy.length() || 1)
+      burnUV.push(0.5 + xy.x * rim, 0.5 + xy.y * rim)
       colors.push(shade, (0.95 + 0.034 * variation) * shade, (0.89 + 0.05 * variation) * shade)
     }
 
@@ -381,6 +385,7 @@ export function endGrain(paths, normal) {
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.setAttribute('burnUV', new T.Float32BufferAttribute(burnUV, 2))
   const normals = new Float32Array(positions.length)
   for (let i = 0; i < normals.length; i += 3) normal.toArray(normals, i)
   geometry.setAttribute('normal', new T.BufferAttribute(normals, 3))

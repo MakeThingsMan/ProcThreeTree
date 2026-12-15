@@ -258,6 +258,8 @@ export function ageWood(group, years = 0, seed = 0, damage) {
     } else {
       const geometry = mesh.geometry.clone()
       geometry.userData = structuredClone(mesh.geometry.userData)
+      if (kind === 'end' && damage?.fire && geometry.attributes.burnUV)
+        geometry.setAttribute('uv', geometry.attributes.burnUV)
       addMesh(result, mesh, geometry)
     }
   }
