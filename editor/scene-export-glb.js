@@ -142,6 +142,25 @@ function addProp(root, part, local, entities) {
   // Bake it once so animated transforms and non-uniform scales remain exact
   // under EXT_mesh_gpu_instancing's TRS decomposition.
   const geometry = part.geometry.clone().applyMatrix4(local)
+  if (local.determinant() < 0) {
+    // Baking removes the negative object scale Three uses to flip face culling.
+    if (!geometry.index) {
+      const count = geometry.attributes.position.count
+      const Index = count > 65535 ? Uint32Array : Uint16Array
+      geometry.setIndex(new T.BufferAttribute(new Index(count), 1))
+      for (let i = 0; i < count; i++) geometry.index.setX(i, i)
+    }
+    const {
+      index,
+      attributes: { tangent },
+    } = geometry
+    for (let i = 0; i < index.count; i += 3) {
+      const first = index.getX(i)
+      index.setX(i, index.getX(i + 1))
+      index.setX(i + 1, first)
+    }
+    if (tangent) for (let i = 0; i < tangent.count; i++) tangent.setW(i, -tangent.getW(i))
+  }
   const material = part.material.clone()
   // GLTFExporter uses drawImage to repack channels and invert normals. A
   // generated material may mix baked DataTextures and ordinary GLB images.

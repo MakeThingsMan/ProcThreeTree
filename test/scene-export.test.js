@@ -123,6 +123,26 @@ test('prop part offsets are baked once and survive blueprint movement, hide and 
   assert.equal(matrixAt(copy, 0).determinant(), 1)
 })
 
+test('mirrored prop exports preserve front faces and tangent handedness', async () => {
+  for (const indexed of [true, false]) {
+    const source = assets()
+    const plane = new T.PlaneGeometry()
+    plane.computeTangents()
+    const geometry = indexed ? plane : plane.toNonIndexed()
+    const part = new T.InstancedMesh(geometry, new T.MeshStandardMaterial(), 1)
+    part.scale.x = -1
+    part.userData.entityIds = ['plane']
+    source.props.add(part)
+    const root = await load(await sceneGLB({ entities: [placement('plane')] }, source))
+    const { index, attributes } = root.children.find((n) => n.isInstancedMesh).geometry
+    const vertices = [0, 1, 2].map((i) =>
+      new T.Vector3().fromBufferAttribute(attributes.position, index.getX(i)),
+    )
+    assert.equal(new T.Triangle(...vertices).getNormal(new T.Vector3()).z, 1)
+    assert.equal(attributes.tangent.getW(0), -geometry.attributes.tangent.getW(0))
+  }
+})
+
 test('an initially hidden GLB prop can be revealed by the player even without a Studio draw', async () => {
   const data = await new GLTFExporter().parseAsync(mesh(), { binary: true })
   const scene = {
