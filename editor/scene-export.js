@@ -6,7 +6,7 @@ import { sceneGLB, scenePrototypes } from './scene-export-glb.js'
 import { makeManifest } from './engines/manifest.js'
 import { godot } from './engines/godot.js'
 import { blender } from './engines/blender.js'
-import { unity, unreal } from './engines/game.js'
+import { sceneFolders, unity, unreal } from './engines/game.js'
 import { readTargets } from './scene-export-player.js'
 import playerSource from './scene-export-player.js?raw'
 
@@ -111,19 +111,23 @@ export async function sceneArchive(ctx, player = playerSource, platform = 'Web')
     : `\nMeshlets only: procedural trees use indexed groups of adjacent meshlets in ${platform}, not hardware mesh shaders. No TreeGen LOD swaps or billboards. Props and terrain are unchanged.\n`
   if (platform !== 'Web') {
     if (!Object.hasOwn(engines, platform)) throw Error('Unknown export target.')
-    const { files, models, levels } = await scenePrototypes(scene, assets)
+    const { files: prototypes, models, levels } = await scenePrototypes(scene, assets)
+    const folder = sceneFolders[platform] ?? ''
+    const files = Object.fromEntries(
+      Object.entries(prototypes).map(([name, data]) => [folder + name, data]),
+    )
     const manifest = makeManifest(validated, models, assets.camera, { levels, keyboard: platform !== 'Blender' })
     const generated = engines[platform](manifest, ctx.templates, validated)
-    for (const [name, text] of Object.entries(generated)) files[name] = strToU8(text)
-    files['manifest.json'] = strToU8(JSON.stringify(manifest.data))
-    files['scene.json'] = json
+    for (const [name, text] of Object.entries(generated)) files[name] = typeof text === 'string' ? strToU8(text) : text
+    files[folder + 'manifest.json'] = strToU8(JSON.stringify(manifest.data))
+    files[folder + 'scene.json'] = json
     files['README.txt'] = strToU8(
       generated['README.txt'] + conversion +
         `
 
-Extract to a fresh folder. Reopen scene.json in TreeGen Studio to edit the project.
+Reopen ${folder}scene.json in TreeGen Studio to edit the project.
 GLB prototypes use the exported quality, static fitted roots and baked material maps.
-Terrain is a coloured mesh. Rebuild lighting in the destination editor; Studio
+Terrain is a coloured mesh. Studio light levels are converted to this engine. Baked
 lightmaps and shader graphs are not converted. Linear leaf tints are in manifest.json.
 Pixel and 360° modes include three mesh levels per tree with calibrated pixel thresholds.
 Default mode exports one mesh per tree prototype, not Studio's billboard cache.

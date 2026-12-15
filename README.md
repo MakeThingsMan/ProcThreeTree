@@ -91,15 +91,15 @@ Extract the [complete engine kit](https://github.com/SamG-Coder/ProcThreeTree/re
 
 ### Export a whole scene
 
-In **Scene Designer**, stop Play, select a target next to **Export ZIP**, then extract the archive to a fresh folder. Each archive includes the editable `scene.json` for Studio. These packages are separate from the single-tree plugins above.
+In **Scene Designer**, stop Play, select a target next to **Export ZIP**, then extract the whole archive to a fresh folder. Game engine and Blender exports are ready-to-open projects. Unity, Unreal and Blender build the scene the first time and save it in their own format. Each archive includes the editable `scene.json` for Studio. These packages are separate from the single-tree plugins above.
 
 | Target | Open the export | Blueprint behaviour |
 | --- | --- | --- |
 | Web | Serve the extracted folder over HTTP. | Studio player and keyboard controls. |
 | Godot 4.5+ | Import `project.godot` and press F5. | Generated GDScript on the scene root. |
-| Unity 2022.3+ (experimental) | Install Unity glTFast, extract under `Assets/TreeGenScene`, run **Tools → TreeGen → Create Grove**. | C# component; enable the legacy Input Manager or Both. |
-| Unreal 5.5+ (experimental) | Build the included C++ plugin, then run `import_level.py` in the editor. | Blueprint-callable C++ component, not editable Unreal graphs. |
-| Blender 4.3+ | Run `import_scene.py` in an empty file. | Five seconds of keyframes at 30 fps, up to 500 animated targets. No input, camera switching or wind simulation. |
+| Unity 6 (experimental) | Add the folder in Unity Hub, open it and press Play. | C# component; works with the Input System package or the legacy Input Manager. |
+| Unreal 5.9 (experimental) | Open `TreeGenScene.uproject`. Scenes with wind or Blueprints ask to compile C++ first, which needs Visual Studio. | Blueprint-callable C++ component, not editable Unreal graphs. |
+| Blender 5.2+ | Open `TreeGenScene.blend` and choose **Allow Execution**. For 4.3 to 5.1 run `import_scene.py`. | Five seconds of keyframes at 30 fps, up to 500 animated targets. No input, camera switching or wind simulation. |
 
 **Tree LOD** in the Inspector controls all procedural trees in a scene:
 
@@ -112,7 +112,9 @@ For screen pixels and silhouette baking, Web, Godot, Unity and Unreal switch lev
 
 **Planting brushes** can place shared prefab instances or independent recipe snapshots. Use a fixed stroke seed to replay the same path on unchanged ground. Zero variants keeps the source seed; 1–16 builds a reusable pool per prefab. Tint mix controls how strongly a random colour between the two endpoints multiplies the leaves. Save the brush to keep the settings.
 
-Native exports share GLB geometry at the chosen quality. Game targets approximate wind by swaying trees, not leaves. Rebuild lighting in the destination: light intensities vary by renderer, and terrain irradiance and live shader graphs do not transfer. Unreal needs a material hookup for leaf tint. See the archive's `README.txt` for setup and limits.
+To add a scene to an existing project, use the importer inside the archive. Its `README.txt` has the steps for each engine.
+
+Native exports share static GLB meshes at the chosen quality. Game targets approximate wind by swaying trees, not leaves. Light levels are converted for each engine, and each project opens with its better lighting on: Lumen and Nanite in Unreal, SDFGI with SSIL in Godot, Cycles in Blender, and Forward+ with ambient occlusion in Unity URP. Baked terrain lighting and live shader graphs do not transfer. Unreal needs a material hookup for leaf tint and C++ for runtime LOD switching. See the archive's `README.txt` for setup and limits.
 
 ## Tutorial 3 · Bring edits across from Studio
 

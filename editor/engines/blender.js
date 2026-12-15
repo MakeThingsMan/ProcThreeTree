@@ -48,11 +48,18 @@ export function blender({ data, programs }, templates, scene) {
   }
   runtime.dispose()
   return {
+    'TreeGenScene.blend': Uint8Array.from(atob(templates['scene.blend.txt'].trim()), (c) =>
+      c.charCodeAt(0),
+    ),
     'import_scene.py': templates['import_scene.py'],
     'animation.json': JSON.stringify({ fps, frames }),
-    'README.txt': `Blender 4.3+: open import_scene.py from the extracted folder in the Text Editor
-and Run Script, or launch blender --python /path/to/import_scene.py in a clean file.
-Save As a new .blend. Geometry is shared across editable collection instances.
+    'README.txt': `Blender 5.2+: extract the whole ZIP and open TreeGenScene.blend. Choose Allow Execution
+when Blender asks. The first time, it builds the scene and saves it into that file.
+
+Blender 4.3 to 5.1, or to add the scene to your own file: open import_scene.py from this
+folder in the Text Editor and Run Script, then save.
+
+Geometry is shared across editable collection instances.
 Blueprints are sampled for five seconds at 30 fps without input. No gameplay runtime.
 ${data.keys.length ? 'Unbaked keyboard controls: ' + data.keys.join(', ') : ''}
 Wind zones become markers, not simulated foliage. Camera switching isn't baked.
