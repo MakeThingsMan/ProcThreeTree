@@ -200,7 +200,7 @@ export const arboretum = [
   ["Large-leaved Lime","Tilia platyphyllos","europe","temperate forest","dome",25,76,22,51,22,"furrowed","#7a6d5a","cordate",437,9,29,24,"#497436","deciduous"],
   ["Silver Lime","Tilia tomentosa","europe","urban woodland","oval",21,54,24,46,20,"furrowed","#827e78","cordate",461,8,26,20,"#507b43","deciduous silver"],
   ["Oriental Hackberry","Celtis tournefortii","europe mediterranean","dry mountain","twisted",8,29,17,51,14,"smooth","#998776","elm",298,8,12,16,"#536c3e","deciduous"],
-  ["Grey Willow","Salix cinerea","europe","wetland woodland","low",6,18,11,69,15,"fine","#7c705d","obovate",218,11,16,18,"#677859","deciduous silver"],
+  ["Grey Willow","Salix cinerea","europe","wetland woodland","low",6,18,11,69,15,"furrowed","#625f59","obovate",218,11,16,18,"#677859","deciduous silver"],
   ["Goat Willow","Salix caprea","europe uk","wetland woodland","open",9,27,19,54,17,"diamond","#706858","ellipse",311,10,13,19,"#587349","deciduous"],
   ["Crack Willow","Salix euxina","europe","wetland riparian","weeping",16,49,17,55,18,"furrowed","#68543e","lance",104,19,34,23,"#497343","deciduous"],
   ["Manna Ash","Fraxinus ornus","europe mediterranean","dry woodland","dome",12,36,23,48,17,"smooth","#7a746c","compound",384,3,0,25,"#527a36","deciduous flowering opposite"],
