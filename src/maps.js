@@ -821,7 +821,13 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const split = p.splitTip || (form === 'bilobed' ? 0.27 : 0)
         if (split && f > 1 - split * exp(-x * 5)) alpha = 0
         if (veins.venation !== 'native') vein = veinPattern(veins, signed, f, outline, ribs, speck)
-        else if (p.veinWidth !== 1) vein = pow(Math.max(0, vein), 1 / p.veinWidth)
+        else if (profile.basalRibs) {
+          // Strong lateral ribs run from the base to the tip in Melastomataceae.
+          const arch = pow(sin(PI * f), 0.78)
+          const inner = exp(-abs(x - 0.39 * arch) * 69)
+          const outer = exp(-abs(x - 0.73 * arch) * 54)
+          vein = (0.36 * vein + rib + inner + 0.81 * outer) * p.veinWidth
+        } else if (p.veinWidth !== 1) vein = pow(Math.max(0, vein), 1 / p.veinWidth)
       }
       // A transparent texel at every edge keeps neighbouring atlas tiles
       // out of the alpha test at all supported source resolutions.

@@ -80,7 +80,7 @@ export const atlantic = [
     canopy('Flowering',[8.23,.249,.17,.555,.506,23,7,.315,.638,.239],
       ['bloom',.277,1.334,'#2e5726','#9b43c7'],
       ['furrowed','#786355',1.23,.86,.261],
-      crown(.795,[.847,1,.956,.886,.531],.063,.819),{...simple(.228,'pointed',5,0,.057),bloom:.68},{arrangement:'opposite'})),
+      crown(.795,[.847,1,.956,.886,.531],.063,.819),{...simple(.228,'pointed',5,0,.057),basalRibs:true,bloom:.68},{arrangement:'opposite'})),
   plant(1128, 'Pleroma mutabile', 'Pleroma mutabile', 'Atlantic Forest edge',
     'rainforest pioneer slope', 'evergreen pink flowering',
     'Upright forks carry narrow, strongly veined leaves and five-petalled flowers that fade from white to pink.',
