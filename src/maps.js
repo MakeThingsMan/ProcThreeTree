@@ -527,9 +527,13 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
               ? edgeOffset(p.margin, (a * teeth) / PI, p.toothDepth)
               : 0.024 * sin(a * teeth * 2)
             : 0
-        const rim = pointedHeart
+        let rim = pointedHeart
           ? 0.68 + 0.32 * cos(a) - 0.121 * cos(3 * a) + 0.214 * exp(-x * 5) + margin * (1 - exp(-x * 8))
           : 0.68 + 0.38 * cos(a) - 0.19 * cos(3 * a) + 0.077 * exp(-x * 16) + margin
+        if (profile.threeLobed) {
+          const lateralTip = 0.195 * exp(-abs(abs(a) - 1.1) * 4.3)
+          rim = 0.69 + 0.13 * cos(a) + 0.25 * exp(-x * 7) + lateralTip + margin
+        }
         const sinus = 0.035 + 0.203 * exp(-x * 6)
         alpha = stem || (f > sinus && f < 1 && rad < rim) ? 1 : 0
         vein = rib + 0.68 * exp(-abs(sin(5 * a)) * rad * 30) + 0.2 * exp(-network * 9)
