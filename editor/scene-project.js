@@ -184,7 +184,12 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
         suffix = 1
       while (names.has(name)) name = base + ' ' + ++suffix
       names.add(name)
-      const p = { id: id(), name, ...(recipe ? { recipe } : { model: source.model }) }
+      const p = {
+        id: id(),
+        name,
+        ...(recipe ? { recipe } : { model: source.model }),
+        ...(source.wood && { wood: source.wood }),
+      }
       prefabs.push([null, p])
       return p
     })
@@ -308,7 +313,8 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
     open,
     refresh,
     changed(command) {
-      if (folder === 'In scene' || (command.prefabs?.length && ['Prefabs', 'Imports'].includes(folder))) refresh()
+      if (folder === 'In scene' || (command.prefabs?.length && ['Prefabs', 'Imports'].includes(folder)))
+        refresh()
     },
     clear,
     resolve,

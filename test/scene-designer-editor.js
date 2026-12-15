@@ -257,6 +257,36 @@ window.addEventListener('load', async () => {
     await reopen(woodland)
     check(JSON.stringify((await save()).rootNetwork) === JSON.stringify(network), 'Root network not preserved')
     check((await save()).models.length === 2, 'Generated props lost')
+    el('sceneEntities').querySelector(`[data-entity="${woodland.entities[0].id}"]`).click()
+    check(el('cutWood').textContent === 'Edit wood…', 'Saved wood is not editable')
+    await el('cutWood').onclick()
+    const editWood = document.querySelector('dialog.wood-editor[open]')
+    const editControl = name => editWood.querySelector(`[name="${name}"]`)
+    check(editControl('pieces').length === count && +editControl('years').value === 50, 'Lost pieces or age')
+    editControl('auto').checked = false
+    editControl('delete').click()
+    editControl('fresh').click()
+    await editControl('save').onclick()
+    const edited = await save()
+    const woodPrefab = edited.prefabs.find(p => p.id === edited.entities[0].prefab)
+    check(!editWood.open && edited.models.length === 2 && woodPrefab.wood.pieces.length === count - 1 &&
+      woodPrefab.wood.years === 0, 'Workshop edits did not replace the single-use prefab')
+    el('undo').click()
+    check((await save()).prefabs.find(p => p.id === woodPrefab.id).wood.years === 50, 'Wood edits not undoable')
+    const scaled = structuredClone(woodland)
+    scaled.entities[0].scale = [2, 3, 2]
+    await reopen(scaled)
+    el('sceneEntities').querySelector(`[data-entity="${scaled.entities[0].id}"]`).click()
+    await el('cutWood').onclick()
+    const reset = document.querySelector('dialog.wood-editor[open]')
+    reset.querySelector('[name="reset"]').click()
+    await reset.querySelector('[name="save"]').onclick()
+    const standingScene = await save()
+    const treePrefab = standingScene.prefabs.find(p => p.id === woodPrefab.id)
+    check(!reset.open && standingScene.entities[0].scale.join() === '2,3,2' &&
+      treePrefab.wood.base.kind === 'tree' && Math.abs(treePrefab.wood.pieces[0].stretch[4] - 1) < 1e-5,
+      'Restore standing tree changed local size or instance scale')
+    await reopen(woodland)
     el('sceneEntities').querySelectorAll('[data-entity]')[1].click()
     quality.value = 'Mobile'
     quality.onchange()

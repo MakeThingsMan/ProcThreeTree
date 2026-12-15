@@ -82,7 +82,7 @@ export function pickWood(ray, stage, tool) {
     )
 }
 
-export function saw(item, point, normal) {
+export function saw(item, point, normal, record) {
   const inverse = item.quaternion.clone().invert()
   const plane = new T.Plane().setFromNormalAndCoplanarPoint(
     normal.clone().applyQuaternion(inverse),
@@ -91,6 +91,7 @@ export function saw(item, point, normal) {
   const halves = splitWood(item.group, plane)
   if (!halves) return null
   const parts = halves.map((group) => piece(group, 'Cut wood', false, item))
+  record?.([...plane.normal.toArray(), plane.constant])
   if (item.fixed) {
     const lower = parts[0].position.y < parts[1].position.y ? parts[0] : parts[1]
     lower.fixed = true
@@ -100,7 +101,7 @@ export function saw(item, point, normal) {
 }
 
 // Reuse actual growth rings and UVs instead of approximating the tree with cylinders.
-export function harvest(tree, material, scale, sticks, length, count, ground = () => 0) {
+export function harvest(tree, material, scale, sticks, length, count, ground = () => 0, transform) {
   const { attributes, lodGrids: grids, rigLinks } = tree.children[0].geometry
   const candidates = []
   const grain = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.83, name: 'End grain' })
@@ -173,7 +174,7 @@ export function harvest(tree, material, scale, sticks, length, count, ground = (
       }
     }
     item.quaternion.setFromEuler(new T.Euler(0, (rand() - 0.5) * 0.24, Math.PI / 2, 'YXZ'))
-    pieces.push(item)
+    pieces.push(transform ? transform(item) : item)
   }
   if (!pieces.length) throw Error('No suitable sections. Try a shorter length or a different tree.')
   // Lay out a loose windrow using each section's rotated footprint. No piece
@@ -222,16 +223,23 @@ export function showAge(item, years, seed) {
 }
 
 // Flatten the posed pieces into a handful of draws. The editable session stays intact.
-export async function woodGLB(groups) {
+export async function woodGLB(groups, placement) {
+  const inverse =
+    placement &&
+    new T.Matrix4()
+      .makeRotationFromEuler(new T.Euler(...placement.rotation))
+      .scale(new T.Vector3(...placement.scale))
+      .invert()
   const batches = new Map()
   const result = new T.Group()
   result.name = 'Deadwood'
   for (const group of groups) {
     group.updateMatrix()
+    const matrix = inverse ? group.matrix.clone().premultiply(inverse) : group.matrix
     for (const part of group.children) {
       const key = part.userData.exposedTimber ? 'Timber' : part.userData.woodKind
       if (!batches.has(key)) batches.set(key, { material: part.material, geometries: [] })
-      const geometry = part.geometry.clone().applyMatrix4(group.matrix)
+      const geometry = part.geometry.clone().applyMatrix4(matrix)
       for (const name of Object.keys(geometry.attributes))
         if (!['position', 'normal', 'color', 'uv'].includes(name)) geometry.deleteAttribute(name)
       batches.get(key).geometries.push(geometry)
