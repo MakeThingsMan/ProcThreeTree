@@ -10,7 +10,7 @@ export const cloud = [
     canopy('Broadleaf',[8.8,.353,.194,.531,.38,22,7,.214,.483,.192],
       ['oval',.209,1.39,'#305332','#98bc55'],
       ['reticulate','#966344',1.178,.843,.172],
-      crown(.704,[1,1,.938,.702,.255],.065,.824),simple(.276,'pointed',9,0,.081),{arrangement:'opposite'})),
+      crown(.704,[1,1,.938,.702,.255],.065,.824),{...simple(.217,'ellipse',9,0,.081),acuminate:.193},{arrangement:'opposite'})),
   plant(1346, 'Red Cinchona', 'Cinchona pubescens', 'Andean cloud forest',
     'montane cloud forest', 'pink flowering opposite',
     'Broad dark pairs frame loose pink flower clusters above a straight russet trunk.',
