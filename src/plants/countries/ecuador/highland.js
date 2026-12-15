@@ -17,7 +17,7 @@ export const highland = [
     canopy('Broadleaf',[6.91,.227,.341,.499,.641,16,7,.791,.758,.344],
       ['compound',.152,1.324,'#485946','#92a57b'],
       ['scroll','#a36845',1.439,.979,.267],
-      crown(.722,[.815,.943,1,.684,.266],.083,.905),pinnate(.47,2))),
+      crown(.722,[.815,.943,1,.684,.266],.083,.905),{...pinnate(.47,2),slender:.18,terminalWidth:.167,rise:.031})),
   plant(1359, 'Polylepis pauta', 'Polylepis pauta', 'High altitude woodland',
     'high andean woodland', 'red peeling compound',
     'Rusty overlapping bark sheets frame long divided sprays of glossy green leaflets.',
