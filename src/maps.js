@@ -733,6 +733,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           bladeEdge = reach * (1 - sinus + sinus * lobe) + 0.023 * sin(3 * a + variant) * web
           bladeEdge *= 0.994 + 0.033 * sin(3 * angle + variant) + 0.028 * sin(8 * angle)
         }
+        if (style === 'rounded') {
+          const lobe = pow(0.5 + 0.5 * cos(a), 0.63)
+          bladeEdge = heel * (1 - depth + depth * lobe) * (1 + 0.057 * sin(3 * a + variant))
+        }
         const edge =
           bladeEdge +
           (p.margin === 'native'
