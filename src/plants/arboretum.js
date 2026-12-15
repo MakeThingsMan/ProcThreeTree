@@ -23,6 +23,14 @@ const habits={
  plume:[.97,[.82,1,.97,.69,.15],.062,.58,.42,.24,.34,1.22,8,8],
  windswept:[.84,[.91,.87,1,.67,.28],.08,.56,.41,.82,.18,1.02,7,5],
 }
+const bladeDetails = {
+  'Pin Oak': { deepSinus: true, sweep: 0.084, petiole: 0.209 },
+  'Scarlet Oak': { deepSinus: true, sweep: 0.12, petiole: 0.201 },
+  'Shumard Oak': { deepSinus: true, sweep: 0.13, petiole: 0.173 },
+  'Southern Red Oak': { deepSinus: true, sweep: 0.193, petiole: 0.132 },
+  'California Black Oak': { deepSinus: true, sweep: 0.142, petiole: 0.168 },
+  'Norway Maple': { palm: 'sugar', tooth: 0.003, petiole: 0.19 },
+}
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
 function leafProfile(form, w, n, m) {
@@ -89,13 +97,7 @@ for (const [index, row] of arboretum.entries()) {
   ] = row
   const [stem, widths, arch, forkLift, lift, bend, droop, density, forks, tiers] = habits[habit]
   const [shape, profile] = leafProfile(form, width / 1000, n, m)
-  if (name === 'Pin Oak') Object.assign(profile, { deepSinus: true, sweep: 0.084, petiole: 0.209 })
-  if (name === 'Scarlet Oak') Object.assign(profile, { deepSinus: true, sweep: 0.12, petiole: 0.201 })
-  if (name === 'Shumard Oak') Object.assign(profile, { deepSinus: true, sweep: 0.13, petiole: 0.173 })
-  if (name === 'Southern Red Oak')
-    Object.assign(profile, { deepSinus: true, sweep: 0.193, petiole: 0.132 })
-  if (name === 'California Black Oak')
-    Object.assign(profile, { deepSinus: true, sweep: 0.142, petiole: 0.168 })
+  Object.assign(profile, bladeDetails[name])
   const conifer = conifers.has(form)
   const spire = ['cone', 'spire', 'plume'].includes(habit)
   const flowering = features.split(' ').includes('flowering')
