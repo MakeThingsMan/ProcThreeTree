@@ -44,7 +44,7 @@ export const atlantic = [
     'A thin ringed stem carries a high green crownshaft under a small fan of fine arched fronds.',
     palm([12.63,.109,.633,.268,.608,14,7,.042,.164,.323],
       ['frond',.217,1.23,'#284c21','#91b556'],
-      ['satin','#808272',.645,.878,.266],
+      ['ringed','#808272',.51,.878,.266],
       .035,[-.598,1.327,.223,.134,-.322,.193,.157])),
   plant(1123, 'Queen Palm', 'Syagrus romanzoffiana', 'Atlantic Forest canopy',
     'forest edge riverbank', 'evergreen feather drooping',
