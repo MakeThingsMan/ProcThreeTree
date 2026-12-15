@@ -86,7 +86,7 @@ export const amazon = [
     'A straight smooth trunk sheds cinnamon patches under sprays of opposite elliptical leaves.',
     canopy('Broadleaf',[19,.437,.523,.318,.612,23,7,.156,.334,.179],
       ['oval',.184,1.113,'#3d642c','#acbf61'],
-      ['lace','#b06f43',.375,1.67,.081],
+      ['mottled','#a66b47',.375,1.67,.081],
       crown(.906,[.747,.915,1,.86,.419],.039,.85),simple(.237,'ellipse',8,0,.07),{arrangement:'opposite'})),
   plant(1105, 'Pseudobombax munguba', 'Pseudobombax munguba', 'Amazon riverbanks',
     'floodplain riparian rainforest', 'deciduous palmate spreading',
