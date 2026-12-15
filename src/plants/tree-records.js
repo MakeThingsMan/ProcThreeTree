@@ -135,7 +135,7 @@ export const arboretum = [
   ["Turkish Pine","Pinus brutia","europe mediterranean","coastal dry","open",18,51,33,47,17,"block","#895039","pine",362,7,2,27,"#457339","evergreen"],
   ["Japanese Red Pine","Pinus densiflora","asia japan","mountain forest","layered",19,42,28,47,16,"plate","#a6593c","pine",356,9,2,23,"#3e682d","evergreen"],
   ["Japanese White Pine","Pinus parviflora","asia japan","mountain garden","layered",13,39,19,42,19,"plate","#746357","pine",309,10,5,17,"#547866","evergreen silver"],
-  ["Chinese Pine","Pinus tabuliformis","asia china","mountain dry","umbrella",17,43,28,49,18,"plate","#825643","pine",386,8,2,25,"#325734","evergreen"],
+  ["Chinese Pine","Pinus tabuliformis","asia china","mountain dry","umbrella",17,43,28,49,18,"plate","#685c51","pine",386,8,2,25,"#325734","evergreen"],
   ["Korean Pine","Pinus koraiensis","asia korea","mountain forest","cone",25,57,21,29,29,"scaly","#756054","pine",377,8,5,26,"#416a4d","evergreen"],
   ["Chir Pine","Pinus roxburghii","asia himalayas","mountain dry","tower",25,55,38,32,21,"block","#78503f","pine",432,6,3,37,"#688539","evergreen pendant"],
   ["White Spruce","Picea glauca","north-america canada usa","boreal forest","spire",22,39,11,19,43,"scaly","#907767","needle",361,16,1,19,"#4c7162","evergreen"],
