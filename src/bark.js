@@ -252,6 +252,8 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
           layerTint = [1, 0.96 + 0.071 * underLayer, 0.86 + 0.29 * underLayer]
         if (type === 'satin' && p.species === 'Tibetan Cherry')
           layerTint = [1, 0.92 + 0.75 * underLayer, 0.89 + 0.93 * underLayer]
+        if (type === 'satin' && p.species === 'Striped Maple')
+          layerTint = [1, 1 - 0.09 * underLayer, 1 + 0.65 * underLayer]
         if (type === 'scroll' && ['Paperbark Maple', 'Andean Polylepis'].includes(p.species))
           layerTint = [0.94 + 0.092 * underLayer, 0.81 + 0.36 * underLayer, 0.78 + 0.48 * underLayer]
       } else if (type === 'paper') {
