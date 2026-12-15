@@ -23,7 +23,7 @@ export const pantanal = [
     'Large shiny paired leaves sit above heavy oval brown fruit on an upright densely branched tree.',
     canopy('Broadleaf',[11.91,.321,.264,.401,.608,22,7,.226,.521,.211],
       ['citrus',.314,1.249,'#274e27','#91744a'],
-      ['smooth','#8c8070',.639,.988,.353],
+      ['smooth','#7b8072',.639,.988,.353],
       crown(.869,[.748,.932,1,.75,.328],.036,.937),simple(.244,'obovate',11,0,.086),{arrangement:'opposite'})),
   plant(1188, 'Pacara Earpod Tree', 'Enterolobium contortisiliquum', 'Pantanal floodplain woodland',
     'gallery-forest floodplain riverbank', 'deciduous bipinnate umbrella',
