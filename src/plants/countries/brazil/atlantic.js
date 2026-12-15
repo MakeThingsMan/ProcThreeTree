@@ -51,7 +51,7 @@ export const atlantic = [
     'Long arching fronds with loose clusters of hanging leaflets form a full crown on a smooth grey trunk.',
     palm([11.63,.24,.514,.39,.507,19,8,.066,.174,.476],
       ['frond',.255,1.33,'#335a26','#acc75d'],
-      ['satin','#a09989',.821,1.24,.136],
+      ['ringed','#a09989',.53,1.24,.136],
       .038,[-.964,1.31,.266,.091,-.427,.612,.176])),
   plant(1124, 'Geonoma schottiana', 'Geonoma schottiana', 'Atlantic Forest canopy',
     'moist forest understory', 'evergreen feather shade',
