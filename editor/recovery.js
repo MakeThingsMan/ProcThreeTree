@@ -12,7 +12,7 @@ const label = (p) =>
     : p.species + (p.growth ? ' · ' + p.growth.age + ' yr' : '')
 const caption = (p) => p.kind === 'treegen-scene' ? label(p) : label(p) + ' · Seed ' + (p.seed ?? p.config.seed)
 
-export function projectsPanel({ snapshot, open, notify, pause }) {
+export function projectsPanel({ snapshot, open, notify, pause, canRemember = () => true }) {
   const dialog = $('projects')
   let available = true
   let records = []
@@ -35,6 +35,7 @@ export function projectsPanel({ snapshot, open, notify, pause }) {
     }
   }
   function remember() {
+    if (!canRemember()) return
     // Save completed recipes only. Do not replace a previous session's work
     // when a new tab opens on the default oak.
     const project = snapshot()

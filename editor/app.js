@@ -2171,7 +2171,10 @@ async function openProject(project) {
   apply(project, false)
   await current
 }
-const projects = projectsPanel({ snapshot, open: openProject, notify, pause: () => timeline?.pause() })
+const projects = projectsPanel({
+  snapshot, open: openProject, notify, pause: () => timeline?.pause(),
+  canRemember: () => !designer.editing && !designer.active,
+})
 $('save').onclick = () => {
   timeline?.pause()
   const project = snapshot()
