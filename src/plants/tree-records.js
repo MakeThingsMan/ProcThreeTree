@@ -290,7 +290,7 @@ export const arboretum = [
   ["Kōwhai","Sophora microphylla","new-zealand oceania","riparian forest","weeping",9,29,24,55,14,"smooth","#7f7165","compound",174,17,0,31,"#527331","semi-evergreen flowering yellow"],
   ["Silver Beech","Nothofagus menziesii","new-zealand oceania","mountain rainforest","oval",19,56,29,44,19,"lenticel","#827666","round",368,6,7,15,"#37622e","evergreen"],
   ["Antarctic Beech","Nothofagus antarctica","south-america chile","mountain woodland","windswept",9,35,18,53,16,"satin","#786d61","ovate",347,7,12,14,"#547730","deciduous"],
-  ["Raulí","Nothofagus alpina","south-america chile","mountain forest","tower",26,67,38,42,18,"reticulate","#786855","oblong",191,15,26,23,"#487335","deciduous"],
+  ["Raulí","Nothofagus alpina","south-america chile","mountain forest","tower",26,67,38,42,18,"furrowed","#57554f","oblong",191,15,26,23,"#487335","deciduous"],
   ["Roble Beech","Nothofagus obliqua","south-america chile","temperate forest","oval",24,63,33,44,21,"plate","#746356","elm",298,11,19,17,"#477039","deciduous"],
   ["Chilean Myrtle","Luma apiculata","south-america chile","temperate rainforest","twisted",11,36,17,54,18,"lace","#b96839","ellipse",294,7,0,15,"#254825","evergreen opposite glossy"],
   ["Chilean Hazelnut","Gevuina avellana","south-america chile","temperate forest","dome",12,39,23,51,18,"smooth","#846e56","compound",359,4,0,29,"#325e27","evergreen"],
