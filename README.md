@@ -15,7 +15,7 @@
 
 [![TreeGen Studio with an English Oak and the Export menu](docs/screens/export.png)](https://samg-coder.github.io/ProcThreeTree/docs/#start)
 
-Choose from [1,365 plant presets](docs/studio.md#species-library), [54 scenery assets](docs/collections.md) and [25 rocks and formations](docs/rocks.md). Studio generates the geometry and textures locally in a WebGL2 browser. For offline use, extract the [current TreeGen.zip](https://samg-coder.github.io/ProcThreeTree/TreeGen.zip) and open `TreeGen.html`.
+Choose from [1,457 plant presets](docs/studio.md#species-library), [54 scenery assets](docs/collections.md) and [25 rocks and formations](docs/rocks.md). Studio generates the geometry and textures locally in a WebGL2 browser. For offline use, extract the [current TreeGen.zip](https://samg-coder.github.io/ProcThreeTree/TreeGen.zip) and open `TreeGen.html`.
 
 **New in 2.15.0** · [Southern Chile trees](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Coig%C3%BCe&v=2.15.0) · [Natural height](docs/studio.md#adjust-the-trunk-and-mesh) · [Fit roots to a site](docs/studio.md#root-sites)
 
@@ -210,7 +210,7 @@ Open one model, click **Compare** beside the scale menu, then select a second mo
 
 [![Garden Strawberry and Bell Pepper rendered in two linked viewports](docs/compare.webp)](docs/studio.md#compare-presets)
 
-Open [**Details**](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc) to sort 1,444 models by creation time, last update, category, region, height, foliage or triangle counts. On desktop, **Workspace → Compare statistics** expands the table. Drag a panel by its title bar to move it, or drag its edge to resize it. On mobile, tap the tree or sliders icon to open a resizable drawer. [Workspace controls and preset measurements](docs/studio.md#arrange-your-workspace)
+Open [**Details**](https://samg-coder.github.io/ProcThreeTree/?library=details&sort=updated-desc) to sort 1,536 models by creation time, last update, category, region, height, foliage or triangle counts. On desktop, **Workspace → Compare statistics** expands the table. Drag a panel by its title bar to move it, or drag its edge to resize it. On mobile, tap the tree or sliders icon to open a resizable drawer. [Workspace controls and preset measurements](docs/studio.md#arrange-your-workspace)
 
 ## Grow a tree over time
 
@@ -270,7 +270,9 @@ Path tracing opens at native viewport resolution with 128 samples per pixel and 
 
 Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The original 20 stones use 588 triangles at the first Mobile level. Formations have individual mesh budgets.
 
-## 1,365 plant presets
+## 1,457 plant presets
+
+[Michigan Natives](docs/michigan.md) includes 92 new presets and 76 existing natives. See the [optional planting calendar](docs/phenology/README.md).
 
 [**Browse the 14 country collections**](docs/countries.md) for 451 new plants in 68 groups. Each entry links to its model, visual reference and native range. **All categories → Countries** includes cultivated and introduced plants. Choose **Native range · Kew** for a recorded native distribution, or **Country additions** to isolate a habitat.
 
@@ -336,7 +338,7 @@ The editor opens all 92 wildflowers as full 3D patches with petals, leaves and s
 
 [Explore the 25 habitat additions](https://samg-coder.github.io/ProcThreeTree/?collection=habitats&theme=dark) · [Gallery and quality review](docs/habitats.md)
 
-The library contains **686 trees, 181 shrubs, 93 grasses, 92 wildflowers, 32 crops, 16 ferns and 265 additional botanical presets**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.
+The library contains **691 trees, 192 shrubs, 98 grasses, 160 wildflowers, 32 crops, 19 ferns and 265 additional botanical presets**. Filter by plant type, region, habitat and growth variant. Shrubs grow multiple stems. Grass and flowers use procedural cutouts on flat, crossed, star or hash layouts, from 2 to 8 triangles per clump.
 
 [Browse shrubs](https://samg-coder.github.io/ProcThreeTree/?kind=shrub) · [Try crossed grass](https://samg-coder.github.io/ProcThreeTree/?kind=grass&variant=seeded&planes=cross) · [See peak bloom](https://samg-coder.github.io/ProcThreeTree/?kind=flower&variant=peak&planes=hash) · [Fly through a meadow](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=groundcover&count=1000&theme=dark) · [Gallery and reference guide](docs/plants.md)
 

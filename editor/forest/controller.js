@@ -1,11 +1,15 @@
+import noise from '../effect-noise.glsl?raw'
+import groundEffect from '../effect-ground.glsl?raw'
 import { defaultGround } from './ground.js'
 import { grassPresets, groundSettings } from '../../src/ground.js'
 import { spanDistance } from '../framing.js'
 import { epiphytePanel, epiphytesFromURL } from '../epiphytes.js'
 import { growthPanel, growthFromURL } from '../growth.js'
 import { forestDefaults, maxForestTrees } from '../../src/forest/plan.js'
-import { assembleForest, needsForestAtlas, groundCoverOnly } from '../../src/forest/render.js'
+import { assembleForest, needsForestAtlas, groundCoverOnly, plantCard, forestAtlasOptions } from '../../src/forest/render.js'
 import { plantKind } from '../../src/catalog.js'
+import { phenologyId } from '../../src/phenology.js'
+import { plantCalendar } from '../plant-calendar.js'
 import { forestScene, forestView } from './landscape.js'
 import { forestNavigation } from './navigation.js'
 import { modelCache } from './cache.js'
@@ -82,6 +86,7 @@ export function forestController({
   const scaleMenu = $('viewScale')
   // Forest scale is independent of the specimen. Keep the current trail
   // or canopy target and flight direction when selecting a world span.
+  let lodTimer
   let fixedSpan
   function setScale(span) {
     if (!span) return frame('overview')
@@ -138,6 +143,8 @@ export function forestController({
       ' m across'
   }
   function disposeScene() {
+    clearTimeout(lodTimer)
+    lodTimer = undefined
     forest?.dispose()
     scene?.dispose()
     scene = forest = null
@@ -170,17 +177,25 @@ export function forestController({
           )
         const plan = await cache.plan(tags, { ...config, species: savedPool ?? species })
         if (id !== revision) return
+        const fixed = plan.config.placements
+        $('forestCalendar').parentElement.hidden =
+          !config.phenology && !plan.models.some((m) => phenologyId(m.species))
+        const cardModels = plan.models.map((m) => plantCard(m, quality[preset]))
         const models = await cache.load(
           plan,
-          quality[preset],
+          fixed ? { ...quality[preset], prairieMesh: true } : quality[preset],
           (i, n) => ($('busy').textContent = 'Growing model ' + i + ' / ' + n),
+          cardModels,
         )
         if (id !== revision) return
-        const atlases = needsForestAtlas(plan)
+        const adaptive = needsForestAtlas(plan)
+        const atlases = !fixed && (adaptive || cardModels.some(Boolean))
           ? await cache.bake(
               renderer,
               models,
               (i, n) => ($('busy').textContent = 'Baking distant assets ' + i + ' / ' + n),
+              adaptive ? forestAtlasOptions : null,
+              cardModels,
             )
           : null
         if (id !== revision) return
@@ -188,7 +203,9 @@ export function forestController({
         // Within a seed family, wind, tint and tree size can change without
         // invalidating the trail, grass, contact shade or shadow target.
         if (
-          previous &&
+          previous && !previous.config.bed && !plan.config.bed &&
+          previous.config.phenology?.day === plan.config.phenology?.day &&
+          previous.config.phenology?.cutback === plan.config.phenology?.cutback &&
           previous.site.phase === plan.site.phase &&
           previous.site.rockOnly === plan.site.rockOnly &&
           groundCoverOnly(previous) === groundCoverOnly(plan) &&
@@ -202,7 +219,13 @@ export function forestController({
         } else disposeScene()
         cache.retain(models)
         forest = assembleForest(plan, models, atlases)
-        scene ??= forestScene(forest, ground)
+        scene ??= forestScene(forest, ground, noise + groundEffect)
+        if (plan.config.bed === 'lurie') {
+          // Represent this surveyed row as one sheared mass on the ground layer.
+          for (const batch of forest.batches)
+            if (plan.models[batch.model].species === 'Northern White Cedar')
+              for (const mesh of batch.draws) mesh.visible = false
+        }
         scene.add(forest)
         if (
           !previous ||
@@ -255,7 +278,9 @@ export function forestController({
       schedule()
     })
     for (const [label, key, step, min, max] of fields) {
-      slider(layout, label, key, step, '', config, [min, max], (v) => {
+      if (config.placements && key !== 'variation') continue
+      const limit = config.bed && key === 'speciesLimit' ? 10 : max
+      slider(layout, label, key, step, '', config, [min, limit], (v) => {
         config[key] = v
         schedule(key === 'count' ? 250 : 120)
       })
@@ -280,7 +305,7 @@ export function forestController({
         layout.append(presets)
       }
     }
-    choice(
+    if (!config.placements) choice(
       layout,
       'Path',
       config.trail,
@@ -290,6 +315,18 @@ export function forestController({
       ],
       (v) => {
         config.trail = v
+        schedule()
+      },
+    )
+    const cap = config.nearDetail?.cap ?? 0
+    choice(
+      layout,
+      'Near plants',
+      cap,
+      [[0, 'Off'], ...[...new Set([12, 24, 48, cap])].filter(Boolean).map((n) => [n, `Full detail · ${n}`])],
+      (n) => {
+        if (n) config.nearDetail = { x: controls.target.x, z: controls.target.z, cap: n }
+        else delete config.nearDetail
         schedule()
       },
     )
@@ -325,6 +362,7 @@ export function forestController({
     }
     surface.append(edit)
     heading(root, 'Growth and attachments')
+    plantCalendar(root, config, 'forestCalendar', (done) => schedule(done ? 0 : 350))
     epiphytePanel(root, config, { forest: true, change: (done) => schedule(done ? 0 : 280) })
     growthPanel(root, config, { forest: true, change: (done) => schedule(done ? 0 : 280) })
     organize(root, 'forest')
@@ -404,23 +442,38 @@ export function forestController({
       }
       const r = forest.plan.site.radius
       const offset = Math.max(0, camera.position.length() - 1.65 * r)
-      scene.fog.near = 0.75 * r + offset
+      scene.fog.near = (forest.plan.config.bed ? 2.25 : 0.75) * r + offset
       scene.fog.far = 3.45 * r + offset
       if (forest.updateLOD?.(camera)) updateCounts()
+      if (forest.pendingLOD && !lodTimer) lodTimer = setTimeout(() => {
+        lodTimer = undefined
+        redraw()
+      }, 105)
       scene.updateGround(camera, time, wind)
-      renderer.render(scene, camera)
+      if (scene.renderGarden) scene.renderGarden(renderer, camera)
+      else renderer.render(scene, camera)
     },
     get name() {
       return 'forest-' + config.seed
     },
     frame,
     filtersChanged() {
+      if (config.placements) {
+        notify('This garden uses a fixed planting list.')
+        return
+      }
       savedPool = undefined
       schedule()
     },
     enter(file, initialSeed, initialCount, shader) {
       if (shader && !file) config.shader = shader
       else delete config.shader
+      if (config.bed) Object.assign(config, forestDefaults)
+      delete config.bed
+      delete config.look
+      delete config.nearDetail
+      delete config.phenology
+      delete config.placements
       ground = file?.ground
       if (file) {
         const { tags, species, preset: qualityName, config: settings } = file
@@ -462,6 +515,8 @@ export function forestController({
     exit() {
       ++revision
       clearTimeout(timer)
+      clearTimeout(lodTimer)
+      lodTimer = undefined
       navigation.exit()
       scaleMenu.disabled = false
       cache.dispose()

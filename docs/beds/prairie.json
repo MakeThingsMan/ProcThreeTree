@@ -1,0 +1,40 @@
+{
+  "kind": "treegen-forest",
+  "version": 1,
+  "preset": "game",
+  "tags": [],
+  "species": [
+    "Little Bluestem",
+    "Prairie Dropseed",
+    "Indian Grass",
+    "Butterfly Milkweed",
+    "Oxeye Sunflower",
+    "Purple Prairie Clover",
+    "June Grass",
+    "Sideoats Grama",
+    "Rough Blazing Star",
+    "Ohio Spiderwort"
+  ],
+  "config": {
+    "count": 360,
+    "spacing": 0.61,
+    "grouping": 0.39,
+    "variation": 0.89,
+    "variants": 1,
+    "speciesLimit": 10,
+    "trail": false,
+    "relief": 0,
+    "bed": "prairie"
+  },
+  "ground": {
+    "preset": "prairie",
+    "height": 0.38,
+    "density": 244,
+    "green": "#72874a",
+    "tips": "#c4b572",
+    "dryness": 0.32,
+    "patchiness": 0.27,
+    "quality": "mobile",
+    "wind": 0
+  }
+}

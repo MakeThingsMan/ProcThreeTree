@@ -8,7 +8,10 @@
     "./webgpu": "./src/webgpu.js"
   },
   "files": [
-    "src"
+    "src",
+    "docs/phenology/michigan-phenology.json",
+    "docs/michigan-textures.md",
+    "assets/michigan/LICENSES.json"
   ],
   "description": "Procedural Three.js trees and relightable depth impostors",
   "scripts": {

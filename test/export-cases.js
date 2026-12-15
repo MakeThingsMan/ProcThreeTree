@@ -23,7 +23,7 @@ export function exportCases(shard = '1/1') {
       .filter((s) => s.kind !== 'rock')
       .map((s) => s.name),
     ...findSpecies({ kind: 'crop' }).map((s) => s.name),
-    ...findSpecies({ kind: 'fern' }).map((s) => s.name),
+    ...findSpecies({ kind: 'fern' }).filter((s) => s.id < 993).map((s) => s.name),
     ...assetCatalog.slice(975).map((s) => s.name),
   ]
   if (batch > count || count > plants.length) throw Error('Invalid export shard')

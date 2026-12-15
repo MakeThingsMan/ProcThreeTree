@@ -1,3 +1,4 @@
+import { withMichigan, michiganRows } from './plants/michigan.js'
 import { madagascarOnly, ecuadorAreas } from './plants/country-ranges.js'
 import { brazilDomains } from './plants/brazil-domains.js'
 import { countryRegular, countryRows } from './plants/countries/index.js'
@@ -827,7 +828,7 @@ function localName(name) {
 }
 function natureRecord(m) {
   const { id, name, latin: botanicalName, type, kind, height } = m
-  const regions = words(countryRegions(botanicalName, withColombia(botanicalName, m.region))),
+  const regions = words(withMichigan(botanicalName, countryRegions(botanicalName, withColombia(botanicalName, m.region)))),
     habitats = words(m.habitat),
     traits = words(m.traits)
   const isTree = kind === 'tree'
@@ -884,6 +885,7 @@ function plantId(index) {
   const offset = index - rows.length
   const firstColombia = bushRows.length + kutchRows.length
   const next = offset - firstColombia - colombiaRows.length
+  if (next >= countryRows.length) return 1444 + next - countryRows.length
   if (next >= 0) return countryRegular[next].id
   return offset < firstColombia ? 935 + offset : 987 + offset - firstColombia
 }
@@ -892,10 +894,10 @@ const added = [...natureRows.map(natureRecord), ...specimens]
 export const sceneryCatalog = freeze(added.filter((s) => isScenery(s.kind)))
 export const speciesCatalog = freeze(
   rows
-    .concat(bushRows, kutchRows, colombiaRows, countryRows)
+    .concat(bushRows, kutchRows, colombiaRows, countryRows, michiganRows)
     .map(([name, botanicalName, type, locations, biomes, features], id) => {
       const { height, shape, barkType } = rules({ species: name })
-      const regions = words(countryRegions(botanicalName, withColombia(botanicalName, locations))),
+      const regions = words(withMichigan(botanicalName, countryRegions(botanicalName, withColombia(botanicalName, locations)))),
         habitats = words(biomes),
         traits = words(foodPlants.has(name) ? features + ' edible' : features)
       const kind = nonTreeKind[name] ?? 'tree'

@@ -381,7 +381,13 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         const lichen = (c === 0 ? 0.28 : c === 1 ? 0.34 : 0.18) + 0.43 * chalk
         const crust = (c === 2 ? 0.625 : 0.71) + 0.13 * fine
         const colour = tone * base * (1 - 0.89 * colony) + 0.89 * colony * (lichen + texture)
-        albedo[index + c] = 255 * (colour + (crust - colour) * margin * 0.76)
+        let surface = colour + (crust - colour) * margin * 0.76
+        if (p.species === 'Black Cherry' && plate) surface *= 0.44 + 0.83 * smooth(edge * 5)
+        if (p.species === 'Common Ninebark' && type === 'paper') {
+          const peel = field.cells(x + 0.008 * thread, y, 13, 1)
+          surface *= 0.57 + 0.45 * smooth(peel * 9) + 0.49 * Math.exp(-abs(peel - 0.105) * 52)
+        }
+        albedo[index + c] = 255 * surface
       }
       albedo[index + 3] = 255
       const elevation = h + 0.14 * texture + 0.084 * margin + 0.138 * colony

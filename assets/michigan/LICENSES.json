@@ -1,0 +1,81 @@
+{
+  "Sassafras": {
+    "origin": "Live leaf photographs cropped, reoriented, colour and contrast adjusted, fitted to smooth modelled outlines with extended petioles and palette quantized. Not scans or measured contours.",
+    "sources": [
+      {
+        "url": "https://www.inaturalist.org/photos/735580187",
+        "author": "hikerbuddy",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "use": "entire"
+      },
+      {
+        "url": "https://www.inaturalist.org/photos/722229820",
+        "author": "Alan Prather",
+        "license": "CC BY",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "use": "mitten and three-lobed"
+      }
+    ]
+  },
+  "Common Milkweed": {
+    "origin": "Live leaf photographs cropped, reoriented, colour and contrast adjusted, fitted to smooth modelled outlines with extended petioles and palette quantized. Not scans or measured contours.",
+    "sources": [
+      {
+        "url": "https://www.inaturalist.org/photos/762184985",
+        "author": "jacob_mullin",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "use": "underside detail; tip outside frame"
+      }
+    ]
+  },
+  "Wild Geranium": {
+    "origin": "AI-generated, checked against references below",
+    "sources": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Wild_Geranium_(Geraniums_maculatum)_(1b261f84-155d-451f-6762-84febf6e91fe).JPG",
+        "author": "NPS Photo",
+        "license": "Public domain"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Amazing_Native_Flowers_(9356586085).jpg",
+        "author": "U. S. Fish and Wildlife Service - Northeast Region",
+        "license": "Public domain"
+      }
+    ],
+    "author": "OpenAI GPT Image 2",
+    "request": "88577b5b-261f-4d18-806e-15bc0d76efa8",
+    "url": null,
+    "license": "MIT where applicable"
+  },
+  "Staghorn Sumac": {
+    "origin": "Public domain photo, cropped and color adjusted",
+    "sources": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Staghorn_sumac_essigbaum_leaf.jpg",
+        "author": "Titus Tscharntke",
+        "license": "Public domain"
+      }
+    ]
+  },
+  "American Beech": {
+    "origin": "AI-generated, checked against references below",
+    "sources": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Beech_leaf_7882.jpg",
+        "author": "Chris Light",
+        "license": "CC BY-SA 4.0"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Fagus_grandifolia_Leaves_-_Flickr_-_treegrow.jpg",
+        "author": "Katja Schulz from Washington, D. C., USA",
+        "license": "CC BY 2.0"
+      }
+    ],
+    "author": "OpenAI GPT Image 2",
+    "request": "88577b5b-261f-4d18-806e-15bc0d76efa8",
+    "url": null,
+    "license": "MIT where applicable"
+  }
+}

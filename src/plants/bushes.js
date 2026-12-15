@@ -98,7 +98,7 @@ bush('Red Flowering Currant','Ribes sanguineum',ca+' canada','woodland coastal',
 // prettier-ignore
 bush('New Jersey Tea','Ceanothus americanus',us,'prairie woodland','deciduous flowering white','cushion',.96,.66,.51,18,5,.298,simple(.31,'ovate',5,15),'3f642f','fffde8','756344','fine','panicle')
 // prettier-ignore
-bush('Common Ninebark','Physocarpus opulifolius',us+' canada','woodland streams','deciduous flowering white arching','fountain',2.4,.7,.63,16,6,.309,{width:.376,lobes:3,teeth:16,ribs:6},'5f3541','ffe8df','755039','scroll','globe')
+bushRows.push(['Common Ninebark','Physocarpus opulifolius','Shrub',us+' canada','woodland streams','deciduous flowering white arching fountain'])
 
 // Arid scrub
 // prettier-ignore

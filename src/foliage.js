@@ -1,3 +1,4 @@
+import { woodyLeaves } from './plants/woody.js'
 import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
 import { eucalypts } from './plants/australian-trees.js'
@@ -32,6 +33,17 @@ export const foliageProfiles = {
     tooth: 0.208,
     terminalTeeth: 8,
   },
+  ...woodyLeaves,
+  'Northern White Cedar': spray(.48, 17, .11),
+  'American Witch-hazel': simple(.43, 'obovate', 7, 13),
+  'Pagoda Dogwood': { ...simple(.29, 'pointed', 6), bloom: .13 },
+  'American Cranberrybush': { width: .47, lobes: 3, depth: .49, tooth: .042 },
+  Nannyberry: simple(.28, 'pointed', 7, 20),
+  'American Hazelnut': simple(.44, 'obovate', 8, 22),
+  'Pussy Willow': simple(.19, 'lance', 9),
+  Chokecherry: simple(.25, 'pointed', 11, 25),
+  'Gray Dogwood': simple(.25, 'pointed', 6),
+  'Northern Bush-honeysuckle': simple(.23, 'pointed', 7, 17),
   'Wollemi Pine': spray(0.391, 15, 0.09),
   'Bunya Pine': { width: 0.278, scales: true, rows: 14, rise: 0.65 },
   'Cedar of Lebanon': spray(0.354, 8, 0.36, 5),

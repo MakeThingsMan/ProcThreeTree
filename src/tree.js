@@ -1,3 +1,4 @@
+import { nativeLeaf } from './plants/native-leaves.js'
 import { setLeafOpacity, sortLeafDraw, leafShadow } from './leaf-opacity.js'
 import { leafWind } from './leaf-wind.js'
 import { windUniforms, windShader, windShadows } from './wind.js'
@@ -27,7 +28,7 @@ const leafLight = T.ShaderChunk.lights_fragment_begin.replace(
 export function applyLeafLighting(shader, p) {
   shader.uniforms.leafTransmission = {
     get value() {
-      return p.transmission ?? 1
+      return p.transmission ?? (p.species === 'Bloodroot' && p.detail === 'closeup' ? 0 : 1)
     },
   }
   shader.uniforms.undersideMix = {
@@ -101,7 +102,10 @@ export class ThreeJSTreeGen extends T.Group {
     this.rebuildGeometry = (next) => {
       const spec = rules({ ...this.recipe, ...next })
       const effective = growthParameters(spec)
-      if (JSON.stringify(spec.shader) !== JSON.stringify(this.recipe.shader))
+      if (
+        JSON.stringify(spec.shader) !== JSON.stringify(this.recipe.shader) ||
+        JSON.stringify(spec.phenology) !== JSON.stringify(this.recipe.phenology)
+      )
         throw Error('Material changes require a new tree')
       if (
         p.asset === 'rock' &&
@@ -116,6 +120,8 @@ export class ThreeJSTreeGen extends T.Group {
           ...(Boolean(spec.epiphytes) !== Boolean(this.recipe.epiphytes) ? ['epiphytes'] : []),
           ...(meshAtlas(spec) !== meshAtlas(this.recipe) ? ['detail'] : []),
           ...leafMapKeys,
+          'leafImages',
+          'prairieMesh',
           ...barkMapKeys,
           'seed',
           ...(conditionMaterial(effective) !== effective || conditionMaterial(p) !== p ? ['habit'] : []),
@@ -172,6 +178,7 @@ export class ThreeJSTreeGen extends T.Group {
         aoMap: maps.orm,
         side: T.DoubleSide,
         alphaTest: isLeaf ? 0.43 : 0,
+        alphaToCoverage: Boolean(isLeaf && nativeLeaf(p)),
         vertexColors: true,
       })
       material.onBeforeCompile = (shader) => {
@@ -189,13 +196,19 @@ export class ThreeJSTreeGen extends T.Group {
             'if(graphUnlit>0.5) outgoingLight=diffuseColor.rgb;\n#include <opaque_fragment>',
           )
         if (p.asset === 'rock') return
+        if (isLeaf && nativeLeaf(p)) {
+          const panel = nativeLeaf(p).herb ? 'vMapUv.x > .5 && vMapUv.x < .75 && vMapUv.y > .525 && vMapUv.y < .75' : 'vMapUv.y < .5 || vMapUv.x < .5'
+          shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>',
+            `#include <color_fragment>
+             if (!gl_FrontFacing && (${panel})) diffuseColor.rgb = diffuseColor.rgb * vec3(1.27,1.19,1.32) + vec3(.026,.029,.015);`)
+        }
         if (!isLeaf) {
           if (!p.asset) applyBarkShader(shader, p)
         } else {
           applyLeafLighting(shader, p)
         }
       }
-      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind)
+      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + (p.leafImages ? 'image' : '') + (isLeaf && nativeLeaf(p) ? (nativeLeaf(p).herb ? 'herb' : 'twig') : ''))
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)
       mesh.name = kind
