@@ -200,7 +200,7 @@ const local = {
   'Dawn Redwood': { branches: 48, bark: '#915641', lichen: 0.11, grooveDepth: 1.09 },
   'Bald Cypress': { bark: '#897662', grooveDepth: 0.76, lichen: 0.23, peelAmount: 0.59 },
   'Coast Redwood': { bark: '#8c4f3a', lichen: 0.13, grooveDepth: 1.32 },
-  'Giant Sequoia': { bark: '#a25d3c', lichen: 0.08, grooveDepth: 1.47 },
+  'Giant Sequoia': { bark: '#895640', lichen: 0.08, grooveDepth: 1.47 },
   'Japanese Maple': { arrangement: 'opposite', leafTwist: 0.19, leafCup: 0.09 },
 }
 const glossy = new Set(
