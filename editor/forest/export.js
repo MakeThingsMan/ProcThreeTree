@@ -3,6 +3,7 @@ import { getForestBuffers } from '../../src/forest/buffers.js'
 import { exportGroup } from '../export.js'
 import { tangentSpace, visibleGeometry } from '../model-export.js'
 import { exportCutout } from '../preferences.js'
+import { replacedByHedge } from './lurie.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import * as T from 'three'
 
@@ -107,6 +108,7 @@ export async function forestGLB(forest, { ground, progress } = {}) {
         tints.setXYZ(offset++, colours[i], colours[i + 1], colours[i + 2])
     }
     instances += count
+    if (replacedByHedge(tree.recipe.species, ground)) continue
     const converted = exportGroup(tree, null, true, exportCutout())
     for (const part of converted.children) {
       // Supply the shared attributes directly instead of initialising a

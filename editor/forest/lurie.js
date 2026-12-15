@@ -1,6 +1,13 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
+const cedar = 'Northern White Cedar'
+const hedge = cedar + ' · clipped shoulder hedge'
+
+export function replacedByHedge(species, ground) {
+  return species === cedar && !!ground?.getObjectByName(hedge)?.visible
+}
+
 // Concept study after published descriptions, not the official planting plan.
 export function addLurie(lawn, soil, surface, rng, instances) {
   soil.scale.set(36 / 25, 1, 24 / 15)
@@ -65,7 +72,6 @@ export function addLurie(lawn, soil, surface, rng, instances) {
   water.rotation.set(-Math.PI / 2, slope, 0, 'YXZ')
   water.position.set(8 + 2 * Math.cos(slope), .08, -2 * Math.sin(slope))
   lawn.add(water)
-  const hedge = 'Northern White Cedar · clipped shoulder hedge'
   for (const [x, z, w, d] of [[-17.45, 0, 1.1, 24], [-6.25, -11.45, 21.3, 1.1], [-4.3, 11.45, 25.2, 1.1]]) {
     const mass = box(hedge, x, 1.75, z, w, 3.5, d, '#284f36')
     const map = mass.material.map

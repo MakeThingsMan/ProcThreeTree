@@ -11,6 +11,7 @@ import { plantKind } from '../../src/catalog.js'
 import { phenologyId } from '../../src/phenology.js'
 import { plantCalendar } from '../plant-calendar.js'
 import { forestScene, forestView } from './landscape.js'
+import { replacedByHedge } from './lurie.js'
 import { forestNavigation } from './navigation.js'
 import { modelCache } from './cache.js'
 import { forestGLB, meshletBundle } from './export.js'
@@ -222,8 +223,9 @@ export function forestController({
         scene ??= forestScene(forest, ground, noise + groundEffect)
         if (plan.config.bed === 'lurie') {
           // Represent this surveyed row as one sheared mass on the ground layer.
+          const lawn = scene.getObjectByName('Ground')
           for (const batch of forest.batches)
-            if (plan.models[batch.model].species === 'Northern White Cedar')
+            if (replacedByHedge(plan.models[batch.model].species, lawn))
               for (const mesh of batch.draws) mesh.visible = false
         }
         scene.add(forest)

@@ -21,11 +21,12 @@ window.addEventListener('load', async () => {
     forest = createForest(
       {},
       {
-        species: ['English Oak', 'Scots Pine'],
+        species: ['English Oak', 'Northern White Cedar'],
         seed: 734,
         count: 256,
         speciesLimit: 2,
         variants: 1,
+        prairieMesh: true,
         detail: 0.023,
         resolution: 128,
         meshlets: false,
@@ -147,6 +148,10 @@ window.addEventListener('load', async () => {
       const water = scene.getObjectByName('The_Seam')
       check(water?.isMesh && water.position.equals(lawn.getObjectByName('The Seam').position), 'Lost bed water')
       check(scene.getObjectByName('Ground')?.material.map, 'Lost garden texture')
+      check(scene.getObjectByName('English_Oak_leaf')?.isInstancedMesh, 'Lost untrimmed trees')
+      check(!scene.getObjectByName('Northern_White_Cedar_leaf'), 'Trees duplicated the clipped hedge')
+      check(scene.getObjectByName('Ground').children.filter(m => m.name.includes('hedge')).length === 3,
+        'Lost a clipped hedge segment')
       check(lawn.parent === bed && lawn.getObjectByName('The Seam').isReflector, 'Changed live bed')
     } finally {
       bed.dispose()
