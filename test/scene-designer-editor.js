@@ -212,6 +212,10 @@ window.addEventListener('load', async () => {
     check(control('pieces').length > 1 && +control('time').max === 180, 'No simulated logs')
     control('time').value = 180
     control('time').oninput()
+    control('fixed').click()
+    check(control('time').disabled, 'Pin did not invalidate the previous bake')
+    control('fixed').click()
+    check(!control('time').disabled && +control('time').value === 180, 'Unpin failed to settle wood')
     control('sticks').onclick()
     control('time').value = 180
     control('time').oninput()

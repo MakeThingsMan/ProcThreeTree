@@ -385,6 +385,7 @@ function workshop(ctx, entity, textures) {
     checkpoint()
     pieces[selected].fixed = el('fixed').checked
     rebuild()
+    if (el('auto').checked && !pieces[selected].fixed) bake(false)
   }
   el('delete').onclick = () => {
     checkpoint()
