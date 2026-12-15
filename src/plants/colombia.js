@@ -76,7 +76,7 @@ export const colombiaRows = [
 // prettier-ignore
 export const colombiaTrees = {
  'Quindío Wax Palm': tree(241054, [29.4, .218, .56, .151, .55, 17, 8, .042, .067, .53], ['frond', .097, 1.22, '#405836', '#98a85c'], ['ringed', '#bbb8a8', .64, .68, .034]),
- 'Andean Oak': tree(241088, [18.6, .566, .115, .518, .59, 31, 9, .42, .72, .275], ['oval', .216, 1.53, '#314729', '#849652'], ['furrowed', '#655543', 1.41, 1.16, .24]),
+ 'Andean Oak': tree(241088, [18.6, .566, .115, .518, .59, 31, 9, .42, .72, .275], ['oval', .216, 1.53, '#314729', '#849652'], ['block','#78685f', 1.41, 1.16, .24]),
  'Polylepis': tree(241128, [6.4, .265, .33, .545, .61, 16, 8, .92, .95, .38], ['compound', .185, 1.25, '#384d36', '#86945f'], ['scroll', '#763f2b', 1.63, .81, .43]),
 }
 export const colombiaCrowns = {
@@ -86,7 +86,7 @@ export const colombiaCrowns = {
 export const colombiaLeaves = {
   'Quindío Wax Palm': simple(0.038, 'strap', 9, 0, 0.065),
   'Andean Oak': simple(0.243, 'lance', 10, 0, 0.04),
-  Polylepis: pinnate(0.45, 4),
+  Polylepis: { ...pinnate(0.45, 4), slender: 0.34, terminalWidth: 0.192 },
 }
 export const colombiaGrass = {
   'Páramo Grass': {
