@@ -21,9 +21,9 @@ const thicket = form(5, 0.71, 0.42, 0.18, 0.68, { basal: true, fill: true })
 // The crown follows the host. The orientation of a gum leaf follows its
 // foliage source so grafting branches or leaves remains independent.
 // Adult blade lengths are typical values in metres, independent of tree height.
-const g = (crown, adultLength) => ({ ...crown, adultLength })
+const g = (crown, adultLength, sprayScale = 1) => ({ ...crown, adultLength, sprayScale })
 export const eucalypts = {
-  'River Red Gum': g(form(5, 0.78, 0.64, 0.28, 0.94), 0.19),
+  'River Red Gum': g(form(5, 0.78, 0.64, 0.28, 0.94), 0.19, 2.7),
   'Snow Gum': g(form(3, 0.69, 0.46, 0.14, 1.26, { basal: true }), 0.12),
   Jarrah: g(forest, 0.13),
   'Yellow Box': g(woodland, 0.11),
