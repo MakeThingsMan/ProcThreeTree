@@ -70,6 +70,6 @@ export const palms = [
     'A fine stem supports a loose spray of paler green fans split deeply into narrow pointed segments.',
     palm([7.71,.145,.533,.535,.647,16,5,.219,.214,.284],
       ['pleated',.308,1.58,'#3c6d36','#9eae5d'],
-      ['lenticel','#867357',.996,1.22,.197],
-      {width:.731,fingers:29,split:.637})),
+      ['ringed','#908370',.47,1.22,.197],
+      {width:.731,fingers:55,split:.637})),
 ]
