@@ -205,7 +205,7 @@ export const foliageProfiles = {
   'Blue Palo Verde': pinnate(0.39, 3, 3, false),
   'Flat-top Acacia': pinnate(0.42, 5, 8, false),
   'Fever Tree': pinnate(0.39, 4, 9, false),
-  Guanacaste: pinnate(0.46, 8, 11, false),
+  Guanacaste: { ...pinnate(0.46, 8, 11, false), divided: true },
   'Ghaf Tree': pinnate(0.44, 3, 11, false),
   'Royal Poinciana': pinnate(0.42, 9, 13, false),
   'Persian Silk Tree': pinnate(0.43, 7, 12, false),
