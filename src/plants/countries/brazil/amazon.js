@@ -127,7 +127,7 @@ export const amazon = [
     'Thick plumes combine irregular ranks of fine leaflets with long drooping tips.',
     palm([12.9,.149,.553,.32,.476,19,8,.114,.213,.488],
       ['frond',.228,1.29,'#2e5a25','#a7b95a'],
-      ['fibrous','#604a38',1.26,1.04,.131],
+      ['ringed','#6e5d49',.84,1.04,.131],
       .037,[-.92,1.31,.252,.123,-.473,.629,.146])),
   plant(1112, 'Walking Palm', 'Socratea exorrhiza', 'Amazon palms and understory',
     'lowland rainforest understory', 'evergreen stilt-roots feather',
