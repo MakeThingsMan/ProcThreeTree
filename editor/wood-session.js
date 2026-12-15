@@ -63,17 +63,37 @@ export function woodSource(item) {
   return { index: item.index, ...(item.stretch && { stretch: item.stretch }) }
 }
 
-export function saveWood(session, pieces, years) {
+function localScale(quaternion, scale, stretch) {
+  if (scale.x === 1 && scale.y === 1 && scale.z === 1) return stretch
+  const axes = new Matrix4().makeRotationFromQuaternion(quaternion)
+  const matrix = new Matrix3().setFromMatrix4(axes.clone().transpose().scale(scale).multiply(axes))
+  if (stretch) matrix.multiply(new Matrix3().fromArray(stretch))
+  return matrix.toArray()
+}
+
+export function saveWood(session, pieces, years, placement) {
+  const inverse = placement && new Quaternion().setFromEuler(new Euler(...placement.rotation)).invert()
+  const scale = placement && new Vector3(1, 1, 1).divide(new Vector3(...placement.scale))
   return {
     ...session,
     years,
-    pieces: pieces.map((p) => ({
-      ...woodSource(p),
-      name: p.name,
-      fixed: p.fixed,
-      position: p.position.toArray(),
-      quaternion: p.quaternion.toArray(),
-    })),
+    pieces: pieces.map((p) => {
+      const position = p.position.clone()
+      const quaternion = p.quaternion.clone()
+      let stretch = p.stretch
+      if (placement) {
+        position.applyQuaternion(inverse).multiply(scale)
+        quaternion.premultiply(inverse)
+        stretch = localScale(quaternion, scale, stretch)
+      }
+      return {
+        ...woodSource({ index: p.index, stretch }),
+        name: p.name,
+        fixed: p.fixed,
+        position: position.toArray(),
+        quaternion: quaternion.toArray(),
+      }
+    }),
   }
 }
 
@@ -113,14 +133,7 @@ export function restoreWood(session, original, tree, material, entity) {
     const { index, name, fixed } = saved
     const position = new Vector3(...saved.position).multiply(scale).applyQuaternion(rotation)
     const quaternion = new Quaternion(...saved.quaternion)
-    let stretch = saved.stretch
-    if (scale.x !== 1 || scale.y !== 1 || scale.z !== 1) {
-      const axes = new Matrix4().makeRotationFromQuaternion(quaternion)
-      const local = axes.clone().transpose().scale(scale).multiply(axes)
-      const matrix = new Matrix3().setFromMatrix4(local)
-      if (stretch) matrix.multiply(new Matrix3().fromArray(stretch))
-      stretch = matrix.toArray()
-    }
+    const stretch = localScale(quaternion, scale, saved.stretch)
     quaternion.premultiply(rotation)
     return { ...stretchPiece(pool[index], stretch), index, name, fixed, position, quaternion }
   })

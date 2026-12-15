@@ -223,16 +223,23 @@ export function showAge(item, years, seed) {
 }
 
 // Flatten the posed pieces into a handful of draws. The editable session stays intact.
-export async function woodGLB(groups) {
+export async function woodGLB(groups, placement) {
+  const inverse =
+    placement &&
+    new T.Matrix4()
+      .makeRotationFromEuler(new T.Euler(...placement.rotation))
+      .scale(new T.Vector3(...placement.scale))
+      .invert()
   const batches = new Map()
   const result = new T.Group()
   result.name = 'Deadwood'
   for (const group of groups) {
     group.updateMatrix()
+    const matrix = inverse ? group.matrix.clone().premultiply(inverse) : group.matrix
     for (const part of group.children) {
       const key = part.userData.exposedTimber ? 'Timber' : part.userData.woodKind
       if (!batches.has(key)) batches.set(key, { material: part.material, geometries: [] })
-      const geometry = part.geometry.clone().applyMatrix4(group.matrix)
+      const geometry = part.geometry.clone().applyMatrix4(matrix)
       for (const name of Object.keys(geometry.attributes))
         if (!['position', 'normal', 'color', 'uv'].includes(name)) geometry.deleteAttribute(name)
       batches.get(key).geometries.push(geometry)

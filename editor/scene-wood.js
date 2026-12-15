@@ -591,7 +591,8 @@ function workshop(ctx, entity, textures) {
     select(selected)
     busy = dialog.inert = true
     try {
-      const bytes = await woodGLB(stage.children)
+      const placement = saved && place ? entity : undefined
+      const bytes = await woodGLB(stage.children, placement)
       const name = recipe.species + ' · Wood'
       if (!place) return download(bytes, name + '.glb')
       if (ctx.current() !== scene) throw Error('Scene changed. Export the model instead.')
@@ -602,9 +603,10 @@ function workshop(ctx, entity, textures) {
           { version: 1, recipe, rotation, scale: size, tint, cutout, base, cuts },
           pieces,
           +el('years').value,
+          placement,
         ),
         replace: entity,
-        placements: [{ position: entity.position, rotation: [0, 0, 0], scale: 1 }],
+        placements: [placement ?? { position: entity.position, rotation: [0, 0, 0], scale: 1 }],
       })
       dialog.close()
     } catch (error) {

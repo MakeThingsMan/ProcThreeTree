@@ -44,6 +44,9 @@ test('wood replay keeps cut lineage, deletion, pinning and nonuniform placement'
     .multiply(new T.Vector3(...placement.scale))
     .applyEuler(new T.Euler(...placement.rotation))
   assert.ok(vertex(restored).distanceTo(expected) < 1e-5)
+  const updated = saveWood(session, [restored], 12.5, placement)
+  const [local] = restoreWood(updated, null, tree, material, { scale: [1, 1, 1], rotation: [0, 0, 0] })
+  assert.ok(vertex(local).distanceTo(vertex(item)) < 1e-5)
   assert.equal(restored.fixed, true)
   data.pieces[0].index = 2
   assert.throws(() => readWood(data, (recipe) => recipe), /Invalid wood/)
