@@ -214,7 +214,7 @@ export const arboretum = [
   ["Chinese Elm","Ulmus parvifolia","asia china","garden urban","vase",14,47,18,61,19,"mottled","#887462","elm",241,11,15,15,"#30552b","deciduous"],
   ["Siberian Elm","Ulmus pumila","asia china","dry woodland","open",13,36,24,49,16,"furrowed","#79746c","elm",269,9,17,16,"#526e35","deciduous"],
   ["Japanese Elm","Ulmus davidiana","asia japan","forest temperate","vase",23,68,33,51,21,"furrowed","#877f75","elm",318,15,25,21,"#4a692d","deciduous"],
-  ["Japanese Hornbeam","Carpinus japonica","asia japan","woodland mountain","oval",13,36,22,43,19,"smooth","#847d70","elm",262,19,28,19,"#4f7437","deciduous"],
+  ["Japanese Hornbeam","Carpinus japonica","asia japan","woodland mountain","oval",13,36,22,43,19,"smooth","#80796f","ovate",262,19,28,19,"#4f7437","deciduous"],
   ["Japanese Hop Hornbeam","Ostrya japonica","asia japan","mountain forest","tower",18,43,32,41,17,"shaggy","#806b5b","ovate",318,15,23,19,"#516d2c","deciduous peeling"],
   ["Japanese Linden","Tilia japonica","asia japan","woodland temperate","dome",19,51,24,48,21,"furrowed","#726253","cordate",414,8,27,21,"#527634","deciduous"],
   ["Japanese Snowbell","Styrax japonicus","asia japan","garden woodland","layered",9,24,23,61,17,"smooth","#796858","ellipse",282,9,8,18,"#486c2f","deciduous flowering"],
