@@ -1,7 +1,10 @@
 import * as T from 'three'
 import { layers, randomStream, sampleStep, sampleTiles, tileSize } from './scene-terrain.js'
+import { chunkDimensions, chunks, span } from './scene-chunks.js'
 
-export const tones = [0x6d8451, 0x81583a, 0x787778, 0xc6ad80, 0x674329].map((color) => new T.Color(color))
+export const tones = [0x6d8451, 0x81583a, 0x787778, 0xc6ad80, 0x674329].map(
+  (color) => new T.Color(color),
+)
 
 export function landscape(terrain) {
   const group = new T.Group()
@@ -50,6 +53,7 @@ export function landscape(terrain) {
     const normal = new T.Vector3(),
       color = new T.Color()
     for (const key of keys) {
+      if (!meshes.has(key)) continue
       const {
         geometry,
         userData: { a, b, cols, rows },
@@ -66,11 +70,12 @@ export function landscape(terrain) {
             h = t.heights
           attr.position.setXYZ(v, u, h[index], w)
           attr.uv.setXY(v, u / 12, w / 12)
+          const height = (i) => (t.mask?.[i] === 0 ? h[index] : h[i])
           normal
             .set(
-              h[index - (x > 0 ? 1 : 0)] - h[index + (x < n - 1 ? 1 : 0)],
+              height(index - (x > 0 ? 1 : 0)) - height(index + (x < n - 1 ? 1 : 0)),
               2 * step,
-              h[index - (z > 0 ? n : 0)] - h[index + (z < n - 1 ? n : 0)],
+              height(index - (z > 0 ? n : 0)) - height(index + (z < n - 1 ? n : 0)),
             )
             .normalize()
           attr.normal.setXYZ(v, normal.x, normal.y, normal.z)
@@ -87,21 +92,33 @@ export function landscape(terrain) {
       geometry.computeBoundingSphere()
     }
   }
-  for (let b = 0; b < n - 1; b += tileSize)
-    for (let a = 0; a < n - 1; a += tileSize) {
-      const cols = Math.min(tileSize, n - 1 - a),
-        rows = Math.min(tileSize, n - 1 - b)
-      const geometry = new T.PlaneGeometry(1, 1, cols, rows)
-      geometry.setAttribute(
-        'color',
-        new T.BufferAttribute(new Float32Array((cols + 1) * (rows + 1) * 3), 3),
-      )
-      const mesh = new T.Mesh(geometry, material)
-      mesh.userData = { a, b, cols, rows }
-      mesh.receiveShadow = true
-      meshes.set(a / tileSize + ':' + b / tileSize, mesh)
-      group.add(mesh)
+  const cells = chunks(terrain)
+  const radius = (span(cells) - 1) / 2
+  const dimensions = chunkDimensions(terrain)
+  const steps = dimensions.resolution - 1
+  for (const [x, z] of cells) {
+    const parent = terrain.chunks ? new T.Group() : group
+    if (terrain.chunks) {
+      parent.name = `Terrain ${x},${z}`
+      parent.userData.chunk = { x: x * dimensions.size, z: z * dimensions.size, ...dimensions }
+      group.add(parent)
     }
+    for (let b = (z + radius) * steps; b < (z + radius + 1) * steps; b += tileSize)
+      for (let a = (x + radius) * steps; a < (x + radius + 1) * steps; a += tileSize) {
+        const cols = Math.min(tileSize, n - 1 - a),
+          rows = Math.min(tileSize, n - 1 - b)
+        const geometry = new T.PlaneGeometry(1, 1, cols, rows)
+        geometry.setAttribute(
+          'color',
+          new T.BufferAttribute(new Float32Array((cols + 1) * (rows + 1) * 3), 3),
+        )
+        const mesh = new T.Mesh(geometry, material)
+        mesh.userData = { a, b, cols, rows }
+        mesh.receiveShadow = true
+        meshes.set(a / tileSize + ':' + b / tileSize, mesh)
+        parent.add(mesh)
+      }
+  }
   update(terrain)
   return {
     group,

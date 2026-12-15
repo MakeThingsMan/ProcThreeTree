@@ -1,6 +1,7 @@
 import { deflateSync, inflateSync } from 'fflate'
 import { Box3, BoxGeometry, Color, Euler, Matrix4, Vector3 } from 'three'
 import { rootMesh, siteLimits } from '../src/root-site.js'
+import { containsGround, layout, span } from './scene-chunks.js'
 
 export const tileSize = 16
 export const layers = ['Grass', 'Dirt', 'Rock', 'Sand', 'Leaf litter']
@@ -11,14 +12,15 @@ export const randomStream = (seed) => () => {
 }
 
 export function readTerrain(data) {
-  const { size, resolution } = data ?? {}
+  const { size, resolution, chunks } = data ?? {}
+  const grid = chunks === undefined ? {} : layout(size, resolution, chunks)
   if (
     !Number.isFinite(size) ||
     size < 16 ||
-    size > 8192 ||
+    size > (grid.chunks ? 32768 : 8192) ||
     !Number.isInteger(resolution) ||
     resolution < 2 ||
-    resolution > 513
+    resolution > (grid.chunks ? 1537 : 513)
   )
     throw Error('Invalid scene terrain dimensions.')
   const count = resolution ** 2
@@ -65,10 +67,11 @@ export function readTerrain(data) {
     if (!Number.isFinite(heights[i]) || Math.abs(heights[i]) > 4096 || total !== 255)
       throw Error('Invalid terrain sample.')
   }
+  if (grid.chunks) return { size, resolution, heights, weights, ...grid }
   return { size, resolution, heights: Array.from(heights), weights: Array.from(weights) }
 }
 
-export function packTerrain({ size, resolution, heights, weights }) {
+export function packTerrain({ size, resolution, heights, weights, chunks }) {
   const bytes = new Uint8Array(heights.length * 4 + weights.length)
   const view = new DataView(bytes.buffer)
   heights.forEach((h, i) => view.setFloat32(i * 4, h, true))
@@ -77,7 +80,7 @@ export function packTerrain({ size, resolution, heights, weights }) {
   let binary = ''
   for (let i = 0; i < packed.length; i += 8192)
     binary += String.fromCharCode(...packed.subarray(i, i + 8192))
-  return { size, resolution, encoding: 'deflate-v1', data: btoa(binary) }
+  return { size, resolution, ...(chunks && {chunks}), encoding: 'deflate-v1', data: btoa(binary) }
 }
 
 export const sampleStep = (t) => t.size / (t.resolution - 1)
@@ -135,7 +138,7 @@ export function brushSamples(t, x, z, radius, falloff) {
       const u = (i - cx) / r,
         v = (j - cz) / r,
         d = Math.hypot(u, v)
-      if (d < 1)
+      if (d < 1 && t.mask?.[j*n+i] !== 0)
         result.push([j * n + i, 1 - (d * d * (3 - 2 * d)) ** (1 / Math.max(0.05, falloff)), u, v])
     }
   return result
@@ -158,11 +161,12 @@ export function sculpt(t, samples, brush, rng) {
     else if (tool === 'smooth') {
       const x = i % n,
         z = Math.floor(i / n)
+      const at = j => t.mask?.[j] === 0 ? h : t.heights[j]
       const average =
-        (t.heights[z * n + Math.max(0, x - 1)] +
-          t.heights[z * n + Math.min(n - 1, x + 1)] +
-          t.heights[Math.max(0, z - 1) * n + x] +
-          t.heights[Math.min(n - 1, z + 1) * n + x]) /
+        (at(z * n + Math.max(0, x - 1)) +
+          at(z * n + Math.min(n - 1, x + 1)) +
+          at(Math.max(0, z - 1) * n + x) +
+          at(Math.min(n - 1, z + 1) * n + x)) /
         4
       next = mix(h, average, amount)
     } else if (tool === 'paint') {
@@ -301,7 +305,7 @@ export function plantStroke(t, existing, brush, points, seed, id, prefabs = []) 
         theta = rng() * 2 * Math.PI
       const x = point.x + r * Math.cos(theta),
         z = point.z + r * Math.sin(theta)
-      if (Math.max(Math.abs(x), Math.abs(z)) > t.size / 2) continue
+      if (!containsGround(t,x,z)) continue
       const h = terrainSample(t, x, z)
       if (
         h < brush.minHeight ||
@@ -352,10 +356,22 @@ export function plantStroke(t, existing, brush, points, seed, id, prefabs = []) 
 }
 
 export function resizeTerrain(t, size, resolution) {
+  let grid = {}
+  if (t.chunks) {
+    const width = span(t.chunks)
+    size *= width
+    resolution = (resolution - 1) * width + 1
+    grid = layout(size, resolution, t.chunks)
+  }
   const heights = [],
     weights = []
   for (let j = 0; j < resolution; j++)
     for (let i = 0; i < resolution; i++) {
+      if(grid.mask?.[j*resolution+i]===0){
+        heights.push(0)
+        weights.push(255,0,0,0,0)
+        continue
+      }
       const x = t.size * (i / (resolution - 1) - 0.5),
         z = t.size * (j / (resolution - 1) - 0.5)
       heights.push(Math.fround(terrainSample(t, x, z)))
@@ -369,6 +385,7 @@ export function resizeTerrain(t, size, resolution) {
       }
       weights[biggest] += 255 - sum
     }
+  if (t.chunks) return { size, resolution, heights: Float32Array.from(heights), weights: Uint8Array.from(weights), ...grid }
   return { size, resolution, heights, weights }
 }
 
@@ -376,7 +393,7 @@ export function followTerrain(scene, next) {
   const changes = []
   for (const e of scene.entities) {
     const [x, y, z] = e.position
-    if (Math.max(Math.abs(x), Math.abs(z)) > Math.min(scene.terrain.size, next.size) / 2) continue
+    if (!containsGround(scene.terrain,x,z) || !containsGround(next,x,z)) continue
     const dy = terrainSample(next, x, z) - terrainSample(scene.terrain, x, z)
     if (dy) changes.push([e, { ...e, position: [x, clamp(y + dy, -16384, 16384), z] }])
   }
@@ -397,7 +414,7 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
     p.set(u, 0, v).applyMatrix4(world)
     const gap = (y) => terrainSample(t, p.x + up.x * y, p.z + up.z * y) - p.y - up.y * y
     const half = t.size / 2
-    if (!up.x && !up.z) return Math.max(Math.abs(p.x), Math.abs(p.z)) <= half ? gap(0) / up.y : 0
+    if (!up.x && !up.z) return containsGround(t,p.x,p.z) ? gap(0) / up.y : 0
     let lo = -819200,
       hi = 819200
     for (const axis of ['x', 'z']) {

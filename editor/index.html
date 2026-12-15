@@ -192,9 +192,13 @@
           <div id="sceneContext">
             <details>
               <summary>@Grid3x3 Terrain dimensions</summary>
-              <label>Width (m)<input id="landSize" type="number" min="16" max="8192" /></label>
+              <label>Chunk width (m)<input id="landSize" type="number" min="16" max="8192" /></label>
               <label>Samples<select id="landResolution"></select></label>
               <div class="dockActions"><button id="landResize">Resample terrain</button></div>
+              <label>Chunk centre<select id="landChunk"></select></label>
+              <label>Join edge<select id="landEdge"><option value="1,0">East (+X)</option><option value="-1,0">West (−X)</option><option value="0,-1">North (−Z)</option><option value="0,1">South (+Z)</option></select></label>
+              <div class="dockActions"><button id="landJoin">Join chunk</button><button id="landRemove">Remove chunk</button></div>
+              <p class="sceneEmpty" id="landSummary"></p>
             </details>
             <details open>
               <summary>@Mountain Sculpt &amp; paint terrain</summary>

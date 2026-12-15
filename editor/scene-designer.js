@@ -10,6 +10,7 @@ import { landscape } from './scene-landscape.js'
 import { brushes } from './scene-brushes.js'
 import { treeSite, plantedRecipe, terrainSample } from './scene-terrain.js'
 import { grassLayer } from './scene-grass.js'
+import { chunks, chunkDimensions } from './scene-chunks.js'
 import { newScene, readScene, packScene, sceneByteLimit, sceneHistory, selectEntities } from './scene-document.js'
 import { sceneComponents } from './scene-components.js'
 import { placeGenerated } from './scene-props.js'
@@ -336,7 +337,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     $('sceneGround').ariaPressed = String(terrainSelected)
     $('sceneTitle').textContent = scene.name
     $('sceneTitleEdit').value = scene.name
-    $('sceneSummary').textContent = `${scene.entities.length + scene.objects.length} objects · ${scene.prefabs.length} prefabs · ${scene.terrain.size} m terrain`
+    $('sceneSummary').textContent = `${scene.entities.length + scene.objects.length} objects · ${scene.prefabs.length} prefabs · ${chunks(scene.terrain).length} × ${chunkDimensions(scene.terrain).size} m terrain`
     for (const key of ['sceneIdentity', 'sceneEnvironment', 'sceneNavigation', 'component-roots'])
       $(key).hidden = !rootSelected
     for (const key of ['sceneContext', 'component-rocks']) $(key).hidden = !terrainSelected

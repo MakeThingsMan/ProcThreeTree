@@ -7,6 +7,7 @@ import { random, rules } from '../src/rules.js'
 import { tones } from './scene-landscape.js'
 import { terrainSample, sampleStep } from './scene-terrain.js'
 import { windFields } from './scene-wind.js'
+import { containsGround } from './scene-chunks.js'
 
 export const grassAssets = new Map([
   ...Object.entries(grassPresets)
@@ -22,15 +23,14 @@ const maxPatches = 100000
 const maxAssets = 16
 const inside = (v, limit) => Number.isFinite(v) && Math.abs(v) <= limit
 
-export function readGrass(grass = [], size) {
+export function readGrass(grass = [], terrain) {
   if (!Array.isArray(grass) || grass.length > maxPatches) throw Error('Invalid grass cover.')
   const assets = new Set()
   return Array.from(grass, (row) => {
     if (!Array.isArray(row) || row.length !== 5) throw Error('Invalid grass patch.')
     const [x, z, asset, seed, scale] = row
     if (
-      !inside(x, size / 2) ||
-      !inside(z, size / 2) ||
+      !containsGround(terrain, x, z) ||
       !grassAssets.has(asset) ||
       !Number.isInteger(seed) ||
       seed < 0 ||
@@ -78,12 +78,7 @@ export function grassStroke(
         const x = (i + rng()) * step,
           z = (j + rng()) * step
         const d = Math.hypot(x - p.x, z - p.z) / radius
-        if (
-          d >= 1 ||
-          Math.max(Math.abs(x), Math.abs(z)) > terrain.size / 2 ||
-          rng() >= (1 - d * d) ** falloff
-        )
-          continue
+        if (d >= 1 || !containsGround(terrain, x, z) || rng() >= (1 - d * d) ** falloff) continue
         const key = `${x}:${z}`
         if (used.has(key)) continue
         used.add(key)

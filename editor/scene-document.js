@@ -162,8 +162,9 @@ export function readScene(input) {
     })
     return { ...b, palette }
   })
-  return { kind: input.kind, version: 1, environment: { ...environment }, terrain: readTerrain(terrain),
-    grass: readGrass(input.grass, terrain.size),
+  const ground = readTerrain(terrain)
+  return { kind: input.kind, version: 1, environment: { ...environment }, terrain: ground,
+    grass: readGrass(input.grass, ground),
     name: input.name === undefined ? 'Scene' : nameOf(input.name),
     quality:readQuality(input.quality), lighting:readLighting(input.lighting), cameraId, objects, materials, blueprints,
     rootNetwork: readRootNetwork(input.rootNetwork),

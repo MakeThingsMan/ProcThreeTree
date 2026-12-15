@@ -15,6 +15,7 @@ import {
 } from './scene-terrain.js'
 import { rootSiteSettings } from '../src/root-site.js'
 import { grassAssets, grassStroke } from './scene-grass.js'
+import { chunks, chunkDimensions, containsGround, joinTerrain } from './scene-chunks.js'
 import { packScene, sceneByteLimit } from './scene-document.js'
 
 const $ = (id) => document.getElementById(id)
@@ -140,13 +141,41 @@ export function brushes({
     run({ prefabs: change.prefabs, brushes: [[null, b]] })
     choose('plant')
   }
-  $('landResize').onclick = () => {
-    const scene = current(),
-      next = resizeTerrain(scene.terrain, read($('landSize')), +$('landResolution').value)
-    if (scene.grass.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))>next.size/2))
-      return notify('Erase grass outside the new terrain bounds before shrinking.')
-    run({ settings: { terrain: [scene.terrain, next] }, entities: followTerrain(scene, next) })
+  const chunk = $('landChunk')
+  chunk.onchange = () => { $('landRemove').disabled = chunk.value === '0,0' }
+  function changeTerrain(action) {
+    const scene = current(), t = scene.terrain
+    const size = read($('landSize')), resolution = +$('landResolution').value
+    const dimensions = chunkDimensions(t)
+    try {
+      let next, focus
+      if (action === 'resize') next = resizeTerrain(t, size, resolution)
+      else if (action === 'join') {
+        if (size !== dimensions.size || resolution !== dimensions.resolution)
+          return notify('Resample terrain first to apply the new dimensions.')
+        const edge = $('landEdge').value.split(',').map(Number)
+        focus = chunk.value.split(',').map((v,i) => +v + edge[i])
+        if (chunks(t).some(c => c.join() === focus.join())) return notify('That edge is already joined.')
+        next = joinTerrain(t, [...chunks(t),focus])
+      } else {
+        next = joinTerrain(t, chunks(t).filter(c => c.join() !== chunk.value))
+        if (scene.entities.some(({position:[x,,z]}) => containsGround(t,x,z) && !containsGround(next,x,z)))
+          return notify('Move or remove objects on that chunk first.')
+      }
+      if (scene.grass.some(([x,z])=>!containsGround(next,x,z)))
+        return notify('Erase grass outside the new terrain bounds first.')
+      if (new Blob([JSON.stringify(packScene({...scene,terrain:next}))]).size > sceneByteLimit)
+        return notify('Terrain exceeds the scene save limit. Reduce samples.')
+      run({settings:{terrain:[t,next]},entities:followTerrain(scene,next)})
+      if (focus) chunk.value = focus.join()
+      chunk.onchange()
+    } catch (error) {
+      notify(error.message)
+    }
   }
+  $('landResize').onclick = () => changeTerrain('resize')
+  $('landJoin').onclick = () => changeTerrain('join')
+  $('landRemove').onclick = () => changeTerrain('remove')
   $('liveRoots').onchange = () =>
     run({ settings: { liveRoots: [current().liveRoots, $('liveRoots').checked] } })
   function bake(clear) {
@@ -215,7 +244,12 @@ export function brushes({
     btn.onclick = () => choose(btn.dataset.brush === tool ? null : btn.dataset.brush)
   function refresh() {
     const scene = current(),
-      t = scene.terrain
+      t = chunkDimensions(scene.terrain)
+    const cells=chunks(scene.terrain), previous=chunk.value
+    chunk.replaceChildren(...cells.map(c=>new Option(c.map(v=>+(v*t.size).toFixed(3)).join(', ')+' m',c.join())))
+    if (cells.some(c=>c.join()===previous)) chunk.value=previous
+    chunk.onchange()
+    $('landSummary').textContent = `${cells.length} ${cells.length===1?'chunk':'chunks'} · ${t.size} m per side. Resampling affects all joined chunks.`
     $('landSize').value = t.size
     $('grassCount').textContent = `${scene.grass.length.toLocaleString()} patches · Repaint with the same seed to fill gaps.`
     const options = new Set([65, 129, 257, 513, t.resolution])

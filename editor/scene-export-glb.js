@@ -85,7 +85,10 @@ function terrainCopy(source) {
     })
     node = new T.Mesh(geometry, material)
     node.userData.terrain = true
-  } else node = new T.Group()
+  } else {
+    node = new T.Group()
+    if (source.userData.chunk) node.userData.chunk = { ...source.userData.chunk }
+  }
   node.name = source.name || 'Terrain'
   if (source.matrixAutoUpdate) {
     node.position.copy(source.position)
