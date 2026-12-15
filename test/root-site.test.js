@@ -92,11 +92,11 @@ test('Tilted and Z-up props preserve source coordinates and seat their rotated b
   assert.equal(restored.wood.attributes.rootPin.getX(0), 1)
 })
 
-function glbFixture(embedded = false) {
+function glbFixture(embedded = false, modify = () => {}) {
   const bin = Buffer.alloc(44)
   ;[0, 0, 0, 0, 0, 1, 2, 1, 1].forEach((v, i) => bin.writeFloatLE(v, 4 * i))
   ;[0, 1, 2].forEach((v, i) => bin.writeUInt16LE(v, 36 + 2 * i))
-  let json = JSON.stringify({
+  const doc = {
     asset: { version: '2.0' },
     buffers: [{ byteLength: bin.length }],
     bufferViews: [
@@ -114,7 +114,9 @@ function glbFixture(embedded = false) {
       { mesh: 0, scale: [-2, 1, 1] },
     ],
     scenes: [{ nodes: [0] }],
-  })
+  }
+  modify(doc)
+  let json = JSON.stringify(doc)
   json = json.padEnd(4 * Math.ceil(json.length / 4))
   const header = Buffer.alloc(20),
     chunk = Buffer.alloc(8)
@@ -130,6 +132,8 @@ test('Scene models preserve static GLB placement and require embedded resources'
   const { loadModel, encodeModel } = await import('../editor/scene-models.js')
   const { readScene, packScene, newScene } = await import('../editor/scene-document.js')
   await assert.rejects(loadModel(encodeModel(glbFixture())), /Embed buffers/)
+  const large = glbFixture(true, doc => { doc.accessors[0].count = 16_000_000 })
+  await assert.rejects(loadModel(encodeModel(large)), /geometry budget/)
   const data = encodeModel(glbFixture(true))
   const tree = await loadModel(data)
   assert.deepEqual(tree.bounds.min.toArray(), [-2, 0, -.5])

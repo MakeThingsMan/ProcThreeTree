@@ -24,6 +24,43 @@ function dispose(root) {
   }
 }
 
+function checkGeometryBudget(json) {
+  let remaining = 128 * 1024 ** 2
+  const spend = (bytes) => {
+    if (!Number.isSafeInteger(bytes) || bytes < 0 || (remaining -= bytes) < 0)
+      throw Error('Model exceeds the decoded geometry budget.')
+  }
+  for (const view of json.bufferViews ?? []) {
+    spend(view.byteLength)
+    const compressed = view.extensions?.EXT_meshopt_compression
+    if (compressed) spend(compressed.count * compressed.byteStride)
+  }
+  for (const accessor of json.accessors ?? []) {
+    const components = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 }[
+      accessor.type
+    ]
+    if (
+      !Number.isSafeInteger(accessor.count) ||
+      accessor.count < 1 ||
+      (accessor.sparse && !(accessor.sparse.count <= accessor.count))
+    )
+      throw Error('Invalid model accessor.')
+    spend(
+      accessor.count *
+        Math.max(components * 4, json.bufferViews?.[accessor.bufferView]?.byteStride ?? 0),
+    )
+  }
+  const meshes = json.meshes?.map((mesh) => {
+    let bytes = 0
+    for (const p of mesh.primitives) {
+      const count = json.accessors?.[p.attributes.POSITION]?.count
+      bytes += 1024 + count * (32 + 12 * (p.targets?.length ?? 0))
+    }
+    return bytes
+  })
+  for (const node of json.nodes ?? []) spend(1024 + (node.mesh == null ? 0 : meshes?.[node.mesh]))
+}
+
 export async function loadModel(data) {
   const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
   const header = new DataView(bytes.buffer)
@@ -43,6 +80,7 @@ export async function loadModel(data) {
     throw Error('Export a static mesh without animations, rigs or nested instances.')
   if ([...(json.buffers ?? []), ...(json.images ?? [])].some((v) => v.uri !== undefined))
     throw Error('Embed buffers and images in the GLB.')
+  checkGeometryBudget(json)
   const manager = new T.LoadingManager().setURLModifier((url) => {
     if (!url.startsWith('blob:')) throw Error('Only embedded GLB resources are supported.')
     return url
