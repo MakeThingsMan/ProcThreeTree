@@ -89,6 +89,8 @@ test('dry char removes specular reflections and moisture restores sheen without 
   assert.equal(wet.specularIntensity, 0.6)
   assert.ok(wet.roughness < dry.roughness)
   assert.equal(bark().specularIntensity, undefined)
+  mesh.material.metalness = 1
+  assert.equal(bark(applyDamage(null, 'fire', 0.01)).metalness, 1)
 })
 
 test('burnt caps of different widths align their outer vertices to the scorch without changing fresh cuts', () => {

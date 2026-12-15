@@ -85,9 +85,10 @@ function relief(image, source, mask) {
   return map(ctx.canvas, false)
 }
 
-// Raise roughness only on the carbon layer. Moisture is applied separately
-// by the material's roughness factor, so wet charcoal still catches light.
+// Preserve the packed AO and untouched finish. Only the carbon layer is
+// rough and non-metallic; moisture scales roughness on the material.
 function charMaps(material, charcoal, mask) {
+  if (!mask.some(Boolean)) return {}
   const maps = { normalMap: relief(charcoal, material.normalMap, mask) }
   const source = material.roughnessMap
   if (!source) return maps
@@ -100,10 +101,12 @@ function charMaps(material, charcoal, mask) {
       const i = (y * size + x) * 4 + 1
       const burn = mask[row + Math.floor(x * scale)] / 255
       pixels.data[i] = T.MathUtils.lerp(pixels.data[i], 255, burn)
+      pixels.data[i + 1] *= 1 - burn
     }
   }
   ctx.putImageData(pixels, 0, 0)
   maps.roughnessMap = map(ctx.canvas, false)
+  maps.roughnessMap.userData.mimeType = 'image/png'
   if (source === material.aoMap) maps.aoMap = maps.roughnessMap
   if (source === material.metalnessMap) maps.metalnessMap = maps.roughnessMap
   return maps

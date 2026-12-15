@@ -251,7 +251,6 @@ export function showAge(item, years, seed) {
         const { defines } = char
         T.MeshStandardMaterial.prototype.copy.call(char, mesh.material)
         char.defines = defines
-        char.metalness = 0
         char.specularIntensity = moisture
         mesh.material.dispose()
         mesh.material = char
