@@ -82,7 +82,7 @@ export const arboretum = [
 
   // Maples and birches
   ["Norway Maple","Acer platanoides","europe","woodland urban","dome",21,56,21,51,21,"furrowed","#736558","maple",571,5,41,24,"#46612c","deciduous autumn opposite"],
-  ["Vine Maple","Acer circinatum","north-america canada usa","woodland rainforest","low",7,19,13,64,14,"smooth","#746a56","maple",546,9,39,18,"#588141","deciduous autumn opposite"],
+  ["Vine Maple","Acer circinatum","north-america canada usa","woodland rainforest","low",7,19,13,64,14,"smooth","#69715a","maple",546,9,26,18,"#588141","deciduous autumn opposite"],
   ["Bigleaf Maple","Acer macrophyllum","north-america canada usa","coastal forest","broad",24,72,24,59,20,"furrowed","#756654","maple",605,5,65,34,"#416532","deciduous opposite"],
   ["Striped Maple","Acer pensylvanicum","north-america canada usa","forest mountain","vase",10,24,27,41,16,"satin","#677345","maple",538,3,34,25,"#658338","deciduous opposite"],
   ["Mountain Maple","Acer spicatum","north-america canada usa","mountain forest","low",6,15,19,58,15,"fine","#78654c","maple",554,3,43,21,"#5e8438","deciduous opposite"],

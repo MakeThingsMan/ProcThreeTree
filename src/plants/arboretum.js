@@ -30,6 +30,7 @@ const bladeDetails = {
   'Southern Red Oak': { deepSinus: true, sweep: 0.193, petiole: 0.132 },
   'California Black Oak': { deepSinus: true, sweep: 0.142, petiole: 0.168 },
   'Norway Maple': { palm: 'sugar', tooth: 0.003, petiole: 0.19 },
+  'Vine Maple': { palm: 'rounded', tooth: 0.036, petiole: 0.18 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
