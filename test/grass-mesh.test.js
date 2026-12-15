@@ -4,6 +4,12 @@ import { createTree, createMeshLOD, findSpecies } from '../src/index.js'
 import { specimenDetail } from '../editor/detail.js'
 import { objSnapshot } from '../editor/model-export.js'
 
+test('OBJ grass tint baking does not flatten crop patterns', () => {
+  const tree = createTree({ species: 'Watermelon', detail: 'closeup', resolution: 128 })
+  assert.equal(objSnapshot(tree), tree)
+  tree.dispose()
+})
+
 test('close-up grass bakes its vertex tints into the OBJ atlas without changing the source', () => {
   const tree = createTree({ species: 'Wood Millet', detail: 'closeup', resolution: 256 })
   const snapshot = objSnapshot(tree)
