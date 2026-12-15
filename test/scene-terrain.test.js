@@ -15,7 +15,7 @@ import {
   terrainSample,
   treeSite,
 } from '../editor/scene-terrain.js'
-import { createRootSite } from '../src/root-site.js'
+import { createRootSite, rootMesh, rootSiteSettings, siteLimits } from '../src/root-site.js'
 import { landscape } from '../editor/scene-landscape.js'
 
 const terrain = () => resizeTerrain(newScene().terrain, 32, 33)
@@ -128,6 +128,16 @@ test('A yawed prop proxy does not cover the empty corners of its local bounds', 
   assert.equal(site.height(1, 1), 0)
   assert.equal(site.height(1, 0), 1)
   site.dispose()
+})
+test('Large sheared prop proxies fit the site limits even with a full imported mesh budget', () => {
+  const e = { position: [0, 0, 0], rotation: [0, Math.PI / 4, 0], scale: [0.01, 1, 1] }
+  const box = { min: { x: -50000, y: 0, z: -1 }, max: { x: 50000, y: 1, z: 1 } }
+  const fit = (props) => rootSiteSettings(treeSite(terrain(), e, { radius: 1, rootSite: { props } }, [box]).rootSite)
+  assert.equal(fit([]).props[0].width, 200)
+  const vertices = new Float32Array(siteLimits.vertices * 3)
+  vertices[3] = vertices[7] = 1
+  const imported = rootMesh(vertices, [0, 1, 2])
+  assert.equal(fit([imported]).props[1].kind, 'box')
 })
 test('Tilted ground columns intersect ridges even when the first samples are parallel', () => {
   const t = terrain()
