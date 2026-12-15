@@ -150,6 +150,7 @@ export async function loadModel(data) {
     // Drop unused targets only after all weighted nodes have read the shared attributes.
     for (const part of group.children) part.geometry.morphAttributes = {}
     if (!group.children.length) throw Error('No mesh found in this model.')
+    group.pivot = base.clone()
     group.bounds = bounds.translate(base.negate())
     group.dispose = () => dispose(group)
     return group

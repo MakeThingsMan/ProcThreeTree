@@ -232,12 +232,14 @@ export function createScaleFigure(scene, url, invalidate) {
   }
 }
 
-export function axes(camera) {
+export function axes(camera, placeButton) {
+  const inverse = camera.quaternion.clone().invert()
   const items = ['X', 'Y', 'Z'].map((axis, i) => {
-    const v = new T.Vector3().setComponent(i, 1).applyQuaternion(camera.quaternion.clone().invert())
+    const v = new T.Vector3().setComponent(i, 1).applyQuaternion(inverse)
     const x = 38 + v.x * 27,
       y = 38 - v.y * 27,
       c = ['#d96c59', '#329565', '#4987bf'][i]
+    placeButton?.(i, x / 76, y / 76, v.z)
     return {
       z: v.z,
       html: `<path d="M38 38L${x} ${y}" stroke="${c}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="8" fill="${c}"/><text x="${x}" y="${y + 3.2}" font-weight="650" text-anchor="middle" font-size="9" fill="#ffffff">${axis}</text>`,
