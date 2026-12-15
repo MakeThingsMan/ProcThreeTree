@@ -7,7 +7,7 @@ export const palms = [
     'Slim golden canes of different heights spread into arching bright green feather leaves.',
     palm([5.42,.084,.138,.497,.646,52,6,.181,.156,.548],
       ['frond',.252,.958,'#477a22','#b6c742'],
-      ['satin','#b9a235',.52,.83,.067],
+      ['ringed','#9d964e',.54,.83,.067],
       .057,[-.68,1.39,.281,.154,.086,.227,.157,5])),
   plant(1246, 'Chrysalidocarpus decipiens', 'Chrysalidocarpus decipiens', 'Palms',
     'highland woodland', 'evergreen arching pinnate',
