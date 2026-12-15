@@ -239,7 +239,7 @@ export const arboretum = [
   // Tropical canopies and orchards
   ["Jackfruit","Artocarpus heterophyllus","asia india","tropical orchard","oval",14,48,19,43,21,"mottled","#524f46","obovate",271,9,0,25,"#25502d","evergreen glossy edible"],
   ["Chempedak","Artocarpus integer","asia southeast-asia","tropical rainforest","tower",19,41,35,37,17,"fine","#796553","oblong",219,12,0,29,"#3c632c","evergreen edible"],
-  ["Durian","Durio zibethinus","asia southeast-asia","tropical orchard","tower",23,54,38,36,18,"plate","#806450","oblong",192,13,0,24,"#38522a","evergreen bronze edible"],
+  ["Durian","Durio zibethinus","asia southeast-asia","tropical orchard","tower",23,54,38,36,18,"plate","#69483c","oblong",192,13,0,24,"#38522a","evergreen bronze edible"],
   ["Rambutan","Nephelium lappaceum","asia southeast-asia","tropical rainforest","dome",13,38,24,53,18,"fine","#775c49","even",386,3,0,31,"#2f562b","evergreen edible"],
   ["Lychee","Litchi chinensis","asia china","subtropical orchard","dome",10,36,19,58,21,"scaly","#77614f","even",337,4,0,29,"#21522d","evergreen edible bronze"],
   ["Longan","Dimocarpus longan","asia southeast-asia","subtropical orchard","broad",13,45,24,59,19,"cork","#725d49","even",364,4,0,33,"#385933","evergreen edible"],
