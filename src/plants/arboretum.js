@@ -88,6 +88,7 @@ const bladeDetails = {
   Lychee: { slender: 0.225, stagger: 0.14, curve: 0.32 },
   Longan: { slender: 0.277, stagger: 0.096, curve: 0.19 },
   Starfruit: { slender: 0.331, stagger: 0.27, terminalWidth: 0.211 },
+  'White Sapote': { petiolule: 0.125, fingerWidth: 0.81 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
