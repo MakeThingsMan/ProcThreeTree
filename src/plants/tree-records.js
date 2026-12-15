@@ -133,7 +133,7 @@ export const arboretum = [
   ["Mountain Pine","Pinus mugo","europe","alpine mountain","low",4,17,9,71,16,"scaly","#66584b","pine",365,11,2,19,"#345226","evergreen"],
   ["Canary Island Pine","Pinus canariensis","europe mediterranean","mountain dry","cone",27,61,26,31,27,"plate","#795441","pine",451,6,3,39,"#527636","evergreen pendant"],
   ["Turkish Pine","Pinus brutia","europe mediterranean","coastal dry","open",18,51,33,47,17,"block","#895039","pine",362,7,2,27,"#457339","evergreen"],
-  ["Japanese Red Pine","Pinus densiflora","asia japan","mountain forest","layered",19,42,28,47,16,"scaly","#a6593c","pine",356,9,2,23,"#3e682d","evergreen"],
+  ["Japanese Red Pine","Pinus densiflora","asia japan","mountain forest","layered",19,42,28,47,16,"plate","#a6593c","pine",356,9,2,23,"#3e682d","evergreen"],
   ["Japanese White Pine","Pinus parviflora","asia japan","mountain garden","layered",13,39,19,42,19,"plate","#746357","pine",309,10,5,17,"#547866","evergreen silver"],
   ["Chinese Pine","Pinus tabuliformis","asia china","mountain dry","umbrella",17,43,28,49,18,"plate","#825643","pine",386,8,2,25,"#325734","evergreen"],
   ["Korean Pine","Pinus koraiensis","asia korea","mountain forest","cone",25,57,21,29,29,"scaly","#756054","pine",377,8,5,26,"#416a4d","evergreen"],
