@@ -295,6 +295,16 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             outline = Math.min(tip, Math.max(outline, 0.33 * sin((PI * (f - 0.69)) / 0.31)))
           }
           lateral = axis
+        } else if (profile.lobed) {
+          // Round the shoulders and vary the depth and direction of each sinus.
+          const axis =
+            f - (0.045 + 0.036 * f) * x + (0.11 * side + 0.081 * sin(17 * f + variant + side)) / ribs
+          const phase = axis * ribs * 2 * PI
+          const depth = profile.depth * (0.91 + 0.14 * sin(13 * f + variant + side))
+          const sinus = pow(0.5 - 0.5 * cos(phase), 2.7)
+          const scallops = profile.secondary * (1 - sinus) * cos(2.6 * phase + side + variant + 9 * x)
+          outline = (0.94 - depth * sinus + scallops) * pow(lobes, 0.39) * (0.65 + 0.56 * f)
+          lateral = axis
         } else if (profile.pointed) {
           const wave =
             (f - 0.19 * x) * PI * (profile.lobes ? 2 * profile.lobes : 8.6) + 0.43 * side + 0.2 * variant
