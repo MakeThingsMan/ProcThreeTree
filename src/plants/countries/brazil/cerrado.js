@@ -98,7 +98,7 @@ export const cerrado = [
     'A flattened crown carries two broad asymmetric leaflets at the end of each short petiole.',
     canopy('Broadleaf',[7.75,.303,.196,.609,.392,18,7,.482,.783,.173],
       ['compound',.224,1.13,'#39522e','#95ae65'],
-      ['scaly','#70543f',1.31,1.14,.23],
+      ['plate','#715a48',1.31,1.14,.23],
       crown(.752,[.935,1,.977,.769,.487],.067,.704),{...pinnate(.467,1,0,false),bifoliate:true})),
   plant(1155, 'Wolf Apple', 'Solanum lycocarpum', 'Cerrado savanna',
     'savanna disturbed pasture', 'evergreen purple flowering',
