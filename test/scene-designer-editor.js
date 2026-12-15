@@ -106,10 +106,19 @@ window.addEventListener('load', async () => {
     check(imported.textContent === 'Custom', 'Import folder missing recipe')
     imported.ondblclick()
     const withImport = await save()
+    withImport.entities.at(-1).treeSeed = 9532
     await reopen(withImport)
     const restored = await save()
     check(restored.prefabs.find((p) => p.id === restored.entities.at(-1).prefab).recipe.seed === 4321,
       'Imported tree lost its recipe')
+    folder('In scene')
+    const seeded = [...el('scenePrefabs').children].find(card => card.title.includes('Seed 9532'))
+    check(seeded, 'In scene lost the planted seed')
+    seeded.ondblclick()
+    const placedSeed = await save()
+    check(placedSeed.prefabs.find(p => p.id === placedSeed.entities.at(-1).prefab).recipe.seed === 9532,
+      'Placing the variant lost the seed')
+    el('undo').click()
     el('sceneGround').click()
     el('landSize').value = 512
     el('landResolution').value = '129'
