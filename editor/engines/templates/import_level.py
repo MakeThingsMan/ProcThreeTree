@@ -301,7 +301,9 @@ for actor, slot, level in zip(parts, slots, detail):
     if level > 0:
         pose[9] = 0
     orient(actor, pose)
-if hasattr(ue, "TreeGroveDirector"):
+needs_logic = any(item.get("wind") or item.get("lod") or item.get("graph", -1) >= 0
+                  for item in data["items"])
+if needs_logic and hasattr(ue, "TreeGroveDirector"):
     director = spawn(ue.TreeGroveDirector, "TreeGen")
     logic = director.get_component_by_class(ue.TreeGroveLogic)
     for field, value in {"parts": parts, "slots": slots, "poses": poses,
@@ -312,7 +314,7 @@ if hasattr(ue, "TreeGroveDirector"):
         logic.set_editor_property(field, value)
     logic.place()
 else:
-    if any(item.get("wind") or item.get("lod") or item.get("graph", -1) >= 0 for item in data["items"]):
+    if needs_logic:
         ue.log_warning("Build the TreeGrove plug-in for wind, LOD switching and Blueprint motion.")
     active = data["camera"]
     if active < 0 or not data["items"][active]["pose"][9]:
