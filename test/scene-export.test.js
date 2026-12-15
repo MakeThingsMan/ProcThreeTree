@@ -100,7 +100,7 @@ test('GLB exports every tree from the plan, including culled cells, and updates 
 
 test('prop part offsets are baked once and survive blueprint movement, hide and reveal', async () => {
   const source = assets()
-  const scene = { entities: [placement('a', 5), placement('b', 10)] }
+  const scene = { entities: [placement('a', 5), placement('b', 10)], environment: { shadows: false } }
   const part = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshStandardMaterial(), 2)
   part.userData.entityIds = ['b', 'a']
   part.setMatrixAt(0, new T.Matrix4().makeTranslation(10, 4, 3))
@@ -114,11 +114,12 @@ test('prop part offsets are baked once and survive blueprint movement, hide and 
   const { sync } = bindPlayer(root, scene)
   scene.entities[0].position[1] = 20
   scene.entities[1].hidden = true
-  sync()
+  assert.equal(sync(), false)
   assert.equal(matrixAt(copy, 1).elements[13], 20)
   assert.equal(matrixAt(copy, 0).determinant(), 0)
   scene.entities[1].hidden = false
-  sync()
+  scene.environment.shadows = true
+  assert.equal(sync(), true)
   assert.equal(matrixAt(copy, 0).determinant(), 1)
 })
 

@@ -53,6 +53,8 @@ export function bindPlayer(root, scene) {
     if (!objects.has(id) && !instances.has(id)) throw Error('Missing geometry for ' + id)
 
   function sync() {
+    const { sun = 2.9, shadows: sunShadows = true } = scene.environment ?? {}
+    let usesCasters = sunShadows && sun > 0
     let lights = 0,
       shadows = 0,
       lightingChanged = false
@@ -68,6 +70,7 @@ export function bindPlayer(root, scene) {
           lightingChanged = true
         node.castShadow =
           visible && !!item.light?.shadows && scene.quality?.shadows !== 0 && ++shadows <= 4
+        if (node.castShadow && node.intensity > 0) usesCasters = true
       }
       node.visible = visible
       node.position.fromArray(item.position)
@@ -85,7 +88,7 @@ export function bindPlayer(root, scene) {
         (hidden || same(pose.scale, scale))
       )
         continue
-      if (batch.initialized) lightingChanged = true
+      if (batch.initialized && usesCasters) lightingChanged = true
       batch.initialized = true
       pose.visible = !hidden
       pose.position.fromArray(position)

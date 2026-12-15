@@ -407,13 +407,14 @@ export function install(ctx) {
     const scene = ctx.current()
     const { fog, fogColor, density, bake } = lighting()
     ctx.world.fog = fog ? new T.FogExp2(fogColor, density) : null
-    if (!bake || bake.signature !== rig.capture().signature) dropPass()
+    const input = bake && rig.capture()
+    if (!bake || bake.signature !== input.signature) dropPass()
     else if (bake !== activeBake) {
       dropPass()
       pass = terrainPass(bake, scene.terrain.size)
       activeBake = bake
       daylight = sunState()
-      if (ctx.playing()) moved = watchCasters(scene)
+      if (ctx.playing() && input.lights.some((light) => light.shadow)) moved = watchCasters(scene)
     }
     const selected = ctx.selected()
     const object = selected.length === 1 && Object.hasOwn(types, selected[0].kind) ? selected[0] : null

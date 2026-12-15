@@ -262,6 +262,19 @@ test('menu and inspector commands, bake history, stale fallback, Play changes an
   menu.get('Directional light')(new T.Vector3())
   assert.equal(world.children.find((item) => item.isPointLight).distance, 20)
   assert.equal(world.children.find((item) => item.isDirectionalLight).target.position.y, 1)
+  ctx.sun.castShadow = false
+  const tree = { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] }
+  scene.entities.push(tree)
+  await api.bake()
+  scene.lighting = structuredClone(scene.lighting)
+  playing = true
+  api.refresh()
+  tree.rotation[1]++
+  api.tick()
+  assert.equal(api.baked(), true)
+  scene.objects[1].position[0]++
+  api.tick()
+  assert.equal(api.baked(), false)
   api.exit()
   assert.equal(world.children.length, 0)
   assert.equal(world.fog, null)
