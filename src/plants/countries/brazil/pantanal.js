@@ -17,7 +17,7 @@ export const pantanal = [
     canopy('Flowering',[8.91,.296,.213,.418,.626,18,6,.332,.656,.181],
       ['bloom',.301,1.15,'#607f65','#ffd31c'],
       ['cork','#766a5f',1.579,.998,.207],
-      crown(.843,[.808,.946,1,.84,.432],.046,.887),{width:.428,fingers:5,fingerWidth:.874,petiolule:.13,bloom:.724})),
+      crown(.843,[.808,.946,1,.84,.432],.046,.887),{width:.428,fingers:5,fingerWidth:.812,petiolule:.265,bloom:.724})),
   plant(1187, 'Genip Tree', 'Genipa americana', 'Pantanal floodplain woodland',
     'seasonal floodplain forest', 'evergreen fruiting rounded',
     'Large shiny paired leaves sit above heavy oval brown fruit on an upright densely branched tree.',

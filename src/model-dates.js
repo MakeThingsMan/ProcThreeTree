@@ -1187,7 +1187,7 @@ export const modelDates = {
   "Neoglaziovia variegata": ["2026-12-13T20:42:42Z","2026-12-13T20:42:42Z","1cc614e0c4186e56a6dd"],
   "Ruellia asperula": ["2026-12-13T20:42:42Z","2026-12-13T20:42:42Z","c007b6746e2504cbac76"],
   "Vochysia divergens": ["2026-12-13T20:42:42Z","2026-12-13T20:42:42Z","84e3571a3b46c3f7f537"],
-  "Silver Trumpet Tree": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","d0bcf55a4d836b8d8f9e"],
+  "Silver Trumpet Tree": ["2026-12-13T20:42:42Z","2026-12-15T20:05:35Z","739ff5bd53dbbee845cf"],
   "Genip Tree": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","5e480ce0e3b870ef2b3d"],
   "Pacara Earpod Tree": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","92e3523db5319b5c8ba0"],
   "Pseudobombax longiflorum": ["2026-12-13T20:42:42Z","2026-12-15T19:09:10Z","b5e1305b05078787628c"],
