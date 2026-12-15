@@ -343,7 +343,7 @@ export const broadleaves = {
   'Silk Floss Tree': species(
     spreading,
     wood('#748153', 0.94, 0.88, 0.044, 0.29),
-    blade(0.119, { fingerWidth: 0.82 }),
+    blade(0.119, { fingerWidth: 0.82, petiolule: 0.058 }),
     { veins: 0.94, leafFold: 0.11, spots: 0.103 },
   ),
   Marula: species(dome, wood('#89837a', 1.24, 1.14, 0.086, 0.27), leaflet(0.182, { tooth: 0.065 }), {
