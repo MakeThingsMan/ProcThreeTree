@@ -49,7 +49,7 @@ export const foliageProfiles = {
   'Pear Tree': simple(0.344, 'ovate', 10, 19),
   'Avocado Tree': simple(0.25, 'ellipse', 13),
   'Almond Tree': simple(0.147, 'lance', 12, 19),
-  'Apricot Tree': simple(0.376, 'cordate', 9, 21),
+  'Apricot Tree': { ...simple(0.376, 'cordate', 9, 21), pointedHeart: true },
   'Sweet Cherry Tree': simple(0.272, 'pointed', 11, 26),
   'Sitka Spruce': spray(0.38, 13, 0.25),
   'Western Hemlock': { ...spray(0.32, 14, 0.14), blunt: true },
