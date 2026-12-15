@@ -2,6 +2,16 @@ import { readAnimator } from './scene-animator.js'
 
 const readers = { animator: readAnimator }
 
+export function sceneAnimations(json) {
+  if (!json.animations?.length) return []
+  const nodes = new Set(json.scenes[json.scene ?? 0].nodes)
+  for (const index of nodes) for (const child of json.nodes[index].children ?? []) nodes.add(child)
+  return json.animations.flatMap((clip, sourceIndex) => {
+    const channels = clip.channels.filter(({ target }) => nodes.has(target.node))
+    return channels.length ? [{ ...clip, channels, sourceIndex }] : []
+  })
+}
+
 // Read only the GLB JSON chunk, once per referenced model, without decoding its meshes.
 export function modelMetadata({ data }) {
   let clipCount
@@ -13,8 +23,7 @@ export function modelMetadata({ data }) {
         if (end > data.length * 0.75) throw Error('Invalid GLB header.')
         const chunk = atob(data.slice(0, Math.ceil(end / 3) * 4)).slice(20, end)
         const json = new TextDecoder().decode(Uint8Array.from(chunk, (c) => c.charCodeAt(0)))
-        const { animations } = JSON.parse(json)
-        clipCount = Array.isArray(animations) ? animations.length : 0
+        clipCount = sceneAnimations(JSON.parse(json)).length
       }
       return clipCount
     },

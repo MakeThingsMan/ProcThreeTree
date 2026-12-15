@@ -90,7 +90,7 @@ function componentFiles(scene, platform, modelFor) {
     return {
       id, path,
       pivot: model?.pivot.toArray(),
-      clips: model?.clips.map(({ name, duration }) => ({ name, duration })),
+      clips: model?.clips.map(({ name, duration, sourceIndex }) => ({ name, duration, sourceIndex })),
     }
   })
   const placements = scene.entities
@@ -106,7 +106,8 @@ ${platform} uses static poses. Original GLBs, including rigs and clips, are in s
 Use components.json to match placement IDs to prefab defaults and source model IDs.
 Placement components are complete, not overrides. No animator means static.
 Replace the static model under its placement, offset the GLB by minus its pivot
-in glTF space, and bind the zero-based clip at the given speed and loop setting.
+in glTF space, and bind clips[animator.clip].sourceIndex in the original GLB
+at the given speed and loop setting. Clip indices are zero-based.
 ${platform === 'Blender' ? 'Import the source GLB and select its Action manually. Animator playback is not baked.' : 'The generated runtime does not bind Animator automatically.'}
 `
   return { files, note }

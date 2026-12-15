@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js'
+import { sceneAnimations } from './scene-component-data.js'
 
 export function encodeModel(bytes) {
   let binary = ''
@@ -224,10 +225,11 @@ export async function loadModel(data) {
       },
       beforeRoot() {
         const { json } = parser
+        json.animations = sceneAnimations(json)
         json.scenes = [json.scenes[json.scene ?? 0]]
         json.scene = 0
         // Unnamed animation targets otherwise bind by UUID, which changes on clone.
-        for (const animation of json.animations ?? [])
+        for (const animation of json.animations)
           for (const { target } of animation.channels) {
             const node = json.nodes[target.node]
             if (!node.name) node.name = 'Node_' + target.node
@@ -236,6 +238,9 @@ export async function loadModel(data) {
     }
   })
   const { scene, parser, animations } = await loader.parseAsync(bytes.buffer, '')
+  animations.forEach((clip, i) => {
+    clip.sourceIndex = parser.json.animations[i].sourceIndex
+  })
   const group = new T.Group()
   try {
     scene.updateMatrixWorld(true)

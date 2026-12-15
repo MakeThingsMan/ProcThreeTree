@@ -143,3 +143,26 @@ test('rigid and skinned placements can share the same GLB mesh', async () => {
   assert.equal(asset.bounds.max.x, 2)
   asset.dispose()
 })
+
+test('only channels in the default scene are playable and valid for saved placements', async () => {
+  const scene = fixture()
+  const data = encodeModel(
+    animatedModel((doc) => {
+      doc.nodes.push({})
+      doc.scenes.unshift({ nodes: [3] })
+      doc.scene = 1
+      doc.animations[0].channels[0].target.node = 3
+      doc.animations[1].channels.push(doc.animations[0].channels[0])
+    }),
+  )
+  const asset = await loadModel(data)
+  assert.deepEqual(
+    asset.clips.map((c) => [c.name, c.sourceIndex, c.tracks.length]),
+    [['Slide', 1, 1]],
+  )
+  scene.models[0].data = data
+  assert.throws(() => readScene(packScene(scene)), /Animator/)
+  scene.entities[1].components.animator.clip = 0
+  assert.doesNotThrow(() => readScene(packScene(scene)))
+  asset.dispose()
+})

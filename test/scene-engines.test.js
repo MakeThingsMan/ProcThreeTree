@@ -84,7 +84,13 @@ function context(scene) {
 
 test('all five archives retain shared rig sources and per-placement component bindings', async () => {
   const scene = newScene()
-  const bytes = animatedModel()
+  const bytes = animatedModel((doc) => {
+    doc.nodes.push({})
+    doc.scenes.push({ nodes: [3] })
+    const extra = structuredClone(doc.animations[0])
+    extra.channels[0].target.node = 3
+    doc.animations.unshift(extra)
+  })
   const models = modelInstances(new T.Group())
   scene.models = [{ id: 'source', data: encodeModel(bytes) }]
   const asset = await models.load(scene.models[0].data)
@@ -110,6 +116,7 @@ test('all five archives retain shared rig sources and per-placement component bi
     const [source] = data.sources
     assert.deepEqual(source.pivot, asset.pivot.toArray())
     assert.equal(source.clips[1].name, 'Slide')
+    assert.equal(source.clips[1].sourceIndex, 2)
     assert.ok(bytes.equals(files[source.path]))
     assert.deepEqual(data.placements[0], { id: 'moving', prefab: 'prop', components })
     assert.deepEqual(data.placements[1], { id: 'fixed', prefab: 'prop' })
