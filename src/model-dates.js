@@ -1382,7 +1382,7 @@ export const modelDates = {
   "Palo Santo": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","5c558faa6c6069627522"],
   "Vachellia macracantha": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","63e14cea4b1f2a77a7c4"],
   "Buttercup Tree": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","9d8cb4e7f3cb065e2c67"],
-  "Loxopterygium huasango": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","df314d3b59f6518b02b7"],
+  "Loxopterygium huasango": ["2026-12-14T00:18:41Z","2026-12-15T20:05:35Z","f1f451157e82371f4795"],
   "Yellow Cordia": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","f4abe93ae3fb32d5962d"],
   "Cavanillesia platanifolia": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","e1f8c948962e2a6f5f6a"],
   "Golden Wonder Tree": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","c832d4e0f1b333ffe838"],
