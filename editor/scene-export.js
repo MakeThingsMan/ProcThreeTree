@@ -94,7 +94,7 @@ export async function sceneArchive(ctx, player = playerSource) {
     forest: ctx.forest(),
     props: ctx.props(),
     terrain: ctx.terrain(),
-    camera: ctx.renderCamera(),
+    camera: ctx.camera,
     baked: ctx.baked?.(),
     bakeMaterial: ctx.bakeMaterial,
   })

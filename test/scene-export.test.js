@@ -227,7 +227,8 @@ test('ZIP waits for a rebuild, keeps editable data out of code and includes a ru
     forest: () => null,
     props: () => source.props,
     terrain: () => source.terrain,
-    renderCamera: () => source.camera,
+    camera: source.camera,
+    renderCamera: () => new T.PerspectiveCamera(15),
     pack() {
       assert.equal(ready, true)
       return packScene(scene)
@@ -238,6 +239,7 @@ test('ZIP waits for a rebuild, keeps editable data out of code and includes a ru
   assert.deepEqual(scene, before)
   assert.deepEqual(JSON.parse(strFromU8(files['scene.json'])), packScene(scene))
   const root = await load(files['scene.glb'].slice().buffer)
+  assert.equal(bindPlayer(root, scene).camera.fov, source.camera.fov)
   assert.equal(bindPlayer(root, scene).objects.get('target').userData.name, label)
   assert.match(strFromU8(files['README.txt']), /http.server/)
   assert.match(strFromU8(files['index.html']), /three@0\.187\.0/)

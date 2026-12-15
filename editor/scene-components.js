@@ -63,7 +63,6 @@ export function sceneComponents(ctx) {
   const scripts = mount('scripts', blueprints)
   ctx.shaderEditor = shaderEditor
   const surfaces = mount('materials', materials)
-  ctx.renderCamera = play.renderCamera
   ctx.baked = lights.baked
   ctx.sources = { wind: windSource, zones: zoneSource, lighting: lightingSource }
   ctx.bakeMaterial = bakeMaterial
