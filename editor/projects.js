@@ -69,7 +69,7 @@ export function readProject(input) {
     )
       throw Error('Invalid forest recipe or unknown species.')
     const config = forestSettings(input.config)
-    if (config.variants > 3 || config.speciesLimit > (config.bed === 'lurie' ? 28 : config.bed === 'backyard' ? 25 : config.placements ? 18 : config.bed ? 10 : 6) || config.spacing > 2 || config.spacing < 0.6)
+    if (config.variants > 3 || config.speciesLimit > (config.bed ? 10 : 6) || config.spacing > 2 || config.spacing < 0.6)
       throw Error('Forest settings exceed editor limits.')
     const available = new Set(findAssets({ tags, kind, variant: config.variant }).map((s) => s.name))
     if (

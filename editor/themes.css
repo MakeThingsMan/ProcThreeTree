@@ -569,8 +569,8 @@
     linear-gradient(#060d18, #10223a 60%, #1f3a56 82%, #14283e);
 }
 /* Bulbs on a sagging wire, pinned to the bottom of the header. */
-:root[data-theme='christmas'].festive header::before,
-:root[data-theme='christmas'].festive header::after {
+:root[data-theme='christmas'].festive body > header::before,
+:root[data-theme='christmas'].festive body > header::after {
   content: '';
   position: absolute;
   z-index: 1;
@@ -578,10 +578,10 @@
   height: 32px;
   pointer-events: none;
 }
-:root[data-theme='christmas'].festive header::before {
+:root[data-theme='christmas'].festive body > header::before {
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='176' height='32'><path d='M0 3Q44 21 88 3Q132 21 176 3' fill='none' stroke='%2307140f' stroke-width='1.6'/><g transform='translate(22 9.8)'><rect x='-2' y='-1' width='4' height='4' rx='1' fill='%23d9b45a'/><path d='M-2.6 3C-5 7 -3.4 12 0 13.5C3.4 12 5 7 2.6 3Z' fill='%23ff3b3b'/><path d='M-1.7 5.5Q-2.6 8 -1.3 10' stroke='white' stroke-opacity='.75' fill='none' stroke-linecap='round'/></g><g transform='translate(66 9.8)'><rect x='-2' y='-1' width='4' height='4' rx='1' fill='%23d9b45a'/><path d='M-2.6 3C-5 7 -3.4 12 0 13.5C3.4 12 5 7 2.6 3Z' fill='%23ffc93c'/><path d='M-1.7 5.5Q-2.6 8 -1.3 10' stroke='white' stroke-opacity='.75' fill='none' stroke-linecap='round'/></g><g transform='translate(110 9.8)'><rect x='-2' y='-1' width='4' height='4' rx='1' fill='%23d9b45a'/><path d='M-2.6 3C-5 7 -3.4 12 0 13.5C3.4 12 5 7 2.6 3Z' fill='%233ddc84'/><path d='M-1.7 5.5Q-2.6 8 -1.3 10' stroke='white' stroke-opacity='.75' fill='none' stroke-linecap='round'/></g><g transform='translate(154 9.8)'><rect x='-2' y='-1' width='4' height='4' rx='1' fill='%23d9b45a'/><path d='M-2.6 3C-5 7 -3.4 12 0 13.5C3.4 12 5 7 2.6 3Z' fill='%234aa8ff'/><path d='M-1.7 5.5Q-2.6 8 -1.3 10' stroke='white' stroke-opacity='.75' fill='none' stroke-linecap='round'/></g></svg>");
 }
-:root[data-theme='christmas'].festive header::after {
+:root[data-theme='christmas'].festive body > header::after {
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='176' height='32'><defs><radialGradient id='g22'><stop stop-color='%23ff3b3b' stop-opacity='.75'/><stop offset='1' stop-color='%23ff3b3b' stop-opacity='0'/></radialGradient><radialGradient id='g66'><stop stop-color='%23ffc93c' stop-opacity='.75'/><stop offset='1' stop-color='%23ffc93c' stop-opacity='0'/></radialGradient><radialGradient id='g110'><stop stop-color='%233ddc84' stop-opacity='.75'/><stop offset='1' stop-color='%233ddc84' stop-opacity='0'/></radialGradient><radialGradient id='g154'><stop stop-color='%234aa8ff' stop-opacity='.75'/><stop offset='1' stop-color='%234aa8ff' stop-opacity='0'/></radialGradient></defs><circle cx='22' cy='17.8' r='12' fill='url(%23g22)'/><circle cx='66' cy='17.8' r='12' fill='url(%23g66)'/><circle cx='110' cy='17.8' r='12' fill='url(%23g110)'/><circle cx='154' cy='17.8' r='12' fill='url(%23g154)'/></svg>");
   animation: twinkle 3.6s ease-in-out infinite;
 }
@@ -593,7 +593,7 @@
 @media (prefers-reduced-motion: reduce) {
   #snow::before,
   #snow::after,
-  :root[data-theme='christmas'].festive header::after {
+  :root[data-theme='christmas'].festive body > header::after {
     animation: none;
   }
 }

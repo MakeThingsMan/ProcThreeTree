@@ -37,6 +37,9 @@ function sceneText({ items, fallback, environment, sun, camera, shadows }) {
     'Ground',
     ...items.flatMap((item) => item.lod?.models ?? [item.model]).filter(Boolean),
   ])
+  // Studio's fog grows with squared distance. The linear density below meets it where a
+  // third of the view is hidden.
+  const sky = new Color(environment.fogColor).convertLinearToSRGB().toArray().join(', ')
   const lines = ['[gd_scene format=3]', '[ext_resource type="Script" path="res://Play.gd" id="Play"]']
   for (const name of models)
     lines.push(`[ext_resource type="PackedScene" path="res://models/${name}.glb" id="${name}"]`)
@@ -46,7 +49,7 @@ function sceneText({ items, fallback, environment, sun, camera, shadows }) {
   const active = camera >= 0 && items[camera].pose[9] ? camera : -1
   lines.push(`[sub_resource type="Environment" id="Sky"]
 background_mode = 1
-background_color = Color(0.71, 0.81, 0.89, 1)
+background_color = Color(${sky}, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.95, 0.97, 1, 1)
 ambient_light_energy = ${environment.sky / Math.PI}
@@ -56,6 +59,10 @@ ssil_enabled = true
 sdfgi_enabled = true
 sdfgi_use_occlusion = true
 sdfgi_energy = 0.45
+fog_enabled = ${environment.fog}
+fog_light_color = Color(${sky}, 1)
+fog_sky_affect = 0.0
+fog_density = ${environment.density * 0.65}
 
 [node name="Grove" type="Node3D"]
 script = ExtResource("Play")

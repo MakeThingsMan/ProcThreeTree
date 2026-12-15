@@ -52,7 +52,7 @@ These are visual approximations at planting scale. Some transitions are abrupt, 
 
 ## Succession charts
 
-[Full calendar](../phenology/bloom-chart.png) · [Back garden](../phenology/bloom-chart-backyard.png). Run `python3 -I docs/phenology/chart.py` from the repository root with Pillow and Arial or DejaVu Sans available. The original chart shows 22 plants. Regenerating it now uses the 25 distinct placement IDs in `docs/beds/oudolf-backyard.json`. Within guilds rows follow bloom onset (emergence for ferns). A dark tick marks peak bloom, a pale band marks reproductive structures and a dot marks peak foliage colour. The bottom strip shows retained structure after senescence, or from November for evergreens. No strip implies collapse, not plant death.
+[Full calendar](../phenology/bloom-chart.png). Run `python3 -I docs/phenology/chart.py` from the repository root with Pillow and Arial or DejaVu Sans available. Within guilds rows follow bloom onset (emergence for ferns). A dark tick marks peak bloom, a pale band marks reproductive structures and a dot marks peak foliage colour. The bottom strip shows retained structure after senescence, or from November for evergreens. No strip implies collapse, not plant death.
 
 ## How to read the estimates
 

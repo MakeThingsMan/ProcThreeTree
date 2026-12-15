@@ -286,7 +286,8 @@ export default async function play(createRuntime, reportError, effects) {
   const scene = await response.json()
   const player = bindPlayer(gltf.scene, scene)
   const world = new T.Scene()
-  const wind = []
+  const wind = [],
+    grass = effects.grassPlayer?.()
   let lighting
   gltf.scene.traverse((node) => {
     if (node.userData.bakedTerrain && scene.lighting.bake) {
@@ -294,6 +295,7 @@ export default async function play(createRuntime, reportError, effects) {
       lighting.apply(node)
     }
     if (!node.isMesh) return
+    if (node.userData.grass) grass?.add(node)
     if (node.userData.treeHeight && scene.objects.some((o) => o.wind))
       wind.push(effects.attachTreeWind(node, { height: node.userData.treeHeight }))
     node.castShadow = !node.userData.terrain
@@ -327,6 +329,7 @@ export default async function play(createRuntime, reportError, effects) {
     runtime.dispose?.()
     lighting?.dispose()
     for (const controller of wind) controller.dispose()
+    grass?.dispose()
   }
   window.addEventListener('pagehide', (event) => {
     if (!event.persisted) stop()
@@ -345,8 +348,9 @@ export default async function play(createRuntime, reportError, effects) {
         lighting.dispose()
         lighting = null
       }
-      if (wind.length) {
+      if (wind.length || grass) {
         const fields = effects.windFields(scene.objects)
+        grass?.update(elapsed, fields)
         for (const controller of wind) controller.update(elapsed, fields.length ? 1 : 0, { fields })
       }
       renderer.render(world, player.camera)

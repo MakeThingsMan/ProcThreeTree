@@ -226,32 +226,6 @@
               <div class="dockActions"><button id="landJoin">Join chunk</button><button id="landRemove">Remove chunk</button></div>
               <p class="sceneEmpty" id="landSummary"></p>
             </details>
-            <details open>
-              <summary>@Mountain Sculpt &amp; paint terrain</summary>
-              <div id="terrainTools" class="brushTools">
-                <button data-brush="raise">Raise</button><button data-brush="lower">Lower</button>
-                <button data-brush="smooth">Smooth</button><button data-brush="flatten">Flatten</button>
-                <button data-brush="paint">Paint</button><button data-brush="noise">Noise</button>
-                <button data-brush="stamp">Stamp</button><button data-brush="thermal">Thermal</button>
-                <button data-brush="hydraulic">Hydraulic</button>
-                <button data-brush="grass">Grass</button><button data-brush="mow">Erase grass</button>
-              </div>
-              <div id="grassTools" hidden>
-                <label>Grass type<select id="grassAsset"></select></label>
-                <label>Patches / m²<input id="grassDensity" type="number" min=".01" max="100" step="any" value="24"/></label>
-                <label>Scale<input id="grassScale" type="number" min=".1" max="4" step="any" value="1"/></label>
-                <label>Seed<input id="grassSeed" type="number" min="0" max="999999" value="42"/></label>
-                <div class="dockActions"><button id="grassRandom">New seed</button></div>
-                <p class="sceneEmpty" id="grassCount"></p>
-              </div>
-              <label>Radius (m)<input id="terrainRadius" type="number" min="1" max="128" value="8"/></label>
-              <p class="sceneEmpty" id="terrainHint">Choose a brush, then drag on the ground.</p>
-              <label>Strength<input id="terrainStrength" type="range" min=".01" max="1" step=".01" value=".75"/></label>
-              <label>Falloff<input id="terrainFalloff" type="range" min=".05" max="2" step=".05" value="1"/></label>
-              <label hidden>Height (m)<input id="terrainHeight" type="number" min="-4096" max="4096" value="0"/></label>
-              <label hidden>Material<select id="terrainLayer"></select></label>
-              <label hidden>Height stamp<input id="terrainStamp" type="file" accept="image/png,image/jpeg"/></label>
-            </details>
           </div>
           <div id="sceneComponents"></div>
           <details id="rootFit">
@@ -259,26 +233,6 @@
             <label>Live terrain &amp; props<input type="checkbox" id="liveRoots"/></label>
             <p class="sceneEmpty" id="rootStatus"></p>
             <div class="dockActions"><button id="rootBake">Bake / refit</button><button id="rootClear">Clear bake</button></div>
-          </details>
-          <details id="planting">
-            <summary>@Sprout Plant trees</summary>
-            <div class="dockActions"><button id="newBrush">@Plus From selection</button><button data-brush="erase">Erase</button></div>
-            <label>Brush<select id="brushList"></select></label>
-            <div id="brushEditor" hidden>
-              <label>Name<input id="brushName" maxlength="80"/></label>
-              <div id="brushWeights"></div>
-              <label>Placement<select id="brushMode"><option value="instance">Instanced</option><option value="normal">Normal · independent</option></select></label>
-              <label>Stroke seed<select id="brushRandom"><option value="random">Random</option><option value="fixed">Repeatable</option></select></label>
-              <label>Seed<input id="brushSeed" type="number" min="0" max="999999" step="1"/></label>
-              <label>Tree variants<input id="brushVariants" type="number" min="0" max="16" step="1"/></label>
-              <p class="sceneEmpty" id="brushHint"></p>
-              <label>Leaf tint A<input id="brushFrom" type="color"/></label>
-              <label>Leaf tint B<input id="brushTo" type="color"/></label>
-              <label>Tint mix (%)<input id="brushMix" type="number" min="0" max="100"/></label>
-              <div id="brushFields"></div>
-              <label>Ground layer<select id="brushLayer"></select></label>
-              <div class="dockActions"><button data-brush="plant">@Sprout Plant</button><button id="saveBrush">@Save Save</button><button id="deleteBrush" title="Delete brush">@Trash2</button></div>
-            </div>
           </details>
           <details open id="sceneEnvironment">
             <summary>@Sun Environment</summary>
@@ -494,12 +448,76 @@
           <button data-transform="translate" title="Move (W)">@Move</button>
           <button data-transform="rotate" title="Rotate (E)">@Rotate3d</button>
           <button data-transform="scale" title="Scale (R)">@Scaling</button>
+          <hr />
+          <button data-mode="shape" aria-label="Shape the land" title="Shape the land (1)">@Mountain</button>
+          <button data-mode="ground" aria-label="Paint the ground" title="Paint the ground (2)">@Paintbrush</button>
+          <button data-mode="grass" aria-label="Paint grass" title="Paint grass (3)">@Sprout</button>
+          <button data-mode="trees" aria-label="Plant trees" title="Plant trees (4)">@Trees</button>
         </div>
         <div id="sceneCompass" class="scenePanel">
           <span aria-hidden="true"></span>
           <button title="View along X">X</button><button title="View from above">Y</button><button title="View along Z">Z</button>
           <button title="Reset perspective">Persp</button>
         </div>
+        <section id="brushPanel" class="scenePanel" aria-label="Brush" hidden>
+          <div class="brushHead"><strong id="brushTitle">Shape the land</strong><button id="brushClose" aria-label="Close brush" title="Close (Esc)">@X</button></div>
+          <div data-section="shape">
+            <div id="terrainTools" class="brushTools">
+              <button data-brush="raise">@ArrowUp Raise</button><button data-brush="lower">@ArrowDown Lower</button>
+              <button data-brush="smooth">@Waves Smooth</button><button data-brush="flatten">@Minus Flatten</button>
+              <button data-brush="noise">@Mountain Bumps</button><button data-brush="stamp">@Stamp Stamp</button>
+              <button data-brush="thermal">@Hourglass Crumble</button><button data-brush="hydraulic">@CloudRain Rain wear</button>
+            </div>
+          </div>
+          <div data-section="ground">
+            <button data-brush="paint" hidden>Paint</button>
+            <div id="layerSwatches" role="group" aria-label="Ground material"></div>
+            <select id="terrainLayer" hidden aria-label="Ground material"></select>
+          </div>
+          <div data-section="grass">
+            <div class="brushTools"><button data-brush="grass">@Sprout Paint</button><button data-brush="mow">@Eraser Erase</button></div>
+            <div id="grassTools">
+              <label class="brushPick">Kind<select id="grassAsset"></select></label>
+              <label>Thickness<input id="grassDensity" type="range" min=".05" max="60" step="any" value="24"/></label>
+              <label>Height<input id="grassScale" type="range" min=".1" max="4" step=".05" value="1"/></label>
+              <label hidden>Seed<input id="grassSeed" type="number" min="0" max="999999" value="42"/></label>
+            </div>
+          </div>
+          <div data-section="trees" id="planting">
+            <div class="brushTools"><button data-brush="plant">@Trees Plant</button><button data-brush="erase">@Eraser Erase</button></div>
+            <p class="sceneEmpty" id="plantHint">Pick one or more trees in the library below, then make a brush from them.</p>
+            <button id="newBrush" class="brushMain">@Plus Brush from picked trees</button>
+            <label class="brushPick">Brush<select id="brushList"></select></label>
+            <div id="brushEditor" hidden>
+              <div id="brushFields"></div>
+              <details>
+                <summary>More options</summary>
+                <label>Name<input id="brushName" maxlength="80"/></label>
+                <div id="brushWeights"></div>
+                <label>Placement<select id="brushMode"><option value="instance">Instanced</option><option value="normal">Normal · independent</option></select></label>
+                <label>Stroke seed<select id="brushRandom"><option value="random">Random</option><option value="fixed">Repeatable</option></select></label>
+                <label>Seed<input id="brushSeed" type="number" min="0" max="999999" step="1"/></label>
+                <label>Tree variants<input id="brushVariants" type="number" min="0" max="16" step="1"/></label>
+                <p class="sceneEmpty" id="brushHint"></p>
+                <label>Leaf tint A<input id="brushFrom" type="color"/></label>
+                <label>Leaf tint B<input id="brushTo" type="color"/></label>
+                <label>Tint mix (%)<input id="brushMix" type="number" min="0" max="100"/></label>
+                <div id="brushMore"></div>
+                <label>Ground layer<select id="brushLayer"></select></label>
+              </details>
+              <div class="dockActions"><button id="saveBrush">@Save Save</button><button id="deleteBrush" title="Delete brush">@Trash2</button></div>
+            </div>
+          </div>
+          <div id="brushCommon">
+            <label>Size<input id="terrainRadius" type="range" min="1" max="128" step="any" value="8"/></label>
+            <label>Strength<input id="terrainStrength" type="range" min=".01" max="1" step=".01" value=".75"/></label>
+            <label>Soft edge<input id="terrainFalloff" type="range" min=".05" max="2" step=".05" value="1"/></label>
+            <label hidden>Height (m)<input id="terrainHeight" type="number" min="-4096" max="4096" value="0"/></label>
+            <label hidden>Height image<input id="terrainStamp" type="file" accept="image/png,image/jpeg"/></label>
+          </div>
+          <p class="sceneEmpty" id="grassCount" hidden></p>
+          <p id="terrainHint" hidden>Choose a brush, then drag on the ground.</p>
+        </section>
         <p id="sceneHint" class="scenePanel" aria-live="polite"></p>
         <div id="sceneMarquee" hidden></div>
         <div id="effectDivider" role="slider" aria-label="Original on the left, effects on the right" aria-valuemin="5" aria-valuemax="95" tabindex="0" hidden>

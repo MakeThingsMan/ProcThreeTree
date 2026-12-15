@@ -150,6 +150,20 @@ if bpy.app.version < (5, 0, 0):
 sky = next(node for node in world.node_tree.nodes if node.type == "BACKGROUND")
 sky.inputs["Color"].default_value = (0.89, 0.93, 1, 1)
 sky.inputs["Strength"].default_value = data["environment"]["sky"] / math.pi
+# The camera sees Studio's sky colour. Everything else is lit by the neutral ambient light.
+tree = world.node_tree
+seen = tree.nodes.new("ShaderNodeBackground")
+code = data["environment"]["fogColor"].lstrip("#")
+channels = [int(code[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+seen.inputs["Color"].default_value = [
+    c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels] + [1]
+mix = tree.nodes.new("ShaderNodeMixShader")
+path = tree.nodes.new("ShaderNodeLightPath")
+output = next(node for node in tree.nodes if node.type == "OUTPUT_WORLD")
+tree.links.new(path.outputs["Is Camera Ray"], mix.inputs[0])
+tree.links.new(sky.outputs[0], mix.inputs[1])
+tree.links.new(seen.outputs[0], mix.inputs[2])
+tree.links.new(mix.outputs[0], output.inputs["Surface"])
 scene.world = world
 scene.view_settings.view_transform = "Standard"
 # Path trace by default. Switch to EEVEE in Render properties for a faster preview.

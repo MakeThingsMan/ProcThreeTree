@@ -38,9 +38,11 @@ void fragment() {
 		discard;
 	}
 	vec3 color = base.rgb * COLOR.rgb;
-	float blend = 0.16 * pow(clamp(1.0 - rise, 0.0, 1.0), 3.0) + 0.24 * smoothstep(12.0, 66.0, length(VERTEX));
-	color = mix(color, soil * COLOR.rgb, blend);
-	ALBEDO = color * (0.53 + 0.47 * smoothstep(0.12, 0.78, rise));
+	// Blades grow out of the colour of the ground and melt back into it with distance.
+	float up = clamp(rise, 0.0, 1.0);
+	float far = smoothstep(14.0, 90.0, length(VERTEX));
+	color = mix(color, soil * 0.8, 0.82 * pow(1.0 - up, 1.5) * (1.0 - far));
+	ALBEDO = mix(color, soil * mix(0.62, 1.02, up), 0.34 * far);
 	// The same normal on both faces, leaning towards the viewer.
 	NORMAL = normalize(mix(normalize(facing), VIEW, 0.23));
 	ROUGHNESS = 0.94;

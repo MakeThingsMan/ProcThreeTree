@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { chunkDimensions, containsGround, joinTerrain } from '../editor/scene-chunks.js'
 import { newScene, packScene, readScene } from '../editor/scene-document.js'
-import { grassStroke } from '../editor/scene-grass.js'
+import { grassRows, grassStroke } from '../editor/grass-cover.js'
 import { landscape } from '../editor/scene-landscape.js'
 import { rockPlacements } from '../editor/scene-rocks.js'
 import {
@@ -100,8 +100,8 @@ test('joins preserve the origin, resample as a set and round trip grass across a
     ],
     { asset: 'meadow', seed: 4, radius: 3, density: 5, falloff: 1, scale: 1 },
   )
-  for (const side of [-1, 1]) assert.ok(scene.grass.some(([x]) => (x - 16) * side > 0))
-  assert.ok(scene.grass.every(([x, z]) => containsGround(scene.terrain, x, z)))
+  for (const side of [-1, 1]) assert.ok([...grassRows(scene.grass)].some(([x]) => (x - 16) * side > 0))
+  assert.ok([...grassRows(scene.grass)].every(([x, z]) => containsGround(scene.terrain, x, z)))
   const file = packScene(scene)
   const reopened = readScene(file)
   assert.deepEqual(readScene(structuredClone(reopened)).terrain, scene.terrain)
@@ -113,7 +113,7 @@ test('joins preserve the origin, resample as a set and round trip grass across a
   const single = joinTerrain(enlarged, [[0, 0]])
   assert.equal(terrainSample(single, 0, 0), 7)
   assert.equal(terrainSample(readScene({ ...scene, terrain: single }).terrain, 0, 0), 7)
-  assert.throws(() => readScene({ ...file, grass: [[0, -32, 'meadow', 1, 1]] }), /grass/)
+  assert.equal(readScene({ ...file, grass: [[0, -32, 'meadow', 1, 1]] }).grass.count, 0)
   for (const chunks of [
     [
       [0, 0],

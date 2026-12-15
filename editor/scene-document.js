@@ -11,7 +11,7 @@ import { readWind } from './scene-wind.js'
 import { modelMetadata, readComponents } from './scene-component-data.js'
 import { readBlueprints } from './scene-blueprints-runtime.js'
 import { applySamples, layers, packTerrain, readTerrain } from './scene-terrain.js'
-import { readGrass } from './scene-grass.js'
+import { noGrass, readGrass } from './grass-cover.js'
 
 const object = (v) => v && typeof v === 'object' && !Array.isArray(v)
 const id = (v) => typeof v === 'string' && /^[\w-]{1,80}$/.test(v)
@@ -33,7 +33,7 @@ export const newScene = () => ({
   materials: [],
   blueprints: [],
   terrain: readTerrain({ size: 256, resolution: 257, heights: Array(257 ** 2).fill(0) }),
-  grass: [],
+  grass: noGrass(),
   brushes: [],
   liveRoots: true,
   rootNetwork: null,

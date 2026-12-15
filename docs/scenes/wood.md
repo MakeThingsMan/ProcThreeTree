@@ -8,27 +8,28 @@ Select one procedural tree and choose **Cut into wood…**. Select a saved wood 
 
 ## Damage and falls
 
-Apply **Termites** and use **+1 year** to advance decay or **Skip to fall** to bake the break and replay the fall. A strong **Lightning strike** or **Bushfire** can break an intact tree immediately. The timing is an artistic estimate, not a prediction of real tree failure.
+Choose **Termites** and use **Wait 1 year** to advance decay or **Until it falls** to see the trunk give way. **How strong** sets the dose. A strong **Lightning strike** or **Bushfire** can break an intact tree immediately. The timing is an artistic estimate, not a prediction of real tree failure.
 
-Use **Chainsaw** to cut the fallen tree repeatedly. **Logs** and **Sticks** replace the current cuts with sections from the original tree using the selected piece’s treatments. **Undo** reverses the last edit.
+Use **Chainsaw** to cut the fallen tree again, even while it is still falling. **Logs** and **Sticks** replace the current cuts with sections from the original tree using the selected piece’s treatments. **Undo** reverses the last edit.
 
 ## Cutting
 
-- **Chainsaw:** click to crosscut, or drag a line. Right-drag to orbit.
-- **Logs** and **Sticks** cut the whole tree. Set **Length** from 0.1 to 20 m and **Max pieces** up to 64.
-- **Restore standing tree** starts again.
+- **Fell the tree** saws through the trunk near the ground.
+- **Chainsaw:** hold on the wood and the bar works its way through. Push the pointer across to steer the cut and lean on the saw. Thick wood takes longer. Right-drag to look around.
+- **Logs** and **Sticks** cut up the whole tree. Set **Each piece** from 0.1 to 20 m and **At most** up to 64.
+- **Start again** brings the standing tree back. **Esc** lifts the saw out of an unfinished cut.
 
-Cut faces get end grain and a bevelled rim.
+The saw only cuts the wood under the bar. Branches and leaves stay attached to whichever half they grow from. Cut faces get end grain and a bevelled rim.
 
 ## Physics
 
-**Settle after cuts & edits** drops the pieces as you work. **Pin** holds a piece where it is. **Bake physics** records up to 15 seconds at 30 fps. **Replay** plays it back. Pieces rest on the sculpted terrain, and touch each other as simple boxes.
+**Let pieces fall after each edit** drops the pieces as you work. A felled tree falls the way you pushed the saw. **Pin in place** holds a piece where it is. **Drop again** records up to 15 seconds at 30 fps and **Replay** plays it back. Cut a moving piece and both halves keep their speed. Pieces rest on the sculpted terrain and touch each other as simple boxes around the trunk. Leaves and thin branches give way.
 
 ## Weathering
 
 **Surface age** runs from 0 to 50 years, independently of damage. Leaves fall, bark peels and the timber greys. **Fresh**, **Dry** and **Deadwood** are shortcuts.
 
-Apply **Moisture** or **Wood borers** to a selected piece, or check **Apply to all pieces**.
+Choose **Moisture** or **Borers** to treat the selected piece, or check **Apply to every piece** first.
 
 ## Saving
 

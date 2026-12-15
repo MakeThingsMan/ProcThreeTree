@@ -2,7 +2,7 @@
 
 For garden beds, pan to the planting you want to inspect in Forest and select **Near plants → Full detail · 24**. This replaces nearby cards with specimen geometry without moving the plants. In Studio the detail follows the camera across the bed. The [Forest guide](../guides/forest.md#garden-detail) explains the limits and `planForest` / `createForest` option `nearDetail: { x: 0, z: 0, cap: 24 }` (off by default).
 
-The 168 Michigan taxa use 76 existing library IDs and 92 new ones (1444–1535). American Beech, Sassafras, Northern Spicebush, Common Ninebark, New England Aster, Lanceleaf Coreopsis, Little Bluestem and Prairie Smoke have a single entry each. Use the seed for variation. Studio converts draft recipe names and fixed bed layouts when you open them. Use current library IDs for individual API calls.
+The 168 Michigan taxa use 76 existing library IDs and 92 new ones (1444–1535). American Beech, Sassafras, Northern Spicebush, Common Ninebark, New England Aster, Lanceleaf Coreopsis, Little Bluestem and Prairie Smoke have a single entry each. Use the seed for variation. Studio converts draft recipe names when you open them. Use current library IDs for individual API calls.
 
 ## Forest garden beds
 
@@ -10,7 +10,9 @@ Download the raw [prairie](../beds/prairie.json), [wet meadow](../beds/wet.json)
 
 Each project mixes six species in seeded groups above a low instanced grass layer. Prairie combines little bluestem, dropseed and Indian grass with oxeye, purple prairie clover and butterfly milkweed over dry thatch. Wet meadow places arrowhead and fragrant white water lily in a shallow channel between sedges, iris, turtlehead and Michigan lily. Woodland combines sedge, spring ephemerals and shrubs over patchy litter. Water and fine grass are preview effects, not exported specimens. Use **New layout** for different drifts. In flat, trail-free Michigan beds of up to 512 plants, **Near plants** grows individually seeded specimens around the selected focus; the background shares variants to bound memory.
 
-For a larger fixed planting, open the [Lurie homage](../beds/lurie-homage.json), [Oudolf prairie](../beds/oudolf-prairie.json) or [back garden](../beds/oudolf-backyard.json). The [Detroit planting calendar](calendar.md) explains how to preview seasonal changes.
+The [Detroit planting calendar](calendar.md) explains how to preview seasonal changes.
+
+To design a garden of your own, build it in [Scene Designer](../scenes/overview.md) and save it as your own scene file.
 
 ## Optional mixed beds
 

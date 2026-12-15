@@ -11,7 +11,6 @@ import { plantKind } from '../../src/catalog.js'
 import { phenologyId } from '../../src/phenology.js'
 import { plantCalendar } from '../plant-calendar.js'
 import { forestScene, forestView } from './landscape.js'
-import { replacedByHedge } from './lurie.js'
 import { forestNavigation } from './navigation.js'
 import { modelCache } from './cache.js'
 import { forestGLB, meshletBundle } from './export.js'
@@ -178,19 +177,18 @@ export function forestController({
           )
         const plan = await cache.plan(tags, { ...config, species })
         if (id !== revision) return
-        const fixed = plan.config.placements
         $('forestCalendar').parentElement.hidden =
           !config.phenology && !plan.models.some((m) => phenologyId(m.species))
         const cardModels = plan.models.map((m) => plantCard(m, quality[preset]))
         const models = await cache.load(
           plan,
-          fixed ? { ...quality[preset], prairieMesh: true } : quality[preset],
+          quality[preset],
           (i, n) => ($('busy').textContent = 'Growing model ' + i + ' / ' + n),
           cardModels,
         )
         if (id !== revision) return
         const adaptive = needsForestAtlas(plan)
-        const atlases = !fixed && (adaptive || cardModels.some(Boolean))
+        const atlases = adaptive || cardModels.some(Boolean)
           ? await cache.bake(
               renderer,
               models,
@@ -221,13 +219,6 @@ export function forestController({
         cache.retain(models)
         forest = assembleForest(plan, models, atlases)
         scene ??= forestScene(forest, ground, noise + groundEffect)
-        if (plan.config.bed === 'lurie') {
-          // Represent this surveyed row as one sheared mass on the ground layer.
-          const lawn = scene.getObjectByName('Ground')
-          for (const batch of forest.batches)
-            if (replacedByHedge(plan.models[batch.model].species, lawn))
-              for (const mesh of batch.draws) mesh.visible = false
-        }
         scene.add(forest)
         if (
           !previous ||
@@ -280,7 +271,6 @@ export function forestController({
       schedule()
     })
     for (const [label, key, step, min, max] of fields) {
-      if (config.placements && key !== 'variation') continue
       const limit = config.bed && key === 'speciesLimit' ? 10 : max
       slider(layout, label, key, step, '', config, [min, limit], (v) => {
         config[key] = v
@@ -307,7 +297,7 @@ export function forestController({
         layout.append(presets)
       }
     }
-    if (!config.placements) choice(
+    choice(
       layout,
       'Path',
       config.trail,
@@ -452,18 +442,13 @@ export function forestController({
         redraw()
       }, 105)
       scene.updateGround(camera, time, wind)
-      if (scene.renderGarden) scene.renderGarden(renderer, camera)
-      else renderer.render(scene, camera)
+      renderer.render(scene, camera)
     },
     get name() {
       return 'forest-' + config.seed
     },
     frame,
     filtersChanged() {
-      if (config.placements) {
-        notify('This garden uses a fixed planting list.')
-        return
-      }
       savedFilters = undefined
       schedule()
     },
@@ -472,10 +457,8 @@ export function forestController({
       else delete config.shader
       if (config.bed) Object.assign(config, forestDefaults)
       delete config.bed
-      delete config.look
       delete config.nearDetail
       delete config.phenology
-      delete config.placements
       savedFilters = undefined
       ground = file?.ground
       if (file) {

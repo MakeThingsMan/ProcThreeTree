@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { grassLayer, grassStroke } from '../editor/scene-grass.js'
+import { grassStroke, noGrass } from '../editor/grass-cover.js'
+import { grassLayer } from '../editor/scene-grass.js'
 import { landscape } from '../editor/scene-landscape.js'
 import { readTerrain } from '../editor/scene-terrain.js'
 
@@ -30,7 +31,7 @@ async function render() {
   land.grid.value = 0
   world.add(land.group)
   const field = grassLayer(world)
-  let grass = []
+  let grass = noGrass()
   for (const [asset, density, scale, seed] of [
     ['meadow', 23, 1.42, 1],
     ['pasture', 1.8, 1.16, 7],
@@ -62,7 +63,7 @@ async function render() {
   land.dispose()
   await post(
     'result',
-    `PASS ${grass.length} patches, ${renderer.info.render.triangles} triangles, ${renderer.info.render.calls} calls`,
+    `PASS ${grass.count} patches, ${renderer.info.render.triangles} triangles, ${renderer.info.render.calls} calls`,
   )
 }
 render().catch((e) => post('result', e.stack))

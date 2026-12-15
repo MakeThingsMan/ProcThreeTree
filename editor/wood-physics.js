@@ -3,7 +3,6 @@ import { Quaternion, Vector3 } from 'three'
 const fps = 30
 const substeps = 4
 const dt = 1 / (fps * substeps)
-const gravity = 9.81
 const margin = 0.005
 const basis = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]
 const up = basis[1]
@@ -19,7 +18,8 @@ function updateBounds(body) {
   }
 }
 
-function makeBody({ position, quaternion, halfSize, fixed, supports }, index, angle) {
+function makeBody(input, index, angle, gravity) {
+  const { position, quaternion, halfSize, fixed, supports, velocity, spin, fall } = input
   const half = halfSize.map((size) => Math.max(0.001, size))
   const long = half.indexOf(Math.max(...half))
   const length = half[long]
@@ -49,11 +49,18 @@ function makeBody({ position, quaternion, halfSize, fixed, supports }, index, an
   // A cut has no explicit direction. Tip upright trunks about their lower end,
   // favouring their existing lean and giving wide cuts enough energy to clear the rim.
   const trunk = body.axes[long].clone()
-  if (invMass && length >= 2 * radius && Math.abs(trunk.y) > 0.8) {
+  // A piece that was already moving when it was cut carries on.
+  if (invMass && velocity) {
+    body.velocity.fromArray(velocity)
+    body.spin.fromArray(spin)
+  } else if (invMass && length >= 2 * radius && Math.abs(trunk.y) > 0.8) {
     if (trunk.y < 0) trunk.negate()
     const direction = new Vector3(Math.cos(angle), 0, Math.sin(angle))
-    direction.addScaledVector(trunk, 3).setY(0).normalize()
-    const speed = Math.sqrt(gravity * length) * (0.25 + (1.6 * radius) / length)
+    // A chainsaw cut fells the tree the way the saw was pushed.
+    if (fall) direction.fromArray(fall).setY(0)
+    else direction.addScaledVector(trunk, 3).setY(0)
+    direction.normalize()
+    const speed = Math.sqrt(gravity * length) * ((fall ? 0.4 : 0.25) + (1.6 * radius) / length)
     body.spin.crossVectors(up, direction).multiplyScalar(speed / length)
     body.velocity.crossVectors(body.spin, trunk).multiplyScalar(length)
   }
@@ -349,7 +356,7 @@ function advance(body) {
  * Bake centred wood OBBs (metres, Y up, xyzw quaternions) at 30 fps.
  * Frames include the initial pose, in input order, with independent numeric arrays.
  */
-export function settleWood(bodies, { ground = () => 0, seconds = 6, seed = 1 } = {}) {
+export function settleWood(bodies, { ground = () => 0, seconds = 6, seed = 1, gravity = 9.81 } = {}) {
   const steps = Math.round(seconds * fps)
   if (!Number.isSafeInteger(steps) || seconds < 0) throw new RangeError('Invalid simulation duration')
   // Mix neighbouring seeds before choosing the first fall direction.
@@ -359,7 +366,7 @@ export function settleWood(bodies, { ground = () => 0, seconds = 6, seed = 1 } =
   }
   random()
   random()
-  const pieces = bodies.map((body, index) => makeBody(body, index, random() * 2 * Math.PI))
+  const pieces = bodies.map((body, index) => makeBody(body, index, random() * 2 * Math.PI, gravity))
   const contacts = []
   let count = 0
   function add(a, b, point, normal, depth) {

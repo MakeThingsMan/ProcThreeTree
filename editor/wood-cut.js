@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { leafCards } from './wood-age.js'
+import { attach } from './wood-attach.js'
 
 function woodKind(mesh) {
   if (mesh.userData.woodKind) return mesh.userData.woodKind
@@ -77,7 +78,8 @@ function geometryFor(source, cuts, indices, cards) {
   return geometry
 }
 
-function clipMesh(mesh, plane, section) {
+// `chosen` limits the cut to some of the contours. Other triangles that cross stay whole.
+function clipMesh(mesh, plane, section, chosen) {
   const { attributes, index } = mesh.geometry
   const pos = attributes.position
   const distance = new Float64Array(pos.count)
@@ -95,6 +97,7 @@ function clipMesh(mesh, plane, section) {
 
   const sides = [[], []]
   const cuts = []
+  const whole = []
   const edges = new Map()
   function intersection(a, b) {
     if (distance[a] > 0) [a, b] = [b, a]
@@ -124,6 +127,22 @@ function clipMesh(mesh, plane, section) {
     }
   }
 
+  // Test where the plane meets the triangle before adding any vertices.
+  function crosses(...ids) {
+    return ids.some((id, i) => {
+      let a = id,
+        b = ids[(i + 1) % 3]
+      if (distance[a] === 0) return chosen.has(pointKey(p.fromBufferAttribute(pos, a)))
+      if (distance[a] * distance[b] >= 0) return false
+      if (distance[a] > 0) [a, b] = [b, a]
+      p.fromBufferAttribute(pos, a).lerp(
+        q.fromBufferAttribute(pos, b),
+        distance[a] / (distance[a] - distance[b]),
+      )
+      return chosen.has(pointKey(p.set(Math.fround(p.x), Math.fround(p.y), Math.fround(p.z))))
+    })
+  }
+
   const length = index?.count ?? pos.count
   for (let i = 0; i < length; i += 3) {
     const a = index ? index.getX(i) : i
@@ -145,6 +164,11 @@ function clipMesh(mesh, plane, section) {
         const edge = [a, b, c].filter((id) => distance[id] === 0)
         if (edge.length === 2) section.add(read(p, edge[0]), read(q, edge[1]), 1 << side)
       }
+      continue
+    }
+
+    if (chosen && !crosses(a, b, c)) {
+      whole.push(a, b, c)
       continue
     }
 
@@ -171,7 +195,7 @@ function clipMesh(mesh, plane, section) {
     if (section) section.add(read(p, edge[0]), read(q, edge[1]), 3)
   }
 
-  return { sides, cuts, mesh, read }
+  return { sides, cuts, whole, mesh, read }
 }
 
 // A lengthwise cut through an uncapped tube can produce two separate lines.
@@ -220,12 +244,14 @@ function joinOpenRims(clipped, endpoints, node, add) {
   }
 }
 
+const pointKey = (point) => [point.x, point.y, point.z].map((v) => Math.round(v * 1e8)).join(',')
+
 // Join by position at the cut. UV seams, nonindexed triangles
 // and caps from earlier cuts all have independent vertex IDs.
 function crossSection() {
   const nodes = new Map()
   function node(point) {
-    const key = [point.x, point.y, point.z].map((v) => Math.round(v * 1e8)).join(',')
+    const key = pointKey(point)
     if (!nodes.has(key)) nodes.set(key, { point: point.clone(), links: new Map() })
     return nodes.get(key)
   }
@@ -421,20 +447,105 @@ function splinter(parts, plane, caps) {
   }
 }
 
-/** Split in group-local space. Returns [positive, negative] or null on a miss. */
-export function splitWood(group, plane, fractured = false) {
+// The wood under the saw, plus anything alongside that the bar can't miss.
+function underSaw(paths, at) {
+  const rings = paths.map((path) => {
+    const centre = path.reduce((sum, p) => sum.add(p), new T.Vector3()).divideScalar(path.length)
+    return { path, centre, radius: Math.max(...path.map((p) => p.distanceTo(centre))) }
+  })
+  const main = at
+    ? rings.reduce((a, b) =>
+        a.centre.distanceTo(at) - a.radius <= b.centre.distanceTo(at) - b.radius ? a : b,
+      )
+    : rings.reduce((a, b) => (a.radius >= b.radius ? a : b))
+  const reach = main.radius * 1.3
+  return {
+    at: main.centre,
+    paths: rings
+      .filter((ring) => ring === main || ring.centre.distanceTo(main.centre) + ring.radius < reach)
+      .map((ring) => ring.path),
+  }
+}
+
+// Returns the triangles of both halves per mesh, or null if the cut leaves them joined.
+function splitNear(group, wood, plane, paths) {
+  const chosen = new Set(paths.flat().map(pointKey))
+  const clipped = wood.map((mesh) => clipMesh(mesh, plane, null, chosen))
+  const corners = [],
+    faces = [],
+    rim = [],
+    source = []
+  const p = new T.Vector3()
+  for (const [m, { sides, whole, read }] of clipped.entries()) {
+    const triangles = []
+    for (const [side, ids] of [...sides, whole].entries())
+      for (let i = 0; i < ids.length; i += 3)
+        triangles.push({ ids: [ids[i], ids[i + 1], ids[i + 2]], side: side < 2 ? side : -1 })
+    // Vertices are numbered from the base of each branch to its tip.
+    const first = ({ ids }) => Math.min(...ids)
+    triangles.sort((a, b) => first(a) - first(b))
+    for (const { ids, side } of triangles) {
+      for (const id of ids) {
+        read(p, id)
+        corners.push(p.x, p.y, p.z)
+        rim.push(side >= 0 && Math.abs(plane.distanceToPoint(p)) < 1e-5 && chosen.has(pointKey(p)))
+      }
+      faces.push(side)
+      source.push([m, ids])
+    }
+  }
+  const joined = attach(corners, faces, rim, (x, y, z) => plane.distanceToPoint(p.set(x, y, z)))
+  if (!joined) return null
+  for (const part of clipped) part.sides = [[], []]
+  source.forEach(([m, ids], i) => clipped[m].sides[joined.sides[i]].push(...ids))
+  if (![0, 1].every((side) => clipped.some(({ sides }) => sides[side].length))) return null
+  for (const mesh of group.children) {
+    if (woodKind(mesh) !== 'leaves') continue
+    const { geometry } = mesh
+    const cards = leafCards(geometry),
+      { position } = geometry.attributes
+    const owners = new Map(),
+      sides = [[], []]
+    const length = geometry.index?.count ?? position.count
+    for (let i = 0; i < length; i += 3) {
+      const ids = [i, i + 1, i + 2].map((j) => (geometry.index ? geometry.index.getX(j) : j))
+      const card = cards.getX(ids[0])
+      if (!owners.has(card)) {
+        p.fromBufferAttribute(position, ids[0])
+        owners.set(card, joined.leaf(p.x, p.y, p.z))
+      }
+      sides[owners.get(card)].push(...ids)
+    }
+    clipped.push({ mesh, sides, cuts: [] })
+  }
+  return clipped
+}
+
+/**
+ * Split in group-local space. Returns [positive, negative] or null on a miss.
+ * With `at`, only the wood at that point is cut and other branches stay attached to whichever
+ * half they grow from. `true` cuts the thickest wood on the plane.
+ */
+export function splitWood(group, plane, fractured = false, at) {
   const local = plane.clone().normalize()
   const section = crossSection()
   const wood = group.children.filter((mesh) => woodKind(mesh) !== 'leaves')
-  const clipped = wood.map((mesh) => clipMesh(mesh, local, section))
-  const paths = section.contours(clipped)
+  let clipped = wood.map((mesh) => clipMesh(mesh, local, section))
+  let paths = section.contours(clipped)
   if (!paths.length || ![0, 1].every((side) => clipped.some(({ sides }) => sides[side].length)))
     return null
 
   const parts = [new T.Group(), new T.Group()]
-  for (const mesh of group.children) {
-    if (woodKind(mesh) === 'leaves') clipped.push(clipMesh(mesh, local))
-  }
+  const near = at && underSaw(paths, at === true ? null : at)
+  const halves = near && splitNear(group, wood, local, near.paths)
+  if (halves) {
+    clipped = halves
+    paths = near.paths
+    parts.at = near.at
+  } else
+    for (const mesh of group.children) {
+      if (woodKind(mesh) === 'leaves') clipped.push(clipMesh(mesh, local))
+    }
   for (const { mesh, sides, cuts } of clipped) {
     // Both sides inherit the same card identity even when a cut bisects a leaf.
     const cards = woodKind(mesh) === 'leaves' ? leafCards(mesh.geometry) : null

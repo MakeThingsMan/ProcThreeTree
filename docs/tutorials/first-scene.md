@@ -3,9 +3,9 @@
 Place trees on sculpted ground, light them and walk through the result. Scene Designer runs in the browser and saves one editable project.
 
 1. Choose **Scene Designer** at the top of Studio, or [open an empty scene](https://samg-coder.github.io/ProcThreeTree/?view=scene).
-2. In **Project**, open **Asset Library** and drag a tree onto the ground. Drop two or three more species.
-3. Press **W** to move, **E** to rotate and **R** to scale. Hold **Alt** and drag to orbit. Press **F** to frame the selection.
-4. Select **Terrain** in the Hierarchy. Choose **Raise** and drag on the ground to make a hill. Trees follow the surface.
+2. In **Project**, open **Asset Library** and click a tree, then click the ground wherever you want one. Each gets its own turn and size. Press **Esc** to stop, or drag a tree in instead.
+3. Press **W** to move, **E** to rotate and **R** to scale. Drag with the right mouse button to look around, or hold it and fly with **W A S D**. Press **F** to frame the selection.
+4. Press **1** to shape the land and drag on the ground to make a hill. Trees follow the surface.
 5. Select **Scene** in the Hierarchy. Under **Environment**, lower **Sun intensity** and turn **Sun azimuth** until the light rakes across the ground.
 
 ![A scene with trees on sculpted terrain in Scene Designer](../images/scene-designer.webp)
