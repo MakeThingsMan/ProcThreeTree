@@ -2,6 +2,7 @@ import { assetKind } from '../src/catalog.js'
 import { rules } from '../src/rules.js'
 import { rootSiteSettings } from '../src/root-site.js'
 import { readQuality, readCamera } from './scene-play-settings.js'
+import { readRootNetwork } from './scene-root-network-bake.js'
 import { readLight, readLighting } from './scene-lighting.js'
 import { readMaterials } from './scene-materials.js'
 import { readWind } from './scene-wind.js'
@@ -30,6 +31,7 @@ export const newScene = () => ({
   terrain: readTerrain({ size: 256, resolution: 257, heights: Array(257 ** 2).fill(0) }),
   brushes: [],
   liveRoots: true,
+  rootNetwork: null,
   prefabs: [],
   entities: [],
 })
@@ -159,6 +161,7 @@ export function readScene(input) {
   })
   return { kind: input.kind, version: 1, environment: { ...environment }, terrain: readTerrain(terrain),
     quality:readQuality(input.quality), lighting:readLighting(input.lighting), cameraId, objects, materials, blueprints,
+    rootNetwork: readRootNetwork(input.rootNetwork),
     models, prefabs: p, entities: e, brushes, liveRoots: input.liveRoots ?? true }
 }
 

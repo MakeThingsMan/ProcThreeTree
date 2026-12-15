@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { svg } from './icons.js'
+import { axes as drawAxes } from './studio.js'
 
 const $ = (id) => document.getElementById(id)
 export function sceneDocks() {
@@ -74,7 +75,8 @@ export function transformInspector(change) {
 
 export function viewCompass(camera, controls, invalidate) {
   const axes = [new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)]
-  const buttons = [...$('sceneCompass').children]
+  const [display, ...buttons] = $('sceneCompass').children
+  const lastRotation = new T.Quaternion(0, 0, 0, 0)
   buttons.forEach((button, i) => {
     button.onclick = () => {
       const distance = controls.getDistance()
@@ -87,10 +89,12 @@ export function viewCompass(camera, controls, invalidate) {
     }
   })
   return () => {
-    const inverse = camera.quaternion.clone().invert()
-    axes.forEach((axis, i) => {
-      const p = axis.clone().applyQuaternion(inverse)
-      Object.assign(buttons[i].style, { left: 45 + p.x * 33 + 'px', top: 42 - p.y * 33 + 'px' })
+    if (lastRotation.equals(camera.quaternion)) return
+    lastRotation.copy(camera.quaternion)
+    display.innerHTML = drawAxes(camera, (i, x, y, depth) => {
+      Object.assign(buttons[i].style, {
+        left: `${100 * x}%`, top: `${100 * y}%`, zIndex: Math.round((depth + 1) * 10),
+      })
     })
   }
 }

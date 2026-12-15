@@ -6,6 +6,9 @@ import { bakeMaterial } from './scene-materials-bake.js'
 import { install as blueprints } from './scene-blueprints.js'
 import { install as wind } from './scene-wind.js'
 import { install as publish } from './scene-export.js'
+import { install as roots } from './scene-root-network.js'
+import { install as rocks } from './scene-rocks.js'
+import { install as wood } from './scene-wood.js'
 import runtime from './scene-blueprints-runtime.js?raw'
 import windSource from '../src/wind.js?raw'
 import zoneSource from './scene-wind.js?raw'
@@ -24,9 +27,36 @@ export function sceneComponents(ctx) {
     menu.style.left = Math.max(0, Math.min(x, innerWidth - menu.offsetWidth - 4)) + 'px'
     menu.style.top = Math.max(0, Math.min(y, innerHeight - menu.offsetHeight - 4)) + 'px'
   }
+  // Browsers dispatch contextmenu on either press or release. Wait for
+  // pointerup to distinguish a click from an orbit on both platforms.
+  let rightPress
+  ctx.canvas.addEventListener('pointerdown', (e) => {
+    rightPress =
+      e.button === 2 && ctx.editable()
+        ? { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
+        : null
+  })
+  ctx.canvas.addEventListener('pointermove', (e) => {
+    if (
+      rightPress?.id === e.pointerId &&
+      Math.hypot(e.clientX - rightPress.x, e.clientY - rightPress.y) > 4
+    )
+      rightPress.moved = true
+  })
+  ctx.canvas.addEventListener('pointercancel', () => {
+    rightPress = null
+  })
+  ctx.canvas.addEventListener('pointerup', (e) => {
+    if (e.button !== 2 || rightPress?.id !== e.pointerId) return
+    const press = rightPress
+    rightPress = null
+    if (!press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) <= 4 && ctx.editable())
+      show(e.clientX, e.clientY, ctx.ground(e) ?? ctx.controls.target.clone())
+  })
   ctx.canvas.addEventListener('contextmenu', (e) => {
     if (!ctx.editable()) return
     e.preventDefault()
+    if (e.button === 2 && e.pointerType !== 'touch') return
     show(e.clientX, e.clientY, ctx.ground(e) ?? ctx.controls.target.clone())
   })
   $('sceneHierarchy').oncontextmenu = (e) => {
@@ -75,7 +105,18 @@ export function sceneComponents(ctx) {
   ctx.bakeMaterial = bakeMaterial
   ctx.runtimeSource = `(() => {\n${runtime.replace(/^export /gm, '')}\nreturn createRuntime\n})()`
   const exporter = mount('export', publish)
-  const modules = [play, lights, winds, animator, scripts, surfaces, exporter]
+  const modules = [
+    play,
+    lights,
+    winds,
+    animator,
+    scripts,
+    surfaces,
+    exporter,
+    mount('roots', roots),
+    mount('rocks', (options) => rocks({ ...options, placeRocks: ctx.placeProp })),
+    mount('wood', wood),
+  ]
   return {
     play,
     lights,

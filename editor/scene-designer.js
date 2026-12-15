@@ -8,9 +8,10 @@ import { sceneProject, assetName } from './scene-project.js'
 import { modelInstances } from './scene-models.js'
 import { landscape } from './scene-landscape.js'
 import { brushes } from './scene-brushes.js'
-import { treeSite, plantedRecipe } from './scene-terrain.js'
+import { treeSite, plantedRecipe, terrainSample } from './scene-terrain.js'
 import { newScene, readScene, packScene, sceneByteLimit, sceneHistory, selectEntities } from './scene-document.js'
 import { sceneComponents } from './scene-components.js'
+import { placeGenerated } from './scene-props.js'
 import { createRuntime } from './scene-blueprints-runtime.js'
 import { materialRecipe } from './scene-materials.js'
 import { recoverScene, rememberScene } from './scene-recovery.js'
@@ -145,6 +146,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const painter = brushes({current:()=>scene, selected:entities, project, id, run:history.run, notify,
     land:()=>land, invalidate, boxes, activate(tool) {
       if (!tool) return transformMode('translate')
+      $('sceneHint').textContent = $('terrainHint').textContent
       hand = false
       controls.mouseButtons.LEFT = null
       canvas.style.cursor = 'crosshair'
@@ -154,6 +156,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       invalidate()
     }})
   const components = sceneComponents({
+    placeProp: (batch) => placeGenerated({ models, current: () => scene, editable, run: history.run, id, select, notify }, batch),
     world,
     renderer,
     camera,
@@ -178,6 +181,10 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     },
     terrain: () => land?.group,
     forest: () => forest,
+    treeRecipe(entity) {
+      const { models, instances } = plan(true)
+      return models[instances.find((item) => item.id === entity.id).model]
+    },
     bakeTreeLevels(progress, signal) {
       return bakeTreeLevels(plan(true).models, scene.quality, progress, signal)
     },
@@ -311,7 +318,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     $('sceneGround').ariaPressed = String(!items.length)
     $('sceneContext').hidden = !!items.length
     painter.refresh()
-    $('sceneHint').textContent = items.length
+    $('sceneHint').textContent = painter.tool ? $('terrainHint').textContent : items.length
       ? items.length + ' selected · Right-click to create an object'
       : 'Drag prefabs to place  ·  Alt + drag to orbit  ·  Middle mouse to pan'
     for (const key of ['sceneFrame', 'sceneDuplicate', 'sceneDelete']) $(key).disabled = !items.length
@@ -651,10 +658,13 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     gesture = { x: e.clientX, y: e.clientY, hit, ground, shift: e.shiftKey, keep: e.ctrlKey || e.metaKey }
     if (e.isTrusted) canvas.setPointerCapture(e.pointerId)
   })
+  canvas.addEventListener('pointerleave', () => {
+    if (active && painter.tool) painter.move(null)
+  })
   canvas.addEventListener('pointermove', (e) => {
     if (active && painter.tool && !e.altKey) {
       point(e)
-      painter.move(hitGround())
+      painter.move(Math.max(Math.abs(pointer.x), Math.abs(pointer.y)) > 1 ? null : hitGround())
       return
     }
     if (!gesture || !active) return
@@ -739,7 +749,12 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     btn.onclick = () => transformMode(btn.dataset.transform)
   $('sceneFrame').onclick = () => frame()
   $('sceneAll').onclick = () => frame(true)
-  $('sceneGround').onclick = () => select([])
+  $('sceneGround').onclick = () => {
+    select([])
+    $('sceneInspector').closest('main')?.classList.remove('hide-right', 'maximized')
+    $('terrainTools').closest('details').open = true
+    $('sceneInspector').querySelector('.dockScroll').scrollTop = 0
+  }
   $('sceneSpace').onclick = () => {
     local = !local
     gizmo.setSpace(local ? 'local' : 'world')
@@ -893,6 +908,14 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       components.tick(seconds,dt)
       const view = components.play.renderCamera()
       const editing = editable()
+      if (editing && view === camera) {
+        const p = camera.position
+        const floor = terrainSample(scene.terrain, p.x, p.z) + 0.5
+        if (p.y < floor) {
+          p.y = floor
+          camera.lookAt(controls.target)
+        }
+      }
       markers.visible = editing && !preview
       gizmo.enabled = editing && !painter.tool && !hand
       gizmo.getHelper().visible = editing && !!gizmo.object
