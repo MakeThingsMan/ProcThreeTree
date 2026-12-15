@@ -1,12 +1,10 @@
-import { meadowGrasses } from './meadow.js'
 // Close flowers keep three whole-plant cutouts for distant LODs. The fourth
 // quadrant is subdivided into opaque leaf, petal, marked petal and pollen
 // surfaces. A single material can therefore serve both meshes and cards.
 const { abs, sin, cos, exp, PI } = Math
-export function flowerSurface(p, form, { n, height, albedo, orm }) {
+export function flowerSurface(p, form, { n, height, albedo, orm }, grass = false) {
   const size = n / 4
-  const straight =
-    ['iris', 'bract', 'torch', 'bells'].includes(form) || Object.hasOwn(meadowGrasses, p.species)
+  const straight = ['iris', 'bract', 'torch', 'bells'].includes(form) || grass
   for (let panel = 0; panel < 4; panel++)
     for (let j = 0; j < size; j++)
       for (let i = 0; i < size; i++) {
@@ -25,6 +23,12 @@ export function flowerSurface(p, form, { n, height, albedo, orm }) {
           const side = sin((straight ? u * 8 : v * 11 - abs(u) * 3) * PI) ** 10
           shade = 0.83 + 0.14 * rib + 0.11 * side + 0.05 * grain + 0.04 * veins
           depth = 0.13 * rib + 0.038 * side + 0.008 * grain
+          if (grass) {
+            const fibre = sin(103 * u + 0.7 * sin(29 * u + p.seed) + 0.31 * sin(v * 12))
+            const rim = Math.min(1, abs(u) ** 12)
+            shade *= (0.7 + 0.36 * Math.sqrt(v)) * (1 + 0.066 * fibre + 0.12 * rim)
+            depth += 0.014 * fibre - 0.045 * rim
+          }
           if (form === 'trout' && sin(u * 9 + v * 7) * cos(v * 23 + sin(u * 13)) > 0.38) shade *= 0.65
         } else if (panel === 2) {
           if (p.species === 'Common Poppy') mark = 0.94 * exp(-((v - 0.21) ** 2 * 81 + u * u * 3.7))

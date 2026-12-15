@@ -1,7 +1,7 @@
 import { Color, Vector3 } from 'three'
 import { surfaces } from './surfaces.js'
 import { projectedAtlas } from './crop-atlas.js'
-import { drawMeadow, meadowGrasses } from './meadow.js'
+import { drawMeadow, meadowProfile } from './meadow.js'
 import { cover } from './catalog.js'
 
 const up = new Vector3(0, 1, 0)
@@ -13,7 +13,7 @@ const turn = Math.PI * (3 - Math.sqrt(5))
 function draw(batch, p, rng) {
   if (!p.density) return 0
   const s = cover[p.species]
-  if (Object.hasOwn(meadowGrasses, p.species)) return drawMeadow(batch, p, s, rng)
+  if (s.form !== 'paramo') return drawMeadow(batch, p, meadowProfile(s), rng)
   const { blade, tube } = surfaces(batch, { ...p, height: 1 })
   const dry = p.variant === 'dry'
   const lush = p.variant === 'lush'
@@ -34,7 +34,8 @@ function draw(batch, p, rng) {
     const c = leaf.clone().lerp(tip, straw ? 0.44 + rng() * 0.56 : rng() * 0.34)
     c.multiplyScalar(0.81 + (rng() - 0.5) * p.variation)
     blade(root, up, d, reach, s.size * (0.45 + 0.82 * rng()), rise, arch, c, {
-      rows: 8,
+      rows: 11,
+      ripple: 0.09,
       cols: 2,
       fold: 0.48,
       shape: 0.49,

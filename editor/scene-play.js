@@ -332,6 +332,7 @@ export function install(ctx) {
     pause.title = paused ? 'Resume' : 'Pause'
     pause.setAttribute('aria-label', pause.title)
     camera.hidden = !object
+    settings.hidden = levels.hidden = !ctx.sceneSelected()
     if (object) {
       const lens = readCamera(object.camera)
       projection.value = lens.projection
