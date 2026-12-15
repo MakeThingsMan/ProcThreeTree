@@ -38,7 +38,7 @@ export const atlantic = [
     canopy('Broadleaf',[12.4,.182,.52,.324,.779,10,4,.175,.46,.28],
       ['maple',.398,1.03,'#487052','#b3c6a1'],
       ['satin','#a9a48f',.426,.92,.318],
-      crown(.852,[.832,1,.97,.684,.233],-.092,1.07),{width:.55,lobes:9,depth:.71,tooth:.006})),
+      crown(.852,[.832,1,.97,.684,.233],-.092,1.07),{width:.55,lobes:9,depth:.68,tooth:.003,palm:'rounded'})),
   plant(1122, 'Heart of Palm', 'Euterpe edulis', 'Atlantic Forest canopy',
     'rainforest understory shade', 'evergreen feather upright',
     'A thin ringed stem carries a high green crownshaft under a small fan of fine arched fronds.',
