@@ -24,6 +24,7 @@ const designs = {
   'Giant Sequoia': ['sequoia', 0.84, 12, 1.96, 1.38, 16],
   'Western Larch': ['larch', 0.63, 35, 0.72, 0.96, 7],
   'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
+  'Japanese Cedar': ['awl', 0.38, 14, 1.55, 1.05, 12],
   'Italian Cypress': ['cypress', 0.342, 4.7, 1.06, 0.97, 10],
   'Monterey Cypress': ['cypress', 0.486, 5.5, 1.22, 1.22, 12],
   'Patagonian Cypress': ['trimerous', 0.537, 2.95, 0.91, 1.26, 14],
