@@ -830,7 +830,7 @@ export function paintCover(p, field, tint, out) {
   const base = mix(rgb(p.leaf), [192, 139, 66], fade)
   const tip = mix(rgb(p.tips), [224, 191, 136], fade)
   const mesh = isPatchMesh(p)
-  if (preset.form === 'paramo' || preset.panicle)
+  if (preset.form === 'paramo' || preset.panicle || (mesh && plantKind[p.species] === 'grass'))
     paintTussock(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else if (Object.hasOwn(countryFlowers, p.species) || wildflowerProfile(p.species))
     paintWildflowers(out, p, preset, random(p.seed), mesh ? 3 : 4)
@@ -842,7 +842,7 @@ export function paintCover(p, field, tint, out) {
     }
   padCutouts(out)
   if (mesh) {
-    flowerSurface(p, preset.form, out)
+    flowerSurface(p, preset.form, out, plantKind[p.species] === 'grass')
     if (plantKind[p.species] === 'crop') cropFinish(p, preset.form, field, out)
   }
 }

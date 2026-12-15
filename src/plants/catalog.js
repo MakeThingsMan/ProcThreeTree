@@ -150,10 +150,7 @@ const allPlants = plantRows.concat(bushRows, kutchRows, colombiaRows, countryRow
 export const plantKind = Object.fromEntries(
   allPlants.filter(([name]) => !trees[name]).map(([name, , type]) => [name, type.toLowerCase()]),
 )
-export const hasPatchMesh = (name) =>
-  ['flower', 'crop', 'fern'].includes(plantKind[name]) ||
-  Object.hasOwn(colombiaGrass, name) ||
-  Object.hasOwn(meadowGrasses, name)
+export const hasPatchMesh = (name) => ['flower', 'crop', 'fern', 'grass'].includes(plantKind[name])
 export const isPatchMesh = (p) => p.detail === 'closeup' && hasPatchMesh(p.species)
 export const isTreeMesh = (p) => !p.asset && p.detail === 'closeup' && !plantKind[p.species]
 export const meshAtlas = (p) => isPatchMesh(p) || isTreeMesh(p)
