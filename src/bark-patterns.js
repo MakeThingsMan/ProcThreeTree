@@ -44,6 +44,7 @@ const nativeBark = {
   'Golden Ash': 'diamond',
   'Loop-root Mangrove': 'box',
   'Sycamore Maple': 'lace',
+  'Oriental Plane': 'lace',
   'American Sycamore': 'lace',
   'Scribbly Gum': 'scribbly',
   'Fiddle-leaf Fig': 'fine',
@@ -255,11 +256,12 @@ export function structure(type, field, settings) {
         fleck = clamp(1.6 * layer - 0.32)
         break
       }
+      case 'Oriental Plane':
       case 'Sycamore Maple':
       case 'patchy': {
         // Overlapping islands of shed bark. Use a separate low-frequency
         // field for the age of the exposed skin, so spots have several tones.
-        const plane = pattern === 'American Sycamore'
+        const plane = pattern === 'American Sycamore' || pattern === 'Oriental Plane'
         const maple = pattern === 'Sycamore Maple'
         const track = pattern === 'Scribbly Gum'
         const patch =

@@ -215,7 +215,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
           layerTint = [0.98 + 0.13 * underLayer, 1, 0.98 - 0.22 * underLayer]
         if (type === 'lace' && p.species === 'Kauri')
           layerTint = [0.975 + 0.041 * underLayer, 1, 0.982 + 0.041 * underLayer]
-        if (type === 'lace' && p.species === 'American Sycamore')
+        if (type === 'lace' && (p.species === 'American Sycamore' || p.species === 'Oriental Plane'))
           layerTint = [1, 0.96 + 0.071 * underLayer, 0.86 + 0.29 * underLayer]
         if (type === 'satin' && p.species === 'Tibetan Cherry')
           layerTint = [1, 0.92 + 0.75 * underLayer, 0.89 + 0.93 * underLayer]
