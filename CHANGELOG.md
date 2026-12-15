@@ -1,3 +1,44 @@
+# TreeGen Studio 2.16.0
+
+[Open Scene Designer](https://samg-coder.github.io/ProcThreeTree/?view=scene&v=2.16.0) · [Build your first scene](https://samg-coder.github.io/ProcThreeTree/docs/tutorials/first-scene.html) · [Documentation](https://samg-coder.github.io/ProcThreeTree/docs/) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.0/TreeGen-Engines.zip)
+
+## Scene Designer
+
+Build whole scenes in the browser and press **Play** to walk through them.
+
+- Click a tree in the library, then click the ground to place it. Press **1** to **4** to shape the land, paint the ground, paint grass or plant trees, with the brushes right in the viewport. Hold the right mouse button and use **W A S D** to fly.
+- Grass has no limit. A field of 1.65 million plants adds about 300 KB to the file and draws in 3 to 4 ms per frame on an RTX 5080, because only the cards that matter from the current view are built and drawn.
+- Add props, rocks, lights, cameras and wind. Join terrain chunks, fit roots to the ground and bake tree LODs.
+- Connect nodes in **Blueprints** to move objects, follow paths and react to input.
+
+[Scene Designer guide](https://samg-coder.github.io/ProcThreeTree/docs/scenes/overview.html)
+
+## Export a scene as an engine project
+
+Choose Unity, Unreal, Godot, Blender or Web and export a ZIP that opens as a real project, without an importer. Terrain, trees, grass, lights, cameras, sky colour, haze and Blueprints come with it. Each project starts with its engine's better lighting: Lumen and Nanite in Unreal, SDFGI in Godot, Forward+ in Unity URP and Cycles in Blender. [What carries over](https://samg-coder.github.io/ProcThreeTree/docs/engines/scene-projects.html)
+
+## Wood workshop
+
+Fell a tree with a chainsaw that works its way through the trunk. The tree falls the way you push the saw, and you can cut it again while it is still falling. Cut logs and sticks, char them, let termites or lightning bring a tree down, then age the timber up to 50 years. [Wood workshop guide](https://samg-coder.github.io/ProcThreeTree/docs/scenes/wood.html)
+
+## Trees and plants
+
+- An audit of all 686 generated trees corrected the leaves, bark or crowns of 538 species.
+- 92 new models bring the library to 1,536, with a 168-species Michigan collection and a planting calendar that changes 103 plants through the year. Contributed by Nick George.
+- Root sites now survive every LOD. Contributed by maxliebscher. Dead stubs are capped and rigged. Contributed by MiloAchille.
+
+## Studio
+
+- 25 themes with filters, including seasonal ones. The Christmas theme hangs working lights on conifers in the viewport. They are never exported.
+- Switching themes, dragging panels and scrolling the library are many times faster.
+- The documentation is now a searchable site with 13 step-by-step tutorials.
+
+## Upgrading
+
+Plant projects from earlier versions open unchanged.
+
+[Changes since 2.15.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.15.0...v2.16.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.0/SHA256SUMS)
+
 # TreeGen Studio 2.15.0
 
 [Open Southern Chile](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Coig%C3%BCe&v=2.15.0) · [Height guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.15.0/docs/studio.md#adjust-the-trunk-and-mesh) · [Root sites](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.15.0/docs/studio.md#root-sites) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/TreeGen-Engines.zip)
