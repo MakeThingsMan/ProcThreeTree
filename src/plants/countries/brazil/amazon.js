@@ -45,7 +45,7 @@ export const amazon = [
     canopy('Broadleaf',[21,.532,.498,.334,.651,19,7,.122,.372,.223],
       ['compound',.363,1.13,'#496a2e','#b3c974'],
       ['furrowed','#94806b',1.31,1.59,.216],
-      crown(.945,[.71,.955,1,.68,.296],.024,.956),pinnate(.294,8,0,false))),
+      crown(.945,[.71,.955,1,.68,.296],.024,.956),{...pinnate(.294,8,0,false),slender:.334,curve:.145,stagger:.083})),
   plant(1099, 'Cannonball Tree', 'Couroupita guianensis', 'Amazon canopy',
     'rainforest riverbank lowland', 'fruiting cauliflorous buttress',
     'Round woody fruits hang from short downward stalks on the trunk below clusters of elongated leaves.',
