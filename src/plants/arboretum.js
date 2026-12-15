@@ -48,6 +48,7 @@ const bladeDetails = {
   'Japanese Cherry Birch': { pointedHeart: true, petiole: 0.081 },
   'Balsam Fir': { blunt: true, rise: 0.14 },
   'Grand Fir': { blunt: true, rise: 0.115 },
+  'Noble Fir': { blunt: true, rise: 0.315 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
