@@ -73,6 +73,7 @@ const bladeDetails = {
   'Manna Ash': { slender: 0.297, tooth: 0.085 },
   'Narrow-leaved Ash': { slender: 0.265, tooth: 0.086, terminalWidth: 0.134 },
   'Judas Tree': { petiole: 0.193 },
+  'Japanese Linden': { pointedHeart: true, petiole: 0.151 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
