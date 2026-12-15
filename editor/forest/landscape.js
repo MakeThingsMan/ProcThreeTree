@@ -198,7 +198,8 @@ function backyardWeather(floor, forest, day) {
     const mottled = lit && ['Patio', 'Gravel walk'].includes(mesh.name)
     const material = mesh.material
     const key = material.customProgramCacheKey()
-    if (key.startsWith('backyard:')) return
+    // Afternoon transmission can wrap this hook on a cached plant.
+    if (key.includes('backyard:')) return
     const compile = material.onBeforeCompile
     material.customProgramCacheKey = () => 'backyard:' + mottled + key
     material.onBeforeCompile = function (shader, renderer) {

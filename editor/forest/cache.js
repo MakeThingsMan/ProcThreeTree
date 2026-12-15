@@ -200,6 +200,9 @@ export function modelCache() {
     },
     load(plan, options, progress, cardModels) {
       const id = ++revision
+      // Backyard shaders use the site day, not the plant's timing cohort.
+      const { bed, look, phenology } = plan.config ?? {}
+      const lighting = bed === 'backyard' && phenology ? [look, phenology.day] : null
       async function run() {
         const models = []
         const indices = new Set(plan.instances.map((p) => p.model))
@@ -209,7 +212,7 @@ export function modelCache() {
           const model = plan.models[index]
           const input = cardModels?.[index] ? { ...model, detail: 'closeup' } : model
           const settings = typeof options === 'function' ? options(input) : options
-          const key = JSON.stringify([input, settings])
+          const key = JSON.stringify([input, settings, lighting])
           progress(++i, indices.size)
           if (!cache.has(key)) cache.set(key, await generate(input, settings))
           models[index] = cache.get(key)
