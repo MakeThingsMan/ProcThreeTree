@@ -1,0 +1,251 @@
+import * as T from 'three'
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
+import { createForestModel } from '../src/forest/model.js'
+import { canvasFrom, exportGroup } from './export.js'
+import { tangentSpace } from './model-export.js'
+import { exportCutout } from './preferences.js'
+import { loadModel } from './scene-models.js'
+
+function transform(node, entity) {
+  node.position.fromArray(entity.position)
+  node.rotation.set(...entity.rotation)
+  if (!node.isCamera && !node.isLight) node.scale.fromArray(entity.scale)
+  node.updateMatrix()
+  return node.matrix
+}
+
+function addObjects(root, scene, view) {
+  let active
+  const aspect = view.aspect ?? (view.right - view.left) / (view.top - view.bottom)
+  for (const item of scene.objects ?? []) {
+    const { kind, camera = {}, light = {} } = item
+    const { color = '#fff1d6', distance = light.range ?? 20, intensity } = light
+    let node
+    if (kind === 'camera') {
+      const { near = 0.1, far = 2000, fov = 60, height = 10 } = camera
+      const half = height / 2
+      node =
+        camera.projection === 'orthographic'
+          ? new T.OrthographicCamera(-half * aspect, half * aspect, half, -half, near, far)
+          : new T.PerspectiveCamera(fov, aspect, near, far)
+      if (!item.hidden && item.id === scene.cameraId) active = node
+    } else if (kind === 'point') node = new T.PointLight(color, intensity ?? 100, distance)
+    else if (kind === 'directional') node = new T.DirectionalLight(color, intensity ?? 2)
+    else if (kind === 'spot') {
+      node = new T.SpotLight(
+        color,
+        intensity ?? 180,
+        distance,
+        T.MathUtils.degToRad((light.angle ?? 60) / 2),
+        light.penumbra ?? 0.25,
+      )
+    } else node = new T.Object3D()
+    if (node.target) {
+      node.target.position.set(0, 0, -1)
+      node.add(node.target)
+    }
+    if (node.isLight && item.hidden) {
+      node.userData.initialIntensity = node.intensity
+      node.intensity = 0
+    }
+    transform(node, item)
+    node.name = item.name ?? item.kind
+    node.userData.entityId = item.id
+    root.add(node)
+  }
+  if (!active) {
+    active = view.clone(false)
+    active.name = 'Editor view'
+    active.userData = {}
+    root.add(active)
+  }
+  active.userData.activeCamera = true
+}
+
+// The tile transform may be on an ancestor. Keep the hierarchy but drop editor
+// overlays and shader callbacks. The baked positions and vertex colours are portable.
+function terrainCopy(source) {
+  let node
+  if (source.isMesh) {
+    const geometry = source.geometry.clone()
+    const material = new T.MeshStandardMaterial({
+      color: source.material.color ?? 0xffffff,
+      roughness: source.material.roughness ?? 1,
+      vertexColors: !!geometry.attributes.color,
+    })
+    node = new T.Mesh(geometry, material)
+    node.userData.terrain = true
+  } else node = new T.Group()
+  node.name = source.name || 'Terrain'
+  if (source.matrixAutoUpdate) {
+    node.position.copy(source.position)
+    node.quaternion.copy(source.quaternion)
+    node.scale.copy(source.scale)
+  } else node.applyMatrix4(source.matrix)
+  for (const child of source.children) if (child.isMesh || child.isGroup) node.add(terrainCopy(child))
+  return node
+}
+
+function instances(root, part, entities) {
+  const mesh = new T.InstancedMesh(part.geometry, part.material, entities.length)
+  mesh.name = part.name
+  mesh.userData.entityIds = entities.map((e) => e.id)
+  const pose = new T.Object3D()
+  for (const [i, entity] of entities.entries()) mesh.setMatrixAt(i, transform(pose, entity))
+  // Hidden assets still need geometry for a blueprint that reveals them.
+  if (entities[0].hidden) mesh.scale.setScalar(0)
+  root.add(mesh)
+  return mesh
+}
+
+function addTree(root, tree, entities, tints) {
+  const converted = exportGroup(tree, null, true, exportCutout())
+  if (!converted.children.length) throw Error('Tree has no exportable geometry.')
+  for (const part of converted.children) {
+    const { geometry } = part
+    // gltfGeometry may share attributes with the live tree.
+    geometry.setAttribute('normal', geometry.attributes.normal.clone())
+    geometry.deleteAttribute('tangent')
+    if (geometry.attributes.uv) tangentSpace(geometry)
+    const mesh = instances(root, part, entities)
+    mesh.name = tree.recipe.species + ' ' + part.name
+    if (tints && (part.name === 'leaf' || tree.recipe.asset === 'rock')) {
+      const color = new T.Color()
+      for (const [i, tint] of tints.entries()) mesh.setColorAt(i, color.fromArray(tint))
+    }
+  }
+}
+
+// Cell partitioning reorders batches, and updateLOD compacts the draw buffers.
+// Rebatch by model from the complete placement plan, retaining its ID/tint pairing.
+function addForest(root, forest, entities, placed) {
+  if (!forest) return
+  const models = new Map()
+  for (const { id, model, tint = [1, 1, 1] } of forest.plan.instances) {
+    const entity = entities.get(id)
+    if (!entity || placed.has(id) || !forest.models[model]) throw Error('Invalid tree placement.')
+    if (entity.hidden) continue
+    placed.add(id)
+    if (!models.has(model)) models.set(model, { entities: [], tints: [] })
+    const batch = models.get(model)
+    batch.entities.push(entity)
+    batch.tints.push(tint)
+  }
+  for (const [index, batch] of models) addTree(root, forest.models[index], batch.entities, batch.tints)
+}
+
+function addProp(root, part, local, entities) {
+  // GLB parts may have an offset or rotation relative to their placement.
+  // Bake it once so animated transforms and non-uniform scales remain exact
+  // under EXT_mesh_gpu_instancing's TRS decomposition.
+  const geometry = part.geometry.clone().applyMatrix4(local)
+  const material = part.material.clone()
+  // GLTFExporter uses drawImage to repack channels and invert normals. A
+  // generated material may mix baked DataTextures and ordinary GLB images.
+  for (const key of ['normalMap', 'metalnessMap', 'roughnessMap']) {
+    const map = material[key]
+    if (!map?.isDataTexture) continue
+    const texture = new T.CanvasTexture(canvasFrom(map.image, false, 'rgb'))
+    texture.flipY = map.flipY
+    texture.channel = map.channel
+    texture.wrapS = map.wrapS
+    texture.wrapT = map.wrapT
+    texture.offset.copy(map.offset)
+    texture.repeat.copy(map.repeat)
+    texture.rotation = map.rotation
+    material[key] = texture
+    if (map === material.roughnessMap) material.roughnessMap = texture
+    if (map === material.aoMap) material.aoMap = texture
+  }
+  geometry.userData = {}
+  material.userData = {}
+  const mesh = instances(root, { geometry, material, name: part.name || 'Prop' }, entities)
+  if (part.instanceColor) mesh.instanceColor = part.instanceColor.clone()
+}
+
+function addProps(root, props, entities, placed) {
+  props.traverse((part) => {
+    if (!part.isInstancedMesh || !part.count) return
+    const ids = part.userData.entityIds
+    if (!Array.isArray(ids) || ids.length !== part.count || new Set(ids).size !== ids.length)
+      throw Error('Missing or invalid prop instance IDs.')
+    const items = ids.map((id) => {
+      const entity = entities.get(id)
+      if (!entity || entity.hidden) throw Error('Invalid prop placement.')
+      placed.add(id)
+      return entity
+    })
+    const first = new T.Matrix4()
+    part.getMatrixAt(0, first)
+    const local = transform(new T.Object3D(), items[0]).invert().multiply(first)
+    addProp(root, part, local, items)
+  })
+}
+
+// Studio excludes hidden placements from both render caches. Rebuild only
+// these missing assets, grouped by recipe or imported model and material.
+async function addHidden(root, scene, hidden, release, bakeMaterial) {
+  const prefabs = new Map(scene.prefabs.map((p) => [p.id, p]))
+  const materials = new Map(scene.materials?.map((m) => [m.id, m]))
+  const batches = new Map()
+  for (const item of hidden) {
+    const key = JSON.stringify([item.override ?? item.prefab, item.materialId])
+    if (!batches.has(key)) batches.set(key, [])
+    batches.get(key).push(item)
+  }
+  for (const items of batches.values()) {
+    const first = items[0]
+    const prefab = prefabs.get(first.prefab)
+    const asset = materials.get(first.materialId)
+    if (prefab.model) {
+      const model = await loadModel(scene.models.find((m) => m.id === prefab.model).data)
+      release.push(() => model.dispose())
+      for (const part of model.children) {
+        if (asset && bakeMaterial) {
+          const material = bakeMaterial(asset, part.material)
+          addProp(root, { geometry: part.geometry, material }, part.matrix, items)
+        } else addProp(root, part, part.matrix, items)
+      }
+    } else {
+      const recipe = structuredClone(first.override ?? prefab.recipe)
+      if (asset) recipe.shader = structuredClone(asset.graph)
+      const tree = createForestModel(recipe, { ...scene.quality, meshlets: false })
+      try {
+        addTree(root, tree, items)
+      } finally {
+        tree.dispose()
+      }
+    }
+  }
+}
+
+export async function sceneGLB(scene, { forest, props, terrain, camera, bakeMaterial }) {
+  const root = new T.Scene()
+  root.name = 'TreeGen Scene'
+  const entities = new Map(scene.entities.map((item) => [item.id, item]))
+  const placed = new Set()
+  const release = []
+  try {
+    addObjects(root, scene, camera)
+    root.add(terrainCopy(terrain))
+    addForest(root, forest, entities, placed)
+    addProps(root, props, entities, placed)
+    const hidden = scene.entities.filter((item) => item.hidden)
+    if (placed.size + hidden.length !== entities.size)
+      throw Error('Scene geometry is incomplete. Wait for the rebuild and try again.')
+    if (hidden.length) await addHidden(root, scene, hidden, release, bakeMaterial)
+    const exporter = new GLTFExporter()
+    // Three r187 writes full orthographic spans. glTF xmag/ymag are half spans.
+    exporter.register((writer) => ({
+      writeNode(node, def) {
+        if (!node.isOrthographicCamera) return
+        const lens = writer.json.cameras[def.camera].orthographic
+        lens.xmag = (node.right - node.left) / (2 * node.zoom)
+        lens.ymag = (node.top - node.bottom) / (2 * node.zoom)
+      },
+    }))
+    return await exporter.parseAsync(root, { binary: true, trs: true, includeCustomExtensions: true })
+  } finally {
+    for (const dispose of release) dispose()
+  }
+}
