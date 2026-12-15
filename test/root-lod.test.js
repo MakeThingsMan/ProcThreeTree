@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createTree, createMeshLOD, planTreeLODs } from '../src/index.js'
+import { ThreeJSTreeGen } from '../src/tree.js'
+import { prepare, hydrate } from '../editor/parts.js'
 
 const bank = { slope: 19, heading: 175, reach: 1.04, exposure: 0.84, branching: 0.62 }
 const small = { seed: 137, branches: 8, forks: 5, resolution: 128 }
@@ -64,6 +66,29 @@ test('reduced site roots keep both ends and every lateral junction on an unobstr
     } finally {
       tree.dispose()
     }
+  }
+})
+
+test('Studio worker transfer preserves the lowest mobile root LOD', () => {
+  const input = config('Weeping Willow')
+  const direct = createTree(input)
+  const { recipe } = direct
+  const { data, buffers } = prepare('geometry', recipe)
+  const geometry = hydrate('geometry', recipe, structuredClone(data, { transfer: buffers }))
+  const studio = new ThreeJSTreeGen(input, { geometry })
+  const options = { profile: 'mobile', count: 3, system: 'none' }
+  const lowest = (tree) => createMeshLOD(tree, planTreeLODs(tree, options).levels.at(-1).factor)
+  const expected = lowest(direct)
+  const actual = lowest(studio)
+  try {
+    assert.equal(actual.stats.triangles, expected.stats.triangles)
+    assert.deepEqual(actual.children[0].geometry.index.array, expected.children[0].geometry.index.array)
+    assert.deepEqual(geometry.wood.rootBuds, direct.children[0].geometry.rootBuds)
+  } finally {
+    actual.dispose()
+    expected.dispose()
+    studio.dispose()
+    direct.dispose()
   }
 })
 
