@@ -60,7 +60,7 @@ const records = [
  tree(11457,[13,.416,.217,.297,.89,14,6,.235,.53,.14],['oval',.4,1.09,'#164924','#7da242'],['furrowed','#8d7b68',.67,.66,.32]),
  crown(.95,[.51,.83,.9,.86,.48],.092,1.03),simple(.345,'fiddle',7),{margin:'wavy',leafTeeth:4,toothDepth:.051,leafCup:.24,veinWidth:1.68,veins:.98}],
  [['Breadfruit','Artocarpus altilis','Broadleaf','oceania pacific','tropical rainforest coastal','evergreen edible lobed'],
- tree(18835,[16,.47,.244,.5,.68,18,7,.356,.66,.27],['oval',.393,1.31,'#215727','#92b940'],['lenticel','#908879',.71,.89,.32]),
+ tree(18835,[16,.47,.244,.5,.68,18,7,.356,.66,.27],['oval',.393,1.31,'#215727','#92b940'],['smooth','#908879',.71,.89,.32]),
  crown(.87,[.69,.99,1,.82,.41],.1,.81),simple(.425,'lobed',6),{leafLobes:5,lobeDepth:.64,veinWidth:1.5,leafFold:.19}],
  [['Silver Maple','Acer saccharinum','Broadleaf','north-america usa canada','wetland riparian temperate','deciduous silver spreading'],
  tree(70193,[21,.551,.218,.496,.74,19,8,.45,.71,.41],['maple',.223,1.34,'#467731','#bcd286'],['shaggy','#8d8270',1.26,.83,.21]),
