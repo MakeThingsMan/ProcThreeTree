@@ -230,7 +230,7 @@ export const floraLeaves = {
   'Boxelder': {...pinnate(.425,2),slender:.245,tooth:.165},
   'Antelope Bitterbrush': {width:.3,lobes:3,depth:.4,tooth:.002},
   'Mountain Snowberry': simple(.363,'round',6),
-  'European Rowan': pinnate(.333,7),
+  'European Rowan': {...pinnate(.333,7),slender:.4,tooth:.158},
   'Field Maple': {width:.535,lobes:5,depth:.54,tooth:.006},
   'Common Hawthorn': {width:.385,lobes:5,depth:.59,tooth:.033,bloom:.35},
   'White Willow': simple(.091,'lance',23,36,.075),
