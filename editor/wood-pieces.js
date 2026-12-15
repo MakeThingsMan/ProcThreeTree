@@ -82,7 +82,7 @@ export function pickWood(ray, stage, tool) {
     )
 }
 
-export function saw(item, point, normal) {
+export function saw(item, point, normal, record) {
   const inverse = item.quaternion.clone().invert()
   const plane = new T.Plane().setFromNormalAndCoplanarPoint(
     normal.clone().applyQuaternion(inverse),
@@ -91,6 +91,7 @@ export function saw(item, point, normal) {
   const halves = splitWood(item.group, plane)
   if (!halves) return null
   const parts = halves.map((group) => piece(group, 'Cut wood', false, item))
+  record?.([...plane.normal.toArray(), plane.constant])
   if (item.fixed) {
     const lower = parts[0].position.y < parts[1].position.y ? parts[0] : parts[1]
     lower.fixed = true
