@@ -68,7 +68,7 @@ test('mip filtering ignores transparent colour, including across quadrant border
 })
 
 test('fine tree crowns survive the last mip without changing close leaf detail', () => {
-  for (const species of ['Silver Birch', 'Red Maple', 'Coast Redwood', 'Australian Boab']) {
+  for (const species of ['Silver Birch', 'Ginkgo', 'Red Maple', 'Coast Redwood', 'Australian Boab']) {
     const recipe = rules({ species, resolution: 256 })
     const { data, buffers } = prepare('leaf', recipe)
     const worker = hydrate('leaf', recipe, structuredClone(data, { transfer: buffers }))
@@ -76,7 +76,13 @@ test('fine tree crowns survive the last mip without changing close leaf detail',
     const { image, mipmaps } = direct.albedo
     assert.deepEqual(worker.albedo.mipmaps, mipmaps)
     const original = foliageMips(image.data, image.width)
-    assert.ok(original.at(-1)[3] < 110, species)
+    if (species === 'Silver Birch') {
+      assert.ok(original.at(-1)[3] >= 110)
+      assert.deepEqual(
+        mipmaps.slice(1).map((m) => m.data),
+        original,
+      )
+    } else assert.ok(original.at(-1)[3] < 110, species)
     assert.deepEqual(
       mipmaps.slice(1, -3).map((m) => m.data),
       original.slice(0, -3),

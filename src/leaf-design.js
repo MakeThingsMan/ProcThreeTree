@@ -133,9 +133,16 @@ export function outlineWidth(form, f, x, side, variant, profile, p, outline) {
     case 'Orchid Tree':
       outline = 0.92 * pow(arch, 0.4) * (1.12 - 0.2 * f)
       break
-    case 'Silver Birch':
-      outline = 0.91 * pow(min(f / 0.27, (1 - f) / 0.73), 0.84)
+    case 'Silver Birch': {
+      // Paired coarse and fine teeth follow the rounded shoulders into a long point.
+      const shoulder = 0.274 + 0.022 * side + 0.011 * variant
+      const rise = min(1, f / shoulder)
+      const taper = max(0, (f - shoulder) / (1 - shoulder))
+      outline = 0.92 * pow(rise * (2 - rise), 0.66) * (1 - taper ** 1.55) * (1 - 0.58 * taper ** 2)
+      if (p.margin === 'native')
+        outline += edgeOffset('double', f * 10 + 0.16 * side + 0.07 * variant, 0.108) * arch
       break
+    }
     case 'River Birch':
       outline = 0.92 * pow(min(f / 0.53, (1 - f) / 0.47), 0.75)
       break
