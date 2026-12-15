@@ -38,7 +38,7 @@ export const pantanal = [
     canopy('Broadleaf',[11.22,.353,.33,.392,.729,11,5,.352,.568,.194],
       ['palmate',.371,.872,'#496b36','#bcb776'],
       ['satin','#7e8655',.714,1.26,.107],
-      crown(.876,[.643,.86,1,.754,.319],-.021,1.034),{width:.52,fingers:7,fingerWidth:.453})),
+      crown(.876,[.643,.86,1,.754,.319],-.021,1.034),{width:.52,fingers:7,fingerWidth:.83,petiolule:.13})),
   plant(1190, 'Caranday Palm', 'Copernicia alba', 'Pantanal floodplain woodland',
     'wetland palm savanna', 'evergreen pleated silver',
     'Small grey-green fans form a compact spherical head above a slender upright dark shaft.',
