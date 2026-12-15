@@ -227,7 +227,7 @@ export const floraLeaves = {
   'Ponderosa Pine': spray(.366,8,.52,3),
   'Subalpine Fir': { ...spray(.344,18,.21), blunt: true },
   'Rocky Mountain Juniper': {width:.318,scales:true,rows:9,rise:.44},
-  'Boxelder': {...pinnate(.425,2),leafletWidth:.395},
+  'Boxelder': {...pinnate(.425,2),slender:.245,tooth:.165},
   'Antelope Bitterbrush': {width:.3,lobes:3,depth:.4,tooth:.002},
   'Mountain Snowberry': simple(.363,'round',6),
   'European Rowan': pinnate(.333,7),
