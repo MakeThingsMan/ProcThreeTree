@@ -76,7 +76,8 @@ flat varying mat3 rotation;
 flat varying vec3 eyeCenter;
 flat varying float extent;
 flat varying vec3 tint;
-#if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && NUM_DIR_LIGHT_SHADOWS > 0
+#if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && (NUM_DIR_LIGHT_SHADOWS + NUM_POINT_LIGHT_SHADOWS + NUM_SPOT_LIGHT_SHADOWS > 0)
+#define TG_SURFACE_SHADOWS
 flat varying mat3 worldRotation;
 flat varying vec3 worldCenter;
 #endif
@@ -100,14 +101,24 @@ void main(){
  #ifdef USE_INSTANCING
  mv=mv*instanceMatrix;
  #endif
+ #ifdef TG_TREE_WIND
+ // Shear the capture space by the crown displacement, keeping the base pinned.
+ #define TG_IMPOSTOR
+ #include <begin_vertex>
+ vec2 lean=transformed.xz/max(.001,tgHeight);
+ mv[1]+=mv[0]*lean.x+mv[2]*lean.y;
+ #endif
  eyeCenter=(mv*vec4(center,1)).xyz;
  float scale=length(mv[0].xyz);
  extent=scale*radius;
  rotation=mat3(mv)/scale;
- #if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && NUM_DIR_LIGHT_SHADOWS > 0
+ #ifdef TG_SURFACE_SHADOWS
  mat4 wm=modelMatrix;
  #ifdef USE_INSTANCING
  wm=wm*instanceMatrix;
+ #endif
+ #ifdef TG_TREE_WIND
+ wm[1]+=wm[0]*lean.x+wm[2]*lean.y;
  #endif
  worldCenter=(wm*vec4(center,1.)).xyz;
  float wScale=length(wm[0].xyz);
@@ -132,29 +143,32 @@ void main(){
 export const viewFragment =
   common +
   `
+#include <common>
+#include <lights_pars_begin>
 #include <fog_pars_fragment>
-#if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && NUM_DIR_LIGHT_SHADOWS > 0
-#ifndef PI2
-#define PI2 6.283185307179586
-#endif
+#ifdef TG_SURFACE_SHADOWS
 #include <packing>
 #include <shadowmap_pars_fragment>
+#if NUM_DIR_LIGHT_SHADOWS > 0
 uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHT_SHADOWS];
+#endif
+#if NUM_POINT_LIGHT_SHADOWS > 0
+uniform mat4 pointShadowMatrix[NUM_POINT_LIGHT_SHADOWS];
+#endif
+#if NUM_SPOT_LIGHT_SHADOWS > 0
+uniform mat4 spotLightMatrix[NUM_SPOT_LIGHT_COORDS];
+#endif
 #endif
 uniform sampler2D pigment,details;
 uniform float yaw,pitch,parallaxScale,cutoff,softness,brightness,saturation,backlight,specularScale,roughnessBias,fade;
 uniform int diagnostic;
 uniform bool graphUnlit;
 uniform mat4 projectionMatrix;
-uniform vec3 ambientLightColor;
-#if NUM_DIR_LIGHTS > 0
-struct DirectionalLight {vec3 direction; vec3 color;};
-uniform DirectionalLight directionalLights[NUM_DIR_LIGHTS];
-#endif
-#if NUM_HEMI_LIGHTS > 0
-struct HemisphereLight {vec3 direction;vec3 skyColor;vec3 groundColor;};
-uniform HemisphereLight hemisphereLights[NUM_HEMI_LIGHTS];
-#endif
+void illuminate(vec3 color,vec3 direction,vec3 n,vec3 V,float rough,inout vec3 light,inout vec3 spec){
+ float nl=max(0.,dot(n,direction));
+ light+=color*(.125+.74*nl+backlight*max(0.,-dot(n,direction)));
+ spec+=color*.014*nl*pow(max(0.,dot(n,normalize(V+direction))),2./pow(rough,4.));
+}
 ${decodeNormal}
 vec2 coord(vec2 id,vec2 xy){
  vec2 uv=xy*.5+.5;
@@ -323,6 +337,7 @@ void main(){
  #else
  if(diagnostic!=2&&coverage<threshold)discard;
  #endif
+ vec3 hit=eyeCenter+extent*rotation*(point+ray*(depthSum/coverage));
  #ifndef DEPTH_ONLY
  vec3 V=normalize(rotation*ray);
  vec3 n=normalize(transpose(inverse(rotation))*normalSum);
@@ -334,35 +349,60 @@ void main(){
   light+=mix(l.groundColor,l.skyColor,.5+.5*dot(n,l.direction));
  }
  #endif
- #if NUM_DIR_LIGHTS > 0
- #if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+ #ifdef TG_SURFACE_SHADOWS
  vec3 hitW=worldCenter+extent*worldRotation*(point+ray*(depthSum/coverage));
  vec3 nW=normalize(transpose(inverse(worldRotation))*normalSum);
  #endif
+ #if NUM_DIR_LIGHTS > 0
  #pragma unroll_loop_start
  for(int i=0;i<NUM_DIR_LIGHTS;i++){
   {
   DirectionalLight l=directionalLights[i];
   float sh=1.;
-  #if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-  #if UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS
-  {
+  #if defined(TG_SURFACE_SHADOWS) && UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS
    DirectionalLightShadow ds=directionalLightShadows[i];
    float nBias=max(ds.shadowNormalBias,extent*.035);
    vec4 sc=directionalShadowMatrix[i]*vec4(hitW+nW*nBias,1.);
    sh=getShadow(directionalShadowMap[i],ds.shadowMapSize,ds.shadowIntensity,ds.shadowBias,ds.shadowRadius,sc);
+  #endif
+  illuminate(l.color*sh,l.direction,n,V,rough,light,spec);
   }
+ }
+ #pragma unroll_loop_end
+ #endif
+ #if NUM_POINT_LIGHTS > 0
+ #pragma unroll_loop_start
+ for(int i=0;i<NUM_POINT_LIGHTS;i++){
+  {
+  IncidentLight l;
+  getPointLightInfo(pointLights[i],hit,l);
+  #if defined(TG_SURFACE_SHADOWS) && UNROLLED_LOOP_INDEX < NUM_POINT_LIGHT_SHADOWS && (defined(SHADOWMAP_TYPE_PCF) || defined(SHADOWMAP_TYPE_BASIC))
+  PointLightShadow ps=pointLightShadows[i];
+  vec4 sc=pointShadowMatrix[i]*vec4(hitW+nW*max(ps.shadowNormalBias,extent*.035),1.);
+  if(l.visible)l.color*=getPointShadow(pointShadowMap[i],ps.shadowMapSize,ps.shadowIntensity,ps.shadowBias,ps.shadowRadius,sc,ps.shadowCameraNear,ps.shadowCameraFar);
   #endif
+  if(l.visible)illuminate(l.color,l.direction,n,V,rough,light,spec);
+  }
+ }
+ #pragma unroll_loop_end
+ #endif
+ #if NUM_SPOT_LIGHTS > 0
+ #pragma unroll_loop_start
+ for(int i=0;i<NUM_SPOT_LIGHTS;i++){
+  {
+  IncidentLight l;
+  getSpotLightInfo(spotLights[i],hit,l);
+  #if defined(TG_SURFACE_SHADOWS) && UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS
+  SpotLightShadow ss=spotLightShadows[i];
+  vec4 sc=spotLightMatrix[i]*vec4(hitW+nW*max(ss.shadowNormalBias,extent*.035),1.);
+  if(l.visible)l.color*=getShadow(spotShadowMap[i],ss.shadowMapSize,ss.shadowIntensity,ss.shadowBias,ss.shadowRadius,sc);
   #endif
-  float nl=max(0.,dot(n,l.direction));
-  light+=l.color*sh*(.125+.74*nl+backlight*max(0.,-dot(n,l.direction)));
-  spec+=l.color*sh*.014*nl*pow(max(0.,dot(n,normalize(V+l.direction))),2./pow(rough,4.));
+  if(l.visible)illuminate(l.color,l.direction,n,V,rough,light,spec);
   }
  }
  #pragma unroll_loop_end
  #endif
  #endif
- vec3 hit=eyeCenter+extent*rotation*(point+ray*(depthSum/coverage));
  vec4 clip=projectionMatrix*vec4(hit,1.);
  #ifdef PLANE_DEPTH
  gl_FragDepth=gl_FragCoord.z;

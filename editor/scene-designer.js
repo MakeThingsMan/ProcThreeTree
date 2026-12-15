@@ -8,7 +8,10 @@ import { modelInstances } from './scene-models.js'
 import { landscape } from './scene-landscape.js'
 import { brushes } from './scene-brushes.js'
 import { treeSite } from './scene-terrain.js'
-import { newScene, readScene, sceneHistory, selectEntities } from './scene-document.js'
+import { newScene, readScene, packScene, sceneByteLimit, sceneHistory, selectEntities } from './scene-document.js'
+import { sceneComponents } from './scene-components.js'
+import { createRuntime } from './scene-blueprints-runtime.js'
+import { materialRecipe } from './scene-materials.js'
 import { recoverScene, rememberScene } from './scene-recovery.js'
 import { svg } from './icons.js'
 import { sceneDocks, transformInspector, viewCompass } from './scene-workspace.js'
@@ -17,7 +20,6 @@ import './scene-designer.css'
 const $ = (id) => document.getElementById(id)
 const trees = assetCatalog.filter((item) => item.isTree)
 const assetByName = new Map(trees.map((item) => [item.name, item]))
-const options = { detail: 0.12, resolution: 256, meshlets: false }
 const id = () => 'id-' + Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join('-')
 const delta = (before, after) => [before, after]
 const matches = (name, query) => name.toLowerCase().includes(query.trim().toLowerCase())
@@ -45,7 +47,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   let hand = false, local = false
   const models = modelInstances(world)
   const inspect = transformInspector((prop, axis, value) => {
-    history.run({ entities: entities().map((e) => delta(e, { ...e, [prop]: e[prop].with(axis, value) })) })
+    changeItems(entities().map((e) => delta(e, { ...e, [prop]: e[prop].with(axis, value) })))
   })
   function light({ sun: intensity, azimuth, shadows, sky }) {
     $('sceneSun').value = intensity
@@ -74,6 +76,9 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   let scene = newScene(), selected = new Set(), active = false, edit = null, land, forest,
     revision = 0, snapshot, recovery = true, savedCamera, gesture, preview, lastPlan, lastModels, lastAtlases
   let modelByEntity = new Map()
+  let authoring, runtime, paused = false, seconds = 0, pendingBuild, buildError
+  const allItems = () => [...scene.entities,...scene.objects]
+  const editable = () => active && !authoring && !components.play.previewing()
   const collapsed = new Set()
   const previews = new Map()
   const markers = new T.Group()
@@ -83,7 +88,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const markerMaterial = new T.LineBasicMaterial({ color: 0xffab4c, depthTest: false })
   const ray = new T.Raycaster()
   const pointer = new T.Vector2()
-  const history = sceneHistory((update, command) => {
+  const commands = sceneHistory((update, command) => {
     const previous = scene.environment
     painter.finish(false)
     scene = update(scene)
@@ -91,18 +96,47 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (command.terrain) land.update(scene.terrain,command.terrain[0].keys())
     if (scene.environment !== previous) {
       light(scene.environment)
+      components.lights.refresh()
       persist()
       historyChanged()
       return
     }
-    const present = new Set(scene.entities.map((e) => e.id))
+    const present = new Set(allItems().map((e) => e.id))
     selected = new Set([...selected].filter((id) => present.has(id)))
     if (command.models) models.retain(scene.models)
     if (active) project.changed(command)
     persist()
-    refresh()
+    if (active && !command.models && !command.entities?.length && !command.prefabs?.length &&
+        !command.terrain && !['quality','materials','terrain','liveRoots'].some(k => command.settings?.[k]))
+      refreshSelection()
+    else refresh()
   })
-  const project = sceneProject({ trees, current: () => scene, history, notify, id, models, place, selection: () => entities() })
+  const history = {
+    run(command) {
+      if (authoring) return
+      if (
+        scene.cameraId &&
+        command.objects?.some(([before, after]) => before?.id === scene.cameraId && !after)
+      )
+        command.settings = { ...command.settings, cameraId: [scene.cameraId, null] }
+      commands.run(command)
+    },
+    undo: () => !authoring && commands.undo(),
+    redo: () => !authoring && commands.redo(),
+    clear: commands.clear,
+    get canUndo() {
+      return !authoring && commands.canUndo
+    },
+    get canRedo() {
+      return !authoring && commands.canRedo
+    },
+  }
+  function changeItems(changes) {
+    const groups = { entities: [], objects: [] }
+    for (const pair of changes) groups[(pair[0] ?? pair[1]).kind ? 'objects' : 'entities'].push(pair)
+    history.run(groups)
+  }
+  const project = sceneProject({ trees, current: () => scene, history, notify, id, models, place, selection: () => entities().filter(e=>e.prefab) })
   function boxes() {
     const props = new Set(scene.prefabs.filter(p => p.model).map(p => p.id))
     return scene.entities.filter(e => !e.hidden && props.has(e.prefab)).map(bounds)
@@ -118,6 +152,88 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       for (const btn of $('sceneTools').querySelectorAll('[data-transform]')) btn.ariaPressed = 'false'
       invalidate()
     }})
+  const components = sceneComponents({
+    world,
+    renderer,
+    camera,
+    controls,
+    canvas,
+    id,
+    notify,
+    invalidate,
+    sun,
+    ambient,
+    bounds,
+    frame,
+    select,
+    editable,
+    selected: entities,
+    current: () => scene,
+    run: history.run,
+    playing: () => !!authoring,
+    ground(e) {
+      point(e)
+      return hitGround()
+    },
+    terrain: () => land?.group,
+    forest: () => forest,
+    props: () => models.group,
+    start,
+    stop,
+    paused: () => paused,
+    pause(value) {
+      paused = value
+      invalidate()
+    },
+    pack: () => packScene(scene),
+    sceneByteLimit,
+    async ready() {
+      let task
+      do {
+        task = pendingBuild
+        await task
+      } while (task !== pendingBuild)
+      if (buildError) throw buildError
+      if (!active || preview || gesture) throw Error('Finish editing before baking or exporting.')
+    },
+  })
+  function start() {
+    if (!active || authoring) return
+    release({}, false)
+    endPreview(false)
+    painter.cancel()
+    project.close()
+    const copy = structuredClone(scene)
+    runtime = createRuntime(copy)
+    authoring = { scene, position: camera.position.clone(), target: controls.target.clone() }
+    scene = copy
+    seconds = 0
+    paused = false
+    gizmo.detach()
+    gizmo.enabled = false
+    controls.enabled = !scene.objects.some((o) => o.id === scene.cameraId && !o.hidden)
+    document.body.classList.add('scenePlaying')
+    for (const key of ['sceneAssets', 'sceneInspector', 'sceneHierarchy']) $(key).inert = true
+    refresh()
+  }
+  function stop() {
+    if (!authoring) return
+    runtime.dispose()
+    runtime = null
+    scene = authoring.scene
+    controls.enabled = true
+    camera.position.copy(authoring.position)
+    controls.target.copy(authoring.target)
+    controls.update()
+    authoring = null
+    paused = false
+    seconds = 0
+    document.body.classList.remove('scenePlaying')
+    for (const key of ['sceneAssets', 'sceneInspector', 'sceneHierarchy']) $(key).inert = false
+    project.open()
+    grid()
+    refresh()
+  }
   function persist() {
     rememberScene(scene).catch(() => {
       if (recovery) notify('Scene recovery is unavailable. Use Save to keep your scene.')
@@ -141,7 +257,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     sun.shadow.camera.updateProjectionMatrix()
   }
   const prefabMap = () => new Map(scene.prefabs.map((p) => [p.id, p]))
-  function entities() { return scene.entities.filter((e) => selected.has(e.id) && !e.hidden) }
+  function entities() { return allItems().filter((e) => selected.has(e.id) && !e.hidden) }
   function transformMode(mode) {
     if (painter.tool) painter.cancel()
     hand = mode === 'hand'
@@ -156,6 +272,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     invalidate()
   }
   function select(ids, event = {}) {
+    if (authoring) return
+    if (painter.tool) painter.cancel()
     project.clear()
     selected = selectEntities(selected, ids, event.ctrlKey || event.metaKey ? 'toggle' : event.shiftKey ? 'add' : 'replace')
     refreshSelection(false)
@@ -172,7 +290,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       markers.add(marker)
     }
     gizmo.detach()
-    if (items.length && !hand && !painter.tool) {
+    if (items.length && !hand && !painter.tool && !authoring) {
       selectionBounds(items).getCenter(pivot.position)
       pivot.position.y = Math.min(...items.map((e) => e.position[1]))
       pivot.rotation.set(0, 0, 0)
@@ -181,13 +299,15 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       pivot.updateMatrixWorld()
       gizmo.attach(pivot)
     }
-    inspect(items, items[0] && (items[0].override?.species ?? assetName(prefabMap().get(items[0].prefab))))
-    $('sceneCount').textContent = scene.entities.length.toLocaleString()
+    inspect(items, items[0] && (items[0].name ?? items[0].override?.species ?? assetName(prefabMap().get(items[0].prefab))))
+    $('sceneMakePrefab').hidden = !items.some(o=>o.prefab)
+    $('sceneCount').textContent = (scene.entities.length + scene.objects.length).toLocaleString()
+    components.refresh()
     $('sceneGround').ariaPressed = String(!items.length)
     $('sceneContext').hidden = !!items.length
     painter.refresh()
     $('sceneHint').textContent = items.length
-      ? items.length + ' selected · Double-click a tree to edit its recipe'
+      ? items.length + ' selected · Right-click to create an object'
       : 'Drag prefabs to place  ·  Alt + drag to orbit  ·  Middle mouse to pan'
     for (const key of ['sceneFrame', 'sceneDuplicate', 'sceneDelete']) $(key).disabled = !items.length
     if (redrawHierarchy) hierarchy()
@@ -207,10 +327,11 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       if (!groups.has(e.prefab)) groups.set(e.prefab, [])
       groups.get(e.prefab).push(e)
     }
-    for (const prefab of scene.prefabs) {
+    groups.set(null, scene.objects)
+    for (const prefab of [{ id: null, name: 'Objects' }, ...scene.prefabs]) {
       const name = assetName(prefab)
       const rows = groups.get(prefab.id)
-      if (!rows) continue
+      if (!rows?.length) continue
       const group = document.createElement('details')
       group.open = !!query || !collapsed.has(prefab.id)
       group.addEventListener('toggle', () => {
@@ -220,35 +341,57 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       })
       const title = document.createElement('summary')
       title.textContent = name + ' · ' + rows.length
-      title.insertAdjacentHTML('afterbegin', svg('Trees'))
+      title.insertAdjacentHTML('afterbegin', svg(prefab.id ? 'Trees' : 'Boxes'))
       group.append(title)
-      for (const [i, e] of rows.entries()) {
-        const label = (e.override?.species ?? name) + ' ' + (i + 1)
-        if (!matches(label, query) && !matches(name, query)) continue
-        const row = document.createElement('div')
-        row.className = 'sceneEntity'
-        const pick = button(label)
-        pick.insertAdjacentHTML('afterbegin', svg('Box'))
-        pick.title = label
-        pick.classList.toggle('hiddenObject', !!e.hidden)
-        pick.dataset.entity = e.id
-        pick.setAttribute('aria-pressed', String(selected.has(e.id)))
-        pick.onclick = (event) => { if (event.detail < 2) select([e.id], event) }
-        pick.ondblclick = () => openRecipe(e)
-        const visibility = button('')
-        visibility.innerHTML = svg(e.hidden ? 'EyeOff' : 'Eye')
-        visibility.setAttribute('aria-label', (e.hidden ? 'Show ' : 'Hide ') + label)
-        visibility.onclick = () => history.run({ entities: [delta(e, { ...e, hidden: !e.hidden })] })
-        row.append(pick, visibility)
-        group.append(row)
+      let cursor = 0
+      function page() {
+        const end = group.childElementCount + 150
+        while (cursor < rows.length && group.childElementCount < end) {
+          const i = cursor++,
+            e = rows[i]
+          const label = e.name ?? (e.override?.species ?? name) + ' ' + (i + 1)
+          if (!matches(label, query) && !matches(name, query)) continue
+          const row = document.createElement('div')
+          row.className = 'sceneEntity'
+          const pick = button(label)
+          pick.insertAdjacentHTML(
+            'afterbegin',
+            svg(e.camera ? 'Camera' : e.wind ? 'Wind' : e.light ? 'Sun' : 'Box'),
+          )
+          pick.title = label
+          pick.classList.toggle('hiddenObject', !!e.hidden)
+          pick.dataset.entity = e.id
+          pick.setAttribute('aria-pressed', String(selected.has(e.id)))
+          pick.onclick = (event) => {
+            if (event.detail < 2) select([e.id], event)
+          }
+          pick.ondblclick = () => openRecipe(e)
+          const visibility = button('')
+          visibility.innerHTML = svg(e.hidden ? 'EyeOff' : 'Eye')
+          visibility.setAttribute('aria-label', (e.hidden ? 'Show ' : 'Hide ') + label)
+          visibility.onclick = () => changeItems([delta(e, { ...e, hidden: !e.hidden })])
+          row.append(pick, visibility)
+          group.append(row)
+        }
+        if (cursor < rows.length) {
+          const more = button('Show more…')
+          more.onclick = () => {
+            more.remove()
+            page()
+          }
+          group.append(more)
+        }
       }
+      page()
       if (group.childElementCount > 1) host.append(group)
     }
-    if (!host.childElementCount && query) host.innerHTML = '<p class="sceneEmpty">No matching trees</p>'
+    if (!host.childElementCount && query)
+      host.innerHTML = '<p class="sceneEmpty">No matching objects</p>'
     if (focused) host.querySelector('[data-entity="' + focused + '"]')?.focus({ preventScroll: true })
     host.scrollTop = scroll
   }
   function place(source, point) {
+    if (!editable()) return
     if (!point) {
       const p = controls.target
       ray.set(new T.Vector3(p.x, 8192, p.z), new T.Vector3(0, -1, 0))
@@ -266,12 +409,12 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     const props = boxes(), uneven = props.length || scene.terrain.heights.some(Boolean)
     let fitted = 0
     for (const e of scene.entities) {
-      if (e.hidden || p.get(e.prefab).model) continue
-      const base = e.override ?? p.get(e.prefab).recipe
+      if ((e.hidden && !authoring) || p.get(e.prefab).model) continue
+      const base = materialRecipe(scene,e,e.override ?? p.get(e.prefab).recipe)
       const fit = scene.liveRoots && (uneven || e.position[1] || e.rotation[0] || e.rotation[2])
       const recipe = e.rootBake ? {...base,rootSite:e.rootBake} :
         fit && fitted < 32 ? treeSite(scene.terrain,e,base,props) : base
-      const key = e.override || recipe !== base ? JSON.stringify(recipe) : e.prefab
+      const key = e.override || recipe !== base ? JSON.stringify(recipe) : e.prefab + '/' + (e.materialId ?? '')
       if (!indices.has(key)) {
         if (!e.rootBake && recipe !== base) fitted++
         indices.set(key, models.length)
@@ -291,18 +434,31 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   async function rebuild() {
     const serial = ++revision
+    buildError = null
+    const targets = new Set()
+    if (authoring) {
+      const scripts = new Map(scene.blueprints.map(g => [g.id, g]))
+      for (const e of allItems()) {
+        for (const node of scripts.get(e.blueprintId)?.nodes ?? []) {
+          if (['toggleVisible', 'setVisible', 'addTransform', 'setTransform'].includes(node.type))
+            targets.add(node.params.target || e.id)
+        }
+      }
+    }
     let byEntity
     try {
       for (const model of scene.models) {
         await models.load(model.data)
         if (serial !== revision) { models.retain(scene.models); return }
       }
-      byEntity = models.draw(scene, previews)
+      byEntity = models.draw(scene, previews, targets)
     } catch (error) {
       if (serial !== revision) return
+      buildError = error
       notify('Could not load scene model: ' + error.message)
-      byEntity = models.draw(scene, previews)
+      byEntity = models.draw(scene, previews, targets)
     }
+    components.surfaces.apply()
     modelByEntity = byEntity
     const next = plan()
     if (!next.instances.length) {
@@ -315,29 +471,47 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       return
     }
     try {
-      const models = await cache.load(next, options, () => {})
-      if (!models || serial !== revision) return
-      const atlases = needsForestAtlas(next) ? await cache.bake(renderer, models, () => {}) : undefined
+      const trees = await cache.load(next, components.play.options(), () => {})
+      if (!trees || serial !== revision) return
+      const lod = components.play.lodOptions()
+      const adaptive = needsForestAtlas(next) || next.instances.length > lod.nearBudget
+      const atlases = adaptive ? await cache.bake(renderer, trees, () => {}) : undefined
       if (serial !== revision) return
-      const result = assembleForest(next, models, atlases)
+      for (const item of next.instances) byEntity.set(item.id, trees[item.model])
+      if (authoring) {
+        const batches = new Map()
+        const items = new Map(scene.entities.map(e => [e.id, e]))
+        next.instances = next.instances.filter(item => {
+          const e = items.get(item.id)
+          if (!targets.has(e.id)) return !e.hidden
+          if (!batches.has(item.model)) batches.set(item.model, [])
+          batches.get(item.model).push(e)
+          return false
+        })
+        for (const [index, entities] of batches) models.batch(trees[index], entities, true)
+      }
+      const result = assembleForest(next, trees, atlases, lod)
       replaceForest(result)
       lastPlan = next
-      lastModels = models
+      lastModels = trees
       lastAtlases = atlases
       modelByEntity = byEntity
-      for (const item of next.instances) modelByEntity.set(item.id, models[item.model])
-      cache.retain(models)
-      if (!gesture && !preview) refreshSelection()
+      cache.retain(trees)
+      if (!gesture && !preview) refreshSelection(false)
       invalidate()
     } catch (error) {
-      if (serial === revision) notify('Could not build scene trees: ' + error.message)
+      if (serial === revision) { buildError = error; notify('Could not build scene trees: ' + error.message) }
     }
   }
   function refresh() {
-    if (active) { refreshSelection(); rebuild() }
+    if (active) {
+      refreshSelection()
+      pendingBuild = rebuild().catch(error=>{buildError=error;notify(error.message)})
+    }
     else historyChanged()
   }
   function bounds(e) {
+    if (e.kind) return new T.Box3().setFromCenterAndSize(new T.Vector3(...e.position),new T.Vector3(...e.scale))
     const model = modelByEntity.get(e.id)
     const height = (e.override ?? scene.prefabs.find((p) => p.id === e.prefab)?.recipe)?.height ?? 12
     const box = model?.bounds.clone() ?? new T.Box3(new T.Vector3(-height / 4, 0, -height / 4), new T.Vector3(height / 4, height, height / 4))
@@ -352,7 +526,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     return box
   }
   function frame(all = false) {
-    const items = all ? scene.entities.filter((e) => !e.hidden) : entities()
+    const items = all ? allItems().filter((e) => !e.hidden) : entities()
     const box = items.length ? selectionBounds(items) : null
     const center = box?.getCenter(new T.Vector3()) ?? new T.Vector3()
     const size = box?.getSize(new T.Vector3()).length() ?? 80
@@ -373,7 +547,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   function pick() {
     let hit, distance = Infinity
     const at = new T.Vector3()
-    for (const e of scene.entities) {
+    for (const e of allItems()) {
       if (e.hidden || !ray.ray.intersectBox(bounds(e), at)) continue
       const d = ray.ray.origin.distanceToSquared(at)
       if (d < distance) { hit = e; distance = d }
@@ -381,15 +555,16 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     return hit
   }
   function remove() {
-    history.run({ entities: entities().map((e) => delta(e, null)) })
+    changeItems(entities().map((e) => delta(e, null)))
   }
   function duplicate() {
     const items = entities()
-    if (scene.entities.length + items.length > 20000) return
+    if (scene.entities.length + items.filter(e=>e.prefab).length > 20000 ||
+        scene.objects.length + items.filter(e=>e.kind).length > 2048) return
     const offset = (v) => v > 16382 ? v - 2 : v + 2
     const copies = items.map((e) => ({ ...e, id: id(), position: [offset(e.position[0]), e.position[1], offset(e.position[2])] }))
     selected = new Set(copies.map((e) => e.id))
-    history.run({ entities: copies.map((e) => delta(null, e)) })
+    changeItems(copies.map((e) => delta(null, e)))
   }
   function beginPreview() {
     preview = { items: entities(), pivot: pivot.matrixWorld.clone().invert(), updates: [] }
@@ -403,9 +578,10 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       world.add(copy)
     }
     models.draw(scene, previews)
+    components.surfaces.apply()
     if (lastPlan && previews.size) {
       const rest = { ...lastPlan, instances: lastPlan.instances.filter((item) => !previews.has(item.id)) }
-      replaceForest(assembleForest(rest, lastModels, lastAtlases))
+      replaceForest(assembleForest(rest, lastModels, lastAtlases,components.play.lodOptions()))
     }
   }
   function movePreview(matrix) {
@@ -436,7 +612,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     for (const copy of previews.values()) world.remove(copy)
     previews.clear()
     markers.visible = true
-    if (commit && changes.length) history.run({ entities: changes })
+    if (commit && changes.length) changeItems(changes)
     else refresh()
   }
   gizmo.addEventListener('mouseDown', () => { controls.enabled = false; beginPreview() })
@@ -448,7 +624,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   gizmo.addEventListener('mouseUp', () => { controls.enabled = true; endPreview(true) })
   gizmo.addEventListener('change', invalidate)
   canvas.addEventListener('pointerdown', (e) => {
-    if (!active || e.button !== 0) return
+    if (!editable() || e.button !== 0) return
     if (painter.tool && !e.altKey) {
       e.stopImmediatePropagation()
       point(e)
@@ -460,7 +636,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     gizmo.enabled = !e.altKey && !hand
   }, true)
   canvas.addEventListener('pointerdown', (e) => {
-    if (!active || e.altKey || hand || e.button !== 0 || gizmo.dragging || gizmo.axis) return
+    if (!editable() || e.altKey || hand || e.button !== 0 || gizmo.dragging || gizmo.axis) return
     point(e)
     const hit = pick()
     const ground = hitGround()
@@ -511,7 +687,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       const rect = canvas.getBoundingClientRect()
       const between = (value, min, max) => value >= Math.min(min, max) && value <= Math.max(min, max)
       const ids = []
-      for (const entity of scene.entities) {
+      for (const entity of allItems()) {
         if (entity.hidden) continue
         const at = bounds(entity).getCenter(new T.Vector3()).project(camera)
         if (at.z >= -1 && at.z <= 1 &&
@@ -524,7 +700,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   canvas.addEventListener('pointerup', (e) => release(e, true))
   canvas.addEventListener('pointercancel', (e) => release(e, false))
   canvas.addEventListener('dblclick', (e) => {
-    if (!active || e.altKey || hand || painter.tool) return
+    if (!editable() || e.altKey || hand || painter.tool) return
     point(e)
     const hit = pick()
     if (hit) openRecipe(hit)
@@ -574,6 +750,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   $('sceneDuplicate').onclick = duplicate
   $('sceneDelete').onclick = remove
   function openRecipe(entity) {
+    if (entity.kind) return frame()
     if (edit || entity.hidden) return
     const prefab = prefabMap().get(entity.prefab)
     if (prefab.model) return frame()
@@ -601,6 +778,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   function exit(keepView = false) {
     if (!active) return
+    stop()
+    components.exit()
     if (painter.tool) painter.cancel()
     release({}, false)
     endPreview(false)
@@ -629,6 +808,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   async function enter(file, resume = false) {
     if (active && !file) return
+    stop()
     if (painter.tool) painter.cancel()
     const first = !active && !savedCamera
     if (file || first) {
@@ -685,17 +865,50 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     redo: history.redo,
     get canUndo() { return history.canUndo },
     get canRedo() { return history.canRedo },
-    project: () => scene,
-    render() {
+    project: () => authoring?.scene ?? scene,
+    get animating(){ return !!authoring && !paused },
+    render(dt = 0) {
+      if (authoring && !paused) {
+        dt = Math.min(.1,dt)
+        seconds += dt
+        try { runtime.tick(seconds,dt) }
+        catch(error){ paused=true;components.play.refresh();notify(error.message) }
+      }
+      if (authoring) models.sync()
+      components.tick(seconds,dt)
+      const view = components.play.renderCamera()
+      const editing = editable()
+      markers.visible = editing && !preview
+      gizmo.enabled = editing && !painter.tool && !hand
+      gizmo.getHelper().visible = editing && !!gizmo.object
+      land.grid.value = editing && $('sceneGrid').ariaPressed==='true' ? +$('sceneSpacing').value : 0
       compass()
       world.updateMatrixWorld()
-      forest?.updateLOD?.(camera)
+      forest?.updateLOD?.(view)
       const shadows = renderer.shadowMap.enabled
-      renderer.shadowMap.enabled = sun.castShadow
-      try { renderer.render(world, camera) } finally { renderer.shadowMap.enabled = shadows }
+      const size = components.play.shadows()
+      if (authoring && !paused && size && sun.castShadow) renderer.shadowMap.needsUpdate = true
+      if (size && size !== sun.shadow.mapSize.x) {
+        sun.shadow.dispose()
+        sun.shadow.map = sun.shadow.mapPass = null
+        sun.shadow.mapSize.set(size,size)
+        renderer.shadowMap.needsUpdate = true
+      }
+      renderer.shadowMap.enabled = sun.castShadow && !!size
+      try {
+        components.lights.beforeRender()
+        renderer.render(world, view)
+      } finally {
+        components.lights.afterRender()
+        renderer.shadowMap.enabled = shadows
+      }
     },
     key(event) {
-      if (!active) return false
+      if (!active || document.querySelector('dialog[open]')) return false
+      if (authoring) {
+        if (event.key==='Escape') stop()
+        return false
+      }
       const key = event.key.toLowerCase()
       const mod = event.ctrlKey || event.metaKey
       const historyKey = mod && (key === 'z' || key === 'y')
@@ -703,7 +916,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
           !(historyKey && event.target.matches('.scenePanel :is(input[type=range],input[type=checkbox],select)')))
         return false
       if (mod && key === 'd') duplicate()
-      else if (mod && key === 'a') select(scene.entities.filter((e) => !e.hidden).map((e) => e.id))
+      else if (mod && key === 'a') select(allItems().filter((e) => !e.hidden).map((e) => e.id))
       else if (event.shiftKey && key === ' ') $('sceneMax').click()
       else if (!mod && key === 'q') transformMode('hand')
       else if (historyKey) event.shiftKey || key === 'y' ? history.redo() : history.undo()

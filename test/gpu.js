@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 // Run a self-checking WebGL2 fixture with a temporary profile, no automation API.
 import { build } from 'esbuild'
+import { unzipSync } from 'fflate'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -35,10 +36,15 @@ const bundle = (
     },
   })
 ).outputFiles
+let player
 const server = createServer(async (req, res) => {
   if (req.method === 'POST') {
     const data = []
     for await (const part of req) data.push(part)
+    if (req.url === '/scene.zip' && process.argv.includes('--scene-designer')) {
+      player = unzipSync(Buffer.concat(data))
+      return res.end('ok')
+    }
     const msg = Buffer.concat(data).toString()
     if (req.url === '/result') {
       res.end('ok')
@@ -52,6 +58,18 @@ const server = createServer(async (req, res) => {
       writeFileSync('dist/test' + req.url + '.png', Buffer.from(msg.split(',')[1], 'base64'))
       res.end('ok')
     } else res.end()
+  } else if (player && req.url.startsWith('/player/')) {
+    const name = req.url.slice('/player/'.length)
+    if (name.endsWith('.js')) res.setHeader('Content-Type', 'text/javascript')
+    if (name === 'index.html') {
+      res.setHeader('Content-Type', 'text/html')
+      res.end(Buffer.from(player[name]).toString().replaceAll(
+        'https://cdn.jsdelivr.net/npm/three@0.187.0/', './three/',
+      ))
+    } else if (/^three\/(?:\w+\/)+[\w.]+\.js$/.test(name)) {
+      res.end(readFileSync('node_modules/' + name))
+    } else if (Object.hasOwn(player, name)) res.end(player[name])
+    else res.writeHead(404).end()
   } else if (process.argv.includes('--editor')) {
     // The injected fixture pushes the page's charset declaration past the first 1024 bytes.
     res.setHeader('Content-Type', 'text/html; charset=utf-8')

@@ -3,6 +3,8 @@
 import * as T from 'three'
 
 export function windUniforms() {
+  const zoneCount = { value: 0 }
+  const zones = { value: new Float32Array(8 * 8) }
   const clock = { value: 0 },
     force = { value: 0 },
     breeze = { value: new T.Vector2(1, 0) },
@@ -16,10 +18,19 @@ export function windUniforms() {
     flutter,
     flutterHz,
     period,
+    zoneCount,
+    zones,
     update(
       seconds,
       strength = 0.5,
-      { direction = 0, speed = 1, flutter: amount = 1, flutterHz: hz = 0, loopSeconds = 0 } = {},
+      {
+        direction = 0,
+        speed = 1,
+        flutter: amount = 1,
+        flutterHz: hz = 0,
+        loopSeconds = 0,
+        fields = [],
+      } = {},
     ) {
       if (
         ![seconds, strength, direction, speed, amount, hz, loopSeconds].every(Number.isFinite) ||
@@ -41,6 +52,8 @@ export function windUniforms() {
       breeze.value.set(Math.cos(a), Math.sin(a))
       flutter.value = amount
       flutterHz.value = hz
+      zoneCount.value = Math.min(8, fields.length)
+      for (let i = 0; i < zoneCount.value; i++) zones.value.set(fields[i], i * 8)
     },
   }
 }
@@ -59,12 +72,17 @@ export function windShader(material, state, height, attribute = '', sway = true,
       tgFlutterHz: state.flutterHz,
       tgBreeze: state.breeze,
       tgHeight: height,
+      tgZoneCount: state.zoneCount,
+      tgZones: state.zones,
     })
     shader.vertexShader =
       `
+      #define TG_TREE_WIND
       uniform float tgTime,tgStrength,tgFlutter,tgHeight,tgFlutterHz;
       uniform vec2 tgBreeze;
       uniform float tgPeriod;
+      uniform int tgZoneCount;
+      uniform vec4 tgZones[16];
       ${pin() ? 'attribute float ' + pin() + ';' : ''}
       // A sprite loop needs whole cycles of each oscillator, including the
       // secondary flutter harmonic. Ordinary viewport wind stays continuous.
@@ -78,8 +96,13 @@ export function windShader(material, state, height, attribute = '', sway = true,
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
-      #include <begin_vertex>
+      #ifdef TG_IMPOSTOR
+        vec3 transformed=vec3(0.,tgHeight,0.);
+      #else
+        #include <begin_vertex>
+      #endif
       if(tgStrength>0.){
+        vec3 tgRest=transformed;
         mat4 tgMat=modelMatrix;
         #ifdef USE_INSTANCING
           tgMat=tgMat*instanceMatrix;
@@ -91,18 +114,36 @@ export function windShader(material, state, height, attribute = '', sway = true,
         // the solved vector keeps the authored amplitude under uniform scale.
         float tgDet=tgX.x*tgZ.y-tgX.y*tgZ.x;
         vec2 tgWind=tgBreeze;
-        if(tgXL>1e-5 && tgZL>1e-5 && abs(tgDet)>1e-5*tgXL*tgZL){
-          tgWind=normalize(vec2(dot(tgBreeze,vec2(tgZ.y,-tgZ.x)),
-                                dot(tgBreeze,vec2(-tgX.y,tgX.x))))*sign(tgDet);
+        float tgForce=tgStrength;
+        float tgLocalFlutter=tgFlutter;
+        if(tgZoneCount>0){
+            vec2 velocity=vec2(0.);
+            float flutterSum=0.;
+            for(int i=0;i<8;i++){
+              if(i>=tgZoneCount)break;
+              vec4 site=tgZones[2*i], flow=tgZones[2*i+1];
+              float factor=site.w<=0.?1.:1.-smoothstep(0.,site.w,distance(site.xyz,tgMat[3].xyz));
+              if(flow.w>0.)factor*=1.+.24*sin(tgTime*flow.w+tgOffset);
+              velocity+=flow.xy*factor;
+              flutterSum+=flow.z*length(flow.xy)*factor;
+            }
+            float magnitude=length(velocity);
+            tgWind=magnitude>.00001?velocity/magnitude:tgBreeze;
+            tgForce*=min(2.,magnitude);
+            tgLocalFlutter=min(2.,flutterSum/max(.001,magnitude));
         }
-        float tgGust=sin(tgAngle(1.72)+tgOffset+dot(position.xz,vec2(.35,.22)));
+        if(tgXL>1e-5 && tgZL>1e-5 && abs(tgDet)>1e-5*tgXL*tgZL){
+          tgWind=normalize(vec2(dot(tgWind,vec2(tgZ.y,-tgZ.x)),
+                                dot(tgWind,vec2(-tgX.y,tgX.x))))*sign(tgDet);
+        }
+        float tgGust=sin(tgAngle(1.72)+tgOffset+dot(tgRest.xz,vec2(.35,.22)));
         ${
           sway
             ? `
-          float tgWeight=clamp(position.y/max(.001,tgHeight),0.,1.);
+          float tgWeight=clamp(tgRest.y/max(.001,tgHeight),0.,1.);
           ${pin() ? 'tgWeight *= 1. - ' + pin() + ';' : ''}
-          float tgSway=tgStrength*tgWeight*tgWeight*min(1.,tgHeight*.55);
-          transformed.xz+=tgWind*tgSway*(.084+.112*tgGust+.047*sin(tgAngle(2.45)+position.y+tgOffset));
+          float tgSway=tgForce*tgWeight*tgWeight*min(1.,tgHeight*.55);
+          transformed.xz+=tgWind*tgSway*(.084+.112*tgGust+.047*sin(tgAngle(2.45)+tgRest.y+tgOffset));
         `
             : ''
         }
@@ -113,7 +154,7 @@ export function windShader(material, state, height, attribute = '', sway = true,
           float tgPhase=6.283185*tgLeaf.y+tgOffset;
           float tgRate=tgFlutterHz>0.?6.283185*tgFlutterHz:(8.+tgLeaf.z*7.);
           float tgT=tgAngle(tgRate)+tgPhase;
-          float tgTip=tgLeaf.x*tgLeaf.x*tgLeaf.w*tgStrength*tgFlutter*(.055+.13*tgLeaf.z);
+          float tgTip=tgLeaf.x*tgLeaf.x*tgLeaf.w*tgForce*tgLocalFlutter*(.055+.13*tgLeaf.z);
           float tgWave=sin(tgT)+.34*sin(tgAngle(tgRate*1.71)+2.71*tgPhase);
           transformed+=tgTip*(.78+.27*tgGust)*(normal*tgWave+vec3(tgWind.x,.35,tgWind.y)*.48*cos(tgT));
         `

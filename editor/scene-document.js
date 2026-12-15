@@ -1,6 +1,11 @@
 import { assetKind } from '../src/catalog.js'
 import { rules } from '../src/rules.js'
 import { rootSiteSettings } from '../src/root-site.js'
+import { readQuality, readCamera } from './scene-play-settings.js'
+import { readLight, readLighting } from './scene-lighting.js'
+import { readMaterials } from './scene-materials.js'
+import { readWind } from './scene-wind.js'
+import { readBlueprints } from './scene-blueprints-runtime.js'
 import { applySamples, layers, packTerrain, readTerrain } from './scene-terrain.js'
 
 const object = (v) => v && typeof v === 'object' && !Array.isArray(v)
@@ -15,6 +20,12 @@ export const newScene = () => ({
   version: 1,
   environment: { ...daylight },
   models: [],
+  objects: [],
+  quality: readQuality(),
+  cameraId: null,
+  lighting: readLighting(),
+  materials: [],
+  blueprints: [],
   terrain: readTerrain({ size: 256, resolution: 257, heights: Array(257 ** 2).fill(0) }),
   brushes: [],
   liveRoots: true,
@@ -80,14 +91,40 @@ export function readScene(input) {
   const resolved = Array.from(overrides, recipe)
   const prefabIds = new Set(p.map((v) => v.id))
   const staticIds = new Set(p.filter((v) => v.model).map((v) => v.id))
-  const e = clean(entities, ({ id, prefab, position, rotation, scale, hidden, override, rootBake }) => {
+  const materials = readMaterials(input.materials)
+  const materialIds = new Set(materials.map(m => m.id))
+  const blueprints = readBlueprints(input.blueprints)
+  const links = ({materialId,blueprintId}) => {
+    if (materialId != null && !materialIds.has(materialId)) throw Error('Unknown scene material.')
+    if (blueprintId != null && !blueprints.some(g => g.id === blueprintId)) throw Error('Unknown blueprint.')
+    return {...(materialId && {materialId}), ...(blueprintId && {blueprintId})}
+  }
+  if (!Array.isArray(input.objects ?? []) || input.objects?.length > 2048) throw Error('Invalid scene objects.')
+  const objects = clean(input.objects ?? [], (item) => {
+    const {id, name, kind, position, rotation, scale, hidden} = item
+    if (!['empty','camera','point','directional','spot','wind'].includes(kind) ||
+        !vector(position,-16384,16384) || !vector(rotation,-2*Math.PI,2*Math.PI) ||
+        !vector(scale,.01,100) || (hidden !== undefined && typeof hidden !== 'boolean'))
+      throw Error('Invalid scene object.')
+    const o = { id, name:nameOf(name), kind, position:[...position], rotation:[...rotation], scale:[...scale], ...links(item) }
+    if (hidden) o.hidden = true
+    if (kind === 'camera') o.camera = readCamera(item.camera)
+    if (kind === 'wind') o.wind = readWind(item.wind)
+    if (['point','directional','spot'].includes(kind)) o.light = readLight(item.light,kind)
+    return o
+  })
+  const cameraId = input.cameraId ?? null
+  if (cameraId !== null && !objects.some(o => o.id === cameraId && o.kind === 'camera'))
+    throw Error('Unknown active camera.')
+  const e = clean(entities, item => {
+    const { id, prefab, position, rotation, scale, hidden, override, rootBake } = item
     if (!prefabIds.has(prefab) || (staticIds.has(prefab) && override !== undefined) || !vector(position, -16384, 16384) ||
       !vector(rotation, -Math.PI * 2, Math.PI * 2) || !vector(scale, 0.01, 100) ||
       (hidden !== undefined && typeof hidden !== 'boolean'))
       throw Error('Invalid scene entity transform or prefab.')
     const value = Number.isInteger(override) && resolved[override] ? resolved[override] :
       override === undefined ? undefined : recipe(override)
-    return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale],
+    return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale], ...links(item),
       ...(hidden && { hidden }), ...(value && { override: value }),
       ...(rootBake != null && { rootBake: rootSiteSettings(rootBake) }) }
   })
@@ -106,6 +143,7 @@ export function readScene(input) {
     return { ...b, palette }
   })
   return { kind: input.kind, version: 1, environment: { ...environment }, terrain: readTerrain(terrain),
+    quality:readQuality(input.quality), lighting:readLighting(input.lighting), cameraId, objects, materials, blueprints,
     models, prefabs: p, entities: e, brushes, liveRoots: input.liveRoots ?? true }
 }
 
@@ -129,7 +167,7 @@ export function sceneHistory(set, limit = 60) {
         next.terrain = { ...document.terrain, heights: document.terrain.heights.slice(), weights: document.terrain.weights.slice() }
         applySamples(next.terrain, command.terrain[forward ? 1 : 0])
       }
-      for (const key of ['models', 'prefabs', 'entities', 'brushes']) {
+      for (const key of ['models', 'prefabs', 'entities', 'brushes', 'objects']) {
         if (!command[key]) continue
         const rows = new Map(document[key].map((entry) => [entry.id, entry]))
         if (first) {
@@ -154,7 +192,7 @@ export function sceneHistory(set, limit = 60) {
     get canRedo() { return !!redo.length },
     run(command) {
       if (!command.prefabs?.length && !command.entities?.length && !command.environment &&
-          !command.brushes?.length && !command.terrain && !command.settings) return
+          !command.brushes?.length && !command.terrain && !command.settings && !command.objects?.length) return
       command = { ...command, removed: {} }
       undo.push(command)
       if (undo.length > limit) undo.shift()

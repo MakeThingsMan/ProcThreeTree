@@ -80,6 +80,21 @@ async function run() {
   plain.dispose()
   scene.add(imp)
   scene.remove(blocker)
+  scene.remove(sun)
+  for (const lamp of [new T.PointLight(), new T.SpotLight()]) {
+    lamp.position.copy(sun.position)
+    lamp.intensity = 10000
+    lamp.castShadow = true
+    if (lamp.target) lamp.target = sun.target
+    scene.add(lamp)
+    const lit = meanLuma(readPixels(renderer, scene, cam, size))
+    scene.add(blocker)
+    const shadow = meanLuma(readPixels(renderer, scene, cam, size))
+    check(shadow.luma > 0 && shadow.luma < lit.luma * 0.9, `${lamp.type} failed: ${lit.luma} -> ${shadow.luma}`)
+    scene.remove(lamp, blocker)
+    lamp.dispose()
+  }
+  scene.add(sun)
   blocker.geometry.dispose()
   blocker.material.dispose()
   const prevSun = sun.intensity

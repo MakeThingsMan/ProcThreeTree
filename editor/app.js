@@ -2612,11 +2612,11 @@ function effectsAvailable() {
 function render(t, delta) {
   if (designer.active) {
     const moving = controls.enabled && controls.update(delta)
-    if (dirty) {
-      designer.render()
+    if (dirty || designer.animating) {
       dirty = false
+      designer.render(delta)
     }
-    return moving
+    return moving || designer.animating
   }
   siteEditor?.draw()
   if (controls.enabled) {
@@ -2632,7 +2632,7 @@ function render(t, delta) {
   if (windActive) {
     const target = woods.forest ?? tree
     target.updateWind(t * 0.001, windSettings.strength, windSettings)
-    if (!woods.active) renderer.shadowMap.needsUpdate = true
+    renderer.shadowMap.needsUpdate = true
     dirty = true
   }
   const effectsActive = effects.tick(t, effectsAvailable())

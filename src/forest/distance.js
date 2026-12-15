@@ -77,6 +77,7 @@ export function distanceBatch(tree, atlas, matrices, colours, options = {}) {
     receiveShadow: Boolean(options.impostorReceiveShadow),
     adaptive: true,
   })
+  tree.bindImpostorWind?.(far)
   const tint = new T.Color()
   for (let i = 0; i < far.count; i++) far.setColorAt(i, tint.fromArray(colours, 4 * i))
   far.instanceColor.setUsage(T.DynamicDrawUsage)

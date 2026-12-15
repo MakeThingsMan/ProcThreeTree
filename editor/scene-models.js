@@ -160,10 +160,12 @@ export async function loadModel(data) {
 }
 
 export function modelInstances(world) {
+  const updates = []
   const cache = new Map(),
     group = new T.Group()
   world.add(group)
   function clear() {
+    updates.length = 0
     for (const mesh of group.children) mesh.dispose()
     group.clear()
   }
@@ -183,7 +185,7 @@ export function modelInstances(world) {
     }
     return cache.get(data)
   }
-  function draw(scene, excluded) {
+  function draw(scene, excluded, targets) {
     clear()
     const models = new Map(scene.models.map((m) => [m.id, cache.get(m.data)]))
     const prefabs = new Map(scene.prefabs.map((p) => [p.id, models.get(p.model)]))
@@ -191,33 +193,46 @@ export function modelInstances(world) {
       byEntity = new Map()
     for (const e of scene.entities) {
       const model = prefabs.get(e.prefab)
-      if (!model || e.hidden || excluded.has(e.id)) continue
+      if (!model || (e.hidden && !targets?.has(e.id)) || excluded.has(e.id)) continue
       byEntity.set(e.id, model)
-      if (!batches.has(model)) batches.set(model, [])
-      batches.get(model).push(e)
+      const key = JSON.stringify([e.prefab, e.materialId, targets?.has(e.id)])
+      if (!batches.has(key)) batches.set(key, [])
+      batches.get(key).push(e)
     }
+    for (const entities of batches.values())
+      batch(byEntity.get(entities[0].id), entities, targets?.has(entities[0].id))
+    return byEntity
+  }
+  function batch(model, entities, animated) {
     const matrix = new T.Matrix4(),
       scale = new T.Vector3(),
       rotation = new T.Euler()
-    for (const [model, entities] of batches)
-      for (const part of model.children) {
-        const mesh = new T.InstancedMesh(part.geometry, part.material, entities.length)
-        // Three chooses face winding per draw, not per instance.
-        const mirror = part.matrix.determinant() < 0 && new T.Matrix4().makeScale(-1, 1, 1)
-        if (mirror) mesh.scale.x = -1
-        mesh.castShadow = mesh.receiveShadow = true
+    for (const part of model.children) {
+      const mesh = new T.InstancedMesh(part.geometry, part.material, entities.length)
+      mesh.customDepthMaterial = part.customDepthMaterial
+      mesh.customDistanceMaterial = part.customDistanceMaterial
+      mesh.userData.entityIds = entities.map((e) => e.id)
+      // Three chooses face winding per draw, not per instance.
+      const mirror = part.matrix.determinant() < 0 && new T.Matrix4().makeScale(-1, 1, 1)
+      if (mirror) mesh.scale.x = -1
+      mesh.castShadow = mesh.receiveShadow = true
+      function sync() {
         for (const [i, e] of entities.entries()) {
           matrix
             .makeRotationFromEuler(rotation.set(...e.rotation))
-            .scale(scale.fromArray(e.scale))
+            .scale(e.hidden ? scale.setScalar(0) : scale.fromArray(e.scale))
             .setPosition(...e.position)
             .multiply(part.matrix)
           if (mirror) matrix.premultiply(mirror)
           mesh.setMatrixAt(i, matrix)
         }
-        group.add(mesh)
+        mesh.instanceMatrix.needsUpdate = true
+        mesh.boundingSphere = null
       }
-    return byEntity
+      sync()
+      if (animated) updates.push(sync)
+      group.add(mesh)
+    }
   }
-  return { clear, retain, draw, load }
+  return { clear, retain, draw, batch, load, group, sync: () => updates.forEach((update) => update()) }
 }
