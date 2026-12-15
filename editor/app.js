@@ -57,6 +57,7 @@ import {
 } from '../src/plants/catalog.js'
 import { forestController } from './forest/controller.js'
 import { sceneDesigner } from './scene-designer.js'
+import { packScene, sceneByteLimit } from './scene-document.js'
 import { section, slider, choice, cardOptions } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import * as T from 'three'
@@ -2178,14 +2179,18 @@ const projects = projectsPanel({
 $('save').onclick = () => {
   timeline?.pause()
   const project = snapshot()
-  if (project) download(JSON.stringify(project, null, 2), filename() + '.json')
+  if (!project) return
+  const json = designer.active ? JSON.stringify(packScene(project)) : JSON.stringify(project, null, 2)
+  if (designer.active && new Blob([json]).size > sceneByteLimit)
+    return notify('Scene exceeds 32 MiB. Reduce embedded meshes before saving.', true)
+  download(json, filename() + '.json')
 }
 $('open').onclick = () => $('file').click()
 $('file').onchange = async (e) => {
   try {
     const file = e.target.files[0]
     if (!file) return
-    if (file.size > 32 * 1024 * 1024) throw Error('Choose a scene project up to 32 MiB.')
+    if (file.size > sceneByteLimit) throw Error('Choose a scene project up to 32 MiB.')
     const data = JSON.parse(await file.text())
     if (file.size > maxProjectFileSize && data?.kind !== 'treegen-scene')
       throw Error('Choose a plant or forest recipe up to 3 MiB.')

@@ -15,6 +15,18 @@ export const newScene = () => ({
   entities: [],
 })
 
+export const sceneByteLimit = 32 * 1024 * 1024
+
+export function packScene(scene) {
+  const overrides = [], indices = new Map()
+  const entities = scene.entities.map((entity) => {
+    if (!entity.override) return entity
+    if (!indices.has(entity.override)) indices.set(entity.override, overrides.push(entity.override) - 1)
+    return { ...entity, override: indices.get(entity.override) }
+  })
+  return { ...scene, entities, overrides }
+}
+
 export function readScene(input) {
   if (!object(input) || input.kind !== 'treegen-scene' || input.version !== 1)
     throw Error('Unsupported scene project.')
@@ -39,14 +51,19 @@ export function readScene(input) {
     return rules(v)
   }
   const p = clean(prefabs, ({ id, recipe: value }) => ({ id, recipe: recipe(value) }))
+  const overrides = input.overrides ?? []
+  if (!Array.isArray(overrides) || overrides.length > entities.length) throw Error('Invalid scene overrides.')
+  const resolved = Array.from(overrides, recipe)
   const prefabIds = new Set(ids)
   const e = clean(entities, ({ id, prefab, position, rotation, scale, hidden, override }) => {
     if (!prefabIds.has(prefab) || !vector(position, -16384, 16384) ||
       !vector(rotation, -Math.PI * 2, Math.PI * 2) || !vector(scale, 0.01, 100) ||
       (hidden !== undefined && typeof hidden !== 'boolean'))
       throw Error('Invalid scene entity transform or prefab.')
+    const value = Number.isInteger(override) && resolved[override] ? resolved[override] :
+      override === undefined ? undefined : recipe(override)
     return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale],
-      ...(hidden && { hidden }), ...(override !== undefined && { override: recipe(override) }) }
+      ...(hidden && { hidden }), ...(value && { override: value }) }
   })
   return { kind: input.kind, version: 1, terrain: { size: terrain.size, resolution: terrain.resolution,
     heights: [...terrain.heights] }, prefabs: p, entities: e }

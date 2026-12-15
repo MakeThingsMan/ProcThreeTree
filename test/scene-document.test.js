@@ -1,10 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newScene, sceneHistory, selectEntities } from '../editor/scene-document.js'
+import { newScene, packScene, sceneHistory, selectEntities } from '../editor/scene-document.js'
 import { readProject } from '../editor/projects.js'
 
 const prefab = { id: 'oak', recipe: { species: 'English Oak' } }
 const oak = { id: 'tree-1', prefab: 'oak', position: [0, 0, 0], rotation: [0, 1, 0], scale: [1, 1, 1] }
+
+test('duplicated recipe payloads serialize once and restore shared identity', () => {
+  const item = { ...oak, override: prefab.recipe }
+  const file = packScene({ ...newScene(), prefabs: [prefab], entities: [item, { ...item, id: 'copy' }] })
+  assert.equal(file.overrides.length, 1)
+  const { entities } = readProject(JSON.parse(JSON.stringify(file)))
+  assert.equal(entities[0].override, entities[1].override)
+  assert.throws(() => readProject({ ...file, overrides: [] }))
+})
 
 test('scene projects copy terrain, validate transforms and resolve prefab references', () => {
   const scene = { ...newScene(), prefabs: [prefab], entities: [oak] }
