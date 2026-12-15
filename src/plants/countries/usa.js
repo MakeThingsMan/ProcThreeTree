@@ -104,7 +104,7 @@ export const usa = [
     canopy('Broadleaf',[13.83,.51,.191,.568,.539,19,8,.79,.911,.31],
       ['compound',.315,1.117,'#315e2f','#89ad4d'],
       ['scroll','#a85435',1.186,1.32,.167],
-      crown(.669,[.889,1,.884,.724,.326],.156,.74),{...pinnate(.428,3),leafletWidth:.216})),
+      crown(.669,[.889,1,.884,.724,.326],.156,.74),{...pinnate(.428,3),slender:.298,terminalWidth:.197})),
   plant(1013, 'Firebush', 'Hamelia patens', 'Florida',
     'subtropical woodland forest edge', 'evergreen red orange flowering',
     'Check the outward-pointing red tubes and the broad leaves grouped below the tips.',
