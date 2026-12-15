@@ -71,6 +71,17 @@ export function piece(group, name, fixed = false, parent) {
   }
 }
 
+export function pickWood(ray, stage, tool) {
+  return ray
+    .intersectObject(stage)
+    .find(
+      ({ object }) =>
+        object.visible &&
+        object.material.visible &&
+        (tool !== 'saw' || object.userData.woodKind !== 'leaves'),
+    )
+}
+
 export function saw(item, point, normal) {
   const inverse = item.quaternion.clone().invert()
   const plane = new T.Plane().setFromNormalAndCoplanarPoint(

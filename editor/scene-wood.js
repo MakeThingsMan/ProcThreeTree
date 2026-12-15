@@ -5,7 +5,7 @@ import { ThreeJSTreeGen, createMeshLOD } from '../src/index.js'
 import { download, exportGroup } from './export.js'
 import { exportCutout } from './preferences.js'
 import { sampleStep, terrainSample } from './scene-terrain.js'
-import { piece, harvest, saw, showAge, simulate, woodGLB } from './wood-pieces.js'
+import { piece, pickWood, harvest, saw, showAge, simulate, woodGLB } from './wood-pieces.js'
 import { woodTextures } from './wood-textures.js'
 import './scene-wood.css'
 
@@ -454,9 +454,7 @@ function workshop(ctx, entity, textures) {
       new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
       camera,
     )
-    return ray
-      .intersectObject(stage)
-      .find((h) => tool !== 'saw' || h.object.userData.woodKind !== 'leaves')
+    return pickWood(ray, stage, tool)
   }
   let startCut
   function aim(e) {

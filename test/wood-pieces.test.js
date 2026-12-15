@@ -2,11 +2,29 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { ThreeJSTreeGen, createMeshLOD } from '../src/index.js'
-import { harvest, piece, saw, showAge, simulate } from '../editor/wood-pieces.js'
+import { setLeafOpacity } from '../src/leaf-opacity.js'
+import { harvest, pickWood, piece, saw, showAge, simulate } from '../editor/wood-pieces.js'
 
 const up = new T.Vector3(0, 1, 0)
 const tree = new ThreeJSTreeGen({ species: 'River Red Gum', seed: 42, resolution: 128 })
 const material = tree.children[0].material
+
+test('invisible leaves do not intercept move or rotate on wood behind the crown', () => {
+  const leaf = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshStandardMaterial())
+  leaf.userData.woodKind = 'leaves'
+  const bark = new T.Mesh(new T.BoxGeometry(), material)
+  bark.position.z = -2
+  const stage = new T.Group().add(new T.Group().add(leaf), new T.Group().add(bark))
+  stage.updateMatrixWorld()
+  const ray = new T.Raycaster(new T.Vector3(0, 0.2, 2), new T.Vector3(0, 0, -1))
+  for (const tool of ['translate', 'rotate']) {
+    setLeafOpacity(leaf.material, 0)
+    assert.equal(pickWood(ray, stage, tool).object, bark)
+    setLeafOpacity(leaf.material, 0.35)
+    assert.equal(pickWood(ray, stage, tool).object, leaf)
+  }
+  assert.equal(pickWood(ray, stage, 'saw').object, bark)
+})
 
 test('harvested logs and sticks contact sculpted terrain without relying on other pieces', () => {
   const ground = (x, z) => 0.4 * Math.sin(x * 0.5) + 0.6 * Math.cos(z * 0.32)
