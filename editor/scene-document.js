@@ -7,6 +7,7 @@ import { readWood } from './wood-session.js'
 import { readLight, readLighting } from './scene-lighting.js'
 import { readMaterials } from './scene-materials.js'
 import { readWind } from './scene-wind.js'
+import { modelMetadata, readComponents } from './scene-component-data.js'
 import { readStudioBlueprints } from './scene-blueprints-runtime.js'
 import { applySamples, layers, packTerrain, readTerrain } from './scene-terrain.js'
 
@@ -82,9 +83,9 @@ export function readScene(input) {
       !/^Z2xURgIAAA[A-Za-z0-9+/]+={0,2}$/.test(data)) throw Error('Invalid embedded GLB.')
     return { id, data }
   })
-  const modelIds = new Set(ids)
-  const p = clean(prefabs, ({ id, recipe: value, model, name, imported, wood }) => {
-    const info = { id, ...(name !== undefined && { name: nameOf(name) }), ...(imported === true && { imported }) }
+  const modelIds = new Map(models.map(m => [m.id, modelMetadata(m)]))
+  const p = clean(prefabs, ({ id, recipe: value, model, name, imported, components, wood }) => {
+    const info = { id, ...readComponents({ components }, modelIds.get(model)), ...(name !== undefined && { name: nameOf(name) }), ...(imported === true && { imported }) }
     if (wood !== undefined && (model === undefined || imported)) throw Error('Invalid wood prefab.')
     if (model === undefined) return { ...info, recipe: recipe(value) }
     if (!modelIds.has(model) || !info.name || value !== undefined) throw Error('Invalid model reference.')
@@ -94,7 +95,7 @@ export function readScene(input) {
   if (!Array.isArray(overrides) || overrides.length > entities.length) throw Error('Invalid scene overrides.')
   const resolved = Array.from(overrides, recipe)
   const prefabIds = new Set(p.map((v) => v.id))
-  const staticIds = new Set(p.filter((v) => v.model).map((v) => v.id))
+  const staticIds = new Map(p.filter((v) => v.model).map((v) => [v.id, modelIds.get(v.model)]))
   const materials = readMaterials(input.materials)
   const materialIds = new Set(materials.map(m => m.id))
   const blueprints = readStudioBlueprints(input.blueprints)
@@ -110,7 +111,7 @@ export function readScene(input) {
         !vector(position,-16384,16384) || !vector(rotation,-2*Math.PI,2*Math.PI) ||
         !vector(scale,.01,100) || (hidden !== undefined && typeof hidden !== 'boolean'))
       throw Error('Invalid scene object.')
-    const o = { id, name:nameOf(name), kind, position:[...position], rotation:[...rotation], scale:[...scale], ...links(item) }
+    const o = { id, name:nameOf(name), kind, position:[...position], rotation:[...rotation], scale:[...scale], ...links(item), ...readComponents(item, false) }
     if (hidden) o.hidden = true
     if (kind === 'camera') o.camera = readCamera(item.camera)
     if (kind === 'wind') o.wind = readWind(item.wind)
@@ -135,6 +136,7 @@ export function readScene(input) {
     const value = Number.isInteger(override) && resolved[override] ? resolved[override] :
       override === undefined ? undefined : recipe(override)
     return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale], ...links(item),
+      ...readComponents(item, staticIds.get(prefab)),
       ...(hidden && { hidden }), ...(value && { override: value }),
       ...(independent && { independent }), ...(treeSeed !== undefined && { treeSeed }), ...(tint && { tint: [...tint] }),
       ...(rootBake != null && { rootBake: rootSiteSettings(rootBake) }) }
