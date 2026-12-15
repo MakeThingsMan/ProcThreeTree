@@ -69,6 +69,20 @@ test('reduced site roots keep both ends and every lateral junction on an unobstr
   }
 })
 
+test('cypress knee faces stay pinned with their rims while branches remain free', () => {
+  const tree = createTree({ ...config('Bald Cypress'), deadStubs: true })
+  try {
+    const { tipSources, attributes: { rootPin } } = tree.children[0].geometry
+    assert.ok(tipSources.some((src) => rootPin.getX(src) === 1))
+    assert.ok(tipSources.some((src) => rootPin.getX(src) === 0))
+    tipSources.forEach((src, i) => {
+      assert.equal(rootPin.getX(rootPin.count - tipSources.length + i), rootPin.getX(src))
+    })
+  } finally {
+    tree.dispose()
+  }
+})
+
 test('Studio worker transfer preserves the lowest mobile root LOD', () => {
   const input = config('Weeping Willow')
   const direct = createTree(input)

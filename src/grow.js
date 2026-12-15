@@ -2675,6 +2675,8 @@ function growBase(recipe) {
         }
       offset = end
     }
+    const tipStart = wood.count - tipSources.length
+    tipSources.forEach((src, i) => (pins[tipStart + i] = pins[src]))
     trunkMesh.setAttribute('rootPin', new T.BufferAttribute(pins, 1))
     site.dispose()
   }
