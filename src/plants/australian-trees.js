@@ -34,7 +34,7 @@ export const eucalypts = {
   'Red Mallee': g(form(7, 0.69, 0.72, 0.25, 0.66, { basal: true }), 0.1),
   'Tasmanian Blue Gum': g(forest, 0.24, 2.55),
   'Mugga Ironbark': g(woodland, 0.12, 2.85),
-  'Red Stringybark': g(forest, 0.13),
+  'Red Stringybark': g(forest, 0.13, 3.1),
   'Scribbly Gum': g(crooked, 0.15),
   'Spotted Gum': g(tall, 0.17),
   'Manna Gum': g(forest, 0.17),
