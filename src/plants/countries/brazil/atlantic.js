@@ -16,7 +16,7 @@ export const atlantic = [
     'A very long vertically grooved shaft divides into widely spaced limbs high above the forest.',
     canopy('Broadleaf',[30,.882,.644,.335,.483,19,8,.085,.317,.134],
       ['oval',.169,1.08,'#36552c','#95b65a'],
-      ['furrowed','#706457',1.68,2.26,.387],
+      ['furrowed','#604738',1.68,2.26,.387],
       {...crown(.965,[.808,1,.857,.651,.337],.052,.854),buttress:true},simple(.232,'ovate',9,12,.025))),
   plant(1119, 'Brazilian Peroba', 'Aspidosperma polyneuron', 'Atlantic Forest canopy',
     'seasonal forest canopy', 'evergreen emergent layered',
