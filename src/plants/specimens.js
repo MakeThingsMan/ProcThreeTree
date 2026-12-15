@@ -57,7 +57,7 @@ const records = [
  tree(66312,[21,.77,.217,.664,.54,18,9,.47,.73,.34],['oval',.282,1.4,'#385c20','#bb984e'],['smooth','#958879',.64,1.15,.23]),
  crown(.79,[.91,1,.97,.81,.36],.131,1.12),simple(.42,'cordate',9),{apex:.32,venation:'arcuate',leafTwist:.21,flare:1.33}],
  [['Fiddle-leaf Fig','Ficus lyrata','Broadleaf','africa tropical','rainforest forest','evergreen glossy large-leaved'],
- tree(11457,[13,.416,.217,.297,.89,14,6,.235,.53,.14],['oval',.4,1.09,'#164924','#7da242'],['fine','#8d7b68',.67,.66,.32]),
+ tree(11457,[13,.416,.217,.297,.89,14,6,.235,.53,.14],['oval',.4,1.09,'#164924','#7da242'],['furrowed','#8d7b68',.67,.66,.32]),
  crown(.95,[.51,.83,.9,.86,.48],.092,1.03),simple(.345,'fiddle',7),{margin:'wavy',leafTeeth:4,toothDepth:.051,leafCup:.24,veinWidth:1.68,veins:.98}],
  [['Breadfruit','Artocarpus altilis','Broadleaf','oceania pacific','tropical rainforest coastal','evergreen edible lobed'],
  tree(18835,[16,.47,.244,.5,.68,18,7,.356,.66,.27],['oval',.393,1.31,'#215727','#92b940'],['lenticel','#908879',.71,.89,.32]),
