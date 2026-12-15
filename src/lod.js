@@ -91,7 +91,12 @@ function grids(tree, factor, emit, emitLeaf) {
       else if (strokes?.[i / 3] || (!i && tree.recipe.branchSketch?.trunk))
         h = Math.min(rows, Math.max(h, Math.ceil(rows * 0.36), 7))
       let w = stone ? h : Math.min(cols, Math.max(minSides[level] ?? 3, Math.round(cols * step)))
-      if (tree.recipe.surfaceRoots && userData?.rootFocus && rigLinks[i] < 0) {
+      if (userData?.rootSite && rigLinks[i] < 0) {
+        // Keep every support station, especially the two sides of sharp
+        // ledges. Reduce circumference without losing the underside seam.
+        h = rows
+        w = Math.min(cols, Math.max(6, w - (w % 2)))
+      } else if (tree.recipe.surfaceRoots && userData?.rootFocus && rigLinks[i] < 0) {
         // Preserve the ground seam, opposite crest and centre fork anchor.
         // Odd ring counts skip the fork on curved roots at low detail.
         h = level === 1 ? Math.max(6, h + (h % 2)) : Math.max(3, h)
