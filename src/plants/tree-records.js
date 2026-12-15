@@ -146,7 +146,7 @@ export const arboretum = [
   ["Balsam Fir","Abies balsamea","north-america canada usa","boreal mountain","spire",19,33,8,19,47,"smooth","#81796a","needle",392,15,1,21,"#2d5842","evergreen"],
   ["Grand Fir","Abies grandis","north-america canada usa","forest temperate","cone",30,68,15,24,41,"furrowed","#7e715d","needle",446,14,1,24,"#285a39","evergreen"],
   ["Noble Fir","Abies procera","north-america usa","mountain forest","spire",29,57,11,21,43,"furrowed","#706659","needle",362,16,1,22,"#497069","evergreen silver"],
-  ["White Fir","Abies concolor","north-america usa","mountain forest","cone",26,49,12,23,39,"furrowed","#82786a","needle",462,12,1,26,"#577f74","evergreen silver"],
+  ["White Fir","Abies concolor","north-america usa","mountain forest","cone",26,49,12,23,39,"furrowed","#827e75","needle",462,12,1,26,"#577f74","evergreen silver"],
   ["Nordmann Fir","Abies nordmanniana","asia","mountain forest","cone",27,59,8,25,51,"smooth","#786e64","needle",419,16,1,23,"#204d32","evergreen"],
   ["Korean Fir","Abies koreana","asia korea","mountain alpine","cone",10,27,11,31,31,"smooth","#816d66","needle",321,12,1,17,"#345939","evergreen cone-bearing"],
   ["Western Larch","Larix occidentalis","north-america canada usa","mountain forest","spire",30,65,34,17,35,"plate","#90563b","cedar",366,7,6,18,"#779b40","deciduous autumn"],
