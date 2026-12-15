@@ -49,7 +49,7 @@ export const palms = [
     'Dense upright spears rise above a skirt of recurved older fronds on a thick rough trunk.',
     palm([11.48,.415,.282,.583,.678,28,9,.112,.162,.677],
       ['frond',.343,1.237,'#37501f','#9eaa44'],
-      ['shaggy','#75604c',1.639,.723,.215],
+      ['ringed','#766453',.74,.723,.215],
       .061,[-.789,1.464,.336,.078,.184,.18,.115])),
   plant(1400, 'Ceroxylon vogelianum', 'Ceroxylon vogelianum', 'Native palms',
     'montane forest', 'wax slender tall',
