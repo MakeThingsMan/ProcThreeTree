@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { ThreeJSTreeGen, createMeshLOD } from '../src/index.js'
 import { download, exportGroup } from './export.js'
+import { exportCutout } from './preferences.js'
 import { sampleStep, terrainSample } from './scene-terrain.js'
 import { piece, harvest, saw, showAge, simulate, woodGLB } from './wood-pieces.js'
 import { woodTextures } from './wood-textures.js'
@@ -51,7 +52,7 @@ function workshop(ctx, entity, textures) {
   const ground = (x, z) => terrainSample(scene.terrain, x + origin.x, z + origin.z) - origin.y
   const tree = new ThreeJSTreeGen({ ...recipe, resolution: 512 })
   const reduced = createMeshLOD(tree, 0.25)
-  const source = exportGroup(reduced, null, true, true)
+  const source = exportGroup(reduced, null, true, exportCutout())
   const bark = source.children.find((m) => m.name === 'bark')
   if (!bark) {
     reduced.dispose()
