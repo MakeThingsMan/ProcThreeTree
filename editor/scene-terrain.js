@@ -85,11 +85,40 @@ export function packTerrain({ size, resolution, heights, weights, chunks }) {
 
 export const sampleStep = (t) => t.size / (t.resolution - 1)
 export const sampleIndex = (t, v) => clamp((v + t.size / 2) / sampleStep(t), 0, t.resolution - 1)
+
+// Footprint and slope probes can fall beyond an exposed chunk edge. Extend
+// that edge as on a single terrain, without making the padding plantable.
+function closestSample(t, x, z) {
+  const center = (t.resolution - 1) / 2
+  const steps = Math.round(t.chunkSize / sampleStep(t))
+  let distance = Infinity, closest
+  for (const [a, b] of t.chunks) {
+    const left = center + (a - 0.5) * steps
+    const top = center + (b - 0.5) * steps
+    const u = clamp(x, left, left + steps)
+    const v = clamp(z, top, top + steps)
+    const d = (u - x) ** 2 + (v - z) ** 2
+    if (d < distance) {
+      distance = d
+      closest = [u, v]
+    }
+  }
+  return closest
+}
+
 export function terrainSample(t, x, z, layer = -1) {
   x = sampleIndex(t, x)
   z = sampleIndex(t, z)
-  const n = t.resolution,
-    a = Math.floor(x),
+  const n = t.resolution
+  if (t.mask) {
+    const left = Math.floor(x), right = Math.ceil(x)
+    const top = Math.floor(z) * n, bottom = Math.ceil(z) * n
+    if (!t.mask[top + left] || !t.mask[top + right] ||
+        !t.mask[bottom + left] || !t.mask[bottom + right]) {
+      [x, z] = closestSample(t, x, z)
+    }
+  }
+  const a = Math.floor(x),
     b = Math.floor(z)
   const u = x - a,
     v = z - b

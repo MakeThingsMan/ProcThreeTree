@@ -159,7 +159,9 @@ export function brushes({
         next = joinTerrain(t, [...chunks(t),focus])
       } else {
         next = joinTerrain(t, chunks(t).filter(c => c.join() !== chunk.value))
-        if (scene.entities.some(({position:[x,,z]}) => containsGround(t,x,z) && !containsGround(next,x,z)))
+        if ([...scene.entities, ...scene.objects].some(
+          ({ position: [x, , z] }) => containsGround(t, x, z) && !containsGround(next, x, z),
+        ))
           return notify('Move or remove objects on that chunk first.')
       }
       if (scene.grass.some(([x,z])=>!containsGround(next,x,z)))

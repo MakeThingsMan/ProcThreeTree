@@ -4,10 +4,12 @@ import { chunkDimensions, containsGround, joinTerrain } from '../editor/scene-ch
 import { newScene, packScene, readScene } from '../editor/scene-document.js'
 import { grassStroke } from '../editor/scene-grass.js'
 import { landscape } from '../editor/scene-landscape.js'
+import { rockPlacements } from '../editor/scene-rocks.js'
 import {
   applySamples,
   brushSamples,
   followTerrain,
+  plantStroke,
   resizeTerrain,
   sculpt,
   terrainSample,
@@ -19,6 +21,34 @@ const cells = [
   [1, 0],
   [1, -1],
 ]
+test('raised flat ground keeps its slope at a missing neighbour for plants and rocks', () => {
+  const terrain = joinTerrain(source(), cells)
+  terrain.heights.set(terrain.mask.map((v) => v * 8))
+  const point = { x: 0, z: -15.9 }
+  const brush = {
+    palette: [{ prefab: 'oak', weight: 1 }],
+    radius: 0.05,
+    spacing: 1,
+    density: 1,
+    layer: -1,
+    minScale: 1,
+    maxScale: 1,
+    minHeight: 7,
+    maxHeight: 9,
+    minSlope: 0,
+    maxSlope: 1,
+    yaw: 0,
+  }
+  assert.equal(plantStroke(terrain, [], brush, [point], 42, () => 'tree').length, 1)
+  const [rock] = rockPlacements(
+    { terrain, entities: [] },
+    point,
+    { x: 2, y: 1, z: 4 },
+    { scale: 1, yaw: 0 },
+  )
+  assert.ok(rock.rotation.every((angle) => Math.abs(angle) < 1e-6))
+  assert.equal(containsGround(terrain, 0, -17), false)
+})
 test('joined edges share heights, normals and material paint; no mesh or dabs in holes', () => {
   const t = joinTerrain(source(), cells)
   const land = landscape(t)
@@ -74,7 +104,7 @@ test('joins preserve the origin, resample as a set and round trip grass across a
   assert.ok(scene.grass.every(([x, z]) => containsGround(scene.terrain, x, z)))
   const file = packScene(scene)
   const reopened = readScene(file)
-  assert.deepEqual(readScene(structuredClone(reopened)).terrain,scene.terrain)
+  assert.deepEqual(readScene(structuredClone(reopened)).terrain, scene.terrain)
   assert.deepEqual(reopened.terrain, scene.terrain)
   assert.deepEqual(reopened.grass, scene.grass)
   const enlarged = resizeTerrain(reopened.terrain, 64, 65)
@@ -82,7 +112,7 @@ test('joins preserve the origin, resample as a set and round trip grass across a
   assert.equal(terrainSample(enlarged, 0, 0), 7)
   const single = joinTerrain(enlarged, [[0, 0]])
   assert.equal(terrainSample(single, 0, 0), 7)
-  assert.equal(terrainSample(readScene({...scene,terrain:single}).terrain, 0, 0), 7)
+  assert.equal(terrainSample(readScene({ ...scene, terrain: single }).terrain, 0, 0), 7)
   assert.throws(() => readScene({ ...file, grass: [[0, -32, 'meadow', 1, 1]] }), /grass/)
   for (const chunks of [
     [
