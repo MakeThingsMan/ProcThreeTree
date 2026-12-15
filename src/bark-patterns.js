@@ -42,6 +42,7 @@ const nativeBark = {
   'Eastern Cottonwood': 'diamond',
   'Small-leaved Lime': 'diamond',
   'Golden Ash': 'diamond',
+  'Loop-root Mangrove': 'box',
   'American Sycamore': 'lace',
   'Scribbly Gum': 'scribbly',
   'Fiddle-leaf Fig': 'fine',
@@ -94,6 +95,7 @@ const nativeFinish = {
   spotted: 'patchy',
   scribbly: 'patchy',
   fine: 'fine-grain',
+  box: 'horizontal',
 }
 
 // Across and along are whole periods. Width is a fraction of the distance
@@ -411,6 +413,14 @@ export function structure(type, field, settings) {
         const cross = v + 0.54 * noise(Math.floor(col) / w, y, w, 3) + 0.075 * chip
         channel = max(cut(ridge(col), 0.25), cut(ridge(cross), 0.21))
         lift = 0.18 * min(ridge(col), ridge(cross))
+        break
+      }
+      case 'horizontal': {
+        // The nearly black outer bark splits horizontally between smooth patches.
+        const line = noise(x, y + 0.012 * drift, period(9), period(57)) + 0.09 * grit
+        channel = 0.74 * cut(line - 0.52, 0.16) * clamp(0.52 + 1.68 * grain + chip)
+        lift = 0.085 * grain + 0.14 * chip
+        stain = 0.21 * drift - 0.13 * channel
         break
       }
       case 'ironbark':

@@ -422,7 +422,7 @@ export const broadleaves = {
     leaflet(0.21, { pinnae: 13 }),
     { leafCurl: 0.13, leafTwist: 0.17, spots: 0.053 },
   ),
-  'Loop-root Mangrove': species(dome, wood('#6d5141', 0.81, 0.92, 0.087, 0.28), blade(0.108), {
+  'Loop-root Mangrove': species(dome, wood('#4d4038', 0.81, 0.92, 0.087, 0.28), blade(0.108), {
     arrangement: 'opposite',
     leafRoughness: 0.31,
     leafCup: 0.16,
