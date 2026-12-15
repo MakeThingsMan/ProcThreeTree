@@ -10,7 +10,7 @@ export const highland = [
     canopy('Broadleaf',[5.15,.213,.184,.647,.482,12,6,.929,.892,.258],
       ['compound',.164,1.023,'#415039','#9e9d6a'],
       ['scroll','#844329',1.726,.725,.437],
-      crown(.659,[.845,1,.83,.759,.269],.038,.836),pinnate(.382,3),{flare:.157})),
+      crown(.659,[.845,1,.83,.759,.269],.038,.836),{...pinnate(.382,3),slender:.263,terminalWidth:.162,rise:.067},{flare:.157})),
   plant(1358, 'Polylepis incana', 'Polylepis incana', 'High altitude woodland',
     'treeline woodland', 'silver peeling compound',
     'Light tan scrolls curl off the long angled trunks under a dense grey crown of short leaflets.',
