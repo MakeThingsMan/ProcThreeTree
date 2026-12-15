@@ -1,5 +1,6 @@
 import { blueprintNodes, readBlueprints } from './scene-blueprints-runtime.js'
-import { blueprintCanvas, button, element, pathLabel } from './scene-blueprints-canvas.js'
+import { blueprintCanvas, button, element, nodeIcon, pathLabel } from './scene-blueprints-canvas.js'
+import { svg } from './icons.js'
 export { readBlueprints, createRuntime } from './scene-blueprints-runtime.js'
 
 // Eager CSS stays in the Studio stylesheet (including the standalone HTML build).
@@ -84,6 +85,15 @@ function field(name, input) {
   return label
 }
 
+// An icon button keeps its name for assistive technology and the tooltip.
+function tool(label, icon, action, className = 'bp-icon') {
+  const el = button('', action, className)
+  el.innerHTML = svg(icon)
+  el.title = label
+  el.setAttribute('aria-label', label)
+  return el
+}
+
 function objects(scene) {
   return [...(scene.objects ?? []), ...(scene.entities ?? [])]
 }
@@ -100,7 +110,7 @@ function graphEditor(ctx) {
   const attach = element('input')
   attach.type = 'checkbox'
   const attachLabel = field('Attach to selection', attach)
-  const remove = button('Delete asset', deleteGraph)
+  const remove = tool('Delete asset', 'Trash2', deleteGraph, 'bp-icon bp-danger')
   const body = element('div', 'bp-body')
   const palette = element('div', 'bp-palette')
   const search = element('input')
@@ -108,34 +118,43 @@ function graphEditor(ctx) {
   search.placeholder = 'Find nodes'
   search.setAttribute('aria-label', 'Find nodes')
   const list = element('div', 'bp-list')
-  palette.append(search, list)
+  const find = element('div', 'bp-find')
+  find.innerHTML = svg('Search')
+  find.append(search)
+  palette.append(find, list)
+  const stage = element('div', 'bp-stage')
   const area = element('div', 'bp-area')
   const inspector = element('div', 'bp-properties')
-  body.append(palette, area, inspector)
-  const bar = element('div', 'bp-status')
-  const status = element('span')
+  body.append(palette, stage, inspector)
+  const status = element('span', 'bp-hint')
   status.setAttribute('role', 'status')
-  const message = (text) => { status.textContent = text || 'Drag to pan · Scroll to zoom · Link matching ports · Right-click a connection port to unlink' }
-  const undo = button('Undo', () => travel(past, future))
-  const redo = button('Redo', () => travel(future, past))
+  const message = (text) => { status.textContent = text || (graph?.nodes.length ? '' : 'Pick a node on the left to begin') }
+  const undo = tool('Undo (Ctrl+Z)', 'Undo2', () => travel(past, future))
+  const redo = tool('Redo (Ctrl+Shift+Z)', 'Redo2', () => travel(future, past))
   const zoomLabel = button('100%', () => canvas.frame())
   zoomLabel.title = 'Frame all nodes (Home)'
   const canvas = blueprintCanvas(area, { select, move, connect, message, zoomLabel, search })
-  const zoomOut = button('−', () => canvas.zoom(.8))
-  const zoomIn = button('+', () => canvas.zoom(1.25))
-  zoomOut.setAttribute('aria-label', 'Zoom out')
-  zoomIn.setAttribute('aria-label', 'Zoom in')
-  bar.append(undo, redo, status, zoomOut, zoomLabel, zoomIn, button('Frame all', () => canvas.frame()))
+  const history = element('div', 'bp-float bp-history')
+  history.append(undo, redo)
+  const view = element('div', 'bp-float bp-zoom')
+  view.append(
+    tool('Zoom out', 'Minus', () => canvas.zoom(.8)), zoomLabel, tool('Zoom in', 'Plus', () => canvas.zoom(1.25)),
+    tool('Frame all nodes (Home)', 'Scan', () => canvas.frame()),
+  )
+  area.title = 'Drag to pan · Scroll to zoom · Drag between ports to connect · Right-click a port to unlink'
+  stage.append(area, status, history, view)
   const create = dropdown('New blueprint from template', [
     ['', 'New from…'], ...Object.keys(templates).map((key) => [key, key]),
   ], '', (key) => {
     create.value = ''
     if (key && discard()) open(undefined, true, starterBlueprint(ctx.id(), key + ' ' + (library().length + 1), key))
   })
-  toolbar.append(element('strong', '', 'Blueprints'), choose, create,
-    button('Duplicate', duplicate), remove, name, attachLabel,
-    button('Cancel', () => { if (discard()) dialog.close() }), button('Apply', apply, 'bp-apply'))
-  dialog.append(toolbar, body, bar)
+  const mark = element('span', 'bp-mark')
+  mark.innerHTML = svg('Workflow')
+  toolbar.append(mark, name, element('i'), choose, create, tool('Duplicate', 'Copy', duplicate), remove,
+    element('span', 'bp-space'), attachLabel,
+    button('Cancel', () => { if (discard()) dialog.close() }, 'bp-cancel'), button('Apply', apply, 'bp-apply'))
+  dialog.append(toolbar, body)
   document.body.append(dialog)
 
   let graph, original, active, selection
@@ -205,7 +224,11 @@ function graphEditor(ctx) {
         spec.kind === group && (type + ' ' + spec.label).toLowerCase().includes(term))
       if (!entries.length) continue
       list.append(element('strong', 'bp-' + group, group + 's'))
-      for (const [type, spec] of entries) list.append(button(spec.label, () => add(type)))
+      for (const [type, spec] of entries) {
+        const entry = button(spec.label, () => add(type), 'bp-' + group)
+        entry.insertAdjacentHTML('afterbegin', nodeIcon(type))
+        list.append(entry)
+      }
     }
     if (!list.childElementCount) list.append(element('p', '', 'No matching nodes'))
   }
@@ -277,7 +300,7 @@ function graphEditor(ctx) {
     const params = { ...node.params, [key]: value }
     return edit(graph.nodes.map((n) => n.id === active ? { ...n, params } : n), active, true)
   }
-  function parameter(node, key, def) {
+  function parameter(group, node, key, def) {
     const value = node.params[key]
     const label = key === 'key' ? 'Key code' : key[0].toUpperCase() + key.slice(1)
     let input
@@ -287,6 +310,8 @@ function graphEditor(ctx) {
       choices.unshift(['', 'Self'])
       if (!choices.some(([id]) => id === value)) choices.push([value, 'Missing · ' + value])
       input = dropdown(label, choices, value, (v) => setParam(key, v))
+    } else if (key === 'visible') {
+      input = dropdown(label, [[1, 'Show'], [0, 'Hide']], Number(value !== 0), (v) => setParam(key, Number(v)))
     } else if (Array.isArray(def)) {
       input = dropdown(label, def.map((v) => [v, v]), value, (v) => setParam(key, v))
     } else {
@@ -301,34 +326,49 @@ function graphEditor(ctx) {
         if (!setParam(key, v)) input.value = selected().params[key]
       }
     }
-    inspector.append(field(label, input))
+    group.append(field(label, input))
+  }
+  function group(title) {
+    const section = element('section')
+    section.append(element('h4', '', title))
+    return section
   }
   function properties() {
     inspector.replaceChildren()
     const node = selected()
     if (!node) {
-      inspector.append(element('p', '', 'Select a node to edit its parameters and connections.'))
+      const empty = element('div', 'bp-empty')
+      empty.innerHTML = svg('SquareDashedMousePointer')
+      empty.append(element('p', '', 'Select a node to edit its settings and connections.'))
+      inspector.append(empty)
       return
     }
     const spec = blueprintNodes[node.type]
     const display = (n) => (graph.nodes.indexOf(n) + 1) + ' · ' + blueprintNodes[n.type].label
     const choices = (kind) => graph.nodes.filter((n) => n !== node && blueprintNodes[n.type].kind === kind)
       .map((n) => [n.id, display(n)])
-    inspector.append(element('strong', 'bp-' + spec.kind, display(node)))
-    for (const [key, def] of Object.entries(spec.params)) parameter(node, key, def)
+    const head = element('div', 'bp-head bp-' + spec.kind)
+    head.innerHTML = nodeIcon(node.type)
+    const heading = element('div')
+    heading.append(element('strong', '', spec.label), element('small', '', spec.kind + ' · node ' + (graph.nodes.indexOf(node) + 1)))
+    head.append(heading)
+    inspector.append(head)
+    const settings = group('Settings'), links = group('Connections')
+    for (const [key, def] of Object.entries(spec.params)) parameter(settings, node, key, def)
     for (const [key, def] of Object.entries(spec.inputs ?? {})) {
-      const label = key.toUpperCase() + ' source'
-      const input = dropdown(label, [['', 'Constant'], ...choices('Value')], node.inputs[key] ?? '',
+      const label = key.length > 1 ? key[0].toUpperCase() + key.slice(1) + ' from' : key.toUpperCase() + ' from'
+      const input = dropdown(label, [['', 'Fixed value'], ...choices('Value')], node.inputs[key] ?? '',
         (v) => connect(node.id, 'inputs', key, v))
-      inspector.append(field(label, input))
-      if (!node.inputs[key]) parameter(node, key, def)
+      links.append(field(label, input))
+      if (!node.inputs[key]) parameter(settings, node, key, def)
     }
     for (const path of spec.paths ?? []) {
       const label = pathLabel(node, path)
       const input = dropdown(label, [['', 'End'], ...choices('Action')], node.next[path] ?? '',
         (v) => connect(node.id, 'next', path, v))
-      inspector.append(field(label, input))
+      links.append(field(label, input))
     }
+    for (const section of [settings, links]) if (section.childElementCount > 1) inspector.append(section)
     const help = []
     if (node.params.key) help.push('Use a physical key code such as KeyW, ArrowUp or Space.')
     if (node.params.variable) help.push('Variables start at 0 and are local to each component.')
@@ -340,8 +380,10 @@ function graphEditor(ctx) {
     if (node.params.machine) help.push('Each machine starts unset. Set state changes it immediately and queues Exit then Enter after this chain. Setting the same state does nothing.')
     if (node.params.event || node.type === 'eventValue') help.push('Send event runs matching Custom event handlers on the target after this chain. Event value reads the sent number, or 0 outside a handler.')
     if (node.type === 'random') help.push('Draws once per action. Play restarts the sequence. Shared seed matches draws across objects; per object varies them by object ID.')
-    if (help.length) inspector.append(element('p', '', help.join(' ')))
-    inspector.append(button('Frame node', () => canvas.frame([node])), button('Delete node', removeNode))
+    if (help.length) inspector.append(element('p', 'bp-help', help.join(' ')))
+    const footer = element('div', 'bp-foot')
+    footer.append(button('Frame', () => canvas.frame([node])), button('Delete', removeNode, 'bp-danger'))
+    inspector.append(footer)
   }
   dialog.oncancel = (e) => {
     if (canvas.wiring) {

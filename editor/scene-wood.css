@@ -126,3 +126,7 @@ dialog.wood-editor {
     flex-basis: 100%;
   }
 }
+/* The piece list is a list box, not a menu. */
+.wood-editor .choiceFace:has(select[size]) { display: block; width: 100%; max-width: none }
+.wood-editor .choiceFace:has(select[size])::after { display: none }
+.wood-editor .choiceFace select[size] { height: 92px; padding: 4px; pointer-events: auto }
