@@ -24,7 +24,7 @@ export function evergreenBark(type, settings, { noise, cells }) {
   const yew = name === 'English Yew'
   const joshua = name === 'Joshua Tree'
   return (s, u, v) => {
-    const { grain, chip, grit, drift, face, x, y } = s
+    const { grain, chip, grit, drift, x, y } = s
     let cut = 0,
       lift = 0,
       colour = 0,
@@ -107,9 +107,7 @@ export function evergreenBark(type, settings, { noise, cells }) {
     } else if (kauri || quiver || name === 'Outeniqua Yellowwood') {
       // Thin exfoliating flakes on kauri and ochre sheets on quiver tree.
       const islands =
-        noise(x, y, period(quiver ? 9 : 8), period(quiver ? 7 : 8)) +
-        0.12 * chip +
-        0.049 * grit
+        noise(x, y, period(quiver ? 9 : 8), period(quiver ? 7 : 8)) + 0.12 * chip + 0.049 * grit
       const plate = islands * (kauri ? 3.7 : 3.1)
       const seam = band(plate, 0.112)
       const lip = band(plate - 0.09, 0.108)
@@ -123,18 +121,20 @@ export function evergreenBark(type, settings, { noise, cells }) {
       const windmill = name === 'Windmill Palm'
       const cabbage = name === 'Cabbage Tree'
       const monterey = name === 'Monterey Cypress'
-      const folds = period(yew ? 7 : monterey ? 12 : 18) * x + 0.43 * drift + 0.083 * chip
-      const split = band(folds, 0.175) * clamp(0.93 + 1.15 * grain)
-      const rim = band(folds - 0.136, 0.19)
       const fibre = noise(x + 0.013 * grain, y, period(82), period(6)) - 0.5
+      const columns = period(yew ? 7 : monterey ? 12 : 18)
+      const folds = columns * x + 0.43 * drift + 0.083 * chip
       if (windmill) {
         // Interlaced remnants of torn leaf sheaths.
         const locks =
           band(37 * x + 15 * y + 0.48 * drift, 0.22) + band(48 * x - 17 * y + 0.64 * grain, 0.18)
+        const split = band(folds, 0.175) * clamp(0.93 + 1.15 * grain)
         cut = 0.34 * split + 0.13 * locks
         lift = 0.25 * fibre + 0.13 * locks
         colour = 0.52 * fibre + 0.19 * locks + 0.18 * grain - 0.15
       } else if (yew) {
+        const split = band(folds, 0.175) * clamp(0.93 + 1.15 * grain)
+        const rim = band(folds - 0.136, 0.19)
         const skin = 2.67 * (noise(x, y, period(13), period(3)) + 0.088 * chip)
         const flap = band(skin - 0.105, 0.135)
         cut = 0.44 * band(skin, 0.14) + 0.33 * split
@@ -142,12 +142,18 @@ export function evergreenBark(type, settings, { noise, cells }) {
         flake = clamp(floor(skin) * 0.45)
         colour = 0.31 * flap + 0.46 * fibre + 0.41 * (flake - 0.48)
       } else {
+        const bend = noise(x, y, columns, period(joshua ? 8 : 4)) - 0.5
+        const line = folds + 0.95 * bend + 0.22 * fibre + 0.12 * grit
+        const open = clamp(0.62 + 1.2 * grain + 0.72 * chip)
+        const split = band(line, 0.175) * open
+        const rim = band(line - 0.136, 0.19) * open
+        const scale = noise(x, y, columns, period(cabbage ? 27 : joshua ? 19 : 12)) - 0.5
         const cross =
-          band(y * period(cabbage ? 19 : joshua ? 11 : 6) + 0.69 * grain + 0.26 * chip, 0.13) *
-          clamp(0.59 - 1.27 * drift)
-        cut = 0.67 * split + (cabbage ? 0.62 : 0.34) * cross
-        lift = 0.17 * rim + 0.22 * fibre + 0.086 * (face - 0.5)
-        colour = 0.16 * rim + 0.46 * fibre + 0.21 * drift - 0.21 * cross
+          band(scale + 0.19 * chip + 0.08 * grit, 0.12) * clamp((joshua ? 0.93 : 0.58) - 1.27 * drift)
+        const checks = cabbage || joshua ? 0.81 : monterey ? 0.36 : 0.14
+        cut = (monterey ? 0.46 : 0.67) * split + checks * cross
+        lift = 0.17 * rim + 0.29 * fibre + 0.17 * bend + 0.22 * scale
+        colour = 0.12 * rim + 0.46 * fibre + 0.21 * drift - 0.21 * cross + 0.16 * chip
         flake = rim
       }
     }
