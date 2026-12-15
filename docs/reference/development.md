@@ -1,5 +1,9 @@
 # Test and deploy the project
 
+## Edit the docs
+
+Pages are markdown files in `docs/tutorials`, `guides`, `scenes`, `engines`, `library` and `reference`. Add a new page to `docs/site/pages.json` with a title, a description of 40 to 170 characters and its topics, then run `npm run docs:index` to refresh the folder list. Open `dist/docs/index.html` after `npm run docs` to preview the site. Put pictures in `docs/images` as WebP.
+
 ## Testing and deployment
 
 ![Mesh, depth-blended impostor and 100 instanced trees](../images/comparison.webp)
@@ -20,9 +24,10 @@ Use Chromium on PATH or set the `CHROME` environment variable to its executable.
 | `npm run build` then `npm run test:forest` | Forest filters, model reuse, meshlet ZIP, recipe loading, theme and Mobile preview |
 | `npm run build` then `npm run test:exports` | Round-trip mesh exports and whole-plant geometry. Run `test:formats` or one of `test:models-1`, `test:models-2` and `test:models-3` to repeat a single browser job. |
 | `npm run build` then `npm run test:bridge` | Four local editor channels, Studio downloads and binary transfers |
-| `npm run build` then `npm run guide:shots` | Capture the current Shape, LOD and Export screens with Chrome in `docs/screens` |
+| `npm run build` then `npm run guide:shots` | Capture the current Shape, LOD and Export screens with Chrome in `docs/images/screens` |
 | `npm run build` then `npm run release:pack` | Package smoke test, plugin kits, sample oak, offline guide and SHA-256 checksums in `dist/site/` |
-| `npm run test:guide` after packaging | Check the published guide layout, navigation, images, comparisons and API examples in Chromium |
+| `npm run docs` | Build the docs into `dist/docs`. Fails on a missing link, image or section. |
+| `npm run test:guide` after packaging | Docs search, filters, navigation, images and layout at four widths in Chromium |
 
 For GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [workflow](../../.github/workflows/pages.yml) runs the unit and editor checks on pull requests and pushes to `main`. The workflow publishes a successful build on `main`. To redeploy, select **Actions → TreeGen Studio → Run workflow** on `main`. The site includes a self-contained editor, offline ZIP, module archive and checksums. After deployment the workflow downloads the public files and checks their SHA-256 hashes against the build. Browser test images stay out of the deployment.
 

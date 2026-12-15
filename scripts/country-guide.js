@@ -49,7 +49,7 @@ for (const [key, { label, plants }] of Object.entries(brazilBiomes)) {
       .map(([k, g]) => link(g.label.split(' / ')[1] + ' (' + g.names.length + ')', url(k, g.names[0])))
       .join(' · '),
     '',
-    '![' + label + ' plants at full detail](brazil-' + slug.replace('-forest', '') + '.webp)',
+    '![' + label + ' plants at full detail](../images/brazil-' + slug.replace('-forest', '') + '.webp)',
     '',
     '<details>',
     '<summary>Compare ' + added.length + ' presets with the reference material</summary>',
@@ -103,7 +103,7 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
     for (const [group, { label, names }] of palettes) {
       const section = label.split(' / ')[1]
       const image = group + '.webp'
-      if (!existsSync('docs/' + image)) throw Error('Missing gallery ' + image)
+      if (!existsSync('docs/images/' + image)) throw Error('Missing gallery ' + image)
       guide.push(
         '### ' + section,
         '',
@@ -165,8 +165,8 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
         ]
       : []),
     palette
-      ? '![Six Southern Chile trees with foliage and Ulmo flower details](country-chile.webp)'
-      : '![' + label + ' additions at Full detail](country-' + key + '.webp)',
+      ? '![Six Southern Chile trees with foliage and Ulmo flower details](../images/country-chile.webp)'
+      : '![' + label + ' additions at Full detail](../images/country-' + key + '.webp)',
     '',
     '<details>',
     '<summary>Open the ' + models.length + ' models and their references</summary>',
@@ -210,9 +210,9 @@ function update(file, content) {
       throw Error('Refresh country totals and links with node scripts/country-guide.js')
   } else writeFileSync(file, text)
 }
-update('docs/countries.md', [...table, '', ...guides])
-for (const [country, guide] of Object.entries(galleries)) update('docs/' + country + '.md', guide)
-update('docs/brazil.md', [
+update('docs/library/countries.md', [...table, '', ...guides])
+for (const [country, guide] of Object.entries(galleries)) update('docs/library/' + country + '.md', guide)
+update('docs/library/brazil.md', [
   '| Biome | New models | All recorded plants |',
   '| --- | ---: | ---: |',
   ...biomeRows,

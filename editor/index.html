@@ -3,11 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TreeGen Studio · Procedural nature for Three.js</title>
+    <title>TreeGen Studio · Procedural tree generator and scene editor</title>
     <meta
       name="description"
-      content="Design procedural trees, plants and scenery in WebGL2. Bake depth impostors and export GLB models, PBR textures and editable Roblox models."
+      content="Free browser editor for procedural trees, plants and scenes. Draw branches, paint terrain and export to Unity, Unreal, Godot, Blender, Three.js or GLB."
     />
+    <link rel="canonical" href="https://samg-coder.github.io/ProcThreeTree/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="TreeGen Studio · Procedural trees and scenes in your browser" />
+    <meta property="og:description" content="Make trees, plants and whole scenes, then export them to Unity, Unreal Engine, Godot, Blender or Three.js." />
+    <meta property="og:url" content="https://samg-coder.github.io/ProcThreeTree/" />
+    <meta property="og:image" content="https://samg-coder.github.io/ProcThreeTree/docs/images/social.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="../docs/treegen.svg?inline" />
   </head>
   <body>
@@ -40,7 +47,7 @@
           <button id="swapLayout">@ArrowLeftRight Swap sides</button>
           <button id="focusLayout">@Maximize Focus viewport <em>H</em></button>
           <button id="resetLayout">@RotateCcw Reset layout</button>
-          <a class="tutorialLink" href="https://samg-coder.github.io/ProcThreeTree/docs/" target="_blank" rel="noopener">Tutorials &amp; downloads <span aria-hidden="true">↗</span></a>
+          <a class="tutorialLink" href="https://samg-coder.github.io/ProcThreeTree/docs/" target="_blank" rel="noopener">Docs &amp; tutorials <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <div class="segment" id="mode">
@@ -117,7 +124,7 @@
         </details>
         <div class="exportLinks">
           <button id="exportSettings" class="assetOnly" aria-haspopup="dialog">@Settings Foliage settings</button>
-          <a class="tutorialLink" href="https://samg-coder.github.io/ProcThreeTree/docs/#engines" target="_blank" rel="noopener">Engine plugins &amp; tutorials <span aria-hidden="true">↗</span></a>
+          <a class="tutorialLink" href="https://samg-coder.github.io/ProcThreeTree/docs/engines/install.html" target="_blank" rel="noopener">Engine plugins &amp; tutorials <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </header>
@@ -744,7 +751,7 @@
       <p id="localTools"></p>
       <input type="search" id="toolFilter" aria-label="Find a tool" placeholder="Find a tool or parameter…" />
       <div id="toolList"></div>
-      <a href="https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/webmcp.md" target="_blank" rel="noopener">Integration guide</a>
+      <a href="https://samg-coder.github.io/ProcThreeTree/docs/reference/webmcp.html" target="_blank" rel="noopener">Integration guide</a>
     </dialog>
     <dialog id="rigDialog" aria-labelledby="rigTitle">
       <div>

@@ -4,7 +4,7 @@ import { shootLength } from './shoot-layout.js'
 
 // Needle lengths in mm. The last three values tune the length of one branching
 // shoot (m), the lift of its side shoots and the distribution around the axis.
-// See docs/spruce.md for the botanical ranges and the modelling assumptions.
+// See docs/library/conifers.md for the botanical ranges and the modelling assumptions.
 const species = {
   'Norway Spruce': [10, 25, 0.59, 0.54, 1],
   'Blue Spruce': [16, 30, 0.54, 0.39, 1],
