@@ -26,6 +26,7 @@ const habits={
 const bladeDetails = {
   Durian: { acuminate: 0.42 },
   'Java Plum': { acuminate: 0.18 },
+  'Malay Apple': { acuminate: 0.25 },
   'Hungarian Oak': { lobed: true, depth: 0.71, secondary: 0.055, petiole: 0.042 },
   'Pyrenean Oak': { lobed: true, depth: 0.68, secondary: 0.082, petiole: 0.105 },
   'Japanese Emperor Oak': { lobed: true, depth: 0.295, secondary: 0.024, petiole: 0.073 },
@@ -107,6 +108,7 @@ const bladeDetails = {
 const presetDetails = {
   Durian: { leafRoughness: 0.31 },
   'Java Plum': { venation: 'marginal', leafRoughness: 0.31 },
+  'Malay Apple': { venation: 'marginal' },
   'Hungarian Oak': { grooveScale: 0.89, grooveDepth: 1.24 },
   'Pyrenean Oak': { grooveScale: 0.78, grooveDepth: 1.36 },
   'Shortleaf Pine': { grooveScale: 1.14, grooveDepth: 0.88 },

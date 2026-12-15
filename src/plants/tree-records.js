@@ -249,7 +249,7 @@ export const arboretum = [
   ["Java Plum","Syzygium cumini","asia india","tropical riparian","broad",19,61,28,52,21,"plate","#544e48","ellipse",232,18,0,24,"#22532c","evergreen opposite edible"],
   ["Rose Apple","Syzygium jambos","asia southeast-asia","tropical orchard","open",10,33,23,49,18,"plate","#865846","lance",168,15,0,31,"#345c29","evergreen opposite edible"],
   ["Wax Apple","Syzygium samarangense","asia southeast-asia","tropical garden","dome",9,28,18,55,19,"plate","#a88c88","oblong",244,12,0,31,"#275333","evergreen opposite edible bronze"],
-  ["Malay Apple","Syzygium malaccense","asia southeast-asia","tropical rainforest","cone",14,38,17,37,24,"plate","#817264","ellipse",283,13,0,33,"#21482a","evergreen opposite edible flowering pink"],
+  ["Malay Apple","Syzygium malaccense","asia southeast-asia","tropical rainforest","cone",14,38,17,37,24,"plate","#817264","obovate",283,13,0,33,"#21482a","evergreen opposite edible flowering pink"],
   ["Starfruit","Averrhoa carambola","asia southeast-asia","tropical orchard","weeping",8,23,21,48,17,"fine","#948472","compound",336,4,0,27,"#4a7633","evergreen edible"],
   ["Tamarind","Tamarindus indica","africa","dry tropical","dome",16,73,21,61,19,"furrowed","#544f49","even",253,14,0,24,"#497034","evergreen edible"],
   ["Cashew","Anacardium occidentale","south-america brazil","coastal tropical","low",8,41,14,74,18,"plate","#75655c","obovate",352,11,0,27,"#48732e","evergreen bronze edible"],
