@@ -64,6 +64,7 @@ const nativeBark = {
   'Norway Spruce': 'scaly',
   'Black Spruce': 'scaly',
   'Norfolk Island Pine': 'scaly',
+  'Paraná Pine': 'scaly',
   'Blue Spruce': 'scaly',
   'European Larch': 'scaly',
   'Japanese Larch': 'scaly',
@@ -314,8 +315,15 @@ export function structure(type, field, settings) {
       case 'Norway Spruce':
       case 'Black Spruce':
       case 'Norfolk Island Pine':
+      case 'Paraná Pine':
       case 'Blue Spruce': {
-        const plate = cells(x + 0.018 * chip, y + 0.012 * grain, period(17), period(13))
+        const horizontal = pattern === 'Paraná Pine'
+        const plate = cells(
+          x + 0.018 * chip,
+          y + 0.012 * grain,
+          period(horizontal ? 11 : 17),
+          period(horizontal ? 27 : 13),
+        )
         const scale = noise(x, y, period(31), period(42)) + 0.21 * chip + 0.07 * grit
         const split = cut(scale - 0.54, 0.08)
         channel = clamp(0.71 * cut(plate, 0.29) + 0.39 * split)
