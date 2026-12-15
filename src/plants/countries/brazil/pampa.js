@@ -24,7 +24,7 @@ export const pampa = [
     canopy('Broadleaf',[8.36,.309,.235,.624,.372,23,7,.43,.73,.785],
       ['compound',.302,1.267,'#637732','#b7bd51'],
       ['shaggy','#796048',1.411,1.14,.173],
-      crown(.771,[.936,1,.919,.782,.491],.132,.621),pinnate(.194,11))),
+      crown(.771,[.936,1,.919,.782,.491],.132,.621),{...pinnate(.194,11),slender:.302,curve:.254,terminalWidth:.122})),
   plant(1204, 'Ombu', 'Phytolacca dioica', 'Pampa woodland and scrub',
     'open woodland pasture', 'evergreen buttress rounded',
     'A conspicuously swollen fluted base sends up several heavy forks under a dense rounded crown.',
