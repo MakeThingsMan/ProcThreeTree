@@ -258,7 +258,7 @@ export const arboretum = [
   ["Cherimoya","Annona cherimola","south-america","mountain orchard","broad",7,21,22,56,16,"fibrous","#61493b","ovate",294,8,0,21,"#5c8038","semi-evergreen edible"],
   ["Sapodilla","Manilkara zapota","central-america mexico","tropical orchard","oval",14,47,21,41,23,"block","#674d38","ellipse",213,14,0,21,"#214620","evergreen edible glossy"],
   ["White Sapote","Casimiroa edulis","north-america mexico","mountain orchard","broad",11,39,19,62,17,"fine","#827161","palmate",461,5,76,24,"#50743d","evergreen edible"],
-  ["Grumichama","Eugenia brasiliensis","south-america brazil","rainforest coastal","oval",10,28,18,41,21,"smooth","#816049","ellipse",262,12,0,19,"#245333","evergreen opposite edible"],
+  ["Grumichama","Eugenia brasiliensis","south-america brazil","rainforest coastal","oval",10,28,18,41,21,"shaggy","#816049","ellipse",262,12,0,19,"#245333","evergreen opposite edible"],
   ["Jaboticaba","Plinia cauliflora","south-america brazil","rainforest orchard","low",8,31,12,54,18,"lace","#bc967a","lance",183,14,0,17,"#42692c","evergreen opposite edible"],
   ["Black Sapote","Diospyros nigra","north-america mexico","tropical forest","dome",13,44,22,51,21,"block","#4f4334","oblong",232,13,0,25,"#32582b","evergreen edible glossy"],
 
