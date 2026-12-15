@@ -298,7 +298,7 @@ export const arboretum = [
   ["Chilean Plum Yew","Prumnopitys andina","south-america chile","mountain forest","cone",17,42,19,33,31,"smooth","#837f74","needle",431,12,1,19,"#325747","evergreen"],
   ["Brazilian Rosewood","Dalbergia nigra","south-america brazil","tropical rainforest","tower",22,49,39,37,17,"reticulate","#6d665f","compound",307,6,0,24,"#44632b","deciduous"],
   ["Silky Oak","Grevillea robusta","australia oceania","subtropical forest","tower",22,52,36,34,22,"furrowed","#6c5041","twice",273,8,5,32,"#38623b","evergreen silver flowering orange"],
-  ["Queensland Kauri","Agathis robusta","australia oceania","rainforest subtropical","column",29,75,45,27,24,"scaly","#957f62","oblong",189,19,0,22,"#2d5635","evergreen glossy"],
+  ["Queensland Kauri","Agathis robusta","australia oceania","rainforest subtropical","column",29,75,45,27,24,"mottled","#96856d","oblong",189,19,0,22,"#2d5635","evergreen glossy"],
 ]
 
 // Offsets within the append-only arboretum entries.
