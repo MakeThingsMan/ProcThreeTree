@@ -66,7 +66,7 @@ def surface(name, maps=True, leaf=False):
     return mat
 
 
-defaults, surfaces, wind = {}, {}, {}
+defaults, surfaces, breeze = {}, {}, {}
 
 
 def meadow():
@@ -87,14 +87,14 @@ def meadow():
             item.set_editor_property(field, value)
         return item
 
-    def custom(code, y, inputs):
+    def custom(code, y, inputs, kind=ue.CustomMaterialOutputType.CMOT_FLOAT3):
         pins = []
         for pin in inputs:
             entry = ue.CustomInput()
             entry.set_editor_property("input_name", pin)
             pins.append(entry)
         item = graph.create_material_expression(mat, ue.MaterialExpressionCustom, -400, y)
-        item.set_editor_property("output_type", ue.CustomMaterialOutputType.CMOT_FLOAT3)
+        item.set_editor_property("output_type", kind)
         item.set_editor_property("inputs", pins)
         item.set_editor_property("code", code)
         for pin, (source, output) in inputs.items():
@@ -111,20 +111,24 @@ def meadow():
                 ue.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
     eye = node(ue.MaterialExpressionCameraPositionWS, 900)
     color = custom("""float rise = saturate((frac(Cut.y * 2) - .003) / .994);
-float3 albedo = Blades * Paint;
+// Transparent texels are black in the PNG, and mips average them in. Divide them out.
+float3 albedo = Blades / max(Cover, .05) * Paint;
 float blend = .16 * pow(1 - rise, 3) + .24 * smoothstep(12, 66, distance(Here, Eye) / 100);
 albedo = lerp(albedo, float3(Bend.y, Earth.x, Earth.y) * Paint, blend);
 return albedo * (.53 + .47 * smoothstep(.12, .78, rise));""", 0,
-                   {"Cut": (cut, ""), "Blades": (blades, "RGB"), "Paint": (paint, ""), "Bend": (bend, ""),
+                   {"Cut": (cut, ""), "Blades": (blades, "RGB"), "Cover": (blades, "A"), "Paint": (paint, ""), "Bend": (bend, ""),
                     "Earth": (earth, ""), "Here": (here, ""), "Eye": (eye, "")})
     glow = custom("return Albedo * .3 * saturate(frac(Cut.y * 2));", 300, {"Albedo": (color, ""), "Cut": (cut, "")})
     # The same normal on both faces, leaning towards the viewer.
     normal = custom("return normalize(lerp(Up, View, .23));", 600, {
         "Up": (node(ue.MaterialExpressionVertexNormalWS, 1000), ""),
         "View": (node(ue.MaterialExpressionCameraVectorWS, 1100), "")})
+    # Averaged mips also thin the blades out. Restore their coverage with distance.
+    cover = custom("return Cover * (1 + .25 * max(0, log2(max(distance(Here, Eye) * .007, 1))));", 800, {
+        "Cover": (blades, "A"), "Here": (here, ""), "Eye": (eye, "")}, ue.CustomMaterialOutputType.CMOT_FLOAT1)
     for source, output, target in (
             (color, "", ue.MaterialProperty.MP_BASE_COLOR), (glow, "", ue.MaterialProperty.MP_SUBSURFACE_COLOR),
-            (normal, "", ue.MaterialProperty.MP_NORMAL), (blades, "A", ue.MaterialProperty.MP_OPACITY_MASK),
+            (normal, "", ue.MaterialProperty.MP_NORMAL), (cover, "", ue.MaterialProperty.MP_OPACITY_MASK),
             (node(ue.MaterialExpressionConstant, 1200, r=0.94), "", ue.MaterialProperty.MP_ROUGHNESS),
             (node(ue.MaterialExpressionConstant, 1300, r=0.0), "", ue.MaterialProperty.MP_SPECULAR)):
         graph.connect_material_property(source, output, target)
@@ -140,7 +144,7 @@ return albedo * (.53 + .47 * smoothstep(.12, .78, rise));""", 0,
             entry.set_editor_property("default_value", ue.LinearColor(0, 0, 0, 0))
             values.append(entry)
         fields.set_editor_property("vector_parameters", values)
-        wind["collection"] = fields
+        breeze["collection"] = fields
         pins = {"Here": (here, ""), "Bend": (bend, "")}
         for i, name in enumerate(names):
             pins[name] = (node(ue.MaterialExpressionCollectionParameter, 1400 + 80 * i,
@@ -174,10 +178,6 @@ def plant(mesh, index, source):
         return
     key = texture.get_path_name()
     if key not in surfaces:
-        # Keep distant cutouts as full as the painted ones.
-        texture.set_editor_property("do_scale_mips_for_alpha_coverage", True)
-        texture.set_editor_property("alpha_coverage_thresholds", ue.Vector4(0, 0, 0, 0.43))
-        ue.EditorAssetLibrary.save_loaded_asset(texture)
         if "Grass" not in surfaces:
             defaults["Grass"] = texture
             surfaces["Grass"] = meadow()
@@ -448,8 +448,8 @@ if needs_logic and hasattr(ue, "TreeGroveDirector"):
                          "programs": programs, "active_lens": data["camera"],
                          "editor_view": parts[-1]}.items():
         logic.set_editor_property(field, value)
-    if wind:
-        logic.set_editor_property("grass_wind", wind["collection"])
+    if breeze:
+        logic.set_editor_property("grass_wind", breeze["collection"])
     logic.place()
 else:
     if needs_logic:

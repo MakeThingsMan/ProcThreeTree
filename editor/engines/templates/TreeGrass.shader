@@ -76,6 +76,9 @@ Shader "TreeGen/Scene Grass"
             float2 dx = ddx(uv * _MainTex_TexelSize.zw), dy = ddy(uv * _MainTex_TexelSize.zw);
             float level = max(0, .5 * log2(max(dot(dx, dx), dot(dy, dy)) + 1e-8));
             clip(base.a * (1 + level * .25) - _Cutoff);
+            // Transparent texels are black in the PNG, and mips average them in. Divide them out.
+            // The exponent is measured against Studio. Unity's imported mips lose more than alpha alone.
+            base.rgb /= pow(max(base.a, .05), 1.45);
             return base;
         }
         // The same normal on both faces, leaning towards the viewer.
