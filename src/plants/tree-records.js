@@ -237,7 +237,7 @@ export const arboretum = [
   ["Sal","Shorea robusta","asia india","tropical forest","tower",26,64,43,33,15,"furrowed","#645242","ovate",303,14,0,28,"#45662d","semi-evergreen"],
 
   // Tropical canopies and orchards
-  ["Jackfruit","Artocarpus heterophyllus","asia india","tropical orchard","oval",14,48,19,43,21,"scaly","#826753","obovate",271,9,0,25,"#25502d","evergreen glossy edible"],
+  ["Jackfruit","Artocarpus heterophyllus","asia india","tropical orchard","oval",14,48,19,43,21,"mottled","#524f46","obovate",271,9,0,25,"#25502d","evergreen glossy edible"],
   ["Chempedak","Artocarpus integer","asia southeast-asia","tropical rainforest","tower",19,41,35,37,17,"fine","#796553","oblong",219,12,0,29,"#3c632c","evergreen edible"],
   ["Durian","Durio zibethinus","asia southeast-asia","tropical orchard","tower",23,54,38,36,18,"plate","#806450","oblong",192,13,0,24,"#38522a","evergreen bronze edible"],
   ["Rambutan","Nephelium lappaceum","asia southeast-asia","tropical rainforest","dome",13,38,24,53,18,"fine","#775c49","even",386,3,0,31,"#2f562b","evergreen edible"],
