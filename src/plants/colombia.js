@@ -86,7 +86,7 @@ export const colombiaCrowns = {
 export const colombiaLeaves = {
   'Quindío Wax Palm': simple(0.038, 'strap', 9, 0, 0.065),
   'Andean Oak': simple(0.243, 'lance', 10, 0, 0.04),
-  Polylepis: pinnate(0.45, 4),
+  Polylepis: { ...pinnate(0.45, 4), slender: 0.34, terminalWidth: 0.192 },
 }
 export const colombiaGrass = {
   'Páramo Grass': {
