@@ -83,6 +83,7 @@ const bladeDetails = {
   'Camphor Tree': { arcuate: true },
   'Chinese Toon': { slender: 0.315, tooth: 0.076, stagger: 0.04 },
   'Indian Laburnum': { slender: 0.369, stagger: 0.038 },
+  'Indian Beech': { slender: 0.303, terminalWidth: 0.188 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
