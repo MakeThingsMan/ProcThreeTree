@@ -41,9 +41,8 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
   const scale = settings.grooveScale ?? 1,
     depth = settings.grooveDepth ?? 1
   const period = (n) => max(2, Math.round(n / scale))
-  const special =
-    shedBark(gumSkin(type, settings.species), { noise }, settings) ??
-    evergreenBark(type, settings, { noise, cells })
+  const skin = gumSkin(type, settings.species)
+  const special = shedBark(skin, { noise }, settings) ?? evergreenBark(type, settings, { noise, cells })
   const sculpt = special ?? structure(type, { noise, cells }, settings)
   const sample = {}
   const aspen = type === 'lenticel' && settings.species === 'Quaking Aspen'
@@ -77,11 +76,18 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
           const bend = 1 - smooth(d2 / 0.105)
           x -= dx * bend * site.size * 0.188
           y += dy * bend * site.size * 0.054
-          const d = max(0, Math.sqrt(d2) * 7.6 + chip * 0.29 + grit * 0.17)
+          const d = max(0, Math.sqrt(d2) * 7.6 + chip * (skin ? 0.76 : 0.29) + grit * 0.17)
           core = 1 - smooth((d - 0.27) * 2.6)
           wound = 1 - smooth(abs(d - 0.53) * 6)
           rim = (1 - smooth(abs(d - 0.86) * 2.75)) * (0.91 + grain)
           rings = Math.sin(d * 30 + 1.9 * grit) * (1 - smooth(d * 0.74))
+          if (skin) {
+            const healed = bend * (0.32 + grain * 0.32 + chip * 0.25)
+            core *= healed
+            wound *= healed
+            rim *= healed * 0.52
+            rings *= healed * 0.16
+          }
         }
       }
     }
@@ -155,6 +161,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         collar,
         rings,
         wound,
+        peelRoughness = 0,
       } = sample(u, v)
       const dust = randomGrain() - 0.5
       const fibre = noise(x, y, 98, 18) - 0.5
@@ -205,11 +212,18 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         h = 0.48 + relief - socket + 0.016 * fibre + 0.019 * streak + 0.017 * pore
         cavity = groove * 0.57
         exposed = 0.09 + 0.24 * groove
-        value = 0.987 + stain + 0.11 * drift + 0.061 * grain + 0.052 * streak + 0.033 * chip
+        value =
+          (skin.style === 'powder' ? 0.952 : 0.987) +
+          stain +
+          0.11 * drift +
+          0.061 * grain +
+          0.052 * streak +
+          0.033 * chip
       } else if (stain !== undefined) {
         const roughness = fineSkin ? 0.24 : 1
         const fissure = smooth((groove - 0.36) * 2.4)
-        const fibres = (0.21 * fibre + 0.16 * thread + 0.1 * streak) * roughness
+        const fibres =
+          (0.21 * fibre + (type === 'stringybark' ? 0.21 : 0.16) * thread + 0.1 * streak) * roughness
         h = 0.46 + relief - socket + fibres + 0.07 * pore - 0.12 * fissure
         cavity = clamp(0.51 * groove + 0.39 * fissure + 0.1 * roughness * flake)
         exposed = clamp(0.48 * groove + 0.72 * underLayer + 0.11 * grain)
@@ -377,6 +391,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         255 *
         clamp(
           p.roughness +
+            peelRoughness +
             0.16 * cavity -
             0.19 * exposed +
             0.13 * ash +

@@ -7,6 +7,7 @@ import { surfaceBounds, stemDiameter } from '../src/studies/measure.js'
 import { fieldHeights, context } from '../src/studies/sources.js'
 import { observations } from '../src/studies/observations.js'
 import { windUniforms } from '../src/wind.js'
+import { eucalypts } from '../src/plants/australian-trees.js'
 
 test('each asset belongs to one evidence collection, with no orphan or fabricated references', () => {
   const names = new Set(assetCatalog.map((a) => a.name))
@@ -23,7 +24,8 @@ test('each asset belongs to one evidence collection, with no orphan or fabricate
     assert.equal(!!Object.keys(r.sources).length, r.match !== 'none')
     for (const [, url] of Object.values(r.sources)) assert.equal(new URL(url).protocol, 'https:')
     if (r.tallo) {
-      assert.equal(r.tallo.heightM, a.height)
+      if (eucalypts[a.name]) assert.ok(Number.isFinite(r.tallo.heightM) && r.tallo.heightM > 0)
+      else assert.equal(r.tallo.heightM, a.height)
       for (const s of [r.tallo.height, r.tallo.diameter, r.tallo.crown].filter(Boolean)) {
         const [q1, m, q3] = s.quartiles
         assert.ok(q1 > 0 && q1 <= m && m <= q3 && s.n >= s.sites && s.sites >= 1)
@@ -34,6 +36,8 @@ test('each asset belongs to one evidence collection, with no orphan or fabricate
   assert.throws(() => compareStudy({ species: 'missing' }), RangeError)
 })
 test('independent units, duplicate sources and unsupported habitat dimensions stay distinct', () => {
+  assert.equal(studyReference('Mountain Ash Eucalypt').tallo.heightM, 30)
+  assert.ok(rules({ species: 'Mountain Ash Eucalypt' }).height >= 60)
   const r = studyReference('English Oak')
   assert.equal(r.wood.trunk, 0.57)
   assert.equal(r.habitat.salinity, 0)

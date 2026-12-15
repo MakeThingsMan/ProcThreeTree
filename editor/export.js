@@ -51,6 +51,11 @@ export function download(data, file) {
 export function canvasMaterial(material) {
   const mat = material.clone()
   for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) {
+    // The packed channels share a texture in both tree and site exports.
+    if (k === 'aoMap' && material.aoMap === material.roughnessMap) {
+      mat.aoMap = mat.roughnessMap
+      continue
+    }
     const src = mat[k]
     if (!src) continue
     const map = new T.CanvasTexture(
@@ -67,7 +72,13 @@ export function canvasMaterial(material) {
   return mat
 }
 
-export function exportGroup(tree, collision, canvasTextures = true, cutout = false) {
+export function exportGroup(
+  tree,
+  collision,
+  canvasTextures = true,
+  cutout = false,
+  converted = new Map(),
+) {
   // Use ordinary canvas textures for the exporter's channel repacking.
   // A scene keeps skinned meshes and their root bone as siblings.
   const group = tree.skeleton ? new T.Scene() : new T.Group()
@@ -79,7 +90,6 @@ export function exportGroup(tree, collision, canvasTextures = true, cutout = fal
   }
   if (collision) group.userData.treegenCollision = collision
   // All pieces of a split mesh share the same textures in the GLB.
-  const converted = new Map()
   function convert(material) {
     if (!canvasTextures) return material
     if (converted.has(material)) return converted.get(material)
@@ -293,11 +303,14 @@ export async function obj(model, collision = null) {
 export async function lodBundle(renderer, tree, atlas, options = {}, progress = () => {}) {
   const plan = planTreeLODs(tree, options)
   const format = options.format ?? 'glb'
-  if (!['glb', 'gltf', 'obj'].includes(format)) throw Error('Unsupported mesh format')
+  const shared = format === 'glb-scenes'
+  if (!shared && !['glb', 'gltf', 'obj'].includes(format)) throw Error('Unsupported mesh format')
   const base = format === 'obj' && plan.levels[0].factor === 1 ? objSnapshot(tree) : tree
   const collision = createTreeColliders(tree, options.collision ?? 'none')
   const files = { ...collisionFiles(collision), ...(format === 'obj' ? await objMaterials(base) : {}) }
   files['recipe.json'] = strToU8(JSON.stringify(plantProject(tree.recipe, options), null, 2))
+  const scenes = []
+  const materials = new Map()
   for (const level of plan.levels) {
     if (level.impostor) {
       if (!atlas || atlas.system !== level.impostor) throw Error('Missing matching atlas')
@@ -308,6 +321,16 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
     progress(level.level + 1, plan.count)
     const model = level.factor === 1 ? base : createMeshLOD(tree, level.factor)
     try {
+      if (shared) {
+        const group = exportGroup(model, collision, true, exportCutout(), materials)
+        const scene = new T.Scene()
+        scene.name = 'LOD' + level.level
+        scene.add(group)
+        level.file = 'model.glb'
+        level.scene = scenes.length
+        scenes.push(scene)
+        continue
+      }
       level.file = 'LOD' + level.level + '.' + format
       files[level.file] =
         format === 'obj'
@@ -318,6 +341,15 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
     } finally {
       if (model !== base) model.dispose()
     }
+  }
+  if (shared) {
+    // Separate glTF scenes let viewers show a single default mesh. Other
+    // levels reuse exactly the same material, sampler and image resources.
+    const binary = await new GLTFExporter().parseAsync(scenes, {
+      binary: true,
+      includeCustomExtensions: true,
+    })
+    files['model.glb'] = new Uint8Array(binary)
   }
   files['lod.json'] = strToU8(
     JSON.stringify(
@@ -333,5 +365,5 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
       2,
     ),
   )
-  return zipSync(files, { level: format === 'glb' ? 0 : 1 })
+  return zipSync(files, { level: format === 'glb' || shared ? 0 : 1 })
 }

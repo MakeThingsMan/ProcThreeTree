@@ -8,6 +8,8 @@ import {
   impostorSystems,
 } from '../src/index.js'
 import { lodBundle } from '../editor/export.js'
+import { readProject } from '../editor/projects.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { unzipSync, strFromU8 } from 'fflate'
 import { lights, frame } from '../editor/studio.js'
 const check = (ok, message) => {
@@ -148,6 +150,69 @@ async function run() {
     )
   }
   flower.dispose()
+  const willow = createTree({
+    species: 'Weeping Willow',
+    seed: 137,
+    rootSite: { slope: 19, heading: 175 },
+    resolution: 128,
+  })
+  const shared = unzipSync(
+    await lodBundle(renderer, willow, null, {
+      profile: 'game',
+      format: 'glb-scenes',
+      count: 3,
+      system: 'none',
+      collision: 'trunk',
+    }),
+  )
+  const plan = JSON.parse(strFromU8(shared['lod.json']))
+  const saved = readProject(JSON.parse(strFromU8(shared['recipe.json'])))
+  check(
+    saved.lod.format === 'glb-scenes' && saved.rootSite.slope === 19,
+    'LOD recipe did not round-trip',
+  )
+  const {
+    scene: defaultScene,
+    scenes,
+    parser,
+  } = await new GLTFLoader().parseAsync(shared['model.glb'].slice().buffer, '')
+  const { json: doc } = parser
+  check(scenes.length === 3 && defaultScene === scenes[0], 'Show only the first level by default')
+  check(doc.materials.length === 2 && doc.images.length === 6, 'Duplicate images or materials')
+  check(!!shared['collision.json'] && plan.format === 'glb-scenes', 'Missing collision or manifest')
+  const materials = new Set()
+  for (const [i, level] of plan.levels.entries()) {
+    check(level.file === 'model.glb' && level.scene === i, 'Missing level scene index')
+    let triangles = 0
+    scenes[i].traverse((mesh) => {
+      if (!mesh.isMesh) return
+      const { geometry: g, material: m } = mesh
+      triangles += g.index.count / 3
+      materials.add(m)
+      if (m.name === 'leaf') check(g.attributes._wind?.normalized, 'Missing normalized leaf weights')
+      if (m.name === 'bark')
+        check(
+          g.attributes._rootpin?.array.some((v) => v === 1),
+          'Missing root supports',
+        )
+    })
+    check(triangles === level.triangles, 'Unexpected number of triangles after import')
+  }
+  check(materials.size === 2, 'Level does not share material')
+  for (const m of doc.materials) {
+    check(
+      m.occlusionTexture?.index === m.pbrMetallicRoughness.metallicRoughnessTexture.index,
+      'Packed occlusion and roughness no longer share an image',
+    )
+  }
+  for (const s of scenes) s.traverse((m) => m.geometry?.dispose())
+  const textures = new Set()
+  for (const m of materials) {
+    for (const t of Object.values(m)) if (t?.isTexture) textures.add(t)
+    m.dispose()
+  }
+  for (const t of textures) t.dispose()
+  willow.dispose()
   oak.dispose()
   tree.dispose()
   await fetch('/result', { method: 'POST', body: 'PASS all impostor modes, mesh levels and bundles' })
