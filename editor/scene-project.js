@@ -1,3 +1,4 @@
+import { plantedRecipe } from './scene-terrain.js'
 import { assetThumbnail } from './library.js'
 import { readProject, maxProjectFileSize } from './projects.js'
 import { savedTrees } from './scene-recovery.js'
@@ -10,6 +11,25 @@ const $ = (id) => document.getElementById(id)
 const library = 'Asset Library'
 const mime = 'application/x-treegen-prefab'
 export const assetName = (p) => p.name ?? p.recipe.species
+
+function placedSources(scene, entities) {
+  const prefabs = new Map(scene.prefabs.map((p) => [p.id, p]))
+  const items = new Map()
+  for (const e of entities) {
+    const p = prefabs.get(e.prefab)
+    if (e.override) items.set(e.override, { key: 'override-' + e.id, recipe: e.override })
+    else if (e.treeSeed != null) {
+      const key = `${p.id}/${e.treeSeed}`
+      if (!items.has(key))
+        items.set(key, {
+          key,
+          name: `${assetName(p)} · ${e.treeSeed}`,
+          recipe: plantedRecipe(e, p.recipe),
+        })
+    } else items.set(p.id, p)
+  }
+  return [...items.values()]
+}
 
 export function sceneProject({ trees, current, history, notify, id, models, place, selection }) {
   const byName = new Map(trees.map((t) => [t.name, t]))
@@ -62,16 +82,7 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
     if (folder === 'Saved Trees') return saved
     if (folder === 'Prefabs' || folder === 'Imports')
       return scene.prefabs.filter((p) => !!p.imported === (folder === 'Imports'))
-    if (folder === 'In scene') {
-      const prefabs = new Map(scene.prefabs.map((p) => [p.id, p]))
-      const items = new Map()
-      for (const e of scene.entities) {
-        const p = prefabs.get(e.prefab)
-        if (e.override) items.set(e.override, { key: 'override-' + e.id, recipe: e.override })
-        else items.set(p.id, p)
-      }
-      return [...items.values()]
-    }
+    if (folder === 'In scene') return placedSources(scene, scene.entities)
     return trees
       .filter(
         (t) =>
@@ -149,12 +160,7 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
   }
   function selected() {
     if (chosen.size) return [...chosen.values()]
-    const scene = current(),
-      byId = new Map(scene.prefabs.map((p) => [p.id, p]))
-    const distinct = new Map()
-    for (const e of selection())
-      distinct.set(e.override ?? e.prefab, e.override ? { recipe: e.override } : byId.get(e.prefab))
-    return [...distinct.values()]
+    return placedSources(current(), selection())
   }
   function resolve(sources, copy = false) {
     const scene = current(),

@@ -278,7 +278,7 @@ export function unreal({ data, programs }, templates) {
           : key.replace(/^(Arrow|Key)/, '')),
   )
   // A still scene opens without a C++ compiler.
-  const logic = data.items.some(({ graph, kind }) => graph >= 0 || kind === 'wind')
+  const logic = data.items.some(({ graph, kind, lod }) => graph >= 0 || kind === 'wind' || lod)
   const plugin = 'Plugins/TreeGrove/'
   const module = plugin + 'Source/TreeGrove/'
   const project = {
@@ -381,9 +381,9 @@ The first launch builds the level and saves it as /Game/TreeGrove/Grove. Later l
 open it straight away. Tested with Unreal 5.9.
 ${
   logic
-    ? `This scene has wind or Blueprints, so Unreal asks to build the C++ modules first. Choose Yes.
+    ? `This scene uses wind, Blueprints or runtime LODs, so Unreal asks to build the C++ modules first. Choose Yes.
 That needs Visual Studio with the C++ game development tools.`
-    : 'This scene has no wind or Blueprints, so it needs no C++ compiler.'
+    : 'This scene needs no C++ compiler.'
 }
 
 To add the scene to your own project instead, copy ${logic ? 'Plugins/TreeGrove into its Plugins folder, build\nthe Editor, ' : ''}enable Python Editor Script Plugin and Interchange, then run
@@ -393,6 +393,8 @@ Generated TreeGroveLogic runs in Play; Advance is Blueprint-callable, not an edi
 Disable component tick before stepping manually. One generated plug-in per project.
 Uses centimetres, vertical camera FOV converted at 16:9 and default Interchange axes.
 Terrain tiles and multi-part models become separate actors driven together.
+For foliage tint, multiply the leaf material base colour by Custom Primitive Data
+floats 0–2 (default 1). Interchange must preserve the leaf material name.
 Wind approximates whole-tree sway. Leaf movement requires a custom material.`,
   }
 }

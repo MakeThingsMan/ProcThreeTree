@@ -16,9 +16,11 @@ function partition(plan, adaptive) {
     Math.min(divisions - 1, Math.floor((value / plan.site.radius + 1) * 0.5 * divisions))
   const batches = new Map()
   for (const instance of plan.instances) {
-    const key = adaptive
-      ? instance.model
-      : [instance.model, cell(instance.x), cell(instance.z)].join('/')
+    const key = instance.independent
+      ? instance
+      : adaptive
+        ? instance.model
+        : [instance.model, cell(instance.x), cell(instance.z)].join('/')
     if (!batches.has(key)) batches.set(key, [])
     batches.get(key).push(instance)
   }

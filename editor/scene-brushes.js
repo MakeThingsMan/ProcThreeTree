@@ -6,6 +6,7 @@ import {
   randomStream,
   layers,
   plantStroke,
+  plantedRecipe,
   resizeTerrain,
   followTerrain,
   treeSite,
@@ -52,6 +53,15 @@ export function brushes({
 }) {
   let tool, stroke, stamp, chosen, displayed
   const list = $('brushList')
+  function hints() {
+    $('brushSeed').disabled = $('brushRandom').value === 'random'
+    $('brushHint').textContent =
+      ($('brushMode').value === 'normal'
+        ? 'Independent recipes and draws. Use for hero trees.'
+        : 'Shared prefab and batched draws.') +
+      ' Variants: 0 keeps the prefab seed, 1–16 grow a reusable pool.'
+  }
+  $('brushRandom').onchange = $('brushMode').onchange = hints
   const inputs = Object.fromEntries(
     Object.entries(fields).map(([key, args]) => [key, field($('brushFields'), ...args)]),
   )
@@ -68,6 +78,14 @@ export function brushes({
     if (!displayed) return
     $('brushName').value = displayed.name
     $('brushLayer').value = displayed.layer
+    $('brushMode').value = displayed.mode ?? 'instance'
+    $('brushRandom').value = displayed.seed == null ? 'random' : 'fixed'
+    $('brushSeed').value = displayed.seed ?? 42
+    $('brushVariants').value = displayed.variants ?? 0
+    $('brushFrom').value = displayed.from ?? '#ffe493'
+    $('brushTo').value = displayed.to ?? '#96dfea'
+    $('brushMix').value = displayed.mix ?? 0
+    hints()
     for (const [key, input] of Object.entries(inputs)) input.value = displayed[key]
     $('brushWeights').replaceChildren()
     for (const { prefab, weight } of displayed.palette) {
@@ -81,6 +99,12 @@ export function brushes({
       ...displayed,
       name: $('brushName').value.trim() || displayed.name,
       layer: +$('brushLayer').value,
+      mode: $('brushMode').value,
+      seed: $('brushRandom').value === 'fixed' ? Math.round(read($('brushSeed'))) : null,
+      variants: Math.round(read($('brushVariants'))),
+      from: $('brushFrom').value,
+      to: $('brushTo').value,
+      mix: read($('brushMix')),
     }
     for (const [key, input] of Object.entries(inputs)) b[key] = read(input)
     b.density = Math.round(b.density)
@@ -128,7 +152,7 @@ export function brushes({
     const bytes = (value) => new Blob([JSON.stringify(value)]).size
     let remaining = clear ? Infinity : sceneByteLimit - bytes(packScene(scene))
     for (const e of items.length ? items : scene.entities) {
-      const recipe = e.override ?? prefabs.get(e.prefab)
+      const recipe = prefabs.get(e.prefab) && plantedRecipe(e, prefabs.get(e.prefab))
       if (!recipe || (clear && !e.rootBake)) continue
       const after = { ...e }
       if (clear) delete after.rootBake
@@ -255,8 +279,13 @@ export function brushes({
       return
     }
     if (tool === 'plant') {
-      const trees = plantStroke(old, scene.entities, b, points, seed(), id)
+      const trees = plantStroke(old, scene.entities, b, points, b.seed ?? seed(), id, scene.prefabs)
       if (!trees.length) return notify('No space matches the brush filters.')
+      if (
+        new Blob([JSON.stringify(packScene({ ...scene, entities: scene.entities.concat(trees) }))])
+          .size > sceneByteLimit
+      )
+        return notify('Stroke exceeds the scene save limit. Reduce variants or use instances.')
       run({ entities: trees.map((e) => [null, e]) })
     } else if (tool === 'erase') {
       const ids = new Set(scene.prefabs.filter((p) => p.recipe).map((p) => p.id))
