@@ -663,7 +663,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   canvas.addEventListener('pointermove', (e) => {
     if (active && painter.tool && !e.altKey) {
       point(e)
-      painter.move(hitGround())
+      painter.move(Math.max(Math.abs(pointer.x), Math.abs(pointer.y)) > 1 ? null : hitGround())
       return
     }
     if (!gesture || !active) return

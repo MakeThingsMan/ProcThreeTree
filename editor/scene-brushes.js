@@ -254,7 +254,12 @@ export function brushes({
   function move(p) {
     land().cursor.value.set(p?.x ?? 0, p?.z ?? 0, p ? radius() : -1)
     invalidate()
-    if (!stroke || !p) return
+    if (!stroke) return
+    if (!p) {
+      // Keep the accumulated patch but break the sculpt interpolation path.
+      if (stroke.terrain) stroke.points.length = 0
+      return
+    }
     const { points, terrain: t, radius: r, rng, changes } = stroke
     const last = points.at(-1)
     const distance = last ? Math.hypot(last.x - p.x, last.z - p.z) : 0
@@ -275,7 +280,7 @@ export function brushes({
         dirty.add(i)
       }
     }
-    points.push(p)
+    points[0] = p
     land().update(t, dirty)
   }
   function finish(commit) {

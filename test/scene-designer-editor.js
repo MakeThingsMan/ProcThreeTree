@@ -141,10 +141,24 @@ window.addEventListener('load', async () => {
     check((await save()).terrain.data === raised.terrain.data, 'Smooth undo did not restore hill')
     document.querySelector('[data-brush="paint"]').click()
     el('terrainLayer').value = 3
+    for (const px of [x-90,x+90]) {
+      pointer('pointerdown', px, y)
+      pointer('pointerup', px, y)
+    }
+    const separated = (await save()).terrain.data
+    el('undo').click()
+    el('undo').click()
+    pointer('pointerdown', x - 90, y)
+    pointer('pointermove', x, area.top - 5)
+    pointer('pointermove', x + 90, y)
+    pointer('pointerup', x + 90, y)
+    check((await save()).terrain.data === separated, 'Paint bridged a gap outside the viewport')
+    el('undo').click()
     pointer('pointerdown', x - 90, y)
     pointer('pointermove', x + 90, y)
     pointer('pointerup', x + 90, y)
     check((await save()).terrain.data !== raised.terrain.data, 'Paint did not edit terrain')
+    check((await save()).terrain.data !== separated, 'Fast paint stroke skipped intermediate samples')
     el('undo').click()
     check((await save()).terrain.data === raised.terrain.data, 'Paint undo did not restore hill')
     document.querySelector('[data-transform="translate"]').click()
