@@ -257,7 +257,7 @@ export const floraLeaves = {
   'Sydney Red Gum': simple(.14,'lance',21,0,.114),
   'Mountain Ash Eucalypt': simple(.107,'lance',26,0,.188),
   'Broad-leaved Paperbark': simple(.147,'ellipse',5,0,.037),
-  'Illawarra Flame Tree': {width:.51,lobes:5,depth:.46,tooth:.005,bloom:.83},
+  'Illawarra Flame Tree': {width:.484,lobes:5,depth:.46,tooth:0,bloom:.83,palm:'rounded',petiole:.188},
   'Crimson Bottlebrush': simple(.101,'lance',9,0,.078),
   'Coastal Wattle': simple(.083,'strap',4,0,.121),
   'Cape Chestnut': {...simple(.314,'oblong',9),bloom:.45},
