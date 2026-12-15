@@ -128,10 +128,21 @@ window.addEventListener('load', async () => {
     el('rootBake').click()
     check((await save()).entities[0].rootBake.ground.heights.length === 121, 'No frozen root patch')
     el('newBrush').click()
+    el('brushMode').value = 'normal'
+    el('brushRandom').value = 'fixed'
+    el('brushRandom').onchange()
+    el('brushSeed').value = 123
+    el('brushVariants').value = 2
+    el('brushMix').value = 40
+    // Each placement on sculpted terrain requires a distinct root fit and bake.
+    const density = [...el('brushFields').children].find(label => label.textContent.startsWith('Attempts'))
+    density.querySelector('input').value = 2
+    el('saveBrush').click()
     pointer('pointerdown', x + 60, y)
     pointer('pointerup', x + 60, y)
     const planted = await save()
     check(planted.brushes.length && planted.entities.length > restored.entities.length, 'Planting failed')
+    check(planted.entities.some(e=>e.independent && e.tint && e.override != null), 'Missing independent colours')
     await reopen(planted)
     check((await save()).brushes[0].id === planted.brushes[0].id, 'Lost brush')
     const create = name => {
@@ -143,6 +154,14 @@ window.addEventListener('load', async () => {
     const quality = [...el('component-play').querySelectorAll('select')].find(s=>s.querySelector('[value="Mobile"]'))
     quality.value = 'Mobile'
     quality.onchange()
+    const lod = el('component-play').querySelector('option[value="orbit"]').parentElement
+    lod.value = 'orbit'
+    lod.onchange()
+    const bake = [...el('component-play').querySelectorAll('button')].find(b => b.textContent === 'Bake LODs')
+    check(bake && !bake.hidden, 'Missing LOD bake action')
+    await bake.onclick()
+    const matches = (await save()).quality.lod.bakes
+    check(Object.keys(matches ?? {}).length, 'No saved LOD matches')
     el('sceneEntities').querySelector('[data-entity]').click()
     el('component-materials').querySelector('button').click()
     await until(() => el('sgApply') && !el('sgApply').disabled, 'Material editor did not open')
@@ -163,8 +182,14 @@ window.addEventListener('load', async () => {
     document.querySelector('dialog[open] .bp-apply').click()
     const runtime = await save()
     check(runtime.objects.length === 4 && runtime.objects.at(-1).blueprintId === runtime.blueprints[0].id, 'Missing script')
+    // Frame the planting instead of putting the Play camera inside the canopy.
+    const camera = runtime.objects.find(o => o.id === runtime.cameraId)
+    camera.position = [0, 12, 60]
+    camera.rotation = [-0.12, 0, 0]
     await reopen(runtime)
     const authored = await save()
+    check(JSON.stringify(authored.quality.lod.bakes) === JSON.stringify(matches), 'Lost LOD matches on reopen')
+    check(authored.quality.lod.mode === 'orbit' && authored.brushes[0].seed === 123, 'Lost LOD or stroke seed')
     check(authored.objects.length === 4 && authored.blueprints.length === 1, 'Lost components on reopen')
     const playback = name => el('toolbar-play').querySelector(`[aria-label="${name}"]`).click()
     playback('Play')

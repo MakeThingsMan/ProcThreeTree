@@ -97,6 +97,7 @@ export async function sceneArchive(ctx, player = playerSource, platform = 'Web')
   if (scene.blueprints?.length && scene.blueprints.length !== packed.blueprints?.length)
     throw Error('The packed project is missing blueprints.')
   const assets = {
+    platform,
     forest: ctx.forest(),
     props: ctx.props(),
     terrain: ctx.terrain(),
@@ -104,22 +105,28 @@ export async function sceneArchive(ctx, player = playerSource, platform = 'Web')
     baked: ctx.baked?.(),
     bakeMaterial: ctx.bakeMaterial,
   }
+  const clusters = validated.quality.lod?.mode === 'meshlets'
+  const conversion = !clusters ? '' : platform === 'Unreal'
+    ? '\nMeshlets only: the importer requests Nanite for tree static meshes. Use a Nanite-capable project and opaque or masked materials. Unreal rebuilds its own clusters.\n'
+    : `\nMeshlets only: procedural trees use indexed groups of adjacent meshlets in ${platform}, not hardware mesh shaders. No TreeGen LOD swaps or billboards. Props and terrain are unchanged.\n`
   if (platform !== 'Web') {
     if (!Object.hasOwn(engines, platform)) throw Error('Unknown export target.')
-    const { files, models } = await scenePrototypes(scene, assets)
-    const manifest = makeManifest(validated, models, assets.camera, { keyboard: platform !== 'Blender' })
+    const { files, models, levels } = await scenePrototypes(scene, assets)
+    const manifest = makeManifest(validated, models, assets.camera, { levels, keyboard: platform !== 'Blender' })
     const generated = engines[platform](manifest, ctx.templates, validated)
     for (const [name, text] of Object.entries(generated)) files[name] = strToU8(text)
     files['manifest.json'] = strToU8(JSON.stringify(manifest.data))
     files['scene.json'] = json
     files['README.txt'] = strToU8(
-      generated['README.txt'] +
+      generated['README.txt'] + conversion +
         `
 
 Extract to a fresh folder. Reopen scene.json in TreeGen Studio to edit the project.
 GLB prototypes use the exported quality, static fitted roots and baked material maps.
 Terrain is a coloured mesh. Rebuild lighting in the destination editor; Studio
-lightmaps, per-instance tints, LOD switching and shader graphs are not converted.
+lightmaps and shader graphs are not converted. Linear leaf tints are in manifest.json.
+Pixel and 360° modes include three mesh levels per tree with calibrated pixel thresholds.
+Default mode exports one mesh per tree prototype, not Studio's billboard cache.
 `,
     )
     return zipSync(files, { level: 1 })
@@ -135,7 +142,7 @@ lightmaps, per-instance tints, LOD switching and shader graphs are not converted
       'lighting.js': strToU8(ctx.sources.lighting),
       'runtime.js': strToU8('const factory =\n' + ctx.runtimeSource + '\nexport default factory\n'),
       'index.html': strToU8(page),
-      'README.txt': strToU8(instructions),
+      'README.txt': strToU8(instructions+conversion),
     },
     { level: 0 },
   )

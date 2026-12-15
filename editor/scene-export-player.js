@@ -3,6 +3,89 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
+// Studio and the ZIP player use identical pixel units, switching and compaction.
+export function levelBatch(items, draws, policy) {
+  const previous = new Int8Array(items.length).fill(-2)
+  const poses = items.map(() => new T.Object3D())
+  const groups = draws.map(() => [])
+  const colour = new T.Color()
+  const bounds = new T.Box3()
+  for (const meshes of draws) {
+    for (const { geometry } of meshes) {
+      if (!geometry.boundingBox) geometry.computeBoundingBox()
+      bounds.union(geometry.boundingBox)
+    }
+  }
+  const local = bounds.getBoundingSphere(new T.Sphere())
+  const sphere = new T.Sphere()
+  const frustum = new T.Frustum()
+  const projection = new T.Matrix4()
+  return (camera, height, counts, onPoseChange) => {
+    const m = camera.matrixWorldInverse.elements
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    const pixels = (height * camera.projectionMatrix.elements[5] * policy.height) / 2
+    const band = 1 + policy.hysteresis / 100
+    let dirty = false
+    for (const group of groups) group.length = 0
+    for (let i = 0; i < items.length; i++) {
+      const { position, rotation, scale, hidden } = items[i]
+      const pose = poses[i]
+      const last = previous[i]
+      if (hidden) {
+        if (last >= 0) onPoseChange?.()
+        if (last !== -1) dirty = true
+        previous[i] = -1
+        continue
+      }
+      if (last === -1) onPoseChange?.()
+      if (!same(pose.position, position) || !same(pose.rotation, rotation) || !same(pose.scale, scale)) {
+        if (last >= 0) onPoseChange?.()
+        pose.position.fromArray(position)
+        pose.rotation.set(...rotation)
+        pose.scale.fromArray(scale)
+        pose.updateMatrix()
+        dirty = true
+      }
+      let level = 0
+      if (draws.length > 1) {
+        // Keep off-camera shadow casters, but don't promote an entire stand behind the eye.
+        level = 2
+        if (frustum.intersectsSphere(sphere.copy(local).applyMatrix4(pose.matrix))) {
+          const depth = -(m[2] * position[0] + m[6] * position[1] + m[10] * position[2] + m[14])
+          const size = (pixels * scale[1]) / (camera.isOrthographicCamera ? 1 : Math.max(camera.near, depth))
+          if (size >= policy.high * (last > 0 ? band : 1)) level = 0
+          else if (size >= policy.low * (last > 1 ? band : 1)) level = 1
+        }
+      }
+      if (level !== last) dirty = true
+      previous[i] = level
+      groups[level].push(i)
+    }
+    for (let i = 0; i < groups.length; i++) {
+      const group = groups[i]
+      counts[i] += group.length
+      if (!dirty) continue
+      for (const mesh of draws[i]) {
+        mesh.visible = group.length > 0
+        mesh.count = group.length
+        for (let j = 0; j < group.length; j++) {
+          const index = group[j]
+          mesh.setMatrixAt(j, poses[index].matrix)
+          if (mesh.userData.foliage)
+            mesh.setColorAt(
+              j,
+              items[index].tint ? colour.fromArray(items[index].tint) : colour.setScalar(1),
+            )
+        }
+        mesh.instanceMatrix.needsUpdate = true
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+        mesh.boundingSphere = mesh.boundingBox = null
+      }
+    }
+    return dirty
+  }
+}
+
 export function readTargets(scene) {
   const targets = new Map()
   for (const item of [...scene.entities, ...(scene.objects ?? [])]) {
@@ -24,6 +107,8 @@ export function readTargets(scene) {
 export function bindPlayer(root, scene) {
   const targets = readTargets(scene)
   const instances = new Map()
+  const levels = new Map(),
+    levelIds = new Set()
   const objects = new Map()
   let editor
   root.traverse((node) => {
@@ -41,6 +126,24 @@ export function bindPlayer(root, scene) {
       if (!Array.isArray(entityIds) || mesh.count !== entityIds.length)
         throw Error('Invalid player instance count.')
       mesh.scale.setScalar(1)
+      if (node.userData.lod) {
+        const { lod, level, foliage } = node.userData
+        const key = entityIds[0]
+        if (!levels.has(key))
+          levels.set(key, {
+            items: entityIds.map((id) => {
+              if (!targets.has(id)) throw Error('Unknown tree ' + id)
+              levelIds.add(id)
+              return targets.get(id)
+            }),
+            draws: [[], [], []],
+            lod,
+          })
+        mesh.userData.foliage = foliage
+        mesh.visible = false
+        levels.get(key).draws[level].push(mesh)
+        return
+      }
       for (const [i, id] of entityIds.entries()) {
         if (!targets.has(id)) throw Error('Unknown instance ' + id)
         if (!instances.has(id)) instances.set(id, { parts: [], pose: new T.Object3D() })
@@ -50,7 +153,11 @@ export function bindPlayer(root, scene) {
   })
   if (!editor) throw Error('Missing editor camera.')
   for (const id of targets.keys())
-    if (!objects.has(id) && !instances.has(id)) throw Error('Missing geometry for ' + id)
+    if (!objects.has(id) && !instances.has(id) && !levelIds.has(id))
+      throw Error('Missing geometry for ' + id)
+
+  const updates = Array.from(levels.values(), ({ items, draws, lod }) => levelBatch(items, draws, lod))
+  const counts = [0, 0, 0]
 
   function sync() {
     const { sun = 2.9, shadows: sunShadows = true } = scene.environment ?? {}
@@ -111,6 +218,14 @@ export function bindPlayer(root, scene) {
       return active?.isCamera && active.visible ? active : editor
     },
     sync,
+    updateLOD(height, onPoseChange) {
+      if (!updates.length) return
+      const camera = this.camera
+      camera.updateMatrixWorld()
+      counts.fill(0)
+      for (const update of updates) update(camera, height, counts, onPoseChange)
+      return counts
+    },
     objects,
   }
 }
@@ -214,7 +329,11 @@ export default async function play(createRuntime, reportError, effects) {
       elapsed += delta
       previous = now
       runtime.tick(elapsed, delta)
-      if (player.sync() && lighting) {
+      let invalidate = player.sync()
+      player.updateLOD(renderer.domElement.height, () => {
+        invalidate = true
+      })
+      if (invalidate && lighting) {
         lighting.dispose()
         lighting = null
       }

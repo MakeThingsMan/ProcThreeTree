@@ -18,7 +18,28 @@ models = {}
 to_z = Matrix.Rotation(math.pi / 2, 4, "X")
 
 
-def prototype(name):
+def leaf_colour(material):
+    if not material or not material.use_nodes or material.get("treegen_tint"):
+        return
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if not shader:
+        return
+    colour = shader.inputs["Base Color"]
+    multiply = nodes.new("ShaderNodeMixRGB")
+    multiply.blend_type = "MULTIPLY"
+    multiply.inputs[0].default_value = 1
+    if colour.is_linked:
+        links.new(colour.links[0].from_socket, multiply.inputs[1])
+    else:
+        multiply.inputs[1].default_value = colour.default_value
+    info = nodes.new("ShaderNodeObjectInfo")
+    links.new(info.outputs["Color"], multiply.inputs[2])
+    links.new(multiply.outputs[0], colour)
+    material["treegen_tint"] = True
+
+
+def prototype(name, tint=None):
     if name not in models:
         if not re.fullmatch(r"Ground|Model[0-9]+", name):
             raise ValueError("Invalid model")
@@ -32,7 +53,17 @@ def prototype(name):
                 collection.objects.unlink(obj)
             group.objects.link(obj)
         models[name] = group
-    return models[name]
+    if not tint:
+        return models[name]
+    # Link the mesh data; only object colours differ between placements.
+    group = bpy.data.collections.new(name + " tinted")
+    for obj in models[name].objects:
+        if obj.type == "MESH" and re.search(r" leaf(?:\.\d+)?$", obj.name):
+            leaf_colour(obj.active_material)
+            obj = obj.copy()
+            obj.color = (*tint, 1)
+        group.objects.link(obj)
+    return group
 
 
 def pose(obj, p, frame=None):
@@ -77,7 +108,17 @@ def create(item):
     grove.objects.link(obj)
     if "model" in item:
         obj.instance_type = "COLLECTION"
-        obj.instance_collection = prototype(item["model"])
+        obj.instance_collection = prototype(item["model"], item.get("tint"))
+    if "tint" in item:
+        obj["leaf_tint"] = item["tint"]
+    if "lod" in item:
+        lod = item["lod"]
+        for index, model in enumerate(lod["models"]):
+            collection = obj.instance_collection if index == 0 else prototype(model, item.get("tint"))
+            collection.use_fake_user = True
+            obj["LOD%d" % index] = collection
+        obj["lod_pixels"] = [lod["high"], lod["low"]]
+        obj["lod_hysteresis"] = lod["hysteresis"]
     if "wind" in item:
         obj["wind"] = item["wind"]
     obj["treegen_id"] = item.get("id", "")
@@ -103,3 +144,17 @@ if animation["frames"]:
     for entry in animation["frames"]:
         pose(nodes[entry["i"]], entry["pose"], entry["frame"])
     scene.frame_set(1)
+
+scene.view_layers[0].update()
+camera = scene.camera
+pixels = scene.render.resolution_y * scene.render.resolution_percentage / 100
+for item, obj in zip(data["items"], nodes):
+    if "lod" not in item:
+        continue
+    lod = item["lod"]
+    depth = -(camera.matrix_world.inverted() @ obj.matrix_world.translation).z
+    span = camera.data.ortho_scale if camera.data.type == "ORTHO" else (
+        2 * max(camera.data.clip_start, depth) * math.tan(camera.data.angle_y / 2))
+    height = pixels * lod["height"] * obj.scale.z / span
+    index = 0 if height >= lod["high"] else 1 if height >= lod["low"] else 2
+    obj.instance_collection = obj["LOD%d" % index]

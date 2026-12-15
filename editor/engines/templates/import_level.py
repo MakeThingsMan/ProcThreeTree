@@ -44,7 +44,21 @@ def place(item):
     kind = item["kind"]
     name = item["name"]
     if item.get("model"):
-        return [spawn(mesh, name) for mesh in models[item["model"]]]
+        group = []
+        for level, model in enumerate(model_names(item)):
+            for mesh in models[model]:
+                part = spawn(mesh, name)
+                if "lod" in item:
+                    part.set_actor_enable_collision(level == 0)
+                if "tint" in item:
+                    component = part.get_component_by_class(ue.StaticMeshComponent)
+                    for slot in range(component.get_num_materials()):
+                        material = component.get_material(slot)
+                        if material and "leaf" in material.get_name().lower():
+                            component.set_default_custom_primitive_data_vector3(0, ue.Vector(*item["tint"]))
+                            break
+                group.append(part)
+        return group
     if kind == "camera":
         actor = spawn(ue.CameraActor, name)
         component = actor.get_component_by_class(ue.CameraComponent)
@@ -80,8 +94,23 @@ def place(item):
     return [actor]
 
 
+def model_names(item):
+    return item["lod"]["models"] if "lod" in item else [item["model"]]
+
+
 models = {name: load(name) for name in sorted({"Ground"} | {
-    item["model"] for item in data["items"] if item.get("model")})}
+    name for item in data["items"] if item.get("model") for name in model_names(item)})}
+if data["quality"].get("lod", {}).get("mode") == "meshlets":
+    editor = ue.get_editor_subsystem(ue.StaticMeshEditorSubsystem)
+    assets = ue.get_editor_subsystem(ue.EditorAssetSubsystem)
+    for name in sorted({item["model"] for item in data["items"] if item["kind"] == "tree"}):
+        for mesh in models[name]:
+            settings = editor.get_nanite_settings(mesh)
+            settings.set_editor_property("enabled", True)
+            editor.set_nanite_settings(mesh, settings, True)
+            if not editor.get_nanite_settings(mesh).get_editor_property("enabled"):
+                raise RuntimeError("Could not enable Nanite for " + name)
+            assets.save_loaded_asset(mesh)
 if not levels.new_level(base + "/Grove"):
     raise RuntimeError("Cannot create Grove level")
 for tile in models["Ground"]:
@@ -96,10 +125,19 @@ director = spawn(ue.TreeGroveDirector, "TreeGen")
 logic = director.get_component_by_class(ue.TreeGroveLogic)
 slots, parts, poses, programs = [], [], [], []
 trees, zones, fields = [], [], []
+detail, thresholds = [], []
 for index, item in enumerate(data["items"] + [dict(data["fallback"], name="EditorView", kind="camera")]):
     group = place(item)
     slots.extend([index] * len(group))
     parts.extend(group)
+    if "lod" in item:
+        lod = item["lod"]
+        thresholds.append(ue.Vector4(lod["height"] * 100, lod["high"], lod["low"], lod["hysteresis"]))
+        for level, model in enumerate(model_names(item)):
+            detail.extend([level] * len(models[model]))
+    else:
+        thresholds.append(ue.Vector4(0, 0, 0, 0))
+        detail.extend([-1] * len(group))
     poses.extend(item["pose"])
     programs.append(item.get("graph", -1))
     if item["kind"] == "tree":
@@ -110,6 +148,7 @@ for index, item in enumerate(data["items"] + [dict(data["fallback"], name="Edito
         radius = wind["radius"] if wind["mode"] == "sphere" else 0
         fields.append(ue.Vector4(radius, wind["strength"], wind["flutter"], wind["pulse"]))
 for field, value in {"parts": parts, "slots": slots, "poses": poses,
+                     "detail": detail, "thresholds": thresholds,
                      "tree_slots": trees, "wind_slots": zones, "wind_fields": fields,
                      "programs": programs, "active_lens": data["camera"],
                      "editor_view": parts[-1]}.items():

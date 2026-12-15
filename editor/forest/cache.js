@@ -1,4 +1,5 @@
 import Planner from './planner.js?worker&inline'
+import { Group } from 'three'
 import { planForest } from '../../src/forest/plan.js'
 import { bakeImpostor } from '../../src/impostor.js'
 import { forestAtlasOptions } from '../../src/forest/render.js'
@@ -6,11 +7,76 @@ import ForestWorker from './worker.js?worker&inline'
 import { createForestModel } from '../../src/forest/model.js'
 import { ThreeJSTreeGen } from '../../src/tree.js'
 import { hydrate, parts } from '../parts.js'
+import { bakeKey } from '../scene-lod-bake.js'
+import { bakeLevels } from '../../src/forest/orbit.js'
+
+export async function bakeTreeLevels(inputs, quality, progress, signal) {
+  const unique = new Map(inputs.map((input) => [bakeKey(input, quality), input]))
+  const bakes = {}
+  const options = { ...quality, bake: true, lod: { ...quality.lod, bakes: undefined } }
+  let worker
+  try {
+    try {
+      worker = new ForestWorker()
+    } catch {
+      /* Local file without workers. */
+    }
+    let done = 0
+    for (const [key, input] of unique) {
+      signal.throwIfAborted()
+      progress(++done, unique.size)
+      let result
+      if (worker) {
+        result = await new Promise((resolve, reject) => {
+          const cancel = () => reject(signal.reason)
+          signal.addEventListener('abort', cancel, { once: true })
+          worker.onmessage = ({ data }) => {
+            signal.removeEventListener('abort', cancel)
+            if (data.error) reject(Error(data.error))
+            else resolve(data.result)
+          }
+          worker.onerror = (event) => reject(Error(event.message))
+          worker.postMessage({ input, options })
+        })
+      } else {
+        await new Promise(requestAnimationFrame)
+        signal.throwIfAborted()
+        result = bakeLevels(input, options)
+      }
+      if (result) bakes[key] = result
+    }
+    return bakes
+  } finally {
+    worker?.terminate()
+  }
+}
 
 function unpack(data) {
   const prepared = {}
   for (const part of parts) prepared[part] = hydrate(part, data.recipe, data[part])
-  return new ThreeJSTreeGen(data.recipe, prepared)
+  const tree = new ThreeJSTreeGen(data.recipe, prepared)
+  tree.orbitErrors = data.orbitErrors
+  tree.reductions = data.reductions?.map((raw) => {
+    const { wood, foliage, bounds, leaves } = hydrate('geometry', data.recipe, raw)
+    const level = new Group()
+    level.name = tree.name
+    level.recipe = tree.recipe
+    level.bounds = bounds
+    level.stats = { leaves, triangles: (wood.index.count + foliage.index.count) / 3 }
+    for (const [i, source] of tree.children.entries()) {
+      const mesh = source.clone(false)
+      mesh.geometry = i ? foliage : wood
+      mesh.customDepthMaterial = source.customDepthMaterial
+      mesh.customDistanceMaterial = source.customDistanceMaterial
+      level.add(mesh)
+    }
+    level.dispose = () => {
+      wood.dispose()
+      foliage.dispose()
+    }
+    return level
+  })
+  return tree
 }
 
 // Grow one model at a time to bound peak memory. A superseded build can
@@ -134,9 +200,10 @@ export function modelCache() {
         for (const index of indices) {
           if (revision !== id) return
           const input = plan.models[index]
-          const key = JSON.stringify([input, options])
+          const settings = typeof options === 'function' ? options(input) : options
+          const key = JSON.stringify([input, settings])
           progress(++i, indices.size)
-          if (!cache.has(key)) cache.set(key, await generate(input, options))
+          if (!cache.has(key)) cache.set(key, await generate(input, settings))
           models[index] = cache.get(key)
         }
         if (id === revision) return models

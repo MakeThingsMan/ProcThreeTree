@@ -146,6 +146,8 @@ Generated TreeGroveLogic runs in Play; Advance is Blueprint-callable, not an edi
 Disable component tick before stepping manually. One generated plug-in per project.
 Uses centimetres, vertical camera FOV converted at 16:9 and default Interchange axes.
 Terrain tiles and multi-part models become separate actors driven together.
+For foliage tint, multiply the leaf material base colour by Custom Primitive Data
+floats 0–2 (default 1). Interchange must preserve the leaf material name.
 Wind approximates whole-tree sway. Leaf movement requires a custom material.`,
   }
 }

@@ -24,7 +24,10 @@ far = ${c.far}`
 }
 
 function sceneText({ items, fallback, environment, sun, camera, shadows }) {
-  const models = new Set(['Ground', ...items.map((item) => item.model).filter(Boolean)])
+  const models = new Set([
+    'Ground',
+    ...items.flatMap((item) => item.lod?.models ?? [item.model]).filter(Boolean),
+  ])
   const lines = ['[gd_scene format=3]', '[ext_resource type="Script" path="res://Play.gd" id="Play"]']
   for (const name of models)
     lines.push(`[ext_resource type="PackedScene" path="res://models/${name}.glb" id="${name}"]`)
@@ -79,7 +82,15 @@ metadata/treegen_id = ${JSON.stringify(item.id)}`)
       if (kind === 'spot') lines.push(`spot_angle = ${light.angle / 2}`, `spot_range = ${light.range}`)
       if (kind === 'point') lines.push(`omni_range = ${light.range}`)
     }
-    if (model) lines.push(`[node name="Model" parent="Item${i}" instance=ExtResource("${model}")]`)
+    if (item.lod) {
+      lines.push(`[node name="Model" type="Node3D" parent="Item${i}"]`)
+      item.lod.models.forEach((name, index) =>
+        lines.push(
+          `[node name="LOD${index}" parent="Item${i}/Model" instance=ExtResource("${name}")]\nvisible = ${index === 0}`,
+        ),
+      )
+    } else if (model)
+      lines.push(`[node name="Model" parent="Item${i}" instance=ExtResource("${model}")]`)
   }
   return lines.join('\n\n') + '\n'
 }
@@ -87,7 +98,16 @@ metadata/treegen_id = ${JSON.stringify(item.id)}`)
 export function godot({ data, programs }, templates) {
   const codes = data.keys.map((code) => 'KEY_' + code.replace(/^(Key|Digit|Arrow)/, '').toUpperCase())
   return {
-    'project.godot': project,
+    'project.godot':
+      project +
+      (data.quality?.lod
+        ? `
+[importer_defaults]
+scene={
+"meshes/generate_lods": false
+}
+`
+        : ''),
     'Grove.tscn': sceneText(data),
     'Play.gd':
       templates['Play.gd'].replace('KEY_CODES', `[${codes.join(', ')}]`) +

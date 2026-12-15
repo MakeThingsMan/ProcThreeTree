@@ -199,7 +199,9 @@ export function erode(t, samples, { tool, strength }, iterations = 16) {
     ds = new Float32Array(h.length)
   for (let turn = 0; turn < iterations; turn++) {
     for (let k = 0; k < indices.length; k++) {
-      const i = indices[k], w = mask[i], x = i % n
+      const i = indices[k],
+        w = mask[i],
+        x = i % n
       if (hydraulic) wet[i] += w * strength * 0.075
       let dest = i,
         drop = 0
@@ -264,9 +266,10 @@ export function plantStroke(t, existing, brush, points, seed, id, prefabs = []) 
   // seed pool across strokes, even when the stroke pattern is random.
   const variants = randomStream(seed ^ 0x723a45),
     colours = randomStream(seed ^ 0xde9bf1),
-    recipes = new Map(prefabs.map(p => [p.id, p.recipe])),
+    recipes = new Map(prefabs.map((p) => [p.id, p.recipe])),
     snapshots = new Map()
-  const from = new Color(brush.from), to = new Color(brush.to)
+  const from = new Color(brush.from),
+    to = new Color(brush.to)
   const rng = randomStream(seed),
     cells = new Map(),
     added = []
@@ -328,9 +331,10 @@ export function plantStroke(t, existing, brush, points, seed, id, prefabs = []) 
         rotation: [0, ((rng() * 2 - 1) * brush.yaw * Math.PI) / 180, 0],
       }
       const source = recipes.get(tree.prefab)
+      if (!source && (brush.variants || brush.mode === 'normal')) throw Error('Missing planting recipe.')
       if (brush.variants) {
         const variant = Math.floor(variants() * brush.variants)
-        tree.treeSeed = ((brush.seed ?? source.seed) + 104729 * (variant + 1)) % 1000000
+        tree.treeSeed = ((brush.seed ?? source.seed ?? 0) + 104729 * (variant + 1)) % 1000000
       }
       if (brush.mode === 'normal') {
         const key = tree.prefab + '/' + tree.treeSeed
@@ -380,8 +384,10 @@ export function followTerrain(scene, next) {
 }
 
 export function treeSite(t, e, recipe, boxes = [], bake = false) {
-  const world = new Matrix4().makeRotationFromEuler(new Euler(...e.rotation))
-    .scale(new Vector3(...e.scale)).setPosition(...e.position)
+  const world = new Matrix4()
+    .makeRotationFromEuler(new Euler(...e.rotation))
+    .scale(new Vector3(...e.scale))
+    .setPosition(...e.position)
   const inverse = world.clone().invert()
   const up = new Vector3().setFromMatrixColumn(world, 1)
   const p = new Vector3()
@@ -392,55 +398,67 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
     const gap = (y) => terrainSample(t, p.x + up.x * y, p.z + up.z * y) - p.y - up.y * y
     const half = t.size / 2
     if (!up.x && !up.z) return Math.max(Math.abs(p.x), Math.abs(p.z)) <= half ? gap(0) / up.y : 0
-    let lo = -819200, hi = 819200
+    let lo = -819200,
+      hi = 819200
     for (const axis of ['x', 'z']) {
       if (Math.abs(up[axis]) < 1e-12) {
         if (Math.abs(p[axis]) > half) return 0
         continue
       }
-      const a = (-half - p[axis]) / up[axis], b = (half - p[axis]) / up[axis]
+      const a = (-half - p[axis]) / up[axis],
+        b = (half - p[axis]) / up[axis]
       lo = Math.max(lo, Math.min(a, b))
       hi = Math.min(hi, Math.max(a, b))
     }
     if (lo > hi) return 0
-    const start = clamp(0, lo, hi), error = gap(start)
+    const start = clamp(0, lo, hi),
+      error = gap(start)
     if (Math.abs(error) < 1e-6) return start
     const step = sampleStep(t)
     // The surface is linear between crossings of the X, Z and X+Z grid
     // lines. Walk from the planting plane to find the nearest real triangle.
     function walk(sign, limit) {
-      let a = start, fa = error
+      let a = start,
+        fa = error
       const crossing = (x, dx) => {
         if (Math.abs(dx) < 1e-12) return Infinity
         const cell = (x + dx * a) / step
         const next = dx * sign > 0 ? Math.floor(cell + 1e-9) + 1 : Math.ceil(cell - 1e-9) - 1
-        return (next - cell) * step / (dx * sign)
+        return ((next - cell) * step) / (dx * sign)
       }
       for (let i = 0; i < 4 * t.resolution && (limit - a) * sign > 1e-9; i++) {
-        const distance = Math.min((limit - a) * sign, crossing(p.x + half, up.x),
-          crossing(p.z + half, up.z), crossing(p.x + p.z + t.size, up.x + up.z))
-        const b = a + sign * distance, fb = gap(b)
+        const distance = Math.min(
+          (limit - a) * sign,
+          crossing(p.x + half, up.x),
+          crossing(p.z + half, up.z),
+          crossing(p.x + p.z + t.size, up.x + up.z),
+        )
+        const b = a + sign * distance,
+          fb = gap(b)
         if (Math.abs(fb) < 1e-6) return b
-        if (fa * fb < 0) return a - fa * (b - a) / (fb - fa)
+        if (fa * fb < 0) return a - (fa * (b - a)) / (fb - fa)
         a = b
         fa = fb
       }
       return Infinity
     }
     const first = error * up.y >= 0 ? walk(1, hi) : walk(-1, lo)
-    const other = error * up.y >= 0 ? walk(-1, Math.max(lo, -Math.abs(first))) :
-      walk(1, Math.min(hi, Math.abs(first)))
+    const other =
+      error * up.y >= 0
+        ? walk(-1, Math.max(lo, -Math.abs(first)))
+        : walk(1, Math.min(hi, Math.abs(first)))
     return Number.isFinite(other) ? other : Number.isFinite(first) ? first : 0
   }
   const heights = []
   for (let j = -5; j <= 5; j++)
     for (let i = -5; i <= 5; i++) {
-      const h = sample(i * reach / 5, j * reach / 5)
+      const h = sample((i * reach) / 5, (j * reach) / 5)
       heights.push(clamp(Math.round(h * 100) / 100, -819200, 819200))
     }
   const props = []
   const local = new Box3()
-  let vertices = 0, triangles = 0
+  let vertices = 0,
+    triangles = 0
   for (const prop of recipe.rootSite?.props ?? []) {
     if (!prop.source) continue
     vertices += prop.source.xyz.length / 16
@@ -449,7 +467,8 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
   for (const box of boxes) {
     const { min, max } = local.copy(box).applyMatrix4(inverse)
     if (min.x > reach || min.z > reach || max.x < -reach || max.z < -reach) continue
-    const px = (min.x + max.x) / 2, pz = (min.z + max.z) / 2
+    const px = (min.x + max.x) / 2,
+      pz = (min.z + max.z) / 2
     if (Math.max(Math.abs(px), Math.abs(pz)) > 200) continue
     const size = new Box3().copy(box).getSize(new Vector3())
     if (size.lengthSq() < 1e-12) continue
@@ -457,13 +476,16 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
     const [pitch, yaw, roll] = e.rotation
     let shape = { kind: 'box' }
     if (!pitch && !roll && e.scale[0] === e.scale[2]) {
-      shape.yaw = -yaw * 180 / Math.PI
+      shape.yaw = (-yaw * 180) / Math.PI
       dimensions.copy(size).divide(new Vector3(...e.scale))
-    } else if (e.rotation.some(Boolean) && vertices + 24 <= siteLimits.vertices &&
-               triangles + 12 <= siteLimits.triangles) {
+    } else if (
+      e.rotation.some(Boolean) &&
+      vertices + 24 <= siteLimits.vertices &&
+      triangles + 12 <= siteLimits.triangles
+    ) {
       // Inverse scale can shear the proxy. Store unit-size faces, since the
       // site applies dimensions separately. At the mesh cap retain the AABB.
-      const geometry = new BoxGeometry(...size.toArray().map(v => Math.max(v, 0.001)))
+      const geometry = new BoxGeometry(...size.toArray().map((v) => Math.max(v, 0.001)))
       geometry.applyMatrix4(inverse.clone().setPosition(0, 0, 0))
       geometry.computeBoundingBox()
       const span = geometry.boundingBox.getSize(new Vector3())

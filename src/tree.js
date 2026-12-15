@@ -244,6 +244,7 @@ export class ThreeJSTreeGen extends T.Group {
     if (recipe.asset !== 'rock') setLeafOpacity(this.children[1].material, effective.leafOpacity)
   }
   dispose() {
+    for (const level of this.reductions ?? []) level.dispose()
     for (const mesh of this.children) {
       mesh.geometry.dispose()
       mesh.material.dispose()

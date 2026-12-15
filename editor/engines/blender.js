@@ -56,6 +56,8 @@ Save As a new .blend. Geometry is shared across editable collection instances.
 Blueprints are sampled for five seconds at 30 fps without input. No gameplay runtime.
 ${data.keys.length ? 'Unbaked keyboard controls: ' + data.keys.join(', ') : ''}
 Wind zones become markers, not simulated foliage. Camera switching isn't baked.
+LOD is selected once at import for the scene camera. LOD0/1/2 collection references,
+switch sizes and leaf tint are custom properties. Leaf colour uses Object Info on Principled materials.
 Use an empty scene: the script adds objects and sets the scene camera and timeline.`,
   }
 }

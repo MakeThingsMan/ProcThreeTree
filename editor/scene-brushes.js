@@ -6,6 +6,7 @@ import {
   randomStream,
   layers,
   plantStroke,
+  plantedRecipe,
   resizeTerrain,
   followTerrain,
   treeSite,
@@ -54,9 +55,11 @@ export function brushes({
   const list = $('brushList')
   function hints() {
     $('brushSeed').disabled = $('brushRandom').value === 'random'
-    $('brushHint').textContent = ($('brushMode').value === 'normal'
-      ? 'Independent recipes and draws. Use for hero trees.'
-      : 'Shared prefab and batched draws.') + ' Variants: 0 keeps the prefab seed, 1–16 grow a reusable pool.'
+    $('brushHint').textContent =
+      ($('brushMode').value === 'normal'
+        ? 'Independent recipes and draws. Use for hero trees.'
+        : 'Shared prefab and batched draws.') +
+      ' Variants: 0 keeps the prefab seed, 1–16 grow a reusable pool.'
   }
   $('brushRandom').onchange = $('brushMode').onchange = hints
   const inputs = Object.fromEntries(
@@ -149,7 +152,7 @@ export function brushes({
     const bytes = (value) => new Blob([JSON.stringify(value)]).size
     let remaining = clear ? Infinity : sceneByteLimit - bytes(packScene(scene))
     for (const e of items.length ? items : scene.entities) {
-      const recipe = e.override ?? prefabs.get(e.prefab)
+      const recipe = prefabs.get(e.prefab) && plantedRecipe(e, prefabs.get(e.prefab))
       if (!recipe || (clear && !e.rootBake)) continue
       const after = { ...e }
       if (clear) delete after.rootBake
@@ -278,8 +281,10 @@ export function brushes({
     if (tool === 'plant') {
       const trees = plantStroke(old, scene.entities, b, points, b.seed ?? seed(), id, scene.prefabs)
       if (!trees.length) return notify('No space matches the brush filters.')
-      if ((b.variants || b.mode === 'normal') &&
-          new Blob([JSON.stringify(packScene({...scene, entities: scene.entities.concat(trees)}))]).size > sceneByteLimit)
+      if (
+        new Blob([JSON.stringify(packScene({ ...scene, entities: scene.entities.concat(trees) }))])
+          .size > sceneByteLimit
+      )
         return notify('Stroke exceeds the scene save limit. Reduce variants or use instances.')
       run({ entities: trees.map((e) => [null, e]) })
     } else if (tool === 'erase') {
