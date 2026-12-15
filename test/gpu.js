@@ -1,14 +1,29 @@
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 // Run a self-checking WebGL2 fixture with a temporary profile, no automation API.
 import { build } from 'esbuild'
 import { animatedModel } from './animated-model.js'
 import { unzipSync } from 'fflate'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
+// More specific fixtures take precedence over a shared viewport flag such as --mobile.
+const editorFixtures = [
+  ['--studies', 'studies'],
+  ['--tools', 'tools'],
+  ['--rig', 'rig'],
+  ['--roblox', 'roblox'],
+  ['--effects', 'effects'],
+  ['--impostors', 'impostor'],
+  ['--mobile', 'mobile'],
+  ['--scene-designer', 'scene-designer'],
+  ['--forest', 'forest'],
+  ['--growth', 'growth'],
+  ['--preview', 'path'],
+]
+const fixture = editorFixtures.find(([flag]) => process.argv.includes(flag))
+const editorEntry = fixture ? `test/${fixture[1]}-editor.js` : 'test/editor.js'
 const entry =
   process.env.ENTRY ||
   (process.argv.includes('--bc3') && 'test/bc3-gpu.js') ||
@@ -81,32 +96,7 @@ const server = createServer(async (req, res) => {
         '<head>',
         () =>
           '<head><script>' +
-          readFileSync(
-            process.argv.includes('--studies')
-              ? 'test/studies-editor.js'
-              : process.argv.includes('--tools')
-                ? 'test/tools-editor.js'
-                : process.argv.includes('--rig')
-                  ? 'test/rig-editor.js'
-                  : process.argv.includes('--roblox')
-                    ? 'test/roblox-editor.js'
-                    : process.argv.includes('--effects')
-                      ? 'test/effects-editor.js'
-                      : process.argv.includes('--impostors')
-                        ? 'test/impostor-editor.js'
-                        : process.argv.includes('--mobile')
-                          ? 'test/mobile-editor.js'
-                          : process.argv.includes('--scene-designer')
-                            ? 'test/scene-designer-editor.js'
-                          : process.argv.includes('--forest')
-                            ? 'test/forest-editor.js'
-                            : process.argv.includes('--growth')
-                              ? 'test/growth-editor.js'
-                              : process.argv.includes('--preview')
-                                ? 'test/path-editor.js'
-                                : 'test/editor.js',
-            'utf8',
-          ) +
+          readFileSync(editorEntry, 'utf8') +
           '</script>',
       ),
     )
