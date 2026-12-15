@@ -42,7 +42,7 @@ export const woodland = [
     'Dense glossy paired leaves with close veins form a deep dome above a short fissured trunk.',
     canopy('Broadleaf',[11.55,.461,.14,.571,.459,28,7,.459,.546,.346],
       ['oval',.221,1.327,'#204821','#659336'],
-      ['furrowed','#605041',1.565,1.22,.272],
+      ['reticulate','#625343',1.565,1.22,.272],
       crown(.778,[.87,1,.927,.804,.447],.122,.69),simple(.287,'oblong',18,0,.09),{arrangement:'opposite'})),
   plant(1235, 'Madagascar Almond', 'Terminalia mantaly', 'Dry woodland',
     'dry woodland forest', 'layered tiered obovate',
