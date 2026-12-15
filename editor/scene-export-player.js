@@ -25,9 +25,9 @@ export function bindPlayer(root, scene) {
   const targets = readTargets(scene)
   const instances = new Map()
   const objects = new Map()
-  let camera
+  let editor
   root.traverse((node) => {
-    if (node.isCamera && node.userData.activeCamera) camera = node
+    if (node.isCamera && node.userData.editorView) editor = node
     const { entityId, entityIds, initialIntensity } = node.userData
     if (entityId !== undefined) {
       if (!targets.has(entityId)) throw Error('Unknown object ' + entityId)
@@ -48,7 +48,7 @@ export function bindPlayer(root, scene) {
       }
     })
   })
-  if (!camera) throw Error('Missing export camera.')
+  if (!editor) throw Error('Missing editor camera.')
   for (const id of targets.keys())
     if (!objects.has(id) && !instances.has(id)) throw Error('Missing geometry for ' + id)
 
@@ -105,7 +105,14 @@ export function bindPlayer(root, scene) {
     return lightingChanged
   }
   sync()
-  return { camera, sync, objects }
+  return {
+    get camera() {
+      const active = objects.get(scene.cameraId)
+      return active?.isCamera && active.visible ? active : editor
+    },
+    sync,
+    objects,
+  }
 }
 
 function same(vector, xyz) {
@@ -154,7 +161,7 @@ export default async function play(createRuntime, reportError, effects) {
   ])
   if (!response.ok) throw Error('Cannot read scene.json')
   const scene = await response.json()
-  const { camera, sync, objects } = bindPlayer(gltf.scene, scene)
+  const player = bindPlayer(gltf.scene, scene)
   const world = new T.Scene()
   const wind = []
   let lighting
@@ -171,16 +178,19 @@ export default async function play(createRuntime, reportError, effects) {
   })
   world.add(gltf.scene)
   const renderer = new T.WebGLRenderer({ antialias: true })
-  environment(world, scene, objects, renderer)
+  environment(world, scene, player.objects, renderer)
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   document.body.append(renderer.domElement)
   function resize() {
     const aspect = innerWidth / Math.max(innerHeight, 1)
-    if (camera.isOrthographicCamera) {
-      camera.right = camera.top * aspect
-      camera.left = -camera.right
-    } else camera.aspect = aspect
-    camera.updateProjectionMatrix()
+    gltf.scene.traverse((camera) => {
+      if (!camera.isCamera) return
+      if (camera.isOrthographicCamera) {
+        camera.right = camera.top * aspect
+        camera.left = -camera.right
+      } else camera.aspect = aspect
+      camera.updateProjectionMatrix()
+    })
     renderer.setSize(innerWidth, innerHeight)
   }
   resize()
@@ -204,7 +214,7 @@ export default async function play(createRuntime, reportError, effects) {
       elapsed += delta
       previous = now
       runtime.tick(elapsed, delta)
-      if (sync() && lighting) {
+      if (player.sync() && lighting) {
         lighting.dispose()
         lighting = null
       }
@@ -212,7 +222,7 @@ export default async function play(createRuntime, reportError, effects) {
         const fields = effects.windFields(scene.objects)
         for (const controller of wind) controller.update(elapsed, fields.length ? 1 : 0, { fields })
       }
-      renderer.render(world, camera)
+      renderer.render(world, player.camera)
     } catch (error) {
       stop()
       reportError(error)

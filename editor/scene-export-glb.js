@@ -53,13 +53,12 @@ function addObjects(root, scene, view) {
     node.userData.entityId = item.id
     root.add(node)
   }
-  if (!active) {
-    active = view.clone(false)
-    active.name = 'Editor view'
-    active.userData = {}
-    root.add(active)
-  }
-  active.userData.activeCamera = true
+  const editor = view.clone(false)
+  editor.name = 'Editor view'
+  editor.userData = { editorView: true }
+  root.add(editor)
+  const initial = active ?? editor
+  initial.userData.activeCamera = true
 }
 
 // The tile transform may be on an ancestor. Keep the hierarchy but drop editor

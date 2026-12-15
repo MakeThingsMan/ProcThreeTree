@@ -189,7 +189,8 @@ test('terrain tiles, camera lenses and punctual lights survive a GLB round trip'
   assert.equal(tiles[0].geometry.attributes.color.getX(0), 0.25)
   assert.deepEqual(tiles[0].getWorldPosition(new T.Vector3()).toArray(), [20, 7, 0])
   assert.equal(tile.parent, source.terrain)
-  const { camera, sync, objects } = bindPlayer(root, scene)
+  const player = bindPlayer(root, scene)
+  const { camera, sync, objects } = player
   assert.equal(camera.top, 6)
   assert.equal(camera.right, 12)
   assert.equal(objects.get('spot').distance, 30)
@@ -203,6 +204,12 @@ test('terrain tiles, camera lenses and punctual lights survive a GLB round trip'
   assert.equal(camera.position.z, 17)
   assert.equal(objects.get('lamp').intensity, 10)
   assert.equal(objects.get('lamp').visible, true)
+  scene.objects[0].hidden = true
+  sync()
+  assert.equal(player.camera.fov, source.camera.fov)
+  scene.objects[0].hidden = false
+  sync()
+  assert.equal(player.camera, camera)
 })
 
 test('ZIP waits for a rebuild, keeps editable data out of code and includes a runnable player', async () => {
