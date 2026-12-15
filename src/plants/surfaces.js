@@ -88,6 +88,7 @@ export function surfaces(batch, p) {
       cols = 4,
       phase = 0,
       torsion = 0,
+      tipColour = null,
     } = {},
   ) {
     const across = dir.clone().cross(axis).normalize()
@@ -112,6 +113,7 @@ export function surfaces(batch, p) {
         const light =
           (0.65 + 0.48 * Math.sqrt(t)) * (1 - 0.11 * abs(x) + 0.045 * sin(x * 12 + phase + t * 6))
         const shade = tint(colour, light)
+        if (tipColour) shade.lerp(tipColour, Math.min(1, t ** 1.4 * 1.3))
         if (panel === 1 && p.species === 'Chinese Pink' && t > 0.19 && t < 0.39 + 0.038 * cos(x * 12))
           shade.multiplyScalar(0.32)
         if (panel === 1 && p.species === 'Silk Floss Tree') {

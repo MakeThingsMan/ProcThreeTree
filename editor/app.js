@@ -949,6 +949,7 @@ function openAsset(item) {
     ...variantRecipe(item, $('plantVariant').value),
     ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
     detail: specimenDetail(name),
+    ...(item.kind === 'grass' && { resolution: 1024 }),
     ...(item.kind === 'tree' && plantFocus && isTreeMesh(recipe) && { detail: 'closeup' }),
     ...(barkView &&
       !isCard(name) && {

@@ -188,6 +188,7 @@ test('menu and inspector commands, bake history, stale fallback, Play changes an
     menu: (label, add) => menu.set(label, add),
     id: () => String(scene.objects.length),
     selected: () => selected,
+    sceneSelected: () => !selected.length,
     playing: () => playing,
     select(ids) {
       selected = scene.objects.filter((item) => ids.includes(item.id))
@@ -209,7 +210,9 @@ test('menu and inspector commands, bake history, stale fallback, Play changes an
   api.refresh()
   assert.equal(world.fog.density, 0.003)
   assert.equal(menu.size, 3)
+  assert.equal(ctx.inspector.children[1].hidden, false)
   menu.get('Spot light')(new T.Vector3())
+  assert.equal(ctx.inspector.children[1].hidden, true)
   const spot = world.children.find((item) => item.isSpotLight)
   assert.equal(spot.target.position.y, 1)
   const fields = ctx.inspector.children[0].children[1]

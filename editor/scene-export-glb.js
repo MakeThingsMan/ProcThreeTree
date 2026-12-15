@@ -69,7 +69,14 @@ function addObjects(root, scene, view) {
 // overlays and shader callbacks. The baked positions and vertex colours are portable.
 function terrainCopy(source) {
   let node
-  if (source.isMesh) {
+  if (source.isMesh && source.userData.grass) {
+    // Keep the shared cutout material. The Studio wind and soil channels are not GLB semantics.
+    const geometry = source.geometry.clone()
+    geometry.deleteAttribute('soil')
+    geometry.deleteAttribute('rise')
+    node = new T.Mesh(geometry, source.material)
+    node.userData = { terrain: true, grass: source.userData.grass }
+  } else if (source.isMesh) {
     const geometry = source.geometry.clone()
     const material = new T.MeshStandardMaterial({
       color: source.material.color ?? 0xffffff,
@@ -78,7 +85,10 @@ function terrainCopy(source) {
     })
     node = new T.Mesh(geometry, material)
     node.userData.terrain = true
-  } else node = new T.Group()
+  } else {
+    node = new T.Group()
+    if (source.userData.chunk) node.userData.chunk = { ...source.userData.chunk }
+  }
   node.name = source.name || 'Terrain'
   if (source.matrixAutoUpdate) {
     node.position.copy(source.position)

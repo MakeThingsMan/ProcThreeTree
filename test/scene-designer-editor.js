@@ -59,6 +59,15 @@ window.addEventListener('load', async () => {
     drop('English Oak', 0, 0)
     const placed = await save()
     check(placed.kind === 'treegen-scene' && placed.entities.length === 1, 'Drag did not place a tree')
+    check(el('sceneEnvironment').hidden && el('sceneContext').hidden, 'Tree inspector shows global controls')
+    el('sceneRoot').click()
+    check(!el('sceneEnvironment').hidden && el('sceneContext').hidden && el('sceneTransform').hidden,
+      'Scene root did not select global settings')
+    el('sceneTitleEdit').value = 'Woodland test'
+    el('sceneTitleEdit').dispatchEvent(new Event('change'))
+    check((await save()).name === 'Woodland test', 'Scene name not saved')
+    el('undo').click()
+    check(el('sceneTitle').textContent === placed.name, 'Scene rename not undoable')
     el('sceneSky').value = '1'
     el('sceneSky').oninput()
     el('sceneSky').onchange()
@@ -120,11 +129,31 @@ window.addEventListener('load', async () => {
       'Placing the variant lost the seed')
     el('undo').click()
     el('sceneGround').click()
+    check(!el('sceneContext').hidden && el('sceneEnvironment').hidden, 'Terrain inspector did not switch')
     el('landSize').value = 512
     el('landResolution').value = '129'
     el('landResize').click()
     const flat = await save()
     check(flat.terrain.size === 512 && flat.terrain.resolution === 129, 'Terrain resize failed')
+    el('landJoin').click()
+    check((await save()).terrain.chunks?.length === 2, 'Neighbour not joined')
+    el('landRemove').click()
+    check(!(await save()).terrain.chunks, 'Neighbour not removed')
+    el('undo').click()
+    check((await save()).terrain.chunks?.length === 2, 'Undo did not restore neighbour')
+    el('redo').click()
+    document.querySelector('[data-brush="grass"]').click()
+    el('grassDensity').value = '2'
+    pointer('pointerdown', x, y)
+    pointer('pointerup', x, y)
+    const patches = (await save()).grass
+    check(patches.length && patches.every(p => p[2] === 'meadow'), 'Grass brush did not paint')
+    document.querySelector('[data-brush="mow"]').click()
+    pointer('pointerdown', x, y)
+    pointer('pointerup', x, y)
+    check(!(await save()).grass.length, 'Grass brush did not erase')
+    el('undo').click()
+    check(JSON.stringify((await save()).grass) === JSON.stringify(patches), 'Grass undo failed')
     document.querySelector('[data-brush="raise"]').click()
     pointer('pointerdown', x, y)
     pointer('pointerup', x, y)
@@ -161,6 +190,7 @@ window.addEventListener('load', async () => {
     check((await save()).terrain.data !== separated, 'Fast paint stroke skipped intermediate samples')
     el('undo').click()
     check((await save()).terrain.data === raised.terrain.data, 'Paint undo did not restore hill')
+    el('landJoin').click()
     document.querySelector('[data-transform="translate"]').click()
     el('sceneEntities').querySelector('[data-entity]').click()
     el('rootBake').click()
@@ -185,6 +215,9 @@ window.addEventListener('load', async () => {
     planted.entities[0].rootBake.ground.heights.fill(-1)
     planted.prefabs.find(p => p.id === planted.entities[0].prefab).recipe.leafOpacity = 0.35
     await reopen(planted)
+    const reloaded = await save()
+    check(reloaded.prefabs.find(p => p.id === planted.entities[0].prefab)?.recipe.leafOpacity === 0.35,
+      'Lost oak opacity on reload')
     check((await save()).brushes[0].id === planted.brushes[0].id, 'Lost brush')
     const create = name => {
       el('addObject').click()
@@ -202,6 +235,7 @@ window.addEventListener('load', async () => {
     check(!(await save()).rootNetwork, 'Root removal failed')
     el('undo').click()
     create('Scatter rocks…')
+    check(!el('component-rocks').hidden, 'Rock tools hidden after context menu')
     await el('component-rocks').querySelector('button').onclick()
     const rocks = await save()
     check(rocks.models.length === 1 && rocks.entities.length > planted.entities.length + 1, 'No shared rock batch')
@@ -371,6 +405,8 @@ window.addEventListener('load', async () => {
       'Play changed the authored Animator')
     check(!document.body.classList.contains('scenePlaying'), 'Play did not stop')
     check(JSON.stringify((await save()).objects) === JSON.stringify(authored.objects), 'Play changed saved objects')
+    check(JSON.stringify((await save()).grass) === JSON.stringify(patches), 'Grass lost on reopen or Play')
+    check((await save()).terrain.chunks?.length === 2, 'Lost chunks on reopen or Play')
     await el('component-lights').querySelector('button.primary').onclick()
     check((await save()).lighting.bake?.resolution === 513, 'Terrain lighting was not baked')
     const zip = el('toolbar-export').querySelector('button')
