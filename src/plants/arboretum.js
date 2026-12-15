@@ -92,6 +92,7 @@ const bladeDetails = {
   'Sausage Tree': { slender: 0.363, tooth: 0.054 },
   'Natal Mahogany': { slender: 0.35, terminalWidth: 0.236 },
   'Shea Tree': { petiole: 0.267 },
+  'African Locust Bean': { divided: true },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
