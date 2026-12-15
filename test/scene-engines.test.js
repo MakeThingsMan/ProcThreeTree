@@ -240,7 +240,10 @@ test('each target opens as its own project, and a still Unreal scene needs no co
   assert.ok(moving['Content/Python/init_unreal.py'] && moving['Source/TreeGenSceneEditor.Target.cs'])
   scene.objects = scene.objects.slice(0, 2).map(({ blueprintId, ...item }) => item)
   const still = await open('Unreal')
-  assert.match(strFromU8(still['TreeGenScene/import_level.py']), /if needs_logic and hasattr\(ue, "TreeGroveDirector"\)/)
+  assert.match(
+    strFromU8(still['TreeGenScene/import_level.py']),
+    /if needs_logic and hasattr\(ue, "TreeGroveDirector"\)/,
+  )
   assert.equal(JSON.parse(strFromU8(still['TreeGenScene.uproject'])).Modules, undefined)
   assert.ok(!Object.keys(still).some((name) => /^(Source|Plugins)\//.test(name)))
 })
@@ -452,3 +455,12 @@ for (const cpp of [true, false]) {
     },
   )
 }
+
+test('engine code for wind without any graphs has no empty switch', () => {
+  for (const platform of ['unity', 'unreal']) {
+    const code = gameCode([], platform)
+    const bodies = code.split(/switch \([^{]*\{/).slice(1)
+    assert.ok(bodies.length >= 3)
+    for (const body of bodies) assert.match(body.trimStart(), /^case /)
+  }
+})

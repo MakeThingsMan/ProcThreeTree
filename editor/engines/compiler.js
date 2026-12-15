@@ -195,7 +195,8 @@ export function emit(programs, platform) {
     return (
       `double ${name}(int who, int pc) {\n    switch (${arg}) {\n` +
       cases.map(([i, v]) => `    case ${i}: return ${v};\n`).join('') +
-      '    default: return -1.0;\n    }\n}\n'
+      // Unreal rejects a switch without any case, as in a scene with wind but no graphs.
+      '    case -1: default: return -1.0;\n    }\n}\n'
     )
   }
   return [

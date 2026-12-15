@@ -67,11 +67,23 @@ function addObjects(root, scene, view) {
 
 // The tile transform may be on an ancestor. Keep the hierarchy but drop editor
 // overlays and shader callbacks. The baked positions and vertex colours are portable.
-function terrainCopy(source) {
+function terrainCopy(source, shaded) {
   let node
   if (source.isMesh && source.userData.grass) {
     // Keep the shared cutout material. The Studio wind and soil channels are not GLB semantics.
     const geometry = source.geometry.clone()
+    if (shaded) {
+      // Native grass shaders read them from spare UV sets, which every importer keeps.
+      const { soil, rise } = geometry.attributes
+      const bend = new Float32Array(rise.count * 2),
+        earth = new Float32Array(rise.count * 2)
+      for (let i = 0; i < rise.count; i++) {
+        bend.set([rise.getY(i), soil.getX(i)], i * 2)
+        earth.set([soil.getY(i), soil.getZ(i)], i * 2)
+      }
+      geometry.setAttribute('uv1', new T.BufferAttribute(bend, 2))
+      geometry.setAttribute('uv2', new T.BufferAttribute(earth, 2))
+    }
     geometry.deleteAttribute('soil')
     geometry.deleteAttribute('rise')
     node = new T.Mesh(geometry, source.material)
@@ -95,7 +107,7 @@ function terrainCopy(source) {
     node.quaternion.copy(source.quaternion)
     node.scale.copy(source.scale)
   } else node.applyMatrix4(source.matrix)
-  for (const child of source.children) if (child.isMesh || child.isGroup) node.add(terrainCopy(child))
+  for (const child of source.children) if (child.isMesh || child.isGroup) node.add(terrainCopy(child, shaded))
   return node
 }
 
@@ -304,7 +316,8 @@ async function withGeometry(
   const release = []
   try {
     addObjects(root, scene, camera)
-    const ground = terrainCopy(terrain)
+    const shaded = ['Unity', 'Unreal', 'Godot'].includes(platform)
+    const ground = terrainCopy(terrain, shaded)
     if (baked) ground.userData.bakedTerrain = true
     root.add(ground)
     addForest(root, forest, entities, placed, scene.quality?.lod)

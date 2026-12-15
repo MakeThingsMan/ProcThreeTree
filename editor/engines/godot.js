@@ -131,6 +131,7 @@ scene={
 `
         : ''),
     'Grove.tscn': sceneText(data),
+    'Grass.gdshader': templates['Grass.gdshader'],
     'Play.gd':
       templates['Play.gd'].replace('KEY_CODES', `[${codes.join(', ')}]`) +
       '\n' +

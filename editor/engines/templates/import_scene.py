@@ -58,6 +58,9 @@ def prototype(name, tint=None):
                     for node in slot.material.node_tree.nodes:
                         if node.type == "BSDF_PRINCIPLED":
                             node.inputs["Specular IOR Level"].default_value = 0.1
+            if name == "Ground" and obj.name.startswith("Grass"):
+                # Studio grass receives shadows without casting them.
+                obj.visible_shadow = False
         models[name] = group
     if not tint:
         return models[name]
