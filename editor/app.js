@@ -56,6 +56,7 @@ import {
   floweringShape,
 } from '../src/plants/catalog.js'
 import { forestController } from './forest/controller.js'
+import { sceneDesigner } from './scene-designer.js'
 import { section, slider, choice, cardOptions } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import * as T from 'three'
@@ -189,7 +190,7 @@ const effects = modelEffects(renderer, scene, studio.sun, invalidate)
 const bake = impostorSettings(defaults),
   undo = [],
   redo = []
-let preview, chain
+let preview, chain, designer
 let diagnostic = 'lit'
 const meshSettings = (value) =>
   Object.fromEntries(Object.entries(value).filter(([key]) => !Object.hasOwn(impostorDefaults, key)))
@@ -374,6 +375,10 @@ function showMesh(level) {
   stats()
 }
 function meshMode(drop = false, keepTrace = false) {
+  if (designer?.active) {
+    designer.exit()
+    resetView()
+  }
   if (!keepTrace) pencil?.done()
   if (!keepTrace && pair.active) {
     pair.close()
@@ -863,8 +868,8 @@ function flush() {
   if (pending) rebuild()
 }
 function history() {
-  $('undo').disabled = !undo.length
-  $('redo').disabled = !redo.length
+  $('undo').disabled = designer?.active ? !designer.canUndo : !undo.length
+  $('redo').disabled = designer?.active ? !designer.canRedo : !redo.length
   pencil?.history()
 }
 const snapshotEdit = () => ({ recipe: { ...recipe }, settings: settings() })
@@ -879,7 +884,7 @@ function record() {
 const specimenDetail = (name) => defaultDetail(name, lod.profile)
 function apply(next, save = true) {
   timeline?.pause()
-  if (woods.active) meshMode()
+  if (woods.active || designer?.active) meshMode()
   const clean = rules(next)
   if (save) record()
   recipe = clean
@@ -895,8 +900,8 @@ function step(from, to) {
   loadSettings(edit.settings)
   apply(edit.recipe, false)
 }
-$('undo').onclick = () => step(undo, redo)
-$('redo').onclick = () => step(redo, undo)
+$('undo').onclick = () => designer?.active ? designer.undo() : step(undo, redo)
+$('redo').onclick = () => designer?.active ? designer.redo() : step(redo, undo)
 $('reset').onclick = () =>
   apply({
     species: recipe.species,
@@ -2087,7 +2092,51 @@ const woods = forestController({
   onBuilt: () => projects.remember(),
   filters: library.forestFilters,
 })
+let specimenBeforeScene
+designer = sceneDesigner({
+  renderer, camera, controls, invalidate, notify, historyChanged: history,
+  editRecipe(value) {
+    specimenBeforeScene = { ...snapshotEdit(), undo: undo.splice(0), redo: redo.splice(0) }
+    meshMode(true)
+    main.classList.remove('clean')
+    $('inspector').classList.remove('isClosed')
+    $('inspector').classList.add('open')
+    apply(value, false)
+    resetView()
+  },
+  async restoreRecipe() {
+    const previous = specimenBeforeScene
+    if (!previous) return
+    specimenBeforeScene = null
+    undo.splice(0, undo.length, ...previous.undo)
+    redo.splice(0, redo.length, ...previous.redo)
+    loadSettings(previous.settings)
+    apply(previous.recipe, false)
+    await ready()
+  },
+})
+async function enterScene(file) {
+  if (designer.editing) {
+    await designer.finish()
+    if (!file) return
+  }
+  if (!designer.active) {
+    if (!(await ready())) return
+    meshMode(true)
+    timeline?.pause()
+    for (const key of ['spin', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
+    $('lightPanel').hidden = $('viewMenu').hidden = true
+    closeExportMenu()
+  }
+  await designer.enter(file)
+}
+$('sceneDesigner').onclick = () => enterScene()
+$('sceneApplyRecipe').onclick = async () => {
+  if (await ready()) await designer.finish(recipe)
+}
+$('sceneCancelRecipe').onclick = () => designer.finish()
 async function enterForest(file, initialSeed, initialCount) {
+  if (designer.editing) await designer.finish()
   if (!(await ready())) return
   meshMode(true)
   if (barkView || plantFocus) resetView()
@@ -2096,10 +2145,11 @@ async function enterForest(file, initialSeed, initialCount) {
   woods.enter(file, initialSeed, initialCount, recipe.shader)
 }
 $('forest').onclick = () => {
+  $('preferences').close()
   if (!woods.active) return enterForest()
 }
 const filename = () =>
-  woods.active ? woods.name : recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
+  designer.active ? 'scene' : woods.active ? woods.name : recipe.species.toLowerCase().replaceAll(' ', '-') + '-' + recipe.seed
 function loadSettings(value) {
   delete lod.thresholds
   Object.assign(lod, meshSettings(value))
@@ -2107,11 +2157,13 @@ function loadSettings(value) {
   $('bill').disabled = $('atlas').disabled = lod.system === 'none'
 }
 function snapshot() {
-  return woods.active ? woods.project() : plantProject({ ...recipe }, settings())
+  return designer.active ? designer.project() : woods.active ? woods.project() : plantProject({ ...recipe }, settings())
 }
 async function openProject(project) {
   pencil?.done()
+  if (project.kind === 'treegen-scene') return enterScene(project)
   if (project.kind === 'treegen-forest') return enterForest(project)
+  if (designer.editing) await designer.finish()
   record()
   diagnostic = 'lit'
   loadSettings(project.lod)
@@ -2129,8 +2181,11 @@ $('file').onchange = async (e) => {
   try {
     const file = e.target.files[0]
     if (!file) return
-    if (file.size > maxProjectFileSize) throw Error('Choose a recipe up to 3 MiB.')
-    await openProject(readProject(JSON.parse(await file.text())))
+    if (file.size > 32 * 1024 * 1024) throw Error('Choose a scene project up to 32 MiB.')
+    const data = JSON.parse(await file.text())
+    if (file.size > maxProjectFileSize && data?.kind !== 'treegen-scene')
+      throw Error('Choose a plant or forest recipe up to 3 MiB.')
+    await openProject(readProject(data))
   } catch (error) {
     notify(error instanceof SyntaxError ? 'Choose a valid TreeGen JSON file.' : error.message)
   } finally {
@@ -2354,6 +2409,10 @@ document.addEventListener('keydown', (e) => {
     $(e.key.toLowerCase() === 's' ? 'save' : 'open').click()
     return
   }
+  if (designer.active) {
+    if (!e.defaultPrevented) designer.key(e)
+    return
+  }
   if (e.key === 'Escape' && pair.active) exitComparison()
   if (e.target.matches('input,select')) return
   if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) fitModel()
@@ -2383,6 +2442,7 @@ function resize() {
     tree &&
     fitOnResize &&
     !woods.active &&
+    !designer.active &&
     !barkView &&
     !plantFocus &&
     !timeline?.playing &&
@@ -2397,11 +2457,13 @@ function resize() {
 new ResizeObserver(resize).observe(host)
 controls.addEventListener('change', () => {
   invalidate()
+  if (designer.active) return
   if (woods.active) return woods.orbitChanged()
   if (!fitOnResize && reference && Math.abs(controls.getDistance() - reference.distance) > 1e-6)
     scaleMenu.value = 'custom'
 })
 controls.addEventListener('start', () => {
+  if (designer.active) return
   if (scaleMenu.value === '0') scaleMenu.value = 'custom'
   if (woods.active) return
   fitOnResize = false
@@ -2536,6 +2598,14 @@ function effectsAvailable() {
   )
 }
 function render(t, delta) {
+  if (designer.active) {
+    const moving = controls.enabled && controls.update(delta)
+    if (dirty) {
+      designer.render()
+      dirty = false
+    }
+    return moving
+  }
   siteEditor?.draw()
   if (controls.enabled) {
     const damping = controls.dampingFactor
@@ -2598,6 +2668,7 @@ async function openLinkedProject() {
     if (project) await openProject(project)
     else if (params.get('view') === 'forest')
       await enterForest(null, params.get('seed'), params.get('count'))
+    else if (params.get('view') === 'scene') await enterScene()
   } catch {
     notify('Could not open this project link. Try the saved JSON file.')
   }

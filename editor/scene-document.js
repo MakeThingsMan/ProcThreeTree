@@ -1,0 +1,104 @@
+import { assetKind } from '../src/catalog.js'
+import { rules } from '../src/rules.js'
+
+const object = (v) => v && typeof v === 'object' && !Array.isArray(v)
+const id = (v) => typeof v === 'string' && /^[\w-]{1,80}$/.test(v)
+const number = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi
+const vector = (v, lo, hi) =>
+  Array.isArray(v) && v.length === 3 && v.every((n) => number(n, lo, hi)) && ![...v].includes(undefined)
+
+export const newScene = () => ({
+  kind: 'treegen-scene',
+  version: 1,
+  terrain: { size: 256, resolution: 65, heights: Array(65 ** 2).fill(0) },
+  prefabs: [],
+  entities: [],
+})
+
+export function readScene(input) {
+  if (!object(input) || input.kind !== 'treegen-scene' || input.version !== 1)
+    throw Error('Unsupported scene project.')
+  const { terrain, prefabs, entities } = input
+  if (
+    !object(terrain) || !number(terrain.size, 16, 8192) ||
+    !Number.isInteger(terrain.resolution) || !number(terrain.resolution, 2, 257) ||
+    !Array.isArray(terrain.heights) || terrain.heights.length !== terrain.resolution ** 2 ||
+    !Array.from(terrain.heights).every((v) => number(v, -4096, 4096)) ||
+    !Array.isArray(prefabs) || prefabs.length > 512 ||
+    !Array.isArray(entities) || entities.length > 20000
+  ) throw Error('Invalid scene terrain or object count.')
+  const ids = new Set()
+  const clean = (items, validate) => Array.from(items, (v) => {
+    if (!object(v) || !id(v.id) || ids.has(v.id)) throw Error('Invalid or duplicate scene ID.')
+    const value = validate(v)
+    ids.add(v.id)
+    return value
+  })
+  const recipe = (v) => {
+    if (!object(v) || assetKind[v.species] !== 'tree') throw Error('Unknown tree prefab.')
+    return rules(v)
+  }
+  const p = clean(prefabs, ({ id, recipe: value }) => ({ id, recipe: recipe(value) }))
+  const prefabIds = new Set(ids)
+  const e = clean(entities, ({ id, prefab, position, rotation, scale, hidden, override }) => {
+    if (!prefabIds.has(prefab) || !vector(position, -16384, 16384) ||
+      !vector(rotation, -Math.PI * 2, Math.PI * 2) || !vector(scale, 0.01, 100) ||
+      (hidden !== undefined && typeof hidden !== 'boolean'))
+      throw Error('Invalid scene entity transform or prefab.')
+    return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale],
+      ...(hidden && { hidden }), ...(override !== undefined && { override: recipe(override) }) }
+  })
+  return { kind: input.kind, version: 1, terrain: { size: terrain.size, resolution: terrain.resolution,
+    heights: [...terrain.heights] }, prefabs: p, entities: e }
+}
+
+export function selectEntities(current, ids, mode = 'replace') {
+  const next = new Set(mode === 'replace' ? [] : current)
+  for (const id of ids) {
+    if (mode === 'toggle' && next.has(id)) next.delete(id)
+    else next.add(id)
+  }
+  return next
+}
+
+export function sceneHistory(set, limit = 60) {
+  const undo = [], redo = []
+  function apply(command, forward, first = false) {
+    set((document) => {
+      const next = { ...document }
+      for (const key of ['prefabs', 'entities']) {
+        if (!command[key]) continue
+        const rows = new Map(document[key].map((entry) => [entry.id, entry]))
+        if (first) {
+          const index = new Map(document[key].map((row, i) => [row.id, i]))
+          command.removed[key] = command[key].filter(([before, after]) => before && !after)
+            .map(([before]) => [index.get(before.id), before]).sort((a, b) => a[0] - b[0])
+        }
+        for (const [before, after] of command[key]) {
+          const value = forward ? after : before
+          if (value && (forward || after)) rows.set(value.id, value)
+          else if (value) continue
+          else rows.delete((before ?? after).id)
+        }
+        next[key] = [...rows.values()]
+        if (!forward) for (const [i, row] of command.removed[key]) next[key].splice(i, 0, row)
+      }
+      return next
+    })
+  }
+  return {
+    get canUndo() { return !!undo.length },
+    get canRedo() { return !!redo.length },
+    run(command) {
+      if (!command.prefabs?.length && !command.entities?.length) return
+      command = { ...command, removed: {} }
+      undo.push(command)
+      if (undo.length > limit) undo.shift()
+      redo.length = 0
+      apply(command, true, true)
+    },
+    undo() { if (undo.length) { const c = undo.pop(); redo.push(c); apply(c, false) } },
+    redo() { if (redo.length) { const c = redo.pop(); undo.push(c); apply(c, true) } },
+    clear() { undo.length = redo.length = 0 },
+  }
+}

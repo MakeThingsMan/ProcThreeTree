@@ -88,6 +88,7 @@ function addDetails(button, item, label) {
 // Vite resolves the image table once. In the single-file build its values
 // are data URLs, so avoid interpolating them into markup on every keystroke.
 const thumbnails = import.meta.glob('./images/*.webp', { eager: true, query: '?url', import: 'default' })
+export const assetThumbnail = (id) => thumbnails['./images/' + id + '.webp']
 function assetCards(trees, openAsset) {
   const cards = new Map()
   let selected = new Set(),
@@ -107,7 +108,7 @@ function assetCards(trees, openAsset) {
   function create(item, label) {
     const { id, name, tags, height } = item
     const button = template.cloneNode(true)
-    button.firstChild.src = thumbnails['./images/' + id + '.webp']
+    button.firstChild.src = assetThumbnail(id)
     const text = button.querySelector('span')
     const latin = document.createElement('em')
     latin.textContent = item.botanicalName

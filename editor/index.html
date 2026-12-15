@@ -44,7 +44,7 @@
         </div>
       </div>
       <div class="segment" id="mode">
-        <button id="mesh" class="active">@Box Mesh</button><button id="forest">@Trees Forest</button
+        <button id="mesh" class="active">@Box Mesh</button><button id="sceneDesigner">@Trees Scene Designer</button
         ><button id="trace">@Sun Path trace</button><button id="bill">@Layers2 Impostor</button>
       </div>
       <div class="actions">
@@ -151,6 +151,7 @@
           <p>Applies to GLB, glTF and engine plugins. Leaves at 100% use alpha cutout for depth and shadows. Lower values use BLEND in glTF.</p>
         </fieldset>
         <p id="preferencesStatus" role="status">Settings are saved in this browser.</p>
+        <button id="forest" type="button">@Trees Legacy Terrain</button>
         <div class="preferencesActions">
           <button id="restorePreferences" type="button">@RotateCcw Restore defaults</button>
           <button type="submit" class="primary">@Check Save settings</button>
@@ -158,6 +159,21 @@
       </form>
     </dialog>
     <main>
+      <aside id="sceneHierarchy" class="scenePanel">
+        <h2>Hierarchy</h2>
+        <input id="sceneSearch" type="search" placeholder="Find a tree…" aria-label="Search hierarchy" />
+        <div id="sceneEntities"></div>
+      </aside>
+      <div id="sceneAssets" class="scenePanel">
+        <div class="scenePanelHeader"><h2>Asset Explorer</h2><input id="sceneAssetSearch" type="search" placeholder="Find a prefab…" aria-label="Search prefabs" /><span>Drag a prefab into the scene</span></div>
+        <div id="scenePrefabs"></div>
+      </div>
+      <div id="sceneRecipeBar" hidden>
+        <strong>Scene Designer · Tree recipe</strong>
+        <label>Apply to <select id="sceneEditScope"><option value="instance">This instance</option><option value="prefab">Shared prefab</option></select></label>
+        <button id="sceneApplyRecipe" type="button">Apply &amp; return</button>
+        <button id="sceneCancelRecipe" type="button">Cancel</button>
+      </div>
       <aside id="library">
         <h2 class="panelBar">@GripVertical Asset library <small id="count" aria-live="polite" aria-atomic="true">…</small></h2>
         <div class="libraryBody">
@@ -317,6 +333,16 @@
       </aside>
       <section id="stage">
         <div id="viewport"><div id="effectSky" hidden></div></div>
+        <div id="sceneTools" class="scenePanel" role="toolbar" aria-label="Scene tools">
+          <button type="button" data-transform="translate" title="Move (W)">Move</button>
+          <button type="button" data-transform="rotate" title="Rotate (E)">Rotate</button>
+          <button type="button" data-transform="scale" title="Scale (R)">Scale</button>
+          <button id="sceneFrame" type="button" title="Frame selected (F)">Frame</button>
+          <button id="sceneDuplicate" type="button" title="Duplicate (Ctrl+D)">Duplicate</button>
+          <button id="sceneDelete" type="button" title="Delete selected">Delete</button>
+        </div>
+        <p id="sceneHint" class="scenePanel" aria-live="polite"></p>
+        <div id="sceneMarquee" hidden></div>
         <div id="effectDivider" role="slider" aria-label="Original on the left, effects on the right" aria-valuemin="5" aria-valuemax="95" tabindex="0" hidden>
           <span>@MoveHorizontal</span>
         </div>

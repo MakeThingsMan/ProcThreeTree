@@ -75,6 +75,8 @@ const server = createServer(async (req, res) => {
                         ? 'test/impostor-editor.js'
                         : process.argv.includes('--mobile')
                           ? 'test/mobile-editor.js'
+                          : process.argv.includes('--scene-designer')
+                            ? 'test/scene-designer-editor.js'
                           : process.argv.includes('--forest')
                             ? 'test/forest-editor.js'
                             : process.argv.includes('--growth')

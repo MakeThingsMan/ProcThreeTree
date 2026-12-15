@@ -5,10 +5,12 @@ import './recovery.css'
 const $ = (id) => document.getElementById(id)
 const key = 'treegen.recent.v1'
 const label = (p) =>
-  p.kind === 'treegen-forest'
+  p.kind === 'treegen-scene'
+    ? 'Scene Designer · ' + p.entities.length.toLocaleString() + ' trees'
+    : p.kind === 'treegen-forest'
     ? 'Forest · ' + p.config.count.toLocaleString() + ' instances'
     : p.species + (p.growth ? ' · ' + p.growth.age + ' yr' : '')
-const caption = (p) => label(p) + ' · Seed ' + (p.seed ?? p.config.seed)
+const caption = (p) => p.kind === 'treegen-scene' ? label(p) : label(p) + ' · Seed ' + (p.seed ?? p.config.seed)
 
 export function projectsPanel({ snapshot, open, notify, pause }) {
   const dialog = $('projects')
@@ -36,7 +38,7 @@ export function projectsPanel({ snapshot, open, notify, pause }) {
     // Save completed recipes only. Do not replace a previous session's work
     // when a new tab opens on the default oak.
     const project = snapshot()
-    if (!project) return
+    if (!project || project.kind === 'treegen-scene') return
     load()
     const id = session + ':' + (project.species ?? 'forest')
     records = [{ id, time: Date.now(), project }, ...records.filter((r) => r.id !== id)].slice(0, 6)
