@@ -220,6 +220,14 @@
             <div id="brushEditor" hidden>
               <label>Name<input id="brushName" maxlength="80"/></label>
               <div id="brushWeights"></div>
+              <label>Placement<select id="brushMode"><option value="instance">Instanced</option><option value="normal">Normal · independent</option></select></label>
+              <label>Stroke seed<select id="brushRandom"><option value="random">Random</option><option value="fixed">Repeatable</option></select></label>
+              <label>Seed<input id="brushSeed" type="number" min="0" max="999999" step="1"/></label>
+              <label>Tree variants<input id="brushVariants" type="number" min="0" max="16" step="1"/></label>
+              <p class="sceneEmpty" id="brushHint"></p>
+              <label>Leaf tint A<input id="brushFrom" type="color"/></label>
+              <label>Leaf tint B<input id="brushTo" type="color"/></label>
+              <label>Tint mix (%)<input id="brushMix" type="number" min="0" max="100"/></label>
               <div id="brushFields"></div>
               <label>Ground layer<select id="brushLayer"></select></label>
               <div class="dockActions"><button data-brush="plant">@Sprout Plant</button><button id="saveBrush">@Save Save</button><button id="deleteBrush" title="Delete brush">@Trash2</button></div>

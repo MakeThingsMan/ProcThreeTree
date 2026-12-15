@@ -209,6 +209,10 @@ export function modelInstances(world) {
       rotation = new T.Euler()
     for (const part of model.children) {
       const mesh = new T.InstancedMesh(part.geometry, part.material, entities.length)
+      if (part.name === 'leaf' && entities.some(e => e.tint)) {
+        const color = new T.Color()
+        for (const [i, e] of entities.entries()) mesh.setColorAt(i, color.fromArray(e.tint ?? [1,1,1]))
+      }
       mesh.customDepthMaterial = part.customDepthMaterial
       mesh.customDistanceMaterial = part.customDistanceMaterial
       mesh.userData.entityIds = entities.map((e) => e.id)

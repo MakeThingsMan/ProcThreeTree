@@ -7,7 +7,7 @@ import { sceneProject, assetName } from './scene-project.js'
 import { modelInstances } from './scene-models.js'
 import { landscape } from './scene-landscape.js'
 import { brushes } from './scene-brushes.js'
-import { treeSite } from './scene-terrain.js'
+import { treeSite, plantedRecipe } from './scene-terrain.js'
 import { newScene, readScene, packScene, sceneByteLimit, sceneHistory, selectEntities } from './scene-document.js'
 import { sceneComponents } from './scene-components.js'
 import { createRuntime } from './scene-blueprints-runtime.js'
@@ -410,11 +410,11 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     let fitted = 0
     for (const e of scene.entities) {
       if ((e.hidden && !authoring) || p.get(e.prefab).model) continue
-      const base = materialRecipe(scene,e,e.override ?? p.get(e.prefab).recipe)
+      const base = materialRecipe(scene,e,plantedRecipe(e,p.get(e.prefab).recipe))
       const fit = scene.liveRoots && (uneven || e.position[1] || e.rotation[0] || e.rotation[2])
       const recipe = e.rootBake ? {...base,rootSite:e.rootBake} :
         fit && fitted < 32 ? treeSite(scene.terrain,e,base,props) : base
-      const key = e.override || recipe !== base ? JSON.stringify(recipe) : e.prefab + '/' + (e.materialId ?? '')
+      const key = e.override || recipe !== base ? JSON.stringify(recipe) : [e.prefab,e.materialId,e.treeSeed].join('/')
       if (!indices.has(key)) {
         if (!e.rootBake && recipe !== base) fitted++
         indices.set(key, models.length)
@@ -422,7 +422,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       }
       const [x, y, z] = e.position, [width, height, depth] = e.scale
       instances.push({ id: e.id, model: indices.get(key), x, y, z, yaw: e.rotation[1],
-        rotation: e.rotation, width, height, depth, tint: [1, 1, 1] })
+        rotation: e.rotation, width, height, depth, tint: e.tint ?? [1, 1, 1], independent: e.independent })
     }
     return { models, instances, config: { count: instances.length }, site: { radius: scene.terrain.size * 0.75 } }
   }
@@ -758,7 +758,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     $('sceneEditScope').value = 'instance'
     exit(true)
     $('sceneRecipeBar').hidden = false
-    editRecipe(entity.override ?? prefab.recipe)
+    editRecipe(plantedRecipe(entity, prefab.recipe))
   }
   async function finish(recipe) {
     if (!edit) return
@@ -768,8 +768,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       const scope = $('sceneEditScope').value
       history.run(scope === 'prefab'
         ? { prefabs: [delta(prefab, { ...prefab, recipe })],
-            ...(entity.override ? { entities: [delta(entity, { ...entity, override: undefined })] } : {}) }
-        : { entities: [delta(entity, { ...entity, override: recipe })] })
+            ...(entity.override || entity.treeSeed != null ? { entities: [delta(entity, { ...entity, override: undefined, treeSeed: undefined, independent: undefined })] } : {}) }
+        : { entities: [delta(entity, { ...entity, override: recipe, treeSeed: undefined })] })
     }
     edit = null
     $('sceneRecipeBar').hidden = true

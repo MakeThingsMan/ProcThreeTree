@@ -5,6 +5,7 @@ import { canvasFrom, exportGroup } from './export.js'
 import { tangentSpace } from './model-export.js'
 import { exportCutout } from './preferences.js'
 import { loadModel } from './scene-models.js'
+import { plantedRecipe } from './scene-terrain.js'
 
 function transform(node, entity) {
   node.position.fromArray(entity.position)
@@ -212,7 +213,7 @@ async function addHidden(root, scene, hidden, release, bakeMaterial) {
   const materials = new Map(scene.materials?.map((m) => [m.id, m]))
   const batches = new Map()
   for (const item of hidden) {
-    const key = JSON.stringify([item.override ?? item.prefab, item.materialId, item.rootBake])
+    const key = JSON.stringify([item.override ?? item.prefab, item.treeSeed, item.materialId, item.rootBake])
     if (!batches.has(key)) batches.set(key, [])
     batches.get(key).push(item)
   }
@@ -230,12 +231,12 @@ async function addHidden(root, scene, hidden, release, bakeMaterial) {
         } else addProp(root, part, part.matrix, items)
       }
     } else {
-      const recipe = structuredClone(first.override ?? prefab.recipe)
+      const recipe = structuredClone(plantedRecipe(first, prefab.recipe))
       if (first.rootBake) recipe.rootSite = first.rootBake
       if (asset) recipe.shader = structuredClone(asset.graph)
       const tree = createForestModel(recipe, { ...scene.quality, meshlets: false })
       try {
-        addTree(root, tree, items)
+        addTree(root, tree, items, items.map(e => e.tint ?? [1,1,1]))
       } finally {
         tree.dispose()
       }

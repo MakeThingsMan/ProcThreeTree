@@ -8,6 +8,7 @@ import {
   followTerrain,
   layers,
   plantStroke,
+  plantedRecipe,
   randomStream,
   resizeTerrain,
   sampleTiles,
@@ -90,6 +91,38 @@ test('Planting honours layer filters, spacing and maximum count', () => {
     for (const b of all.slice(i + 1))
       assert.ok(Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]) >= 2)
   assert.equal(stroke(Array(19999).fill(items[0])).length, 1)
+})
+test('Painted pools preserve spacing, repeat colour and distinguish linked and normal trees', () => {
+  const scene = newScene()
+  scene.terrain = terrain()
+  scene.prefabs = [{ id: 'oak', recipe: { species: 'English Oak', seed: 1, height: 10 } }]
+  const brush = {
+    id: 'b', name: 'Canopy', palette: [{ prefab: 'oak', weight: 1 }],
+    spacing: 1, density: 80, radius: 10, minScale: 0.5, maxScale: 1,
+    minHeight: 0, maxHeight: 1, minSlope: 0, maxSlope: 10, yaw: 180, layer: -1,
+    mode: 'instance', seed: 0, variants: 3, from: '#ddffaa', to: '#aaccee', mix: 40,
+  }
+  const paint = (overrides) => {
+    let i = 0
+    return plantStroke(scene.terrain, [], { ...brush, ...overrides }, [{x:0,z:0}], brush.seed, () => `e${i++}`, scene.prefabs)
+  }
+  const linked = paint(), normal = paint({ mode: 'normal' })
+  assert.deepEqual(linked, paint())
+  assert.equal(new Set(linked.map(e => e.treeSeed)).size, 3)
+  assert.ok(new Set(linked.map(e => e.tint[0])).size > 10)
+  assert.deepEqual(linked.map(e => e.position), paint({mix:0, variants:0}).map(e => e.position))
+  assert.equal(normal[0].override.seed, linked[0].treeSeed)
+  scene.prefabs[0].recipe.height = 15
+  assert.equal(plantedRecipe(normal[0], scene.prefabs[0].recipe).height, 10)
+  assert.equal(plantedRecipe(linked[0], scene.prefabs[0].recipe).height, 15)
+  scene.brushes = [brush]
+  scene.entities = [linked[0], normal[1]]
+  const packed = packScene(scene)
+  const restored = readScene(packed)
+  assert.deepEqual(restored.entities[0], linked[0])
+  assert.ok(restored.entities[1].independent)
+  for (const patch of [{variants:17}, {seed:-1}, {from:'blue'}, {mix:101}, {mode:'other'}])
+    assert.throws(() => readScene({...packed, brushes:[{...brush,...patch}]}))
 })
 test('Root patches transform slope and prop bounds to local tree coordinates', () => {
   const t = terrain()

@@ -1,3 +1,4 @@
+import { plantedRecipe } from './scene-terrain.js'
 import { assetThumbnail } from './library.js'
 import { readProject, maxProjectFileSize } from './projects.js'
 import { savedTrees } from './scene-recovery.js'
@@ -152,8 +153,12 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
     const scene = current(),
       byId = new Map(scene.prefabs.map((p) => [p.id, p]))
     const distinct = new Map()
-    for (const e of selection())
-      distinct.set(e.override ?? e.prefab, e.override ? { recipe: e.override } : byId.get(e.prefab))
+    for (const e of selection()) {
+      const prefab = byId.get(e.prefab)
+      if (e.treeSeed != null)
+        distinct.set(e.prefab + '/' + e.treeSeed, { recipe: plantedRecipe(e, prefab.recipe) })
+      else distinct.set(e.override ?? e.prefab, e.override ? { recipe: e.override } : prefab)
+    }
     return [...distinct.values()]
   }
   function resolve(sources, copy = false) {

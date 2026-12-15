@@ -1,5 +1,5 @@
 import { deflateSync, inflateSync } from 'fflate'
-import { Box3, BoxGeometry, Euler, Matrix4, Vector3 } from 'three'
+import { Box3, BoxGeometry, Color, Euler, Matrix4, Vector3 } from 'three'
 import { rootMesh, siteLimits } from '../src/root-site.js'
 
 export const tileSize = 16
@@ -255,7 +255,18 @@ export function applySamples(t, values) {
   }
 }
 
-export function plantStroke(t, existing, brush, points, seed, id) {
+export function plantedRecipe(entity, prefab) {
+  return entity.override ?? (entity.treeSeed == null ? prefab : { ...prefab, seed: entity.treeSeed })
+}
+
+export function plantStroke(t, existing, brush, points, seed, id, prefabs = []) {
+  // Keep appearance independent of the placement stream and reuse a bounded
+  // seed pool across strokes, even when the stroke pattern is random.
+  const variants = randomStream(seed ^ 0x723a45),
+    colours = randomStream(seed ^ 0xde9bf1),
+    recipes = new Map(prefabs.map(p => [p.id, p.recipe])),
+    snapshots = new Map()
+  const from = new Color(brush.from), to = new Color(brush.to)
   const rng = randomStream(seed),
     cells = new Map(),
     added = []
@@ -309,13 +320,28 @@ export function plantStroke(t, existing, brush, points, seed, id) {
       let pick = rng() * total
       const choice = brush.palette.find((item) => (pick -= item.weight) < 0)
       const scale = mix(brush.minScale, brush.maxScale, rng())
-      added.push({
+      const tree = {
         id: id(),
         prefab: choice.prefab,
         position: [x, h, z],
         scale: [scale, scale, scale],
         rotation: [0, ((rng() * 2 - 1) * brush.yaw * Math.PI) / 180, 0],
-      })
+      }
+      const source = recipes.get(tree.prefab)
+      if (brush.variants) {
+        const variant = Math.floor(variants() * brush.variants)
+        tree.treeSeed = ((brush.seed ?? source.seed) + 104729 * (variant + 1)) % 1000000
+      }
+      if (brush.mode === 'normal') {
+        const key = tree.prefab + '/' + tree.treeSeed
+        if (!snapshots.has(key)) snapshots.set(key, structuredClone(plantedRecipe(tree, source)))
+        tree.override = snapshots.get(key)
+        delete tree.treeSeed
+        tree.independent = true
+      }
+      if (brush.mix)
+        tree.tint = new Color().lerp(from.clone().lerp(to, colours()), brush.mix / 100).toArray()
+      added.push(tree)
     }
   }
   return added
