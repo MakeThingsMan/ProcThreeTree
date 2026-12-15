@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { animatedModel } from './animated-model.js'
 // Run a self-checking WebGL2 fixture with a temporary profile, no automation API.
 import { build } from 'esbuild'
 import { unzipSync } from 'fflate'
@@ -58,6 +59,8 @@ const server = createServer(async (req, res) => {
       writeFileSync('dist/test' + req.url + '.png', Buffer.from(msg.split(',')[1], 'base64'))
       res.end('ok')
     } else res.end()
+  } else if (req.url === '/hinge.glb') {
+    res.end(animatedModel())
   } else if (player && req.url.startsWith('/player/')) {
     const name = req.url.slice('/player/'.length)
     if (name.endsWith('.js')) res.setHeader('Content-Type', 'text/javascript')
@@ -142,6 +145,7 @@ const timeoutMs =
   process.argv.includes('--whole-plants') || process.argv.includes('--studies')
     ? 480000
     : desktopEditor ||
+        process.argv.includes('--scene-designer') ||
         process.argv.includes('--forest') ||
         process.argv.includes('--forest-export') ||
         process.argv.includes('--effects')

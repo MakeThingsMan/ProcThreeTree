@@ -1,4 +1,5 @@
 import { install as playback } from './scene-play.js'
+import { install as animation } from './scene-animator.js'
 import { install as lighting } from './scene-lighting.js'
 import { install as materials } from './scene-materials.js'
 import { bakeMaterial } from './scene-materials-bake.js'
@@ -60,6 +61,7 @@ export function sceneComponents(ctx) {
   const play = mount('play', playback)
   const lights = mount('lights', lighting)
   const winds = mount('wind', wind)
+  const animator = mount('animator', animation)
   const scripts = mount('scripts', blueprints)
   ctx.shaderEditor = shaderEditor
   const surfaces = mount('materials', materials)
@@ -73,7 +75,7 @@ export function sceneComponents(ctx) {
   ctx.bakeMaterial = bakeMaterial
   ctx.runtimeSource = `(() => {\n${runtime.replace(/^export /gm, '')}\nreturn createRuntime\n})()`
   const exporter = mount('export', publish)
-  const modules = [play, lights, winds, scripts, surfaces, exporter]
+  const modules = [play, lights, winds, animator, scripts, surfaces, exporter]
   return {
     play,
     lights,

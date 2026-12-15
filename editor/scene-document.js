@@ -5,6 +5,7 @@ import { readQuality, readCamera } from './scene-play-settings.js'
 import { readLight, readLighting } from './scene-lighting.js'
 import { readMaterials } from './scene-materials.js'
 import { readWind } from './scene-wind.js'
+import { readComponents } from './scene-component-data.js'
 import { readBlueprints } from './scene-blueprints-runtime.js'
 import { applySamples, layers, packTerrain, readTerrain } from './scene-terrain.js'
 
@@ -80,8 +81,8 @@ export function readScene(input) {
     return { id, data }
   })
   const modelIds = new Set(ids)
-  const p = clean(prefabs, ({ id, recipe: value, model, name, imported }) => {
-    const info = { id, ...(name !== undefined && { name: nameOf(name) }), ...(imported === true && { imported }) }
+  const p = clean(prefabs, ({ id, recipe: value, model, name, imported, components }) => {
+    const info = { id, ...readComponents({ components }, model), ...(name !== undefined && { name: nameOf(name) }), ...(imported === true && { imported }) }
     if (model === undefined) return { ...info, recipe: recipe(value) }
     if (!modelIds.has(model) || !info.name || value !== undefined) throw Error('Invalid model reference.')
     return { ...info, model }
@@ -106,7 +107,7 @@ export function readScene(input) {
         !vector(position,-16384,16384) || !vector(rotation,-2*Math.PI,2*Math.PI) ||
         !vector(scale,.01,100) || (hidden !== undefined && typeof hidden !== 'boolean'))
       throw Error('Invalid scene object.')
-    const o = { id, name:nameOf(name), kind, position:[...position], rotation:[...rotation], scale:[...scale], ...links(item) }
+    const o = { id, name:nameOf(name), kind, position:[...position], rotation:[...rotation], scale:[...scale], ...links(item), ...readComponents(item, false) }
     if (hidden) o.hidden = true
     if (kind === 'camera') o.camera = readCamera(item.camera)
     if (kind === 'wind') o.wind = readWind(item.wind)
@@ -125,6 +126,7 @@ export function readScene(input) {
     const value = Number.isInteger(override) && resolved[override] ? resolved[override] :
       override === undefined ? undefined : recipe(override)
     return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale], ...links(item),
+      ...readComponents(item, staticIds.has(prefab)),
       ...(hidden && { hidden }), ...(value && { override: value }),
       ...(rootBake != null && { rootBake: rootSiteSettings(rootBake) }) }
   })

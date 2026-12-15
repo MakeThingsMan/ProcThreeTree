@@ -77,6 +77,41 @@ through runtime.js and use the keyboard bindings configured in the project.
 // Only Studio's trusted bundle goes into the module. User data stays in JSON.
 const engines = { Godot: godot, Unity: unity, Unreal: unreal, Blender: blender }
 
+function componentFiles(scene, platform, modelFor) {
+  const files = {}
+  if (!scene.models.length) return { files, note: '' }
+  const prefabs = scene.prefabs.filter((p) => p.model)
+  const ids = new Set(prefabs.map((p) => p.id))
+  const sources = scene.models.map(({ id, data }, i) => {
+    const path = `sources/Model${i}.glb`
+    files[path] = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+    const prefab = prefabs.find((p) => p.model === id)
+    const model = prefab && modelFor?.(prefab.id)
+    return {
+      id, path,
+      pivot: model?.pivot.toArray(),
+      clips: model?.clips.map(({ name, duration }) => ({ name, duration })),
+    }
+  })
+  const placements = scene.entities
+    .filter((e) => ids.has(e.prefab))
+    .map(({ id, prefab, components }) => ({ id, prefab, components }))
+  const animator = platform === 'Blender' ? 'manual-action' : 'manual-binding'
+  files['components.json'] = strToU8(
+    JSON.stringify({ version: 1, platform, animator, sources, prefabs, placements }),
+  )
+  const note = `
+Imported model components
+${platform} uses static poses. Original GLBs, including rigs and clips, are in sources/.
+Use components.json to match placement IDs to prefab defaults and source model IDs.
+Placement components are complete, not overrides. No animator means static.
+Replace the static model under its placement, offset the GLB by minus its pivot
+in glTF space, and bind the zero-based clip at the given speed and loop setting.
+${platform === 'Blender' ? 'Import the source GLB and select its Action manually. Animator playback is not baked.' : 'The generated runtime does not bind Animator automatically.'}
+`
+  return { files, note }
+}
+
 export async function sceneArchive(ctx, player = playerSource, platform = 'Web') {
   if (typeof ctx.runtimeSource !== 'string' || !ctx.runtimeSource.trim())
     throw Error('The blueprint runtime is missing from this Studio build.')
@@ -87,6 +122,7 @@ export async function sceneArchive(ctx, player = playerSource, platform = 'Web')
   const json = strToU8(JSON.stringify(packed))
   if (json.byteLength > sceneByteLimit) throw Error('Project exceeds the scene save limit.')
   const validated = readScene(packed)
+  const components = componentFiles(validated, platform, ctx.modelFor)
   const scene = ctx.current()
   const targets = readTargets(packed)
   for (const item of [...scene.entities, ...(scene.objects ?? [])]) {
@@ -120,9 +156,9 @@ Extract to a fresh folder. Reopen scene.json in TreeGen Studio to edit the proje
 GLB prototypes use the exported quality, static fitted roots and baked material maps.
 Terrain is a coloured mesh. Rebuild lighting in the destination editor; Studio
 lightmaps, per-instance tints, LOD switching and shader graphs are not converted.
-`,
+` + components.note,
     )
-    return zipSync(files, { level: 1 })
+    return zipSync({ ...files, ...components.files }, { level: 1 })
   }
   const glb = await sceneGLB(scene, assets)
   return zipSync(
@@ -135,7 +171,8 @@ lightmaps, per-instance tints, LOD switching and shader graphs are not converted
       'lighting.js': strToU8(ctx.sources.lighting),
       'runtime.js': strToU8('const factory =\n' + ctx.runtimeSource + '\nexport default factory\n'),
       'index.html': strToU8(page),
-      'README.txt': strToU8(instructions),
+      'README.txt': strToU8(instructions + components.note),
+      ...components.files,
     },
     { level: 0 },
   )
@@ -178,7 +215,9 @@ export function install(ctx) {
       ctx.notify('Preparing scene export…')
       const zip = await sceneArchive(ctx, playerSource, platform)
       download(zip, platform === 'Web' ? 'TreeGen-Scene.zip' : `TreeGen-${platform}.zip`)
-      ctx.notify(`${platform} scene exported. Unzip and follow README.txt.`)
+      const manual = ctx.current().entities.some((item) => item.components?.animator?.enabled)
+      ctx.notify(manual ? `${platform} exported with static poses. See README.txt to bind animations.` :
+        `${platform} scene exported. Unzip and follow README.txt.`)
     } catch (error) {
       ctx.notify('Scene export failed: ' + error.message)
     } finally {

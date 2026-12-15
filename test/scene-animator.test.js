@@ -1,0 +1,94 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Group, Vector3 } from 'three'
+import { animatedModel } from './animated-model.js'
+import { encodeModel, loadModel, modelInstances } from '../editor/scene-models.js'
+import { defaultAnimator } from '../editor/scene-animator.js'
+import { newScene, readScene, packScene } from '../editor/scene-document.js'
+
+function fixture() {
+  const models = [{ id: 'source', data: encodeModel(animatedModel()) }]
+  const prefabs = [
+    { id: 'model', name: 'Hinge', model: 'source', components: { animator: defaultAnimator() } },
+  ]
+  const entities = [0, 1].map((i) => ({
+    id: 'copy' + i,
+    prefab: 'model',
+    position: [i * 5, 0, 0],
+    rotation: [0, 0, 0],
+    scale: [1, 1, 1],
+    components: { animator: { ...defaultAnimator(), clip: i, loop: !i, speed: 1 + i } },
+  }))
+  return { ...newScene(), models, prefabs, entities }
+}
+
+test('model components persist independently and reject invalid Animator settings', () => {
+  const scene = fixture()
+  const restored = readScene(JSON.parse(JSON.stringify(packScene(scene))))
+  assert.deepEqual(restored.entities, scene.entities)
+  assert.deepEqual(restored.prefabs, scene.prefabs)
+  for (const bad of [{ clip: -1 }, { speed: 0 }, { loop: 1 }, { enabled: 'no' }]) {
+    scene.entities[0].components.animator = { ...defaultAnimator(), ...bad }
+    assert.throws(() => readScene(scene), /Animator/)
+  }
+})
+
+test('each Animator drives its own bones and respects loop, speed, pause and Stop', async () => {
+  const scene = fixture()
+  const cache = modelInstances(new Group())
+  const asset = await cache.load(scene.models[0].data)
+  assert.equal(asset.rigs, 1)
+  assert.deepEqual(
+    asset.joints.map((j) => j.depth),
+    [0, 1],
+  )
+  assert.deepEqual(
+    asset.clips.map((c) => c.name),
+    ['Lift', 'Slide'],
+  )
+  cache.draw(scene, new Map())
+  assert.equal(cache.group.children[0].count, 2)
+  assert.equal(asset.children[0].geometry.attributes.skinIndex, undefined)
+  cache.draw(scene, new Map(), new Set())
+  const [a, b] = cache.group.children
+  const skin = (root) => root.getObjectByProperty('isSkinnedMesh', true)
+  assert.notEqual(skin(a).skeleton.bones[1], skin(b).skeleton.bones[1])
+  assert.equal(skin(a).geometry, skin(b).geometry)
+  function sample(root) {
+    root.updateMatrixWorld(true)
+    const mesh = skin(root)
+    return mesh.getVertexPosition(2, new Vector3()).applyMatrix4(mesh.matrixWorld).toArray()
+  }
+  cache.sync(0.25)
+  assert.deepEqual(sample(a), [-0.5, 1.25, 0])
+  assert.deepEqual(sample(b), [5, 1, 0])
+  cache.sync(0)
+  assert.deepEqual(sample(a), [-0.5, 1.25, 0])
+  scene.entities[1].position[0] = 6
+  cache.sync(1)
+  assert.deepEqual(sample(a), [-0.5, 1.25, 0])
+  assert.deepEqual(sample(b), [6.5, 1, 0])
+  cache.draw(scene, new Map())
+  assert.equal(cache.group.children.length, 1)
+  scene.entities[1].components.animator.enabled = false
+  cache.draw(scene, new Map(), new Set())
+  assert.deepEqual(sample(cache.group.children[0]), [-0.5, 1, 0])
+  assert.equal(cache.group.children[1].isInstancedMesh, true)
+  cache.clear()
+  cache.retain([])
+})
+
+test('detect a rigid animated prop without assuming a humanoid or a skin', async () => {
+  const data = encodeModel(
+    animatedModel((doc) => {
+      delete doc.nodes[0].skin
+      delete doc.skins
+      for (const a of doc.animations) a.channels[0].target.node = 0
+    }),
+  )
+  const asset = await loadModel(data)
+  assert.equal(asset.rigs, 0)
+  assert.equal(asset.joints.length, 0)
+  assert.equal(asset.clips[0].duration, 1)
+  asset.dispose()
+})
