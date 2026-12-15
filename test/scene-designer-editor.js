@@ -228,6 +228,13 @@ window.addEventListener('load', async () => {
     control('advance').click()
     control('fall').click()
     check(control('pieces').length === 2 && +control('time').max === 180, 'Trunk did not break and fall')
+    control('pass').value = 'moisture'
+    control('apply').click()
+    check(!control('replay').disabled && +control('time').value === 180, 'Treatment lost the fall replay')
+    control('replay').click()
+    check(+control('time').value === 0 && control('replay').textContent === 'Pause', 'Cannot replay treated crown')
+    control('undo').click()
+    check(!control('replay').disabled && !control('condition').textContent.includes('Moisture'), 'Undo lost fall')
     control('undo').click()
     check(control('pieces').length === 1 && !control('fall').disabled, 'Cannot undo fall')
     control('reset').click()

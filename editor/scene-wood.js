@@ -335,7 +335,7 @@ function workshop(ctx, entity, textures) {
     el('clock').value = '0.00 s'
     el('replay').disabled = el('time').disabled = true
   }
-  function checkpoint() {
+  function checkpoint(keepBake = false) {
     undo.push({
       base,
       cuts,
@@ -346,9 +346,11 @@ function workshop(ctx, entity, textures) {
       })),
       selected,
       years: el('years').value,
+      frameIndex: keepBake && frames.length ? +el('time').value : null,
     })
     if (undo.length > 12) undo.shift()
-    clearBake()
+    if (keepBake) stop()
+    else clearBake()
     el('undo').disabled = false
   }
   function seek(i) {
@@ -480,7 +482,7 @@ function workshop(ctx, entity, textures) {
         return
       }
     }
-    checkpoint()
+    checkpoint(!parts)
     if (parts) {
       recordCut(parts, plane, true)
       hint.textContent = 'Trunk fractured. Replay the fall or cut the pieces again.'
@@ -541,8 +543,9 @@ function workshop(ctx, entity, textures) {
     }
   el('undo').onclick = () => {
     if (!undo.length) return
-    clearBake()
     const state = undo.pop()
+    if (state.frameIndex !== null) stop()
+    else clearBake()
     base = state.base
     cuts = state.cuts
     pieces = state.pieces
@@ -550,6 +553,7 @@ function workshop(ctx, entity, textures) {
     el('years').value = state.years
     showYears()
     rebuild()
+    if (state.frameIndex !== null && frames.length) seek(state.frameIndex)
     frame()
   }
   gizmo.addEventListener('change', draw)
