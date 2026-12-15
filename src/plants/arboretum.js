@@ -24,6 +24,7 @@ const habits={
  windswept:[.84,[.91,.87,1,.67,.28],.08,.56,.41,.82,.18,1.02,7,5],
 }
 const bladeDetails = {
+  Durian: { acuminate: 0.42 },
   'Hungarian Oak': { lobed: true, depth: 0.71, secondary: 0.055, petiole: 0.042 },
   'Pyrenean Oak': { lobed: true, depth: 0.68, secondary: 0.082, petiole: 0.105 },
   'Japanese Emperor Oak': { lobed: true, depth: 0.295, secondary: 0.024, petiole: 0.073 },
@@ -102,7 +103,8 @@ const bladeDetails = {
   'Brazilian Rosewood': { slender: 0.37, stagger: 0.314 },
   'Silky Oak': { divided: true, stagger: 0.2 },
 }
-const barkDetails = {
+const presetDetails = {
+  Durian: { leafRoughness: 0.31 },
   'Hungarian Oak': { grooveScale: 0.89, grooveDepth: 1.24 },
   'Pyrenean Oak': { grooveScale: 0.78, grooveDepth: 1.36 },
   'Shortleaf Pine': { grooveScale: 1.14, grooveDepth: 0.88 },
@@ -181,7 +183,7 @@ for (const [index, row] of arboretum.entries()) {
   const conifer = conifers.has(form)
   const spire = ['cone', 'spire', 'plume'].includes(habit)
   const flowering = features.split(' ').includes('flowering')
-  const extra = { ...barkDetails[name] }
+  const extra = { ...presetDetails[name] }
   if (form === 'gum') Object.assign(extra, { venation: 'marginal', leafTwist: 0.29 })
   if (features.includes('silver')) Object.assign(extra, { underside: '#e5eadc', undersideMix: 0.51 })
   if (features.includes('glossy')) extra.leafRoughness = 0.31

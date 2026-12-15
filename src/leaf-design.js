@@ -216,6 +216,10 @@ export function outlineWidth(form, f, x, side, variant, profile, p, outline) {
     } else if (!red && !bur) outline += 0.18 * exp(-((f - 0.064) ** 2) * 490)
   }
   const teeth = profile.teeth || 12
+  if (profile.acuminate && (!p.leafForm || p.leafForm === 'native')) {
+    const tip = clamp((1 - f) / profile.acuminate)
+    outline *= 0.27 + 0.73 * tip * tip * (3 - 2 * tip)
+  }
   if (p.margin !== 'native') outline += edgeOffset(p.margin, f * teeth + 0.19 * side, p.toothDepth)
   outline *= 1 + p.taper * (f - 0.5) + side * p.asymmetry * arch
   if (p.apex > 0) outline *= 1 - 0.91 * clamp(((f - 1 + p.apex) * 2) / p.apex)
