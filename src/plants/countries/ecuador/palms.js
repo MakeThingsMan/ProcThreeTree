@@ -14,7 +14,7 @@ export const palms = [
     'Thin drooping leaflets fall almost vertically from arched ribs high on a pale, narrow shaft.',
     palm([15.94,.113,.537,.364,.511,13,7,.093,.143,.823],
       ['frond',.254,1.195,'#3b572b','#a7aa5b'],
-      ['satin','#867d6d',.525,.87,.235],
+      ['ringed','#99978a',.66,.87,.235],
       .043,[-.593,1.16,.285,.095,.497,.117,.149])),
   plant(1395, 'Iriartea deltoidea', 'Iriartea deltoidea', 'Native palms',
     'amazon rainforest', 'stilt roots feather',
