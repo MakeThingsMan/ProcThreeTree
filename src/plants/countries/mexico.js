@@ -16,7 +16,7 @@ export const mexico = [
     'Compare the short trunk and broad open crown with its bluish bundles of long needles.',
     canopy('Conifer',[9.673,.327,.196,.468,.477,25,7,.461,.534,.278],
       ['pine',.286,1.181,'#466962','#8ba990'],
-      ['plate','#715446',1.39,.74,.189],
+      ['plate','#7b7067',1.39,.74,.189],
       crown(.753,[.93,.99,.885,.704,.235],.086,.96,true),spray(.418,8,.578,5))),
   plant(1029, 'Mexican White Oak', 'Quercus polymorpha', 'Highland forests',
     'mountain dry woodland', 'semi-evergreen leathery spreading',
