@@ -72,7 +72,7 @@ export const foliageProfiles = {
   'Yellow Box': simple(0.091, 'lance', 16, 0, 0.116),
   'Blakely’s Red Gum': simple(0.103, 'lance', 19, 0, 0.23),
   'Sweet Bursaria': simple(0.227, 'obovate', 7),
-  'Sweet Thorn': pinnate(0.39, 4, 10),
+  'Sweet Thorn': { ...pinnate(0.39, 4, 10, false), divided: true },
   'White Karee': { ...pinnate(0.397, 1), leafletWidth: 0.112 },
   'Blue Guarri': simple(0.238, 'ellipse', 10),
   'Yellow Ipê': { width: 0.5, fingers: 5, fingerWidth: 0.49 },
@@ -427,7 +427,7 @@ function broadleafSpray(profile, x, v, side, variant, out) {
 // The paired leaflet and needle functions operate in card space. Test the
 // closest row on the central rachis, then resolve the veins within it.
 export function leaflet(profile, x, v, side, variant, out) {
-  if ((profile.blade || profile.slender) && profile.pairs)
+  if ((profile.blade || profile.slender || profile.divided) && profile.pairs)
     return broadleafSpray(profile, x, v, side, variant, out)
   const { pairs = 6, pinnae = 0, terminal = true } = profile
   const last = terminal ? 0.69 : 0.745
