@@ -101,17 +101,19 @@ test('detect a rigid animated prop without assuming a humanoid or a skin', async
 test('morph clips affect only the targeted copy of a multi-part mesh', async () => {
   const scene = fixture()
   scene.entities.length = 1
-  const data = encodeModel(animatedModel((doc) => {
-    const part = doc.meshes[0].primitives[0]
-    part.targets = [{ POSITION: part.attributes.POSITION }]
-    doc.meshes[0].primitives.push(structuredClone(part))
-    doc.nodes = [{ mesh: 0 }, { mesh: 0 }]
-    delete doc.skins
-    doc.animations.length = 1
-    const clip = doc.animations[0]
-    clip.channels[0].target = { node: 1, path: 'weights' }
-    clip.samplers[0].output = clip.samplers[0].input
-  }))
+  const data = encodeModel(
+    animatedModel((doc) => {
+      const part = doc.meshes[0].primitives[0]
+      part.targets = [{ POSITION: part.attributes.POSITION }]
+      doc.meshes[0].primitives.push(structuredClone(part))
+      doc.nodes = [{ mesh: 0 }, { mesh: 0 }]
+      delete doc.skins
+      doc.animations.length = 1
+      const clip = doc.animations[0]
+      clip.channels[0].target = { node: 1, path: 'weights' }
+      clip.samplers[0].output = clip.samplers[0].input
+    }),
+  )
   scene.models[0].data = data
   const cache = modelInstances(new Group())
   await cache.load(data)
@@ -124,4 +126,20 @@ test('morph clips affect only the targeted copy of a multi-part mesh', async () 
   assert.deepEqual(weights, [0, 0, 0.5, 0.5])
   cache.clear()
   cache.retain([])
+})
+
+test('rigid and skinned placements can share the same GLB mesh', async () => {
+  const data = encodeModel(
+    animatedModel((doc) => {
+      doc.nodes.push({ mesh: 0, translation: [3, 0, 0] })
+      doc.scenes[0].nodes.push(3)
+    }),
+  )
+  const asset = await loadModel(data)
+  assert.equal(asset.rigs, 1)
+  assert.equal(asset.children.length, 2)
+  assert.ok(asset.source.children[0].skeleton)
+  assert.ok(!asset.source.children[2].isSkinnedMesh)
+  assert.equal(asset.bounds.max.x, 2)
+  asset.dispose()
 })

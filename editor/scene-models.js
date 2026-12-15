@@ -176,6 +176,17 @@ function staticGeometry(node, primitive) {
   return geometry
 }
 
+// GLTFLoader marks skinning per mesh definition, while glTF assigns it per node.
+function separateSkins({ nodes = [], meshes }) {
+  const rigid = new Set(nodes.filter((n) => n.skin === undefined).map((n) => n.mesh))
+  const skinned = new Map()
+  for (const node of nodes) {
+    if (node.skin === undefined || !rigid.has(node.mesh)) continue
+    if (!skinned.has(node.mesh)) skinned.set(node.mesh, meshes.push({ ...meshes[node.mesh] }) - 1)
+    node.mesh = skinned.get(node.mesh)
+  }
+}
+
 export async function loadModel(data) {
   const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
   const header = new DataView(bytes.buffer)
@@ -198,29 +209,32 @@ export async function loadModel(data) {
   })
   const loader = new GLTFLoader(manager)
   // Each loaded scene filters parser.associations. Keep mappings for the imported scene only.
-  loader.register((parser) => ({
-    name: 'TreeGenDefaultScene',
-    createNodeMesh(index) {
-      // Shared groups clone the part names. Mixers bind morph tracks by those names.
-      return parser.createNodeMesh(index)?.then((node) => {
-        if (node.isGroup)
-          for (const part of node.children)
-            if (part.morphTargetInfluences) part.name = parser.createUniqueName(`Morph_${index}`)
-        return node
-      })
-    },
-    beforeRoot() {
-      const { json } = parser
-      json.scenes = [json.scenes[json.scene ?? 0]]
-      json.scene = 0
-      // Unnamed animation targets otherwise bind by UUID, which changes on clone.
-      for (const animation of json.animations ?? [])
-        for (const { target } of animation.channels) {
-          const node = json.nodes[target.node]
-          if (!node.name) node.name = 'Node_' + target.node
-        }
-    },
-  }))
+  loader.register((parser) => {
+    separateSkins(parser.json)
+    return {
+      name: 'TreeGenDefaultScene',
+      createNodeMesh(index) {
+        // Shared groups clone the part names. Mixers bind morph tracks by those names.
+        return parser.createNodeMesh(index)?.then((node) => {
+          if (node.isGroup)
+            for (const part of node.children)
+              if (part.morphTargetInfluences) part.name = parser.createUniqueName(`Morph_${index}`)
+          return node
+        })
+      },
+      beforeRoot() {
+        const { json } = parser
+        json.scenes = [json.scenes[json.scene ?? 0]]
+        json.scene = 0
+        // Unnamed animation targets otherwise bind by UUID, which changes on clone.
+        for (const animation of json.animations ?? [])
+          for (const { target } of animation.channels) {
+            const node = json.nodes[target.node]
+            if (!node.name) node.name = 'Node_' + target.node
+          }
+      },
+    }
+  })
   const { scene, parser, animations } = await loader.parseAsync(bytes.buffer, '')
   const group = new T.Group()
   try {
@@ -230,7 +244,11 @@ export async function loadModel(data) {
     scene.traverse((node) => {
       if (!node.isMesh) return
       const { meshes, primitives } = parser.associations.get(node)
-      const geometry = restGeometry(node, json.meshes[meshes].primitives[primitives], animations.length)
+      const geometry = restGeometry(
+        node,
+        parser.json.meshes[meshes].primitives[primitives],
+        animations.length,
+      )
       const part = new T.Mesh(geometry, node.material)
       part.matrix.copy(node.matrixWorld)
       part.matrixAutoUpdate = false
