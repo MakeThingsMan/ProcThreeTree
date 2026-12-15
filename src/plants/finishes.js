@@ -167,6 +167,13 @@ const local = {
   Lombardy: { bark: '#615d57', barkType: 'furrowed' },
   'Atlas Cedar': { bark: '#796f61', barkType: 'block' },
   Jacaranda: { bark: '#686665' },
+  'Red Mangrove': {
+    bark: '#71675e',
+    barkType: 'furrowed',
+    underside: '#73905d',
+    undersideMix: 0.38,
+    youngBark: '#9d6452',
+  },
   Ginkgo: { spots: 0.083, veins: 0.93, lichen: 0.18, bark: '#706356' },
   'Blue Spruce': { bark: '#736c70', lichen: 0.12 },
   'European Larch': { bark: '#78513d', grooveDepth: 1.26, lichen: 0.19 },

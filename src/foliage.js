@@ -149,7 +149,7 @@ export const foliageProfiles = {
   'Indian Banyan': simple(0.38, 'ovate', 6),
   'Moreton Bay Fig': simple(0.28, 'ellipse', 12),
   'Brazil Nut Tree': simple(0.23, 'oblong', 15),
-  'Red Mangrove': simple(0.28, 'obovate', 8),
+  'Red Mangrove': simple(0.28, 'ellipse', 8),
   'Loop-root Mangrove': simple(0.32, 'mucronate', 9),
   'Argan Tree': simple(0.23, 'obovate', 6),
   'Southern Magnolia': simple(0.28, 'ellipse', 10),
