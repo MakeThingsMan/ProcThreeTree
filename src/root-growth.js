@@ -450,6 +450,7 @@ export function growSiteRoots(p, site, trunk, grids, links, joints, caps, bearin
     caps[grid] = 1
     const end = first + segments * (sides + 1)
     for (let i = 1; i < sides - 1; i++) wood.tri(end, end + i, end + i + 1)
+    if (site.rootBuds) site.rootBuds[grid] = sections.buds = [0, segments]
     return sections
   }
 
@@ -514,6 +515,7 @@ export function growSiteRoots(p, site, trunk, grids, links, joints, caps, bearin
           q.y = site.floor(q.x, q.z) - t * length
           return q
         })
+        sections.buds?.push(k)
         down[0].copy(sections[k].center)
         trace(down, sections[k].w * 0.68, 1, grain + 0.71, azimuth, 0)
         anchors++
@@ -541,6 +543,7 @@ export function growSiteRoots(p, site, trunk, grids, links, joints, caps, bearin
       const run = length * (0.23 + 0.34 * buds()) * (1 - 0.13 * j)
       const seed = buds() * PI * 2
       const fork = route(site, base, angle, run, w, close ? 22 : 15, seed)
+      sections.buds?.push(mid)
       fork[0].copy(sections[mid].center)
       const lateral = trace(fork, w, 1, seed, angle, 0)
       forks++
@@ -554,6 +557,7 @@ export function growSiteRoots(p, site, trunk, grids, links, joints, caps, bearin
         const a = angle + (buds() - 0.5) * 2.27,
           radius = lateral[k].w * 0.51
         const feeder = route(site, fork[k], a, run * (0.4 + 0.32 * buds()), radius, 10, seed + 2)
+        lateral.buds?.push(k)
         feeder[0].copy(lateral[k].center)
         trace(feeder, radius, 2, seed + 2, a, 0)
         forks++
