@@ -263,11 +263,12 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   function plan() {
     const p = prefabMap(), indices = new Map(), models = [], instances = []
-    const props = boxes(), fit = scene.liveRoots && (props.length || scene.terrain.heights.some(Boolean))
+    const props = boxes(), uneven = props.length || scene.terrain.heights.some(Boolean)
     let fitted = 0
     for (const e of scene.entities) {
       if (e.hidden || p.get(e.prefab).model) continue
       const base = e.override ?? p.get(e.prefab).recipe
+      const fit = scene.liveRoots && (uneven || e.position[1] || e.rotation[0] || e.rotation[2])
       const recipe = e.rootBake ? {...base,rootSite:e.rootBake} :
         fit && fitted < 32 ? treeSite(scene.terrain,e,base,props) : base
       const key = e.override || recipe !== base ? JSON.stringify(recipe) : e.prefab
