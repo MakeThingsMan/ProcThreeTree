@@ -17,7 +17,7 @@ export const colombia = [
     canopy('Broadleaf',[22.68,.63,.382,.387,.769,16,7,.36,.493,.298],
       ['compound',.378,1.306,'#3a592a','#82a146'],
       ['reticulate','#554936',1.79,.719,.362],
-      crown(.746,[.783,.994,.937,.736,.361],.159,1.04),{...pinnate(.381,7),leafletWidth:.165,tooth:.047})),
+      crown(.746,[.783,.994,.937,.736,.361],.159,1.04),{...pinnate(.381,7),slender:.329,tooth:.092,stagger:.06})),
   plant(1063, 'Andean Fuchsia', 'Fuchsia venusta', 'Andean forest',
     'andean montane humid forest edge', 'evergreen red flowering pendant',
     'Look for narrow, long scarlet tubes hanging below the arching twigs and ending in four flaring sepals.',
