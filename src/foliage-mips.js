@@ -67,7 +67,7 @@ function preserve(data, n, tile, coverage) {
   }
 }
 
-export function foliageMips(data, size) {
+export function foliageMips(data, size, tree = false) {
   const coverage = [0, 0, 0, 0]
   for (let y = 0, i = 3; y < size; y++)
     for (let x = 0; x < size; x++, i += 4)
@@ -81,31 +81,32 @@ export function foliageMips(data, size) {
     result.push(next)
     data = next
   }
+  // Only restore tiles with visible texels after the shader has run.
+  if (tree && coverage.some(Boolean)) retainCrown(result, coverage)
   return result
 }
 
 // Once a quadrant has only one sample, rounding its target area to zero
 // can erase the whole crown. Leave headroom for bilinear filtering at
 // 4x4, then lift the final samples just above the cutout threshold.
-export function retainCrown(mips) {
-  if (mips.at(-1).data[3] >= cutoff) return
+function retainCrown(mips, coverage) {
+  if (mips.at(-1)[3] >= cutoff) return
   const targetPeak = Math.round(cutoff / 0.7)
-  for (const { width, data } of mips) {
-    if (width > 4) continue
-    if (width === 4) {
-      for (const start of [3, 11, 35, 43]) {
-        const tile = [start, start + 4, start + 16, start + 20]
-        const peak = Math.max(...tile.map((i) => data[i]))
-        if (peak === 0 || peak >= targetPeak) continue
-        const gain = Math.min(1.6, targetPeak / peak)
-        for (const i of tile) data[i] = Math.round(data[i] * gain)
-      }
-    } else {
-      // Each tile is already down to one sample at 2x2. Use the same
-      // gain limit as 1x1 so sparse blades survive the transition.
-      for (let i = 3; i < data.length; i += 4) {
-        if (data[i] < cutoff) data[i] = Math.min(cutoff + 12, Math.round(5.2 * data[i]))
-      }
-    }
+  const four = mips.at(-3)
+  const two = mips.at(-2)
+  const one = mips.at(-1)
+  // Each tile is down to one sample at 2x2. Use the same gain limit
+  // as 1x1 so sparse blades survive the transition.
+  const lift = (alpha) => Math.min(cutoff + 12, Math.round(5.2 * alpha))
+  for (const [tile, start] of [3, 11, 35, 43].entries()) {
+    if (!coverage[tile]) continue
+    const index = tile * 4 + 3
+    if (two[index] < cutoff) two[index] = lift(two[index])
+    const samples = [start, start + 4, start + 16, start + 20]
+    const peak = Math.max(...samples.map((i) => four[i]))
+    if (peak === 0 || peak >= targetPeak) continue
+    const gain = Math.min(1.6, targetPeak / peak)
+    for (const i of samples) four[i] = Math.round(four[i] * gain)
   }
+  one[3] = lift(one[3])
 }

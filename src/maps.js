@@ -7,7 +7,7 @@ import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
 import { paintStone } from './rocks/material.js'
 import { growthParameters } from './growth.js'
-import { foliageMips, retainCrown } from './foliage-mips.js'
+import { foliageMips } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
 import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs, plantKind } from './plants/catalog.js'
 import { paintCover } from './plants/paint.js'
@@ -89,9 +89,8 @@ export function generateMaps(input = {}, kind = 'bark') {
     }
   }
   if (p.shader) shadeMaps(p.shader, wood ? 'bark' : 'leaf', { albedo, normal, orm, n })
-  const maps = createMaps({ albedo, normal, orm }, n, p.asset === 'rock' ? 'stone' : kind)
-  if (!wood && !p.asset && !plantKind[p.species]) retainCrown(maps.albedo.mipmaps)
-  return maps
+  const tree = !wood && !p.asset && !plantKind[p.species]
+  return createMaps({ albedo, normal, orm, tree }, n, p.asset === 'rock' ? 'stone' : kind)
 }
 // Compare the height with the surrounding surface at three physical scales.
 // The toroidal addressing matches texture wrapping, including the four corners.
@@ -970,7 +969,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
     }
 }
 
-export function createMaps({ albedo, normal, orm, mips }, n, kind) {
+export function createMaps({ albedo, normal, orm, mips, tree }, n, kind) {
   const wood = kind === 'bark' || kind === 'stone'
   function texture(data, name) {
     const tex = new T.DataTexture(new Uint8Array(data.buffer), n, n)
@@ -983,7 +982,7 @@ export function createMaps({ albedo, normal, orm, mips }, n, kind) {
       tex.generateMipmaps = false
       tex.mipmaps = [
         tex.image,
-        ...(mips ?? foliageMips(tex.image.data, n)).map((data, i) => ({
+        ...(mips ?? foliageMips(tex.image.data, n, tree)).map((data, i) => ({
           data,
           width: n >> (i + 1),
           height: n >> (i + 1),
