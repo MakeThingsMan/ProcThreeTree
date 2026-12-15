@@ -6,6 +6,12 @@ Cut a procedural tree into logs and sticks, settle the pile, weather it and save
 
 Select one procedural tree and choose **Cut into wood…**. Select a saved wood prefab and choose **Edit wood…** to reopen it.
 
+## Damage and falls
+
+Apply **Termites** and use **+1 year** to advance decay or **Skip to fall** to bake the break and replay the fall. A strong **Lightning strike** or **Bushfire** can break an intact tree immediately. The timing is an artistic estimate, not a prediction of real tree failure.
+
+Use **Chainsaw** to cut the fallen tree repeatedly. **Logs** and **Sticks** replace the current cuts with sections from the original tree using the selected piece’s treatments. **Undo** reverses the last edit.
+
 ## Cutting
 
 - **Chainsaw:** click to crosscut, or drag a line. Right-drag to orbit.
@@ -20,7 +26,9 @@ Cut faces get end grain and a bevelled rim.
 
 ## Weathering
 
-**Years elapsed** runs from 0 to 50. Leaves fall, bark peels and the timber greys. **Fresh**, **Dry** and **Deadwood** are shortcuts.
+**Surface age** runs from 0 to 50 years, independently of damage. Leaves fall, bark peels and the timber greys. **Fresh**, **Dry** and **Deadwood** are shortcuts.
+
+Apply **Moisture** or **Wood borers** to a selected piece, or check **Apply to all pieces**.
 
 ## Saving
 

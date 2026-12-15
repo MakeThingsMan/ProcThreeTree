@@ -247,24 +247,81 @@ window.addEventListener('load', async () => {
     const control = name => workshop.querySelector(`[name="${name}"]`)
     const parseGLB = bytes => JSON.parse(new TextDecoder().decode(
       bytes.subarray(20, 20 + new DataView(bytes.buffer).getUint32(12, true))))
-    const originalURL = URL.createObjectURL
-    let standing
-    URL.createObjectURL = blob => { standing = blob; return originalURL(blob) }
-    try { await control('export').onclick() } finally { URL.createObjectURL = originalURL }
-    const fresh = parseGLB(new Uint8Array(await standing.arrayBuffer()))
+    const exportWood = async () => {
+      const originalURL = URL.createObjectURL
+      let model
+      URL.createObjectURL = blob => { model = blob; return originalURL(blob) }
+      try { await control('export').onclick() } finally { URL.createObjectURL = originalURL }
+      return new Uint8Array(await model.arrayBuffer())
+    }
+    const fresh = parseGLB(await exportWood())
     const leaf = fresh.materials.find(m => m.name === 'leaf')
     check(leaf?.alphaMode === 'BLEND' && leaf.pbrMetallicRoughness.baseColorFactor[3] === 0.35,
       'Wood GLB lost leaf opacity')
     const trunk = fresh.meshes[fresh.nodes.find(n => n.name === 'bark').mesh].primitives[0]
     check(fresh.accessors[trunk.attributes.POSITION].min[1] <= -1, 'Wood GLB lost frozen root depth')
+    control('apply').click()
+    check(!control('fall').disabled && control('condition').textContent.includes('Termites'), 'No termite forecast')
+    control('advance').click()
+    control('fall').click()
+    check(control('pieces').length === 2 && +control('time').max === 180, 'Trunk did not break and fall')
+    control('pass').value = 'moisture'
+    control('apply').click()
+    check(!control('replay').disabled && +control('time').value === 180, 'Treatment lost the fall replay')
+    control('replay').click()
+    check(+control('time').value === 0 && control('replay').textContent === 'Pause', 'Cannot replay treated crown')
+    control('undo').click()
+    check(!control('replay').disabled && !control('condition').textContent.includes('Moisture'), 'Undo lost fall')
+    control('undo').click()
+    check(control('pieces').length === 1 && !control('fall').disabled, 'Cannot undo fall')
+    control('reset').click()
+    check(control('fall').disabled, 'Reset retained infestation')
+    control('pass').value = 'fire'
+    control('apply').click()
     control('logs').onclick()
     check(control('pieces').length > 1 && +control('time').max === 180, 'No simulated logs')
+    check(control('condition').textContent.includes('Bushfire'), 'Harvest lost scorch')
     control('time').value = 180
     control('time').oninput()
+    const burntBytes = await exportWood()
+    const burnt = parseGLB(burntBytes)
+    const burntBark = burnt.materials[burnt.meshes[burnt.nodes.find(n=>n.name==='bark').mesh].primitives[0].material]
+    const readMap = async texture => {
+      const image = burnt.images[burnt.textures[texture.index].source]
+      const view = burnt.bufferViews[image.bufferView]
+      const offset = 28 + new DataView(burntBytes.buffer).getUint32(12, true) + (view.byteOffset || 0)
+      const bytes = burntBytes.subarray(offset, offset + view.byteLength)
+      return createImageBitmap(new Blob([bytes], { type: image.mimeType }))
+    }
+    const normals = await readMap(burntBark.normalTexture)
+    check(normals.width === 1024, 'Burnt bark retained the original smooth normals')
+    normals.close()
+    const orm = await readMap(burntBark.pbrMetallicRoughness.metallicRoughnessTexture)
+    const probe = document.createElement('canvas').getContext('2d')
+    const sheen = await readMap(burntBark.extensions.KHR_materials_specular.specularTexture)
+    probe.canvas.width = sheen.width
+    probe.canvas.height = sheen.height
+    probe.drawImage(sheen, 0, 0)
+    const alpha = probe.getImageData(0, 0, sheen.width, sheen.height).data.filter((_,i)=>i%4===3)
+    sheen.close()
+    check(alpha.includes(0) && alpha.includes(255), 'Partial fire must dull only the charred patches')
+    probe.canvas.width = 64
+    probe.canvas.height = 64
+    const cap = burnt.materials[burnt.meshes[burnt.nodes.find(n=>n.name==='end').mesh].primitives[0].material]
+    const rim = await readMap(cap.extensions.KHR_materials_specular.specularTexture)
+    probe.drawImage(rim, 0, 0, 64, 64)
+    rim.close()
+    check(probe.getImageData(32,32,1,1).data[3] === 255 && probe.getImageData(0,32,1,1).data[3] < 255,
+      'Charred rim lost its specular mask')
+    probe.drawImage(orm, 0, 0, 64, 64)
+    orm.close()
+    const roughness = probe.getImageData(0, 0, 64, 64).data.filter((_,i)=>i%4===1)
+    check(roughness.some(v=>v>=250) && roughness.some(v=>v<215), 'Missing selective matte scorch')
     control('fixed').click()
     check(control('time').disabled, 'Pin did not invalidate the previous bake')
     control('fixed').click()
     check(!control('time').disabled && +control('time').value === 180, 'Unpin failed to settle wood')
+    control('reset').click()
     control('sticks').onclick()
     control('time').value = 180
     control('time').oninput()
@@ -300,11 +357,23 @@ window.addEventListener('load', async () => {
     editControl('auto').checked = false
     editControl('delete').click()
     editControl('fresh').click()
+    for (const pass of ['moisture', 'borers']) {
+      editControl('pass').value = pass
+      editControl('apply').click()
+    }
     await editControl('save').onclick()
     const edited = await save()
     const woodPrefab = edited.prefabs.find(p => p.id === edited.entities[0].prefab)
     check(!editWood.open && edited.models.length === 2 && woodPrefab.wood.pieces.length === count - 1 &&
       woodPrefab.wood.years === 0, 'Workshop edits did not replace the single-use prefab')
+    const [treated, untreated] = woodPrefab.wood.pieces
+    check(treated.damage.moisture === 0.6 && treated.damage.borers === 0.6 && !untreated.damage,
+      'Pass did not stay on one piece')
+    const treatedModel = edited.models.find(m => m.id === woodPrefab.model)
+    const ends = parseGLB(Uint8Array.from(atob(treatedModel.data), c=>c.charCodeAt(0)))
+      .materials.filter(m => m.name === 'End grain').map(m => m.pbrMetallicRoughness)
+    check(ends.length === 2 && ends[0].roughnessFactor !== ends[1].roughnessFactor &&
+      ends[0].baseColorTexture.index !== ends[1].baseColorTexture.index, 'GLB lost separate treatments')
     el('undo').click()
     check((await save()).prefabs.find(p => p.id === woodPrefab.id).wood.years === 50, 'Wood edits not undoable')
     const scaled = structuredClone(woodland)
