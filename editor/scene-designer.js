@@ -142,7 +142,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       selectionBounds(items).getCenter(pivot.position)
       pivot.position.y = Math.min(...items.map((e) => e.position[1]))
       pivot.rotation.set(0, 0, 0)
-      if (local) pivot.rotation.set(...items[0].rotation)
+      if (local || gizmo.mode === 'scale') pivot.rotation.set(...items[0].rotation)
       pivot.scale.setScalar(1)
       pivot.updateMatrixWorld()
       gizmo.attach(pivot)
@@ -398,8 +398,13 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     const object = new T.Object3D()
     preview.updates = preview.items.map((e) => {
       setTransform(object, e)
-      object.updateMatrix()
-      object.matrix.premultiply(matrix).decompose(object.position, object.quaternion, object.scale)
+      if (gizmo.dragging && gizmo.mode === 'scale') {
+        object.position.applyMatrix4(matrix)
+        object.scale.multiply(pivot.scale)
+      } else {
+        object.updateMatrix()
+        object.matrix.premultiply(matrix).decompose(object.position, object.quaternion, object.scale)
+      }
       object.scale.set(...object.scale.toArray().map((v) => T.MathUtils.clamp(Math.abs(v), 0.01, 100)))
       const after = { ...e, position: object.position.toArray().map((v) => T.MathUtils.clamp(v, -16384, 16384)),
         rotation: [object.rotation.x, object.rotation.y, object.rotation.z], scale: object.scale.toArray() }
