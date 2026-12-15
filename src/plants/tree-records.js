@@ -56,7 +56,7 @@ export const arboretum = [
   ["Kermes Oak","Quercus coccifera","europe mediterranean","dry coastal","low",5,21,12,66,17,"plate","#706054","ellipse",272,7,7,13,"#344e22","evergreen spiny glossy"],
   ["Sawtooth Oak","Quercus acutissima","asia china","woodland temperate","oval",18,53,21,44,19,"furrowed","#625146","chestnut",182,18,17,23,"#3b6029","deciduous serrated"],
   ["Japanese Emperor Oak","Quercus dentata","asia japan","woodland mountain","broad",19,61,26,59,16,"cork","#6a5c4f","rounded",399,7,48,35,"#507438","deciduous"],
-  ["Mongolian Oak","Quercus mongolica","asia korea","mountain forest","dome",17,53,22,51,19,"plate","#73675b","rounded",376,6,41,23,"#56752e","deciduous"],
+  ["Mongolian Oak","Quercus mongolica","asia korea","mountain forest","dome",17,53,22,51,19,"furrowed","#635c56","rounded",376,6,41,23,"#56752e","deciduous"],
   ["Konara Oak","Quercus serrata","asia japan","woodland temperate","oval",16,41,24,46,18,"reticulate","#71624b","obovate",268,13,13,19,"#496927","deciduous serrated"],
   ["Japanese Evergreen Oak","Quercus myrsinifolia","asia japan","forest garden","column",13,36,17,31,21,"fine","#857c6b","lance",143,12,14,21,"#23502f","evergreen glossy"],
   ["Japanese Blue Oak","Quercus glauca","asia japan","forest coastal","dome",16,48,18,43,20,"smooth","#817969","ellipse",227,12,9,22,"#24583b","evergreen silver"],
