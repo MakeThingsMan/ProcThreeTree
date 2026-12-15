@@ -7,6 +7,7 @@ import { levelForest, levelPolicy } from '../editor/scene-levels.js'
 import { bakeLevels } from '../src/forest/orbit.js'
 import { modelOptions, bakeKey } from '../editor/scene-lod-bake.js'
 import { newScene, packScene, readScene } from '../editor/scene-document.js'
+import { hydrate, packGeometry } from '../editor/parts.js'
 
 test('LOD policies are opt-in and reject inverted transitions and invalid budgets', () => {
   assert.equal(readQuality().lod, undefined)
@@ -42,6 +43,11 @@ test('360 degree coverage calibrates both reductions from the same grown tree', 
   )
   const tree = createForestModel(input, modelOptions(input, saved))
   const [mid, far] = tree.reductions
+  for (const level of [mid, far]) {
+    const [wood, foliage] = level.children.map(({ geometry }) => packGeometry(geometry, (a) => a))
+    const restored = hydrate('geometry', tree.recipe, { wood, foliage, leaves: level.stats.leaves })
+    assert.equal(restored.foliage.attributes.wind.normalized, true)
+  }
   assert.ok(mid.stats.triangles <= budgets[0] && far.stats.triangles <= budgets[1])
   assert.ok(tree.stats.triangles > mid.stats.triangles && mid.stats.triangles > far.stats.triangles)
   assert.equal(tree.children[1].material, far.children[1].material)
