@@ -1,5 +1,8 @@
 using System;
 using UnityEngine;
+#if !ENABLE_LEGACY_INPUT_MANAGER && ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 public sealed class TreeScene : MonoBehaviour
 {
@@ -52,13 +55,37 @@ public sealed class TreeScene : MonoBehaviour
         zones = new int[8];
     }
 
-    void Update()
+#if ENABLE_LEGACY_INPUT_MANAGER
+    void ReadKeys()
     {
         for (int k = 0; k < codes.Length; k++) {
             game.Down[k] = Input.GetKeyDown(codes[k]);
             game.Up[k] = Input.GetKeyUp(codes[k]);
             game.Keys[k] = Input.GetKey(codes[k]);
         }
+    }
+#elif ENABLE_INPUT_SYSTEM
+    Key[] keys;
+    void ReadKeys()
+    {
+        var board = Keyboard.current;
+        if (board == null) return;
+        keys = keys ?? Array.ConvertAll(codes, code => (Key)Enum.Parse(typeof(Key),
+            code.ToString().Replace("Alpha", "Digit").Replace("Return", "Enter")));
+        for (int k = 0; k < keys.Length; k++) {
+            var key = board[keys[k]];
+            game.Down[k] = key.wasPressedThisFrame;
+            game.Up[k] = key.wasReleasedThisFrame;
+            game.Keys[k] = key.isPressed;
+        }
+    }
+#else
+    void ReadKeys() {}
+#endif
+
+    void Update()
+    {
+        ReadKeys();
         game.Advance(Time.deltaTime);
         int count = 0;
         for (int i = 0; i < nodes.Length; i++) {

@@ -24,8 +24,15 @@ public static class TreeSceneImporter
         return camera;
     }
 
+    // Unity converts these colours from gamma, so mix the light in linear space first.
+    static Color Ambient(float up, float sky)
+    {
+        Color ground = new Color32(0x64, 0x77, 0x55, 255), top = new Color32(0xf2, 0xf7, 0xff, 255);
+        return (Color.LerpUnclamped(ground.linear, top.linear, up) * (sky / Mathf.PI)).gamma;
+    }
+
     [MenuItem("Tools/TreeGen/Create Grove")]
-    static void Create()
+    public static void Create()
     {
         var source = AssetDatabase.LoadAssetAtPath<TextAsset>(Folder + "manifest.json");
         if (!source) throw new System.InvalidOperationException("Expected export in " + Folder);
@@ -33,7 +40,13 @@ public static class TreeSceneImporter
         var ground = Model("Ground");
         foreach (var item in doc.items)
             if (!string.IsNullOrEmpty(item.model)) Model(item.model);
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        // Unity cannot add a scene beside an untitled one, such as in a new project.
+        bool untitled = false;
+        for (int i = 0; i < SceneManager.sceneCount; i++)
+            untitled |= string.IsNullOrEmpty(SceneManager.GetSceneAt(i).path);
+        if (untitled && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,
+            untitled ? NewSceneMode.Single : NewSceneMode.Additive);
         SceneManager.SetActiveScene(scene);
         var root = new GameObject("Grove").AddComponent<TreeScene>();
         root.manifest = source;
@@ -41,11 +54,17 @@ public static class TreeSceneImporter
         PrefabUtility.InstantiatePrefab(ground, root.transform);
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
-        sun.intensity = doc.environment.sun;
+        // Studio divides diffuse light by pi. Unity's light intensities already include it.
+        sun.intensity = doc.environment.sun / Mathf.PI;
         sun.shadows = doc.environment.shadows && doc.shadows > 0 ? LightShadows.Soft : LightShadows.None;
         sun.transform.rotation = Quaternion.LookRotation(new Vector3(doc.sun[0], -doc.sun[1], -doc.sun[2]));
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = Color.white * (doc.environment.sky / Mathf.PI);
+        // Match Studio's hemisphere light. It has no sky reflections, which otherwise
+        // cover the leaves in a blue sheen.
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = Ambient(1, doc.environment.sky);
+        RenderSettings.ambientEquatorColor = Ambient(.5f, doc.environment.sky);
+        RenderSettings.ambientGroundColor = Ambient(0, doc.environment.sky);
+        RenderSettings.reflectionIntensity = 0;
         for (int i = 0; i < doc.items.Length; i++) {
             var item = doc.items[i];
             var node = new GameObject(item.name);
@@ -58,7 +77,7 @@ public static class TreeSceneImporter
                 var light = node.AddComponent<Light>();
                 light.type = item.kind == "point" ? LightType.Point :
                     item.kind == "spot" ? LightType.Spot : LightType.Directional;
-                light.intensity = item.light.intensity;
+                light.intensity = item.light.intensity / Mathf.PI;
                 light.range = item.light.range;
                 light.spotAngle = item.light.angle;
                 light.innerSpotAngle = item.light.angle * (1 - item.light.penumbra);

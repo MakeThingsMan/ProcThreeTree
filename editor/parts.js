@@ -114,7 +114,12 @@ export function packGeometry(g, transfer) {
     rigDetails: g.rigDetails && transfer(g.rigDetails),
     userData: g.userData,
     index: transfer(g.index.array),
-    attribs: Object.entries(g.attributes).map(([name, a]) => [name, transfer(a.array), a.itemSize]),
+    attribs: Object.entries(g.attributes).map(([name, a]) => [
+      name,
+      transfer(a.array),
+      a.itemSize,
+      a.normalized,
+    ]),
   }
 }
 
@@ -164,7 +169,8 @@ export function hydrate(part, recipe, data) {
     leafFrames,
   }) {
     const g = new T.BufferGeometry()
-    for (const [name, array, n] of attribs) g.setAttribute(name, new T.BufferAttribute(array, n))
+    for (const [name, array, n, normalized] of attribs)
+      g.setAttribute(name, new T.BufferAttribute(array, n, normalized))
     if (meshlets) g.meshlets = meshlets
     if (branchLayout) g.branchLayout = branchLayout
     if (lodGrids) g.lodGrids = lodGrids
