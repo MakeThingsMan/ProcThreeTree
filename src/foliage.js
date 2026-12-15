@@ -493,17 +493,24 @@ export function leaflet(profile, x, v, side, variant, out) {
 // share a base, while fir and redwood shoots carry individual flat needles.
 export function needles(profile, x, v, side, variant, out) {
   if (profile.jointed) {
-    // Sheoak foliage consists of slender green branchlets with tiny teeth at the nodes.
-    const height = (v - 0.093) / 0.86
-    const spread = 0.94 * pow(clamp(height), 0.79)
-    const offset = 0.023 * sin(6 * height + variant) * height
-    const twig = max(0, round(((x - offset) * 7) / max(0.041, spread)))
-    const length = 1 - twig * 0.031 + 0.085 * sin(4 * twig + side + variant)
-    const axis =
-      twig === 0 ? 0 : (twig / 7) * spread + offset + 0.018 * sin(7 * height + variant + twig) * height
-    const joint = pow(0.5 + 0.5 * cos(72 * v + twig + variant), 7)
-    const width = (0.019 + 0.013 * joint) * clamp((length - height) * 17)
-    out.alpha = v > 0 && twig < 8 && abs(x - axis) < width
+    // Jointed branchlets diverge at successive nodes along the central shoot.
+    const phase = (profile.joints ?? 11) * v * 2 * PI
+    let distance = x
+    let node = phase
+    for (let twig = 0; twig < 6; twig++) {
+      const seed = 4.83 * twig + side * 1.21 + variant
+      const start = 0.066 + 0.106 * twig + 0.031 * sin(seed)
+      const t = (v - start) / (0.664 - 0.062 * twig + 0.11 * sin(2 * seed))
+      if (t <= 0 || t >= 1) continue
+      const spread = 0.861 - 0.088 * twig + 0.085 * cos(seed)
+      const axis = t * (spread + 0.187 * (1 - t) + 0.047 * sin(4 * t + seed))
+      if (abs(x - axis) < distance) {
+        distance = abs(x - axis)
+        node = phase + seed
+      }
+    }
+    const joint = pow(0.5 + 0.5 * cos(node), 7)
+    out.alpha = v > 0 && distance < (0.023 + 0.014 * joint) * clamp((1 - v) * 23)
     out.vein = 0.29 + 0.61 * joint
     return
   }
