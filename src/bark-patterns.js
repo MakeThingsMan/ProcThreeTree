@@ -70,6 +70,7 @@ const nativeBark = {
   'Wollemi Pine': 'scaly',
   'Bunya Pine': 'scaly',
   'Mountain Pine': 'scaly',
+  'White Spruce': 'scaly',
   'Blue Spruce': 'scaly',
   'European Larch': 'scaly',
   'Japanese Larch': 'scaly',
@@ -335,6 +336,7 @@ export function structure(type, field, settings) {
       case 'West Himalayan Spruce':
       case 'Bunya Pine':
       case 'Mountain Pine':
+      case 'White Spruce':
       case 'Blue Spruce': {
         const horizontal = pattern === 'Paraná Pine'
         const plate = cells(
