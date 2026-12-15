@@ -389,7 +389,7 @@ function workshop(ctx, entity, textures) {
     items.forEach((item, i) => {
       item.index = i
     })
-    pieces = saved ? items.map((item) => placePiece(item, entity)) : items
+    pieces = saved && !automatic ? items.map((item) => placePiece(item, entity)) : items
     selected = 0
     rebuild()
     mode(automatic ? 'translate' : 'saw')
@@ -408,6 +408,7 @@ function workshop(ctx, entity, textures) {
           length,
           T.MathUtils.clamp(Math.floor(+el('count').value), 1, 64),
           ground,
+          saved ? (item) => placePiece(item, entity) : undefined,
         )
         replace(items, name, length)
       } catch (error) {

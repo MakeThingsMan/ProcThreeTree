@@ -101,7 +101,7 @@ export function saw(item, point, normal, record) {
 }
 
 // Reuse actual growth rings and UVs instead of approximating the tree with cylinders.
-export function harvest(tree, material, scale, sticks, length, count, ground = () => 0) {
+export function harvest(tree, material, scale, sticks, length, count, ground = () => 0, transform) {
   const { attributes, lodGrids: grids, rigLinks } = tree.children[0].geometry
   const candidates = []
   const grain = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.83, name: 'End grain' })
@@ -174,7 +174,7 @@ export function harvest(tree, material, scale, sticks, length, count, ground = (
       }
     }
     item.quaternion.setFromEuler(new T.Euler(0, (rand() - 0.5) * 0.24, Math.PI / 2, 'YXZ'))
-    pieces.push(item)
+    pieces.push(transform ? transform(item) : item)
   }
   if (!pieces.length) throw Error('No suitable sections. Try a shorter length or a different tree.')
   // Lay out a loose windrow using each section's rotated footprint. No piece

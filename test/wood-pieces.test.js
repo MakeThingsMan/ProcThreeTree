@@ -4,7 +4,7 @@ import * as T from 'three'
 import { ThreeJSTreeGen, createMeshLOD } from '../src/index.js'
 import { setLeafOpacity } from '../src/leaf-opacity.js'
 import { harvest, pickWood, piece, saw, showAge, simulate } from '../editor/wood-pieces.js'
-import { readWood, restoreWood, saveWood } from '../editor/wood-session.js'
+import { placePiece, readWood, restoreWood, saveWood } from '../editor/wood-session.js'
 
 const up = new T.Vector3(0, 1, 0)
 const tree = new ThreeJSTreeGen({ species: 'River Red Gum', seed: 42, resolution: 128 })
@@ -67,6 +67,21 @@ test('invisible leaves do not intercept move or rotate on wood behind the crown'
     assert.equal(pickWood(ray, stage, tool).object, leaf)
   }
   assert.equal(pickWood(ray, stage, 'saw').object, bark)
+})
+
+test('reharvest positions scaled and tilted sections above terrain before settling', () => {
+  const ground = (x, z) => 2 + 0.3 * x + 0.1 * z
+  const placement = { rotation: [0.8, 0, 0], scale: [2, 0.4, 2] }
+  for (const sticks of [true, false]) {
+    const items = harvest(tree, material, new T.Vector3(1, 1, 1), sticks, 2, 6, ground, (item) =>
+      placePiece(item, placement),
+    )
+    for (const item of items)
+      for (const point of item.supports) {
+        const v = point.clone().applyQuaternion(item.quaternion).add(item.position)
+        assert.ok(v.y >= ground(v.x, v.z))
+      }
+  }
 })
 
 test('harvested logs and sticks contact sculpted terrain without relying on other pieces', () => {
