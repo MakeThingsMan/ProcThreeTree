@@ -38,7 +38,7 @@ export const amazon = [
     canopy('Flowering',[12.2,.214,.458,.259,.798,19,6,.095,.314,.124],
       ['raceme',.293,1.128,'#6c752f','#dc305a'],
       ['shaggy','#998573',.612,1.55,.192],
-      crown(.946,[.58,.86,1,.852,.302],.041,.967),simple(.287,'pointed',11,0,.112))),
+      crown(.946,[.58,.86,1,.852,.302],.041,.967),{...simple(.271,'oblong',20,0,.112),acuminate:.214},{veinWidth:1.54})),
   plant(1326, 'Wild Fig', 'Ficus insipida', 'Amazon canopy',
     'riparian rainforest', 'buttress evergreen spreading',
     'Slab roots flare very widely from a grey bole that divides into heavy ascending limbs.',
