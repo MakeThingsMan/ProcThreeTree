@@ -35,7 +35,7 @@ export const palms = [
     'Long leaves sweep outwards and down over a stout pale column with a full central spear.',
     palm([11.65,.323,.436,.482,.542,22,8,.167,.123,.562],
       ['frond',.239,1.239,'#355833','#a2ae55'],
-      ['fibrous','#826b4f',1.228,1.216,.122],
+      ['ringed','#9d9282',.67,1.216,.122],
       .055,[-.812,1.36,.25,.106,-.128,.131,.142])),
   plant(1250, 'Madagascar Window Palm', 'Beccariophoenix madagascariensis', 'Palms',
     'coastal rainforest', 'evergreen pinnate',
