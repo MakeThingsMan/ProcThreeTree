@@ -283,7 +283,7 @@ export const arboretum = [
   ["Rimu","Dacrydium cupressinum","new-zealand oceania","rainforest temperate","weeping",26,63,47,36,18,"plate","#593f36","scale",319,13,52,23,"#3e6342","evergreen pendant"],
   ["Kahikatea","Dacrycarpus dacrydioides","new-zealand oceania","wetland forest","tower",30,72,53,29,19,"plate","#57534e","scale",341,11,39,21,"#356339","evergreen"],
   ["Tōtara","Podocarpus totara","new-zealand oceania","temperate forest","dome",21,71,28,48,22,"fibrous","#83583c","needle",347,12,1,18,"#375931","evergreen"],
-  ["Mataī","Prumnopitys taxifolia","new-zealand oceania","temperate forest","tower",23,68,44,39,18,"scaly","#74523f","needle",386,13,1,16,"#48694a","evergreen"],
+  ["Mataī","Prumnopitys taxifolia","new-zealand oceania","temperate forest","tower",23,68,44,39,18,"plate","#41403c","needle",386,13,1,16,"#48694a","evergreen"],
   ["Pūriri","Vitex lucens","new-zealand oceania","coastal rainforest","broad",17,76,19,63,19,"scaly","#968777","palmate",487,5,74,26,"#1e522c","evergreen opposite glossy"],
   ["Karaka","Corynocarpus laevigatus","new-zealand oceania","coastal forest","oval",12,42,19,38,21,"smooth","#80776b","ellipse",259,9,0,23,"#1d4728","evergreen glossy"],
   ["Mountain Cabbage Tree","Cordyline indivisa","new-zealand oceania","mountain forest","column",7,18,49,26,16,"fibrous","#856953","strap",121,7,0,39,"#426950","evergreen"],
