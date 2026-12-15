@@ -1,5 +1,6 @@
 import { deflateSync, inflateSync } from 'fflate'
-import { Box3, Euler, Matrix4, Vector3 } from 'three'
+import { Box3, BoxGeometry, Euler, Matrix4, Vector3 } from 'three'
+import { rootMesh, siteLimits } from '../src/root-site.js'
 
 export const tileSize = 16
 export const layers = ['Grass', 'Dirt', 'Rock', 'Sand', 'Leaf litter']
@@ -385,13 +386,33 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
     }
   const props = []
   const local = new Box3()
+  let vertices = 0, triangles = 0
+  for (const prop of recipe.rootSite?.props ?? []) {
+    if (!prop.source) continue
+    vertices += prop.source.xyz.length / 16
+    triangles += prop.source.tri.length / 8
+  }
   for (const box of boxes) {
     const { min, max } = local.copy(box).applyMatrix4(inverse)
     if (min.x > reach || min.z > reach || max.x < -reach || max.z < -reach) continue
     const px = (min.x + max.x) / 2, pz = (min.z + max.z) / 2
     if (Math.max(Math.abs(px), Math.abs(pz)) > 200) continue
+    // The local AABB is for culling only. Inverse nonuniform scale can shear a
+    // rotated world box, so preserve its actual faces for the collision probe.
+    const shape = { kind: 'box' }
+    if (e.rotation.some(Boolean)) {
+      if (vertices + 24 > siteLimits.vertices || triangles + 12 > siteLimits.triangles) break
+      const size = new Box3().copy(box).getSize(new Vector3())
+      if (size.lengthSq() < 1e-12) continue
+      const geometry = new BoxGeometry(...size.toArray().map(v => Math.max(v, 0.001)))
+      geometry.applyMatrix4(inverse.clone().setPosition(0, 0, 0))
+      Object.assign(shape, rootMesh(geometry.attributes.position.array, geometry.index.array, 'Prop bounds'))
+      geometry.dispose()
+      vertices += 24
+      triangles += 12
+    }
     props.push({
-      kind: 'box',
+      ...shape,
       x: px,
       z: pz,
       width: clamp(max.x - min.x, 0.001, 200),

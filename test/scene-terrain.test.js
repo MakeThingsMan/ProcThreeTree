@@ -121,3 +121,11 @@ test('Rotated nonuniform roots find and scale distant props in local coordinates
   assert.equal(prop.width, 1)
   assert.ok(Math.abs(prop.depth - 2) < 1e-6)
 })
+test('A yawed prop proxy does not cover the empty corners of its local bounds', () => {
+  const e = { position: [0, 0, 0], rotation: [0, Math.PI / 4, 0], scale: [1, 1, 1] }
+  const box = { min: { x: -1, y: 0, z: -1 }, max: { x: 1, y: 1, z: 1 } }
+  const site = createRootSite(treeSite(terrain(), e, { radius: 0.5 }, [box]).rootSite)
+  assert.equal(site.height(1, 1), 0)
+  assert.equal(site.height(1, 0), 1)
+  site.dispose()
+})
