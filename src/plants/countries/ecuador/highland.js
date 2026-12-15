@@ -24,7 +24,7 @@ export const highland = [
     canopy('Broadleaf',[8.46,.319,.275,.528,.566,15,8,.721,.69,.398],
       ['compound',.201,1.247,'#385634','#89a959'],
       ['scroll','#773d2a',1.852,.854,.29],
-      crown(.745,[.784,1,.895,.754,.33],.061,.769),pinnate(.339,5))),
+      crown(.745,[.784,1,.895,.754,.33],.061,.769),{...pinnate(.339,5),slender:.341,tooth:.088})),
   plant(1360, 'Gynoxys buxifolia', 'Gynoxys buxifolia', 'High altitude woodland',
     'treeline scrub', 'silver yellow flowers',
     'Stiff grey shoots terminate in small yellow heads above a compact mass of leathery leaves.',
