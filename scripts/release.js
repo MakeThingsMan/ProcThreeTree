@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { zipSync, unzipSync } from 'fflate'
+import { buildDocs, site, sitemap } from './docs.js'
 import { spriteProjects } from './sprite-projects.js'
 
 const { name, version } = JSON.parse(readFileSync('package.json'))
@@ -26,7 +27,7 @@ function archive(filename, files) {
   downloads.push(filename)
 }
 const modelNotices = {
-  'Michigan-textures.md': readFileSync('docs/michigan-textures.md'),
+  'Michigan-textures.md': readFileSync('docs/library/michigan-textures.md'),
   'tree-prompt/LICENSE-2.0.txt': readFileSync('editor/tree-prompt/LICENSE-2.0.txt'),
   'tree-prompt/NOTICE.md': readFileSync('editor/tree-prompt/NOTICE.md'),
 }
@@ -39,26 +40,29 @@ archive('TreeGen.zip', {
   'Field-references.md': readFileSync('src/studies/NOTICE.md'),
 })
 
-const guide = {}
-mkdirSync(join(output, 'docs/screens'), { recursive: true })
-const shots = readdirSync('docs/screens')
-  .filter((file) => /^[a-z-]+\.(?:png|jpg|webp)$/.test(file))
-  .sort()
-for (const entry of [
-  'index.html',
-  'treegen.svg',
-  'guide.css',
-  'guide.js',
-  'shader-graph.md',
-  'woodland-oak.json',
-  'drawn-english-oak.json',
-  ...shots.map((s) => 'screens/' + s),
-]) {
-  const path = 'docs/' + entry
-  guide[path] = readFileSync(path)
-  writeFileSync(join(output, path), guide[path])
-}
-const readme = { 'README.md': readFileSync('docs/engines.md'), LICENSE: readFileSync('LICENSE') }
+const docs = buildDocs(join(output, 'docs'))
+writeFileSync(join(output, 'sitemap.xml'), sitemap(docs.urls))
+const guide = Object.fromEntries(
+  docs.files.map((file) => ['docs/' + file, readFileSync(join(output, 'docs', file))]),
+)
+const published = [...Object.keys(guide), 'sitemap.xml']
+// The plant galleries are most of the download. A local copy shows those from the website.
+const galleries = new Set(Object.keys(guide).filter((file) => file.startsWith('docs/images/')))
+for (const [file, bytes] of Object.entries(guide))
+  if (file.endsWith('.html') && !file.startsWith('docs/library/'))
+    for (const [, image] of bytes.toString().matchAll(/(?:src|href)="(?:\.\.\/)?(images\/[^"]+)"/g))
+      galleries.delete('docs/' + image)
+for (const file of galleries) delete guide[file]
+for (const [file, bytes] of Object.entries(guide))
+  if (file.startsWith('docs/library/'))
+    guide[file] = Buffer.from(
+      bytes
+        .toString()
+        .replace(/(src|href)="\.\.\/(images\/[^"]+)"/g, (all, name, image) =>
+          galleries.has('docs/' + image) ? `${name}="${site}docs/${image}"` : all,
+        ),
+    )
+const readme = { 'README.md': readFileSync('docs/engines/plugins.md'), LICENSE: readFileSync('LICENSE') }
 archive('TreeGen-Guide.zip', { ...guide, ...readme })
 
 // This kit runs with just Node. Include the four source plugins, never a
@@ -110,10 +114,21 @@ for (const [platform, entry] of Object.entries(plugins)) {
   }
   archive('TreeGen-' + platform + '.zip', files)
 }
-const offlineGuide = guide['docs/index.html']
-  .toString()
-  .replaceAll('https://samg-coder.github.io/ProcThreeTree/?', '../dist/TreeGen.html?')
-archive('TreeGen-Engines.zip', { ...kit, ...guide, 'docs/index.html': Buffer.from(offlineGuide) })
+// Links that open Studio use the copy in the kit.
+const offline = Object.entries(guide).map(([file, bytes]) => {
+  if (!file.endsWith('.html')) return [file, bytes]
+  const studio = '../'.repeat(file.split('/').length - 1) + 'dist/TreeGen.html'
+  return [
+    file,
+    Buffer.from(
+      bytes
+        .toString()
+        .replaceAll(`href="${site}?`, `href="${studio}?`)
+        .replaceAll(`class="button" href="${site}"`, `class="button" href="${studio}"`),
+    ),
+  ]
+})
+archive('TreeGen-Engines.zip', { ...kit, ...Object.fromEntries(offline) })
 
 // Generate the same small sample used by the native importer tests.
 execFileSync(process.execPath, ['scripts/engine-fixture.js', 'dist/fixtures'], { stdio: 'inherit' })
@@ -170,7 +185,9 @@ try {
   rmSync(temp, { recursive: true, force: true })
 }
 const links = [
-  ...guide['docs/index.html'].toString().matchAll(/releases\/download\/v([^/]+)\/([^"]+)"/g),
+  ...guide['docs/reference/downloads.html']
+    .toString()
+    .matchAll(/releases\/download\/v([^/]+)\/([^"]+)"/g),
 ]
 const assets = [...downloads, info.filename]
 // The recorded grove is a separate release asset, independent of the Studio build.
@@ -183,7 +200,7 @@ if (
   assets.some((file) => !links.some((m) => m[2] === file))
 )
   throw Error('Guide downloads do not match the release')
-const sums = ['index.html', ...assets, ...Object.keys(guide)]
+const sums = ['index.html', ...assets, ...published]
   .map(
     (file) =>
       createHash('sha256')

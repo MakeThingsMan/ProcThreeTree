@@ -2,7 +2,7 @@ import { crown, tree } from './regions.js'
 import { pinnate, simple } from './profiles.js'
 
 // WCVP v16, area CLM. Accepted species with native, extant and
-// non-doubtful distributions. See docs/colombia.md for the range audit.
+// non-doubtful distributions. See docs/library/colombia.md for the range audit.
 const native = new Set([
   'Rhizophora mangle',
   'Ceiba pentandra',

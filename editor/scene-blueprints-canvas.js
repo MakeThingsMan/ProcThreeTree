@@ -1,5 +1,6 @@
 import { width, gap, titleHeight, rowHeight } from './shader/workspace.js'
 import { blueprintNodes } from './scene-blueprints-runtime.js'
+import { svg as icon } from './icons.js'
 
 export function element(tag, className = '', text = '') {
   const el = document.createElement(tag)
@@ -7,6 +8,18 @@ export function element(tag, className = '', text = '') {
   el.textContent = text
   return el
 }
+
+const icons = {
+  start: 'Power', tick: 'Repeat', keyDown: 'Keyboard', keyUp: 'Keyboard', keyHeld: 'Keyboard',
+  onTimer: 'Timer', onEnter: 'LogIn', onExit: 'LogOut', onEvent: 'Radio',
+  branch: 'GitBranch', setVariable: 'Variable', setTransform: 'Axis3d', addTransform: 'Move',
+  setVisible: 'Eye', toggleVisible: 'ToggleLeft', startTimer: 'Timer', stopTimer: 'TimerOff',
+  setState: 'Workflow', sendEvent: 'Send',
+  number: 'Hash', time: 'Clock3', delta: 'Triangle', pressed: 'Keyboard', getVariable: 'Variable',
+  getTransform: 'Axis3d', visible: 'Eye', math: 'Calculator', unary: 'Spline', compare: 'Scale',
+  timerActive: 'Timer', isState: 'Workflow', eventValue: 'Radio', random: 'Dices',
+}
+export const nodeIcon = (type) => icon(icons[type] ?? 'Box')
 
 export function button(label, action, className = '') {
   const el = element('button', className, label)
@@ -28,7 +41,8 @@ function subtitle({ params: p, type }) {
   if (p.timer) return p.mode ? `${p.timer} · ${p.mode}` : p.timer
   if (p.event) return p.event
   if (type === 'random') return 'Seed ' + p.seed
-  return p.variable ?? p.key ?? p.operation ?? ''
+  if (p.key) return p.key.replace(/^(Key|Digit)(?=.$)/, '')
+  return p.variable ?? p.operation ?? ''
 }
 
 // As in Shader Graph, keep cards and SVG paths in the same transformed plane.
@@ -188,6 +202,7 @@ export function blueprintCanvas(area, { select, move, connect, message, zoomLabe
     const title = button(label, (e) => {
       if (!e.detail) pick(node.id)
     }, 'bp-title')
+    title.insertAdjacentHTML('afterbegin', nodeIcon(node.type))
     title.append(element('small', '', subtitle(node)))
     title.title = 'Select or drag to move · Arrow keys to nudge'
     title.onkeydown = (e) => {
@@ -217,7 +232,7 @@ export function blueprintCanvas(area, { select, move, connect, message, zoomLabe
       const source = node.inputs[name]
       const row = element('div', 'bp-port')
       row.append(socket(node, block.childElementCount - 1, 'number', name, false, name, source), name)
-      if (!source) row.append(element('span', '', node.params[name]))
+      if (!source) row.append(element('output', '', name === 'visible' ? (node.params[name] ? 'Show' : 'Hide') : node.params[name]))
       block.append(row)
     }
     cards.set(node.id, block)

@@ -1,0 +1,759 @@
+{
+ "tags": {
+  "beginner": "Beginner",
+  "unity": "Unity",
+  "unreal": "Unreal",
+  "godot": "Godot",
+  "blender": "Blender",
+  "web": "Three.js & web",
+  "roblox": "Roblox",
+  "scenes": "Scenes",
+  "blueprints": "Blueprints",
+  "materials": "Materials",
+  "grass": "Grass",
+  "wood": "Wood",
+  "2d": "2D",
+  "export": "Export",
+  "code": "Code",
+  "video": "Video"
+ },
+ "sections": [
+  {
+   "id": "tutorials",
+   "title": "Tutorials",
+   "summary": "Short step-by-step lessons. Start with your first tree.",
+   "pages": [
+    {
+     "path": "first-tree",
+     "title": "Export your first tree",
+     "description": "Make an English Oak in TreeGen Studio, pick a level of detail and export it to GLB, OBJ, Unity, Unreal or Godot.",
+     "tags": [
+      "beginner",
+      "unity",
+      "unreal",
+      "godot",
+      "export"
+     ]
+    },
+    {
+     "path": "describe-a-tree",
+     "title": "Describe a tree in English",
+     "description": "Type a sentence and let a local AI model pick the trunk, bark and leaves of a procedural tree. Nothing leaves your browser.",
+     "tags": [
+      "beginner"
+     ]
+    },
+    {
+     "path": "draw-a-tree",
+     "title": "Draw a tree from the ground",
+     "description": "Draw a trunk and branches by hand in the browser, then grow the crown automatically.",
+     "tags": [
+      "beginner"
+     ]
+    },
+    {
+     "path": "crown-and-roots",
+     "title": "Inspect the crown and roots",
+     "description": "Compare how trees fork and spread surface roots with the root tools in TreeGen Studio.",
+     "tags": [
+      "beginner"
+     ]
+    },
+    {
+     "path": "first-scene",
+     "title": "Build your first scene",
+     "description": "Place trees on sculpted terrain, add a camera and wind, and press Play in the browser.",
+     "tags": [
+      "beginner",
+      "scenes"
+     ]
+    },
+    {
+     "path": "terrain-and-grass",
+     "title": "Sculpt terrain and paint grass",
+     "description": "Raise hills, erode slopes, paint a path and fill a field with procedural grass.",
+     "tags": [
+      "scenes",
+      "grass"
+     ]
+    },
+    {
+     "path": "first-blueprint",
+     "title": "Make something move with Blueprints",
+     "description": "Spin an object and switch a light with a key, using visual scripting and no code.",
+     "tags": [
+      "scenes",
+      "blueprints"
+     ]
+    },
+    {
+     "path": "cut-and-weather-wood",
+     "title": "Cut a tree into logs",
+     "description": "Saw a procedural tree into logs, let them settle with physics and age them into deadwood.",
+     "tags": [
+      "scenes",
+      "wood"
+     ]
+    },
+    {
+     "path": "export-a-scene",
+     "title": "Export a scene to a game engine",
+     "description": "Export a whole scene as a ready-to-open Unity, Unreal, Godot or Blender project, or a web page.",
+     "tags": [
+      "scenes",
+      "unity",
+      "unreal",
+      "godot",
+      "blender",
+      "web",
+      "export"
+     ]
+    },
+    {
+     "path": "cel-shaded-tree",
+     "title": "Build a cel-shaded canopy",
+     "description": "Turn a procedural oak into an anime-style tree with the shader graph.",
+     "tags": [
+      "materials"
+     ]
+    },
+    {
+     "path": "animated-sprite",
+     "title": "Export an animated 2D tree",
+     "description": "Bake a pixel art wind loop of a tree for RPG Maker, Godot, Unity, GameMaker, Phaser or Construct.",
+     "tags": [
+      "2d",
+      "unity",
+      "godot",
+      "export"
+     ]
+    },
+    {
+     "path": "threejs-tree",
+     "title": "Add a tree to Three.js",
+     "description": "Install the TreeGen module and generate procedural trees with wind in your own Three.js scene.",
+     "tags": [
+      "web",
+      "code"
+     ]
+    },
+    {
+     "path": "grove-in-four-engines",
+     "title": "Place 100 trees in four editors",
+     "description": "Watch and reproduce the same 100-tree grove in Unity, Unreal Engine, Godot and Blender.",
+     "tags": [
+      "unity",
+      "unreal",
+      "godot",
+      "blender",
+      "video"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "guides",
+   "title": "Studio guides",
+   "summary": "How each part of the tree editor works.",
+   "pages": [
+    {
+     "path": "workspace",
+     "title": "The Studio workspace",
+     "description": "Arrange panels, compare two models, change the viewport scale and save or recover your work.",
+     "tags": [
+      "beginner"
+     ]
+    },
+    {
+     "path": "shape",
+     "title": "Shape a tree",
+     "description": "Change height, trunk, stems, mesh resolution and collision on a procedural tree.",
+     "tags": []
+    },
+    {
+     "path": "draw-branches",
+     "title": "Draw branches",
+     "description": "Every control for drawing, bending and reconnecting branches by hand.",
+     "tags": []
+    },
+    {
+     "path": "roots",
+     "title": "Roots and root sites",
+     "description": "Set root flare and surface roots, and fit roots to slopes, boulders or an imported mesh.",
+     "tags": []
+    },
+    {
+     "path": "growth",
+     "title": "Tree growth",
+     "description": "Grow a tree from sapling to veteran and compare soil, water, light and wind.",
+     "tags": []
+    },
+    {
+     "path": "materials",
+     "title": "Bark and leaf materials",
+     "description": "Adjust procedural bark, weathering, leaf shape, veins and colour.",
+     "tags": [
+      "materials"
+     ]
+    },
+    {
+     "path": "foliage",
+     "title": "Leaf shapes and references",
+     "description": "How procedural leaf shapes are built and which botanical references they follow.",
+     "tags": [
+      "materials"
+     ]
+    },
+    {
+     "path": "custom-leaves",
+     "title": "Custom leaves",
+     "description": "Draw a leaf blade or import a GLB or OBJ leaf, and read stable leaf transforms.",
+     "tags": [
+      "materials",
+      "export",
+      "code"
+     ]
+    },
+    {
+     "path": "shader-graph",
+     "title": "Shader graph",
+     "description": "Edit foliage, bark and vertex shaders with nodes, from realistic PBR to anime.",
+     "tags": [
+      "materials"
+     ]
+    },
+    {
+     "path": "levels",
+     "title": "Levels of detail and export",
+     "description": "Build mesh LODs, choose an impostor and pick the right export for your project.",
+     "tags": [
+      "export"
+     ]
+    },
+    {
+     "path": "impostors",
+     "title": "Impostors",
+     "description": "Bake octahedral and hemispherical impostor atlases, and estimate their GPU cost.",
+     "tags": [
+      "export",
+      "web"
+     ]
+    },
+    {
+     "path": "skeletal-wind",
+     "title": "Skeletal meshes and wind",
+     "description": "Export rigged trees with a wind loop and make them react to contact in Three.js.",
+     "tags": [
+      "export",
+      "web",
+      "code"
+     ]
+    },
+    {
+     "path": "sprites",
+     "title": "2D sprites and sheets",
+     "description": "Export single sprites, wind loops and directional sheets with lighting maps for 2D engines.",
+     "tags": [
+      "2d",
+      "export"
+     ]
+    },
+    {
+     "path": "grass",
+     "title": "Grass tiles and ground",
+     "description": "Design seamless grass and soil tiles and export them as GLB or texture maps.",
+     "tags": [
+      "grass",
+      "export"
+     ]
+    },
+    {
+     "path": "forest",
+     "title": "Forests",
+     "description": "Generate stands of up to 100,000 trees from tags, with meshlets, terrain and WebGPU buffers.",
+     "tags": [
+      "web",
+      "code"
+     ]
+    },
+    {
+     "path": "effects",
+     "title": "Model effects",
+     "description": "Preview seasons, weather and damage on a tree and bake them into sprites.",
+     "tags": [
+      "2d"
+     ]
+    },
+    {
+     "path": "path-tracing",
+     "title": "Path tracing",
+     "description": "Render trees with global illumination, HDR skies and leaf transmission in the browser.",
+     "tags": []
+    },
+    {
+     "path": "themes",
+     "title": "Editor themes",
+     "description": "Choose from 25 editor themes, including Christmas lights on conifers.",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "id": "scenes",
+   "title": "Scene Designer",
+   "summary": "Build, light, script and play whole scenes.",
+   "pages": [
+    {
+     "path": "overview",
+     "title": "Scene Designer overview",
+     "description": "Panels, keys and tools for building a scene of trees, terrain, props and lights in the browser.",
+     "tags": [
+      "scenes",
+      "beginner"
+     ]
+    },
+    {
+     "path": "terrain",
+     "title": "Terrain and grass",
+     "description": "Sculpt, erode and paint terrain, join chunks and paint layered grass.",
+     "tags": [
+      "scenes",
+      "grass"
+     ]
+    },
+    {
+     "path": "planting",
+     "title": "Planting brushes",
+     "description": "Paint weighted mixes of trees and scatter rocks with slope, height and spacing rules.",
+     "tags": [
+      "scenes"
+     ]
+    },
+    {
+     "path": "cameras-lights-wind",
+     "title": "Cameras, lights and wind",
+     "description": "Set up cameras, lights, baked terrain lighting, fog, wind zones and scene materials.",
+     "tags": [
+      "scenes"
+     ]
+    },
+    {
+     "path": "blueprints",
+     "title": "Blueprints",
+     "description": "Reference for every visual scripting node: events, timers, states, variables and random values.",
+     "tags": [
+      "scenes",
+      "blueprints"
+     ]
+    },
+    {
+     "path": "wood",
+     "title": "Wood workshop",
+     "description": "Cut trees into logs and sticks, bake physics, weather the timber and reopen it later.",
+     "tags": [
+      "scenes",
+      "wood"
+     ]
+    },
+    {
+     "path": "prefabs",
+     "title": "Prefabs, imports and animation",
+     "description": "Reuse trees and GLB models, and play rigged animation clips per placement.",
+     "tags": [
+      "scenes"
+     ]
+    },
+    {
+     "path": "quality",
+     "title": "Quality and tree LODs",
+     "description": "Pick a quality preset and choose how trees switch level of detail in a scene.",
+     "tags": [
+      "scenes"
+     ]
+    },
+    {
+     "path": "root-network",
+     "title": "Root network",
+     "description": "Bake an X-ray view of root grafts and mycorrhizal links between the trees in a scene.",
+     "tags": [
+      "scenes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "engines",
+   "title": "Game engines",
+   "summary": "Unity, Unreal, Godot, Blender and file formats.",
+   "pages": [
+    {
+     "path": "install",
+     "title": "Install the plugins",
+     "description": "Set up the TreeGen plugins for Unity, Unreal Engine, Godot and Blender.",
+     "tags": [
+      "unity",
+      "unreal",
+      "godot",
+      "blender",
+      "beginner"
+     ]
+    },
+    {
+     "path": "unity",
+     "title": "Unity",
+     "description": "Import procedural trees with LODs, wind and collision into Unity Built-in, URP and HDRP.",
+     "tags": [
+      "unity"
+     ]
+    },
+    {
+     "path": "unreal",
+     "title": "Unreal Engine and Nanite",
+     "description": "Import procedural trees into Unreal Engine 5 as Nanite static meshes with wind.",
+     "tags": [
+      "unreal"
+     ]
+    },
+    {
+     "path": "godot",
+     "title": "Godot",
+     "description": "Import procedural trees with LODs and Area3D wind into Godot 4.",
+     "tags": [
+      "godot"
+     ]
+    },
+    {
+     "path": "blender",
+     "title": "Blender",
+     "description": "Import editable procedural trees with packed materials into Blender.",
+     "tags": [
+      "blender"
+     ]
+    },
+    {
+     "path": "scene-projects",
+     "title": "Scene exports",
+     "description": "What transfers when a scene is exported as a Unity, Unreal, Godot, Blender or web project.",
+     "tags": [
+      "scenes",
+      "unity",
+      "unreal",
+      "godot",
+      "blender",
+      "web",
+      "export"
+     ]
+    },
+    {
+     "path": "live-bridge",
+     "title": "Live bridge and local API",
+     "description": "Send trees straight from Studio to an open engine editor and script Studio over HTTP.",
+     "tags": [
+      "unity",
+      "unreal",
+      "godot",
+      "blender",
+      "code"
+     ]
+    },
+    {
+     "path": "formats",
+     "title": "Export formats and Roblox",
+     "description": "Compare GLB, glTF, FBX, OBJ, USDZ, PLY, STL and Roblox exports of the same tree.",
+     "tags": [
+      "export",
+      "roblox"
+     ]
+    },
+    {
+     "path": "shared-lods",
+     "title": "Share textures between LODs",
+     "description": "Pack every mesh LOD of a tree into one GLB that shares its textures.",
+     "tags": [
+      "export",
+      "web",
+      "code"
+     ]
+    },
+    {
+     "path": "plugins",
+     "title": "Plugin reference",
+     "description": "Material settings, native APIs, bridge calls and tests for each engine plugin.",
+     "tags": [
+      "unity",
+      "unreal",
+      "godot",
+      "blender",
+      "code"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "library",
+   "title": "Plant library",
+   "summary": "1,536 models by habitat, country and type.",
+   "pages": [
+    {
+     "path": "overview",
+     "title": "Browse the library",
+     "description": "Find your way around 1,536 procedural trees, shrubs, flowers, crops, ferns and rocks.",
+     "tags": [
+      "beginner"
+     ]
+    },
+    {
+     "path": "michigan",
+     "title": "Michigan natives",
+     "description": "Open six planted gardens and explore the species, geometry and seasonal cues of Michigan native plants.",
+     "tags": []
+    },
+    {
+     "path": "calendar",
+     "title": "Detroit planting calendar",
+     "description": "Set a day of the year to preview flowering, foliage and seed heads for 103 plants in southeast Michigan.",
+     "tags": []
+    },
+    {
+     "path": "scorecard",
+     "title": "Michigan seasonal review",
+     "description": "Check the timing evidence and visual limits for each plant in the Detroit planting calendar.",
+     "tags": []
+    },
+    {
+     "path": "michigan-textures",
+     "title": "Michigan blade sources",
+     "description": "Find the original photographs, creator credits and licences for the Michigan leaf textures.",
+     "tags": []
+    },
+    {
+     "path": "species",
+     "title": "Species library",
+     "description": "Every tree species collection, with presets and growth notes.",
+     "tags": []
+    },
+    {
+     "path": "countries",
+     "title": "Countries",
+     "description": "Native and cultivated plants for 11 countries, grouped by habitat.",
+     "tags": []
+    },
+    {
+     "path": "brazil",
+     "title": "Brazil",
+     "description": "234 plants from the Amazon, Atlantic Forest, Cerrado, Caatinga, Pantanal and Pampa.",
+     "tags": []
+    },
+    {
+     "path": "colombia",
+     "title": "Colombia",
+     "description": "194 plants from Andean forest, páramo and tropical lowlands.",
+     "tags": []
+    },
+    {
+     "path": "ecuador",
+     "title": "Ecuador",
+     "description": "190 native plants from the Amazon, the Andes, the coast and the Galápagos, with attached epiphytes.",
+     "tags": []
+    },
+    {
+     "path": "madagascar",
+     "title": "Madagascar",
+     "description": "136 plants, including six native baobabs and spiny thicket species.",
+     "tags": []
+    },
+    {
+     "path": "kutch",
+     "title": "Kutch",
+     "description": "13 trees, shrubs, grasses and mangroves from the Kutch region of India.",
+     "tags": []
+    },
+    {
+     "path": "regions",
+     "title": "Regional palettes",
+     "description": "Ten regional mixes of trees, shrubs, grasses and wildflowers.",
+     "tags": []
+    },
+    {
+     "path": "landscapes",
+     "title": "Landscape palettes",
+     "description": "Prairie, heathland, dune, savanna, montane and floodplain plants.",
+     "tags": []
+    },
+    {
+     "path": "habitats",
+     "title": "Habitat additions",
+     "description": "25 plants that fill gaps in existing habitats, with a quality review.",
+     "tags": []
+    },
+    {
+     "path": "woodlands",
+     "title": "Woodland trees",
+     "description": "15 woodland trees compared by crown and foliage.",
+     "tags": []
+    },
+    {
+     "path": "understorey",
+     "title": "Understorey plants",
+     "description": "15 shrubs, grasses and wildflowers for the forest floor.",
+     "tags": []
+    },
+    {
+     "path": "field",
+     "title": "Field plants",
+     "description": "100 field plants in ten collections, with botanical references.",
+     "tags": []
+    },
+    {
+     "path": "plants",
+     "title": "Shrubs, grasses and flowers",
+     "description": "How non-tree plants are modelled, with variants and triangle counts.",
+     "tags": []
+    },
+    {
+     "path": "flowers",
+     "title": "Wildflowers",
+     "description": "3D wildflower close-ups checked against photographs.",
+     "tags": []
+    },
+    {
+     "path": "crops",
+     "title": "Crops",
+     "description": "32 edible crops, from wheat and rice to strawberries.",
+     "tags": []
+    },
+    {
+     "path": "ferns",
+     "title": "Ferns",
+     "description": "16 procedural ferns grouped by frond structure.",
+     "tags": []
+    },
+    {
+     "path": "rocks",
+     "title": "Rocks and formations",
+     "description": "25 procedural rocks with fractures, minerals and moss.",
+     "tags": []
+    },
+    {
+     "path": "nature",
+     "title": "Nature collections",
+     "description": "140 fungi, cacti, corals, vines, driftwood and other natural scenery.",
+     "tags": []
+    },
+    {
+     "path": "collections",
+     "title": "Landmark, epiphyte and reef collections",
+     "description": "72 models in nine collections, from baobabs to brain coral.",
+     "tags": []
+    },
+    {
+     "path": "arboretum",
+     "title": "The arboretum",
+     "description": "295 trees with 24 bark and leaf studies.",
+     "tags": []
+    },
+    {
+     "path": "conifers",
+     "title": "Spruces, pines and conifers",
+     "description": "How conifer needles and shoots are built, with WebGL and Godot comparisons.",
+     "tags": []
+    },
+    {
+     "path": "shoots",
+     "title": "Foliage shoots",
+     "description": "Close-up renders of 3D shoots, blossom and fruit for 105 trees.",
+     "tags": []
+    },
+    {
+     "path": "field-references",
+     "title": "Field references",
+     "description": "How measurements and sources are recorded and compared for each species.",
+     "tags": []
+    },
+    {
+     "path": "broadleaf-comparisons",
+     "title": "Broadleaf comparisons",
+     "description": "78 broadleaf trees and four shrubs before and after revision.",
+     "tags": []
+    },
+    {
+     "path": "evergreen-comparisons",
+     "title": "Palm, fern and conifer comparisons",
+     "description": "23 palms, tree ferns and conifers before and after revision.",
+     "tags": []
+    },
+    {
+     "path": "plant-comparisons",
+     "title": "Grass and wildflower comparisons",
+     "description": "32 grasses, wildflowers and trees before and after revision.",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "id": "reference",
+   "title": "Reference",
+   "summary": "APIs, shortcuts, downloads and fixes.",
+   "pages": [
+    {
+     "path": "downloads",
+     "title": "Downloads",
+     "description": "Download offline TreeGen Studio, the engine plugins, sample trees and the Three.js module.",
+     "tags": [
+      "unity",
+      "unreal",
+      "godot",
+      "blender",
+      "web"
+     ]
+    },
+    {
+     "path": "troubleshooting",
+     "title": "Troubleshooting",
+     "description": "Fix grey leaves, missing wind, OBJ cutouts, Nanite imports and connection problems.",
+     "tags": [
+      "unity",
+      "unreal",
+      "godot",
+      "blender"
+     ]
+    },
+    {
+     "path": "shortcuts",
+     "title": "Keyboard shortcuts",
+     "description": "Every keyboard shortcut in Studio, Scene Designer and the Blueprint editor.",
+     "tags": [
+      "beginner",
+      "scenes"
+     ]
+    },
+    {
+     "path": "threejs",
+     "title": "Three.js API",
+     "description": "Generate trees, LODs, impostors, rigs and forests from JavaScript with Three.js.",
+     "tags": [
+      "web",
+      "code"
+     ]
+    },
+    {
+     "path": "webmcp",
+     "title": "WebMCP tools",
+     "description": "Let a browser agent search, edit and export trees through Studio’s WebMCP tools.",
+     "tags": [
+      "web",
+      "code"
+     ]
+    },
+    {
+     "path": "development",
+     "title": "Test and deploy the project",
+     "description": "Run the test suites, build the site and publish it to GitHub Pages.",
+     "tags": [
+      "code"
+     ]
+    }
+   ]
+  }
+ ]
+}

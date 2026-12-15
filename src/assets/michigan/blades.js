@@ -1,4 +1,4 @@
-// Indexed blades; see docs/michigan-textures.md for provenance.
+// Indexed blades; see docs/library/michigan-textures.md for provenance.
 export const blades = {
   "Sassafras": [
     [

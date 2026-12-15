@@ -1,7 +1,7 @@
 import { crown, tree } from './regions.js'
 import { pinnate, shrub, simple } from './profiles.js'
 
-// Open-grown specimens; see docs/michigan.md for habit and seasonal cues.
+// Open-grown specimens; see docs/library/michigan.md for habit and seasonal cues.
 // prettier-ignore
 export const woodyTrees = {
   'Northern White Cedar': tree(95001,[12,.19,.04,.155,.28,56,9,.095,.17,.055],['scale',.34,1.56,'#284f36','#80974e'],['furrowed','#866252',1.65,.72,.08]),

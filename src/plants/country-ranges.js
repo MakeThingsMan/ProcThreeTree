@@ -19,7 +19,7 @@ export const ranges = {
   "Lilium michiganense": ["140138-2","usa canada"],
   "Sagittaria latifolia": ["225280-2","usa canada mexico"],
   "Nymphaea odorata": ["171201-2","usa canada mexico"],
-  // Michigan woodland (accepted names linked in docs/michigan.md).
+  // Michigan woodland (accepted names linked in docs/library/michigan.md).
   "Polygonatum pubescens": ["540213-1","usa canada"],
   "Maianthemum racemosum": ["538037-1","usa canada mexico"],
   "Uvularia grandiflora": ["543399-1","usa canada"],
@@ -35,7 +35,7 @@ export const ranges = {
   "Eurybia macrophylla": ["1032470-2","usa canada"],
   "Polemonium reptans": ["690014-1","usa canada"],
   "Hydrophyllum virginianum": ["432277-1","usa canada"],
-  // Michigan prairie records (POWO links and taxonomy notes in docs/michigan.md).
+  // Michigan prairie records (POWO links and taxonomy notes in docs/library/michigan.md).
   "Silphium perfoliatum": ["236461-2","usa canada"],
   "Silphium terebinthinaceum": ["30257140-2","usa canada"],
   "Heliopsis helianthoides": ["213534-1","usa canada"],
