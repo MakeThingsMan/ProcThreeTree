@@ -1,0 +1,33 @@
+# Test and deploy the project
+
+## Testing and deployment
+
+![Mesh, depth-blended impostor and 100 instanced trees](../images/comparison.webp)
+
+Use Chromium on PATH or set the `CHROME` environment variable to its executable. Browser tests use a temporary profile with SwiftShader and write images to `dist/test/`.
+
+| Command | Coverage |
+| --- | --- |
+| `npm run library:stats` | Refresh preset geometry counts after changing a generator or species. CI checks the committed index with `-- --check`. |
+| `npm test` | Deterministic geometry, materials, atlas allocation and worker behaviour |
+| `ENTRY=test/bark-light.js npm run test:gpu` | Render the same oak under three light directions and check the response |
+| `npm run test:gpu` | PBR channel export, mesh and impostor comparison, depth, lighting, LOD, instancing, seven atlas methods and bundle round trips |
+| `npm run build` then `npm run test:trace` | WebGL2 path tracing, sky and ground changes, HDR import, pause, PNG and species switching |
+| `npm run build` then `npm run test:editor` and `npm run test:panels` | Desktop workspace, mobile drawers, library sorting, rapid edits, exports and impostor baking |
+| `npm run build` then `npm run test:scene` | Scene Designer editing, terrain, save/reopen, Play/Stop, the exported ZIP player and Legacy Terrain |
+| `npm run build` then `npm run test:shader` | Live graph editing, preview lights, all nine examples, WebMCP, PBR channels, geometry and export checks |
+| `npm run build` then `npm run test:sprites` | Desktop and mobile sprite previews, RPG Maker sheets, wind loops, lighting maps, directional strips and frame sequences |
+| `npm run build` then `npm run test:forest` | Forest filters, model reuse, meshlet ZIP, recipe loading, theme and Mobile preview |
+| `npm run build` then `npm run test:exports` | Round-trip mesh exports and whole-plant geometry. Run `test:formats` or one of `test:models-1`, `test:models-2` and `test:models-3` to repeat a single browser job. |
+| `npm run build` then `npm run test:bridge` | Four local editor channels, Studio downloads and binary transfers |
+| `npm run build` then `npm run guide:shots` | Capture the current Shape, LOD and Export screens with Chrome in `docs/screens` |
+| `npm run build` then `npm run release:pack` | Package smoke test, plugin kits, sample oak, offline guide and SHA-256 checksums in `dist/site/` |
+| `npm run test:guide` after packaging | Check the published guide layout, navigation, images, comparisons and API examples in Chromium |
+
+For GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [workflow](../../.github/workflows/pages.yml) runs the unit and editor checks on pull requests and pushes to `main`. The workflow publishes a successful build on `main`. To redeploy, select **Actions → TreeGen Studio → Run workflow** on `main`. The site includes a self-contained editor, offline ZIP, module archive and checksums. After deployment the workflow downloads the public files and checks their SHA-256 hashes against the build. Browser test images stay out of the deployment.
+
+For a release, update the package version, lockfile, README links and release notes in `CHANGELOG.md`. Refresh the fallback with `npm run build:pages`. A push to main with the exact commit subject `Release vX.Y.Z` matching the package version creates a GitHub release after the public files pass verification. Regular pushes and manual deployments only update Pages.
+
+### Branch publishing fallback
+
+The development entry point is `editor/index.html`. Use `npm run dev` for local edits. The root `index.html` is a generated, self-contained snapshot. It lets Pages serve a working editor even if the repository is configured to publish directly from the root of `main` while the workflow runs. Run `npm run build:pages` to refresh the snapshot for a release. The Pages workflow always publishes its fresh build. Choosing **GitHub Actions** as the only source prevents competing deployments and keeps the offline ZIP available through updates.
