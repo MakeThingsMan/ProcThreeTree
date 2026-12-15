@@ -14,7 +14,7 @@ export const palms = [
     'A thick ringed foot and pale upper trunk carry a broad head of dark recurved fronds.',
     palm([8.49,.318,.346,.512,.541,20,8,.086,.132,.631],
       ['frond',.273,1.17,'#27483b','#8d9f66'],
-      ['smooth','#83755e',.816,1.14,.186],
+      ['ringed','#98958c',.52,1.14,.186],
       .071,[-.729,1.28,.254,.087,.287,.14,.128])),
   plant(1247, 'Madagascar Cane Palm', 'Chrysalidocarpus madagascariensis', 'Palms',
     'humid forest slope', 'evergreen pinnate',
