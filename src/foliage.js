@@ -438,7 +438,9 @@ function broadleafSpray(profile, x, v, side, variant, out) {
       const distance = abs(cell - round(cell))
       const fraction = d / ((pairs === 2 ? 0.21 : 0.451) * (1 - 0.37 * t * t))
       const w = (0.35 + 0.042 * sin(4 * cell + i + variant)) * pow(sin(PI * clamp(fraction)), 0.53)
-      lateral = d < 0.048 || (cell > -0.48 && cell < pinnae - 0.5 && fraction < 1 && distance < w)
+      lateral =
+        (d < 0.048 && t * pinnae < pinnae - 0.65) ||
+        (cell > -0.48 && cell < pinnae - 0.5 && fraction < 1 && distance < w)
       vein = 0.71 * exp(-d * 26) + 0.52 * exp(-distance * 19)
     } else {
       const width =

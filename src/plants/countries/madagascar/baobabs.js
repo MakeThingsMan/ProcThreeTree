@@ -45,7 +45,7 @@ export const baobabs = [
     canopy('Broadleaf',[8.92,.438,.533,.341,.691,12,5,.233,.53,.117],
       ['compound',.283,.656,'#416630','#94b350'],
       ['satin','#c3b7a3',.372,1.661,.084],
-      {...crown(.809,[.723,.977,1,.709,.236],-.072,1.034),bole:[1.54,1.65,1.35,.85,.21]},pinnate(.485,6,3),{flare:.156})),
+      {...crown(.809,[.723,.977,1,.709,.236],-.072,1.034),bole:[1.54,1.65,1.35,.85,.21]},{...pinnate(.485,6,3),divided:true,terminalWidth:.081},{flare:.156})),
   plant(1227, 'Hildebrandt’s Moringa', 'Moringa hildebrandtii', 'Baobabs and bottle trees',
     'dry woodland', 'deciduous pale compound',
     'A slender young specimen with a light straight stem and an open top of feathery new leaves.',
