@@ -273,7 +273,7 @@ export const arboretum = [
   ["Shea Tree","Vitellaria paradoxa","africa","savanna dry","dome",11,54,24,55,14,"block","#52493e","obovate",269,13,0,24,"#587332","deciduous"],
   ["African Locust Bean","Parkia biglobosa","africa","savanna dry","umbrella",15,65,26,65,16,"furrowed","#554b43","twice",418,8,16,38,"#557330","deciduous"],
   ["Wild Date Plum","Diospyros mespiliformis","africa","savanna riparian","oval",17,56,23,45,19,"block","#51433a","ellipse",228,12,0,19,"#375830","evergreen"],
-  ["Kiaat","Pterocarpus angolensis","africa south-africa","woodland dry","open",14,49,31,59,16,"scaly","#806351","compound",324,6,0,33,"#537737","deciduous"],
+  ["Kiaat","Pterocarpus angolensis","africa south-africa","woodland dry","open",14,49,31,59,16,"reticulate","#655b50","compound",324,6,0,33,"#537737","deciduous"],
   ["Cape Beech","Myrsine melanophloeos","africa south-africa","mountain forest","column",13,33,26,34,18,"fine","#766a5e","obovate",214,14,0,21,"#34513a","evergreen"],
   ["African Pencil Cedar","Juniperus procera","africa","mountain forest","spire",24,52,26,24,34,"fibrous","#866249","scale",317,9,42,21,"#306046","evergreen"],
   ["Tree Fuchsia","Halleria lucida","africa south-africa","forest coastal","dome",10,36,19,49,17,"scaly","#786d5c","ovate",281,11,18,21,"#376839","evergreen opposite flowering red"],
