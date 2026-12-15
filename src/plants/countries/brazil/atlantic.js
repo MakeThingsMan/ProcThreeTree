@@ -30,7 +30,7 @@ export const atlantic = [
     'Irregular rising forks carry sprays of glossy narrow blades on a rough dark trunk.',
     canopy('Broadleaf',[17.45,.571,.374,.359,.614,26,7,.309,.584,.256],
       ['lance',.191,1.28,'#2f5324','#aabd63'],
-      ['scaly','#695948',1.18,1.446,.421],
+      ['plate','#65584b',1.18,1.446,.421],
       crown(.873,[.727,1,.93,.819,.38],-.02,.997),simple(.212,'pointed',7,0,.086))),
   plant(1121, 'Silver Cecropia', 'Cecropia glaziovii', 'Atlantic Forest canopy',
     'rainforest gap pioneer', 'evergreen lobed silver',
