@@ -107,7 +107,7 @@ export const arboretum = [
   ["Heart-leaved Paper Birch","Betula cordifolia","north-america canada usa","mountain woodland","column",17,26,29,34,19,"paper","#c7a988","cordate",348,8,23,16,"#527438","deciduous peeling"],
   ["Dahurian Birch","Betula dahurica","asia china","dry woodland","twisted",13,31,22,45,15,"scroll","#806252","ovate",303,9,18,16,"#4e7035","deciduous peeling"],
   ["Monarch Birch","Betula maximowicziana","asia japan","mountain forest","tower",24,61,31,45,19,"lenticel","#bfb1a2","cordate",435,14,28,26,"#5b773e","deciduous"],
-  ["Japanese Cherry Birch","Betula grossa","asia japan","mountain forest","vase",17,34,29,38,18,"lenticel","#854f35","ovate",335,11,27,17,"#507032","deciduous peeling"],
+  ["Japanese Cherry Birch","Betula grossa","asia japan","mountain forest","vase",17,34,29,38,18,"lenticel","#5c524d","cordate",335,11,27,17,"#507032","deciduous peeling"],
   ["Manchurian Birch","Betula costata","asia china","riparian forest","weeping",16,28,26,39,16,"scroll","#a88469","diamond",334,10,21,18,"#58793c","deciduous"],
 
   // Conifers and larches
