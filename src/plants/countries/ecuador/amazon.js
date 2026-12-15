@@ -98,6 +98,6 @@ export const amazon = [
     'Broad heart-shaped leaves with radiating veins overlap in dense tiers on outward sloping branches.',
     canopy('Broadleaf',[11.6,.375,.376,.509,.439,17,6,.221,.453,.203],
       ['oval',.363,1.079,'#326036','#a5b456'],
-      ['reticulate','#81694d',.804,1.38,.258],
-      crown(.861,[.775,.968,1,.707,.38],.067,.75),simple(.481,'cordate',8,0,.182))),
+      ['smooth','#998e81',.804,1.38,.258],
+      crown(.861,[.775,.968,1,.707,.38],.067,.75),{...simple(.481,'cordate',8,0,.182),pointedHeart:true,petiole:.199})),
 ]
