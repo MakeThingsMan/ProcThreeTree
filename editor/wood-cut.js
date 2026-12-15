@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { leafCards } from './wood-age.js'
 
 function woodKind(mesh) {
   if (mesh.userData.woodKind) return mesh.userData.woodKind
@@ -23,11 +24,12 @@ function piece(source, geometry, material, kind) {
 
 // Use original vertex IDs followed by IDs for the (much smaller) set of
 // intersected edges. Remap once per piece, keeping the canopy indexed.
-function geometryFor(source, cuts, indices) {
+function geometryFor(source, cuts, indices, cards) {
   const count = source.attributes.position.count
   if (!cuts.length && indices.length === (source.index?.count ?? count)) {
     // Trunk cuts often leave the entire canopy intact.
     const copy = source.clone()
+    if (cards && !copy.attributes.leafCard) copy.setAttribute('leafCard', cards)
     copy.clearGroups()
     return copy
   }
@@ -44,7 +46,8 @@ function geometryFor(source, cuts, indices) {
   const geometry = new T.BufferGeometry()
   geometry.setIndex(indices)
   // Include the generator's joint, youngSkin and wind attributes when present.
-  for (const [name, attr] of Object.entries(source.attributes)) {
+  const attributes = cards ? { ...source.attributes, leafCard: cards } : source.attributes
+  for (const [name, attr] of Object.entries(attributes)) {
     const size = attr.itemSize
     const values = new Float32Array(vertices.length * size)
     const normal = new T.Vector3()
@@ -404,9 +407,11 @@ export function splitWood(group, plane) {
     if (woodKind(mesh) === 'leaves') clipped.push(clipMesh(mesh, local))
   }
   for (const { mesh, sides, cuts } of clipped) {
+    // Both sides inherit the same card identity even when a cut bisects a leaf.
+    const cards = woodKind(mesh) === 'leaves' ? leafCards(mesh.geometry) : null
     sides.forEach((indices, side) => {
       if (!indices.length) return
-      const geometry = geometryFor(mesh.geometry, cuts, indices)
+      const geometry = geometryFor(mesh.geometry, cuts, indices, cards)
       parts[side].add(piece(mesh, geometry, mesh.material, woodKind(mesh)))
     })
   }

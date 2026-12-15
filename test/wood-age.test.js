@@ -4,6 +4,7 @@ import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ageWood } from '../editor/wood-age.js'
+import { splitWood } from '../editor/wood-cut.js'
 
 function part(kind, geometry, options = {}) {
   const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial(options))
@@ -73,6 +74,29 @@ test('seeded shedding removes whole cut cards in the same order for indexed and 
   assert.notDeepEqual(cards(dry), cards(ageWood(indexed, 1, 43)))
   assert.equal(cards(indexed).length, 120)
   assert.equal(indexed.children[0].material.color.getHex(), 0xffffff)
+})
+
+test('repeated cuts preserve shedding even when leaf cards are clipped and reordered', () => {
+  const source = new T.Group().add(
+    part('leaves', leaves()),
+    part('bark', new T.BoxGeometry(120, 2, 2).translate(60, 0, 0)),
+  )
+  function remaining(pieces, years) {
+    const ids = new Set()
+    for (const piece of pieces) {
+      const leaf = ageWood(piece, years, 42).children.find((m) => m.userData.woodKind === 'leaves')
+      if (!leaf) continue
+      const p = leaf.geometry.attributes.position
+      for (let i = 0; i < p.count; i++) ids.add(Math.floor(p.getX(i)))
+    }
+    return ids
+  }
+  const cut = (group, x) => splitWood(group, new T.Plane(new T.Vector3(1, 0, 0), -x))
+  const [right, left] = cut(source, 39.5)
+  const pieces = [left, ...cut(right, 80.5)]
+  for (const years of [0.3, 1, 2]) {
+    assert.deepEqual(remaining(pieces, years), remaining([source], years))
+  }
 })
 
 test('fresh meshes and end grain are detached copies in tree-local coordinates with borrowed maps', () => {

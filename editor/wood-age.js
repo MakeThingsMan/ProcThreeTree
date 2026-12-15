@@ -7,7 +7,8 @@ const lastDrop = 4.12
 
 // A cut can leave any number of triangles in a card. Join by position and
 // atlas coordinates so duplicated corners in triangle soup still shed together.
-function leafLifetimes(geometry, seed) {
+export function leafCards(geometry) {
+  if (geometry.attributes.leafCard) return geometry.attributes.leafCard
   const { position, uv } = geometry.attributes
   const count = position.count
   const parent = new Uint32Array(count)
@@ -49,14 +50,14 @@ function leafLifetimes(geometry, seed) {
     parent[root(indices ? indices[i + 1] : i + 1)] = a
     parent[root(indices ? indices[i + 2] : i + 2)] = a
   }
-  const rng = random(seed)
-  const lifetime = new Float32Array(count)
+  const ids = new Float32Array(count)
+  let next = 0
   for (let i = 0; i < count; i++) {
     const card = root(i)
-    if (!lifetime[card]) lifetime[card] = MathUtils.lerp(firstDrop, lastDrop, rng() ** 4)
-    lifetime[i] = lifetime[card]
+    if (!ids[card]) ids[card] = ++next
+    ids[i] = ids[card]
   }
-  return lifetime
+  return new BufferAttribute(ids, 1)
 }
 
 // Compact the surviving triangles. Split bark edges reference additional
@@ -107,11 +108,13 @@ function addMesh(group, source, geometry) {
 function ageLeaves(group, mesh, years, seed) {
   if (years >= lastDrop) return
   const source = mesh.geometry
-  const lifetime = leafLifetimes(source, seed)
+  const cards = leafCards(source)
   const indices = source.index?.array
   const kept = []
-  for (let i = 0; i < (indices?.length ?? lifetime.length); i += 3) {
-    if (lifetime[indices ? indices[i] : i] <= years) continue
+  for (let i = 0; i < (indices?.length ?? cards.count); i += 3) {
+    const id = cards.getX(indices ? indices[i] : i)
+    const lifetime = MathUtils.lerp(firstDrop, lastDrop, random(seed ^ Math.imul(id, 0x9e3779b1))() ** 4)
+    if (lifetime <= years) continue
     if (indices) kept.push(indices[i], indices[i + 1], indices[i + 2])
     else kept.push(i, i + 1, i + 2)
   }
@@ -244,9 +247,9 @@ export function ageWood(group, years = 0, seed = 0) {
   const result = new Group()
   const age = MathUtils.clamp(Number(years) || 0, 0, 50)
   let noise
-  for (const [i, mesh] of group.children.entries()) {
+  for (const mesh of group.children) {
     const kind = mesh.userData.woodKind
-    if (age && kind === 'leaves') ageLeaves(result, mesh, age, (seed | 0) + i)
+    if (age && kind === 'leaves') ageLeaves(result, mesh, age, seed)
     else if (age && kind === 'bark') {
       noise ??= noiseSource(seed | 0).noise
       ageBark(result, mesh, age, noise)
