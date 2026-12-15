@@ -97,6 +97,7 @@ const bladeDetails = {
   Pūriri: { petiolule: 0.111, fingerWidth: 0.94 },
   Kōwhai: { divided: true, equalPairs: true },
   'Brazilian Rosewood': { slender: 0.37, stagger: 0.314 },
+  'Silky Oak': { divided: true, stagger: 0.2 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
