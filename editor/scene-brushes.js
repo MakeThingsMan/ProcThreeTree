@@ -13,6 +13,7 @@ import {
   clamp,
 } from './scene-terrain.js'
 import { rootSiteSettings } from '../src/root-site.js'
+import { packScene, sceneByteLimit } from './scene-document.js'
 
 const $ = (id) => document.getElementById(id)
 const fields = {
@@ -124,16 +125,22 @@ export function brushes({
       props = boxes()
     const prefabs = new Map(scene.prefabs.map((p) => [p.id, p.recipe]))
     const changes = []
+    const bytes = (value) => new Blob([JSON.stringify(value)]).size
+    let remaining = clear ? Infinity : sceneByteLimit - bytes(packScene(scene))
     for (const e of items.length ? items : scene.entities) {
       const recipe = e.override ?? prefabs.get(e.prefab)
       if (!recipe || (clear && !e.rootBake)) continue
       const after = { ...e }
       if (clear) delete after.rootBake
-      else after.rootBake = rootSiteSettings(treeSite(scene.terrain, e, recipe, props, true).rootSite)
+      else {
+        if (changes.length === 64) return notify('Select up to 64 trees per root bake.')
+        after.rootBake = rootSiteSettings(treeSite(scene.terrain, e, recipe, props, true).rootSite)
+        remaining -= bytes(after) - bytes(e)
+        if (remaining < 0) return notify('Root bake exceeds the scene save limit. Select fewer trees.')
+      }
       changes.push([e, after])
     }
     if (!changes.length) return notify('No matching trees.')
-    if (!clear && changes.length > 64) return notify('Select up to 64 trees per root bake.')
     run({ entities: changes })
   }
   $('rootBake').onclick = () => bake(false)
