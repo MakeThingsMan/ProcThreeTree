@@ -133,9 +133,16 @@ export function outlineWidth(form, f, x, side, variant, profile, p, outline) {
     case 'Orchid Tree':
       outline = 0.92 * pow(arch, 0.4) * (1.12 - 0.2 * f)
       break
-    case 'Silver Birch':
-      outline = 0.91 * pow(min(f / 0.27, (1 - f) / 0.73), 0.84)
+    case 'Silver Birch': {
+      // Paired coarse and fine teeth follow the rounded shoulders into a long point.
+      const shoulder = 0.274 + 0.022 * side + 0.011 * variant
+      const rise = min(1, f / shoulder)
+      const taper = max(0, (f - shoulder) / (1 - shoulder))
+      outline = 0.92 * pow(rise * (2 - rise), 0.66) * (1 - taper ** 1.55) * (1 - 0.58 * taper ** 2)
+      if (p.margin === 'native')
+        outline += edgeOffset('double', f * 10 + 0.16 * side + 0.07 * variant, 0.108) * arch
       break
+    }
     case 'River Birch':
       outline = 0.92 * pow(min(f / 0.53, (1 - f) / 0.47), 0.75)
       break
@@ -202,9 +209,17 @@ export function outlineWidth(form, f, x, side, variant, profile, p, outline) {
     if (bur) outline += 0.16 * exp(-((f - 0.732) ** 2) * 63)
     if (red) outline *= 1 - 0.28 * pow(f, 7)
     if (bur) outline *= 0.89 + 0.13 * f - 0.59 * exp(-((f - 0.46) ** 2) * 162)
-    if (!red && !bur) outline += 0.18 * exp(-((f - 0.064) ** 2) * 490)
+    if (profile.blade === 'English Oak') {
+      // The first pair of lobes turns back around the short petiole.
+      const ear = (f - 0.055 - 0.012 * side) / 0.062
+      outline = max(outline, 0.43 * Math.sqrt(max(0, 1 - ear * ear)))
+    } else if (!red && !bur) outline += 0.18 * exp(-((f - 0.064) ** 2) * 490)
   }
   const teeth = profile.teeth || 12
+  if (profile.acuminate && (!p.leafForm || p.leafForm === 'native')) {
+    const tip = clamp((1 - f) / profile.acuminate)
+    outline *= 0.27 + 0.73 * tip * tip * (3 - 2 * tip)
+  }
   if (p.margin !== 'native') outline += edgeOffset(p.margin, f * teeth + 0.19 * side, p.toothDepth)
   outline *= 1 + p.taper * (f - 0.5) + side * p.asymmetry * arch
   if (p.apex > 0) outline *= 1 - 0.91 * clamp(((f - 1 + p.apex) * 2) / p.apex)

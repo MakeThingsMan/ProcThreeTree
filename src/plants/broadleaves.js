@@ -26,12 +26,17 @@ const underside = (underside, undersideMix) => ({ underside, undersideMix })
 const species = (crown, wood, blade, settings) => ({ crown, blade, defaults: { ...wood, ...settings } })
 
 export const broadleaves = {
-  'English Oak': species(dome, wood('#776854', 1.21, 1.19, 0.21, 0.38), blade(0.055, { oak: 'round' }), {
-    leafFold: 0.07,
-    leafCurl: 0.06,
-    veins: 0.82,
-    spots: 0.17,
-  }),
+  'English Oak': species(
+    dome,
+    wood('#776854', 1.21, 1.19, 0.21, 0.38),
+    blade(0.055, { oak: 'round', depth: 0.61, ribs: 4 }),
+    {
+      leafFold: 0.07,
+      leafCurl: 0.06,
+      veins: 0.82,
+      spots: 0.17,
+    },
+  ),
   'Northern Red Oak': species(
     oval,
     wood('#766d65', 1.18, 1.08, 0.12, 0.28),
@@ -100,7 +105,7 @@ export const broadleaves = {
     veins: 0.88,
   }),
 
-  'Red Maple': species(oval, wood('#82776b', 1.05, 0.88, 0.11, 0.23), blade(0.18, { palm: 'red' }), {
+  'Red Maple': species(oval, wood('#797877', 1.05, 0.94, 0.11, 0.23), blade(0.21, { palm: 'red' }), {
     leafTwist: 0.15,
     veins: 0.84,
     spots: 0.11,
@@ -108,7 +113,7 @@ export const broadleaves = {
   }),
   'Japanese Maple': species(
     layered,
-    wood('#827364', 1.34, 0.54, 0.065, 0.17),
+    wood('#827973', 1.34, 0.54, 0.065, 0.17),
     blade(0.171, { palm: 'fine' }),
     { branches: 20, spread: 0.61, leafCurl: 0.11, leafFold: 0.052, transmission: 1.52, spots: 0.086 },
   ),
@@ -127,7 +132,7 @@ export const broadleaves = {
   'Paperbark Maple': species(
     oval,
     wood('#a35636', 1.28, 1.04, 0.032, 0.18),
-    leaflet(0.23, { tooth: 0.18 }),
+    leaflet(0.23, { tooth: 0.16, petiolule: 0.142, slender: 0.309, terminalWidth: 0.212 }),
     { peelLift: 1.13, peelAmount: 0.95, leafCurl: 0.09, spots: 0.17 },
   ),
   'American Sycamore': species(
@@ -319,7 +324,7 @@ export const broadleaves = {
   'African Baobab': species(
     spreading,
     wood('#a28a77', 1.52, 0.67, 0.081, 0.46),
-    blade(0.111, { fingerWidth: 0.84 }),
+    blade(0.111, { fingerWidth: 0.84, petiolule: 0.045 }),
     { leafFold: 0.09, veins: 0.96, leafCurl: 0.08, spots: 0.14 },
   ),
   'Mediterranean Olive': species(
@@ -338,7 +343,7 @@ export const broadleaves = {
   'Silk Floss Tree': species(
     spreading,
     wood('#748153', 0.94, 0.88, 0.044, 0.29),
-    blade(0.119, { fingerWidth: 0.82 }),
+    blade(0.119, { fingerWidth: 0.82, petiolule: 0.058 }),
     { veins: 0.94, leafFold: 0.11, spots: 0.103 },
   ),
   Marula: species(dome, wood('#89837a', 1.24, 1.14, 0.086, 0.27), leaflet(0.182, { tooth: 0.065 }), {
@@ -417,7 +422,7 @@ export const broadleaves = {
     leaflet(0.21, { pinnae: 13 }),
     { leafCurl: 0.13, leafTwist: 0.17, spots: 0.053 },
   ),
-  'Loop-root Mangrove': species(dome, wood('#6d5141', 0.81, 0.92, 0.087, 0.28), blade(0.108), {
+  'Loop-root Mangrove': species(dome, wood('#4d4038', 0.81, 0.92, 0.087, 0.28), blade(0.108), {
     arrangement: 'opposite',
     leafRoughness: 0.31,
     leafCup: 0.16,
@@ -433,7 +438,7 @@ export const broadleaves = {
   'Andean Polylepis': species(
     oval,
     wood('#995135', 0.82, 1.11, 0.08, 0.4),
-    leaflet(0.21, { tooth: 0.12 }),
+    leaflet(0.21, { tooth: 0.09, petiolule: 0.062, slender: 0.338, terminalWidth: 0.229 }),
     { peelAmount: 0.96, peelLift: 1.12, leafCup: 0.19, spots: 0.133 },
   ),
   Neem: species(

@@ -23,6 +23,103 @@ const habits={
  plume:[.97,[.82,1,.97,.69,.15],.062,.58,.42,.24,.34,1.22,8,8],
  windswept:[.84,[.91,.87,1,.67,.28],.08,.56,.41,.82,.18,1.02,7,5],
 }
+const bladeDetails = {
+  'Field Elm': { acuminate: 0.16 },
+  'Siberian Elm': { acuminate: 0.21 },
+  Durian: { acuminate: 0.42 },
+  'Java Plum': { acuminate: 0.18 },
+  'Malay Apple': { acuminate: 0.25 },
+  'Hungarian Oak': { lobed: true, depth: 0.71, secondary: 0.055, petiole: 0.042 },
+  'Pyrenean Oak': { lobed: true, depth: 0.68, secondary: 0.082, petiole: 0.105 },
+  'Japanese Emperor Oak': { lobed: true, depth: 0.295, secondary: 0.024, petiole: 0.073 },
+  'Pin Oak': { deepSinus: true, sweep: 0.084, petiole: 0.209 },
+  'Scarlet Oak': { deepSinus: true, sweep: 0.12, petiole: 0.201 },
+  'Shumard Oak': { deepSinus: true, sweep: 0.13, petiole: 0.173 },
+  'Southern Red Oak': { deepSinus: true, sweep: 0.193, petiole: 0.132 },
+  'California Black Oak': { deepSinus: true, sweep: 0.142, petiole: 0.168 },
+  'Norway Maple': { palm: 'sugar', tooth: 0.003, petiole: 0.19 },
+  'Vine Maple': { palm: 'rounded', tooth: 0.036, petiole: 0.18 },
+  'Bigleaf Maple': { palm: 'sugar', tooth: 0.007, petiole: 0.207 },
+  'Black Maple': { palm: 'rounded', tooth: 0.009, petiole: 0.184 },
+  'Chalk Maple': { palm: 'sugar', tooth: 0.007, petiole: 0.18 },
+  'Bigtooth Maple': { palm: 'sugar', tooth: 0.002, petiole: 0.196 },
+  'Fullmoon Maple': { palm: 'rounded', tooth: 0.034, petiole: 0.182 },
+  'Korean Maple': { palm: 'fine', tooth: 0.039, petiole: 0.164 },
+  'Trident Maple': { palm: 'trident', tooth: 0, petiole: 0.21 },
+  'Shantung Maple': { palm: 'broad', tooth: 0, petiole: 0.195 },
+  'Cappadocian Maple': { palm: 'broad', tooth: 0, petiole: 0.174 },
+  'Montpellier Maple': { palm: 'rounded', tooth: 0, petiole: 0.205 },
+  'Himalayan Maple': { palm: 'broad', tooth: 0.003, petiole: 0.22 },
+  'Japanese Red Maple': { palm: 'red', tooth: 0.026, petiole: 0.212 },
+  'Heart-leaved Paper Birch': { pointedHeart: true, petiole: 0.085 },
+  'Monarch Birch': { pointedHeart: true, petiole: 0.096 },
+  'Japanese Cherry Birch': { pointedHeart: true, petiole: 0.081 },
+  'Balsam Fir': { blunt: true, rise: 0.14 },
+  'Grand Fir': { blunt: true, rise: 0.115 },
+  'Noble Fir': { blunt: true, rise: 0.315 },
+  'White Fir': { blunt: true, rise: 0.119 },
+  'Nordmann Fir': { blunt: true, rise: 0.27 },
+  'Korean Fir': { blunt: true, rise: 0.198 },
+  'Florida Maple': { palm: 'rounded', tooth: 0.002, petiole: 0.191 },
+  'Fremont Cottonwood': { petiole: 0.207 },
+  'Black Willow': { bend: 0.251 },
+  'White Ash': { slender: 0.277, tooth: 0.036 },
+  'Green Ash': { slender: 0.322, tooth: 0.092 },
+  'Black Ash': { slender: 0.327, tooth: 0.108 },
+  'Pumpkin Ash': { slender: 0.32, tooth: 0.049 },
+  Butternut: { slender: 0.354, tooth: 0.096, stagger: 0.035 },
+  Pecan: { slender: 0.364, curve: 0.86, tooth: 0.109 },
+  'Bitternut Hickory': { slender: 0.311, tooth: 0.112 },
+  'Shellbark Hickory': { slender: 0.299, tooth: 0.105, terminalWidth: 0.215 },
+  'Mockernut Hickory': { slender: 0.282, tooth: 0.094, terminalWidth: 0.218 },
+  'Northern Catalpa': { pointedHeart: true, petiole: 0.18 },
+  'Turkish Hazel': { pointedHeart: true },
+  'Wild Service Tree': { palm: 'broad', tooth: 0.032, petiole: 0.154 },
+  'Service Tree': { slender: 0.351, tooth: 0.073 },
+  'Large-leaved Lime': { pointedHeart: true, petiole: 0.154 },
+  'Silver Lime': { pointedHeart: true, petiole: 0.163 },
+  'Manna Ash': { slender: 0.297, tooth: 0.085 },
+  'Narrow-leaved Ash': { slender: 0.265, tooth: 0.086, terminalWidth: 0.134 },
+  'Judas Tree': { petiole: 0.193 },
+  'Japanese Linden': { pointedHeart: true, petiole: 0.151 },
+  'Japanese Pagoda Tree': { slender: 0.309, stagger: 0.064 },
+  'Golden Rain Tree': { slender: 0.379, tooth: 0.212, stagger: 0.105 },
+  'Empress Tree': { pointedHeart: true, petiole: 0.207 },
+  'Dove Tree': { pointedHeart: true, petiole: 0.143 },
+  'Chinese Sweetgum': { palm: 'star', spread: 1.49, tooth: 0.017, petiole: 0.174 },
+  'Chinese Tallow Tree': { petiole: 0.22 },
+  'Camphor Tree': { arcuate: true },
+  'Chinese Toon': { slender: 0.315, tooth: 0.076, stagger: 0.04 },
+  'Indian Laburnum': { slender: 0.369, stagger: 0.038 },
+  'Indian Beech': { slender: 0.303, terminalWidth: 0.188 },
+  Rambutan: { slender: 0.283, stagger: 0.089 },
+  Lychee: { slender: 0.225, stagger: 0.14, curve: 0.32 },
+  Longan: { slender: 0.277, stagger: 0.096, curve: 0.19 },
+  Starfruit: { slender: 0.331, stagger: 0.27, terminalWidth: 0.211 },
+  'White Sapote': { petiolule: 0.125, fingerWidth: 0.81 },
+  'Sausage Tree': { slender: 0.363, tooth: 0.054 },
+  'Natal Mahogany': { slender: 0.35, terminalWidth: 0.236 },
+  'Shea Tree': { petiole: 0.267 },
+  'African Locust Bean': { divided: true },
+  Kiaat: { slender: 0.334, stagger: 0.221 },
+  Pūriri: { petiolule: 0.111, fingerWidth: 0.94 },
+  Kōwhai: { divided: true, equalPairs: true },
+  'Brazilian Rosewood': { slender: 0.37, stagger: 0.314 },
+  'Silky Oak': { divided: true, stagger: 0.48, lobedPinnae: true, rise: 0.151, curve: 0.75 },
+}
+const presetDetails = {
+  'Siberian Elm': { margin: 'serrate', toothDepth: 0.042 },
+  Durian: { leafRoughness: 0.31 },
+  'Java Plum': { venation: 'marginal', leafRoughness: 0.31 },
+  'Malay Apple': { venation: 'marginal' },
+  'Hungarian Oak': { grooveScale: 0.89, grooveDepth: 1.24 },
+  'Pyrenean Oak': { grooveScale: 0.78, grooveDepth: 1.36 },
+  'Shortleaf Pine': { grooveScale: 1.14, grooveDepth: 0.88 },
+  'Red Spruce': { grooveScale: 0.79, grooveDepth: 0.94 },
+  'Black Ash': { grooveScale: 0.69, grooveDepth: 0.71 },
+  'Shellbark Hickory': { grooveScale: 1.23, grooveDepth: 1.26 },
+}
+
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
 function leafProfile(form, w, n, m) {
@@ -89,10 +186,11 @@ for (const [index, row] of arboretum.entries()) {
   ] = row
   const [stem, widths, arch, forkLift, lift, bend, droop, density, forks, tiers] = habits[habit]
   const [shape, profile] = leafProfile(form, width / 1000, n, m)
+  Object.assign(profile, bladeDetails[name])
   const conifer = conifers.has(form)
   const spire = ['cone', 'spire', 'plume'].includes(habit)
   const flowering = features.split(' ').includes('flowering')
-  const extra = {}
+  const extra = { ...presetDetails[name] }
   if (form === 'gum') Object.assign(extra, { venation: 'marginal', leafTwist: 0.29 })
   if (features.includes('silver')) Object.assign(extra, { underside: '#e5eadc', undersideMix: 0.51 })
   if (features.includes('glossy')) extra.leafRoughness = 0.31
@@ -102,6 +200,7 @@ for (const [index, row] of arboretum.entries()) {
   if (features.includes('rough-base'))
     Object.assign(extra, { barkTransition: 0.27, youngBark: '#e6dac4' })
   if (features.includes('serrated')) extra.margin = 'serrate'
+  if (features.includes('spiny')) Object.assign(extra, { margin: 'spiny', toothDepth: 0.18 })
   if (features.includes('cone-bearing'))
     Object.assign(extra, { organ: 'cone', organDensity: 0.018, organSize: 0.63, organColour: '#835733' })
   if (flowering) {
