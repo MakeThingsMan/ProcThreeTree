@@ -14,6 +14,7 @@ import { buildMeshlets, expandMeshlets } from '../src/forest/meshlets.js'
 import { gameCode, sceneFolders } from '../editor/engines/game.js'
 import { hydrate, packGeometry } from '../editor/parts.js'
 import { createTree } from '../src/index.js'
+import { frames, logicScene, studioPoses } from './scene-logic.js'
 import { animatedModel } from './animated-model.js'
 import { modelInstances, encodeModel } from '../editor/scene-models.js'
 import { defaultAnimator } from '../editor/scene-animator.js'
@@ -429,4 +430,87 @@ test('leaf wind weights stay normalised through the editor worker transfer', () 
   assert.equal(copy.attributes.position.normalized, false)
   assert.ok(copy.attributes.wind.getX(0) <= 1)
   tree.dispose()
+})
+
+// Print every pose of every frame, then compare with Studio's own runtime.
+function logicProgram(cpp) {
+  const scene = logicScene()
+  const { programs, bindings } = compile(scene)
+  const items = scene.objects.map(({ id, position }, i) => ({ id, graph: bindings[i], x: position[0] }))
+  const steps = frames.map(({ dt, space }) => `S(${dt}, ${space});`).join(' ')
+  const code = gameCode(programs, cpp ? 'unreal' : 'unity')
+  if (cpp)
+    return `${code}
+#include <cstdio>
+FTreeProgram game;
+void S(double dt, bool space) {
+  game.Down[0] = game.Keys[0] = space;
+  game.Advance(dt);
+  for (auto& a : game.Actors) for (double v : a.Pose) printf("%.17g ", v);
+}
+int main() {
+  game.Actors.resize(${items.length});
+  ${items
+    .map(
+      ({ id, graph, x }, i) =>
+        `game.Actors[${i}].Id = "${id}"; game.Actors[${i}].Program = ${graph}; game.Actors[${i}].Pose[0] = ${x};`,
+    )
+    .join('\n  ')}
+  for (auto& a : game.Actors) for (int k = 6; k < 10; k++) a.Pose[k] = 1;
+  ${steps}
+}`
+  return `${code}
+static class Test {
+  static readonly TreeProgram game = new TreeProgram();
+  static void S(double dt, bool space) {
+    game.Down[0] = game.Keys[0] = space;
+    game.Advance(dt);
+    foreach (var a in game.Actors) foreach (double v in a.Pose)
+      System.Console.Write(v.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + " ");
+  }
+  static void Main() {
+    game.Actors = new TreeProgram.State[] { ${items
+      .map(
+        ({ id, graph, x }) =>
+          `new TreeProgram.State { Id = "${id}", Program = ${graph}, Pose = new double[] { ${x},0,0,0,0,0,1,1,1,1 } }`,
+      )
+      .join(', ')} };
+    ${steps}
+  }
+}`
+}
+
+for (const cpp of [true, false]) {
+  const installed = cpp ? has('g++') : has('mcs') && has('mono')
+  test(
+    `${cpp ? 'Unreal' : 'Unity'} timers, states, events and random values match Studio on every frame`,
+    { skip: !installed },
+    (t) => {
+      const folder = mkdtempSync(join(tmpdir(), 'treegen-'))
+      t.after(() => rmSync(folder, { recursive: true, force: true }))
+      const run = (cmd, args) => execFileSync(cmd, args, { cwd: folder, encoding: 'utf8' })
+      writeFileSync(join(folder, cpp ? 'run.cpp' : 'run.cs'), logicProgram(cpp))
+      if (cpp) run('g++', ['-std=c++17', 'run.cpp', '-o', 'run'])
+      else run('mcs', ['run.cs'])
+      const output = cpp ? run('./run', []) : run('mono', ['run.exe'])
+      const actual = output.trim().split(' ').map(Number)
+      const expected = studioPoses().flat(2)
+      assert.equal(actual.length, expected.length)
+      const bad = expected.findIndex((v, i) => Math.abs(v - actual[i]) > 1e-9)
+      const at =
+        bad < 0
+          ? ''
+          : `frame ${Math.floor(bad / 110)} item ${Math.floor((bad % 110) / 10)} channel ${bad % 10}`
+      assert.equal(bad, -1, `${at}: Studio ${expected[bad]}, engine ${actual[bad]}`)
+    },
+  )
+}
+
+test('engine code for wind without any graphs has no empty switch', () => {
+  for (const platform of ['unity', 'unreal']) {
+    const code = gameCode([], platform)
+    const bodies = code.split(/switch \([^{]*\{/).slice(1)
+    assert.ok(bodies.length >= 3)
+    for (const body of bodies) assert.match(body.trimStart(), /^case /)
+  }
 })

@@ -1,6 +1,6 @@
-import { studioNodes as blueprintNodes, blueprintNodes as portableNodes, readStudioBlueprints } from './scene-blueprints-runtime.js'
+import { blueprintNodes, readBlueprints } from './scene-blueprints-runtime.js'
 import { blueprintCanvas, button, element, pathLabel } from './scene-blueprints-canvas.js'
-export { readBlueprints, readStudioBlueprints, createRuntime } from './scene-blueprints-runtime.js'
+export { readBlueprints, createRuntime } from './scene-blueprints-runtime.js'
 
 // Eager CSS stays in the Studio stylesheet (including the standalone HTML build).
 // Node can also import this entry point to validate saved projects.
@@ -42,14 +42,14 @@ const templates = {
 }
 
 export function starterBlueprint(id, name, template = 'Spin') {
-  return readStudioBlueprints([{ id, name, nodes: templates[template] }])[0]
+  return readBlueprints([{ id, name, nodes: templates[template] }])[0]
 }
 
 // One scene history command for both the shared asset and any component changes.
 export function blueprintCommand(scene, graphs, selection, id) {
   const command = {}
   if (graphs !== scene.blueprints) {
-    command.settings = { blueprints: [scene.blueprints ?? [], readStudioBlueprints(graphs)] }
+    command.settings = { blueprints: [scene.blueprints ?? [], readBlueprints(graphs)] }
   }
   const ids = new Set(selection.map((item) => item.id))
   for (const key of ['objects', 'entities']) {
@@ -115,8 +115,6 @@ function graphEditor(ctx) {
   const bar = element('div', 'bp-status')
   const status = element('span')
   status.setAttribute('role', 'status')
-  const scope = element('strong', '', 'Studio runtime only')
-  scope.title = 'This graph uses nodes not supported by the native game engine compilers.'
   const message = (text) => { status.textContent = text || 'Drag to pan · Scroll to zoom · Link matching ports · Right-click a connection port to unlink' }
   const undo = button('Undo', () => travel(past, future))
   const redo = button('Redo', () => travel(future, past))
@@ -127,7 +125,7 @@ function graphEditor(ctx) {
   const zoomIn = button('+', () => canvas.zoom(1.25))
   zoomOut.setAttribute('aria-label', 'Zoom out')
   zoomIn.setAttribute('aria-label', 'Zoom in')
-  bar.append(undo, redo, status, scope, zoomOut, zoomLabel, zoomIn, button('Frame all', () => canvas.frame()))
+  bar.append(undo, redo, status, zoomOut, zoomLabel, zoomIn, button('Frame all', () => canvas.frame()))
   const create = dropdown('New blueprint from template', [
     ['', 'New from…'], ...Object.keys(templates).map((key) => [key, key]),
   ], '', (key) => {
@@ -149,7 +147,7 @@ function graphEditor(ctx) {
     if (ctx.playing()) return
     original = library().find((g) => g.id === id)
     selection = ctx.selected()
-    graph = original ? readStudioBlueprints([original])[0] : copy ?? starterBlueprint(ctx.id(), 'Spin ' + (library().length + 1))
+    graph = original ? readBlueprints([original])[0] : copy ?? starterBlueprint(ctx.id(), 'Spin ' + (library().length + 1))
     const items = library().map((g) => [g.id, g.name])
     if (!original) items.push([graph.id, 'New blueprint'])
     options(choose, items, graph.id)
@@ -213,7 +211,6 @@ function graphEditor(ctx) {
   }
   search.oninput = fillPalette
   function paint(fit = false, keepFields = false) {
-    scope.hidden = graph.nodes.every(({ type }) => Object.hasOwn(portableNodes, type))
     undo.disabled = !past.length
     redo.disabled = !future.length
     message('')
@@ -223,7 +220,7 @@ function graphEditor(ctx) {
   function edit(nodes, id, keepFields = false) {
     let next
     try {
-      next = readStudioBlueprints([{ ...graph, nodes }])[0]
+      next = readBlueprints([{ ...graph, nodes }])[0]
     } catch (error) {
       message(error.message)
       return false

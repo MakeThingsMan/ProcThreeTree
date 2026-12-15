@@ -11,7 +11,7 @@ public sealed class TreeScene : MonoBehaviour
     [Serializable] public class Zone { public string mode; public float radius, strength, flutter, pulse; }
     [Serializable] public class Levels { public string[] models; public float high, low, height, hysteresis; }
     [Serializable] public class Item {
-        public string name, model, kind;
+        public string id, name, model, kind;
         public int graph;
         public double[] pose;
         public Lens camera;
@@ -54,7 +54,7 @@ public sealed class TreeScene : MonoBehaviour
     {
         doc = JsonUtility.FromJson<Document>(manifest.text);
         game.Actors = Array.ConvertAll(doc.items, item =>
-            new TreeProgram.State { Pose = item.pose, Program = item.graph });
+            new TreeProgram.State { Id = item.id, Pose = item.pose, Program = item.graph });
         zones = new int[8];
         for (int i = 0; i < nodes.Length; i++) {
             var tint = doc.items[i].tint;

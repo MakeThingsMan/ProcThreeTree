@@ -18,6 +18,7 @@ public:
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<FVector4> Thresholds;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<int32> Programs;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<double> Poses;
+    UPROPERTY(EditAnywhere, Category="TreeGen") TArray<FString> Ids;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<int32> TreeSlots;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<int32> WindSlots;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<FVector4> WindFields;
