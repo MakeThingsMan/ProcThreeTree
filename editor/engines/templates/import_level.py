@@ -52,6 +52,10 @@ def place(item):
         if lens["projection"] == "orthographic":
             component.set_projection_mode(ue.CameraProjectionMode.ORTHOGRAPHIC)
             component.set_ortho_width(lens["height"] * 100 * 16 / 9)
+            component.set_auto_calculate_ortho_planes(False)
+            component.set_update_ortho_planes(False)
+            component.set_ortho_near_clip_plane(lens["near"] * 100)
+            component.set_ortho_far_clip_plane(lens["far"] * 100)
         else:
             component.set_field_of_view(math.degrees(2 * math.atan(
                 math.tan(math.radians(lens["fov"]) / 2) * 16 / 9)))
