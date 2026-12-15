@@ -179,7 +179,7 @@ export const foliageProfiles = {
   'English Oak': { width: 0.35, rounded: true },
   'Northern Red Oak': { width: 0.37, pointed: true },
   'Red Maple': { width: 0.49, lobes: 5, depth: 0.39, tooth: 0.031 },
-  'Japanese Maple': { width: 0.63, lobes: 7, depth: 0.78, tooth: 0.028 },
+  'Japanese Maple': { width: 0.56, lobes: 7, depth: 0.69, tooth: 0.037 },
   'Sugar Maple': { width: 0.6, lobes: 5, depth: 0.52, tooth: 0.011 },
   'American Sycamore': { width: 0.61, lobes: 5, depth: 0.34, tooth: 0.023 },
   Sweetgum: { width: 0.57, lobes: 5, depth: 0.71, tooth: 0.023 },

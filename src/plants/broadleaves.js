@@ -113,7 +113,7 @@ export const broadleaves = {
   }),
   'Japanese Maple': species(
     layered,
-    wood('#827364', 1.34, 0.54, 0.065, 0.17),
+    wood('#827973', 1.34, 0.54, 0.065, 0.17),
     blade(0.171, { palm: 'fine' }),
     { branches: 20, spread: 0.61, leafCurl: 0.11, leafFold: 0.052, transmission: 1.52, spots: 0.086 },
   ),

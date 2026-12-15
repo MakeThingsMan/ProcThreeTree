@@ -141,6 +141,12 @@ export function structure(type, field, settings) {
         lift = 0.13 * lip + 0.12 * (stripe - 0.5) + 0.06 * grain
         stain = (satin ? 0.55 : 0.136) * (stripe - 0.5) + lip * (satin ? 0.4 : 0.17) - 0.26 * dash
         fleck = lip
+        if (pattern === 'Japanese Maple') {
+          channel *= 0.32
+          lift *= 0.45
+          stain = 0.26 * stain + 0.15 * grain
+          fleck *= 0.19
+        }
         if (pattern === 'Red Maple') {
           // Older trunks break into long grey plates with scattered horizontal lenticels.
           const seam = cells(x + 0.008 * chip, y, period(19), period(4))
