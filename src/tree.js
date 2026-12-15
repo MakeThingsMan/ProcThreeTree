@@ -1,5 +1,5 @@
 import { setLeafOpacity, sortLeafDraw, leafShadow } from './leaf-opacity.js'
-import { leafWind, sprayShader } from './leaf-wind.js'
+import { leafWind } from './leaf-wind.js'
 import { windUniforms, windShader, windShadows } from './wind.js'
 import { leafMapKeys, barkMapKeys } from './designer.js'
 import { isRigid } from './nature/catalog.js'
@@ -209,7 +209,6 @@ export class ThreeJSTreeGen extends T.Group {
         }
         const install = (mat) => {
           if (isLeaf && mat !== material) leafShadow(mat, p)
-          if (isLeaf) sprayShader(mat, p)
           windShader(mat, wind, height, isLeaf ? 'wind' : '', true, () =>
             !isLeaf && p.rootSite ? 'rootPin' : '',
           )

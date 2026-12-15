@@ -1,46 +1,4 @@
 import { BufferAttribute } from 'three'
-import { eucalypts } from './plants/australian-trees.js'
-
-// A narrow blade becomes a proxy for a spray when its projected length
-// falls below 3% of the view. The offset from its petiole keeps that
-// attachment fixed. Pack it alongside the span already measured for wind.
-function sprayScale(p) {
-  return p.shape === 'lance' &&
-    p.leafSource === 'native' &&
-    p.leafForm === 'native' &&
-    !p.planes &&
-    !p.epiphytes &&
-    (p.organ === 'native' || p.organ === 'none')
-    ? (eucalypts[p.species]?.sprayScale ?? 1)
-    : 1
-}
-
-export function sprayShader(material, p) {
-  const scale = sprayScale(p)
-  if (scale <= 1) return
-  const original = material.onBeforeCompile
-  const key = material.customProgramCacheKey()
-  material.customProgramCacheKey = () => key + '-spray'
-  material.onBeforeCompile = function (shader, renderer) {
-    original.call(this, shader, renderer)
-    shader.uniforms.sprayGain = { value: scale - 1 }
-    shader.vertexShader =
-      'attribute vec3 sprayOffset; uniform float sprayGain;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        mat4 sprayView = modelViewMatrix;
-        #ifdef USE_INSTANCING
-          sprayView *= instanceMatrix;
-        #endif
-        vec3 offsetFromStem = sprayOffset * wind.w * 1.25;
-        float stemDepth = -(sprayView * vec4(position - offsetFromStem, 1.)).z;
-        float viewSpan = isPerspectiveMatrix(projectionMatrix) ? max(.001, stemDepth) : 1.;
-        float projected = .5 * wind.w * length(sprayView[1].xyz) * projectionMatrix[1][1] / viewSpan;
-        transformed += offsetFromStem * sprayGain * (1. - smoothstep(.006, .03, projected));`,
-      )
-  }
-}
 
 // Nature grids use bits 0–13 for tessellation and topology.
 export const flutterGrid = 1 << 14
@@ -68,11 +26,6 @@ export function leafWind(g, leaves, p) {
         )
     return
   }
-  const offsets =
-    sprayScale(p) > 1 && [6, 9].includes(stride)
-      ? new BufferAttribute(new Int8Array(pos.count * 3), 3, true)
-      : null
-  if (offsets) g.setAttribute('sprayOffset', offsets)
   const points = pos.array
   const distance = (a, b) =>
     Math.hypot(points[a] - points[b], points[a + 1] - points[b + 1], points[a + 2] - points[b + 2])
@@ -92,16 +45,6 @@ export function leafWind(g, leaves, p) {
       packed[j + 1] = phase
       packed[j + 2] = flex
       packed[j + 3] = size
-      if (offsets && span < 1 && size) {
-        const k = i * 3
-        const unit = 255 / (size * 1.25)
-        offsets.setXYZ(
-          i,
-          (points[k] - points[root]) * unit,
-          (points[k + 1] - points[root + 1]) * unit,
-          (points[k + 2] - points[root + 2]) * unit,
-        )
-      }
     }
   }
   if (grids) {

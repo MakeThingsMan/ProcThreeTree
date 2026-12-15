@@ -3,36 +3,6 @@ import assert from 'node:assert/strict'
 import { createTree, createMeshLOD, createTreeRig } from '../src/index.js'
 import { visibleGeometry } from '../editor/model-export.js'
 
-test('distant gum sprays stay pinned to the original petioles at both detail levels', () => {
-  for (const detail of ['balanced', 'closeup']) {
-    const tree = createTree({ species: 'River Red Gum', detail, resolution: 128, branches: 6, forks: 3 })
-    const leaf = tree.children[1]
-    const { position, wind, sprayOffset } = leaf.geometry.attributes
-    assert.equal(sprayOffset.count, position.count)
-    assert.equal(sprayOffset.normalized, true)
-    const stride = leaf.geometry.userData.bladeStride ?? position.count / tree.stats.leaves
-    for (let i = 0; i < tree.stats.leaves; i += 17) {
-      const root = i * stride + 1
-      const tip = (i + 1) * stride - 2
-      for (let c = 0; c < 3; c++) {
-        assert.equal(sprayOffset.getComponent(root, c), 0)
-        const offset = sprayOffset.getComponent(tip, c) * wind.getW(tip) * 1.25
-        const delta = position.getComponent(tip, c) - position.getComponent(root, c)
-        assert.ok(Math.abs(offset - delta) < 0.003)
-      }
-    }
-    const low = createMeshLOD(tree, 0.2)
-    assert.ok(low.children[1].geometry.hasAttribute('sprayOffset'))
-    low.dispose()
-    tree.rebuildGeometry({ branches: 8 })
-    assert.ok(leaf.geometry.hasAttribute('sprayOffset'))
-    tree.dispose()
-  }
-  const graft = createTree({ species: 'River Red Gum', leafSource: 'English Oak', resolution: 128 })
-  assert.ok(!graft.children[1].geometry.hasAttribute('sprayOffset'))
-  graft.dispose()
-})
-
 test('leaf anchors, tips and phase survive curve refinement, LOD, rebuilds, skinning and export', () => {
   for (const detail of ['balanced', 'closeup']) {
     const tree = createTree({ species: 'English Oak', detail, resolution: 128, branches: 6, forks: 3 })
