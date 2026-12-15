@@ -19,7 +19,7 @@ function updateBounds(body) {
   }
 }
 
-function makeBody({ position, quaternion, halfSize, fixed }, index, angle) {
+function makeBody({ position, quaternion, halfSize, fixed, supports }, index, angle) {
   const half = halfSize.map((size) => Math.max(0.001, size))
   const long = half.indexOf(Math.max(...half))
   const length = half[long]
@@ -30,6 +30,7 @@ function makeBody({ position, quaternion, halfSize, fixed }, index, angle) {
     position: new Vector3().fromArray(position),
     quaternion: new Quaternion().fromArray(quaternion),
     half,
+    supports,
     long,
     axes: basis.map((v) => v.clone()),
     extent: new Vector3(),
@@ -174,23 +175,23 @@ function terrainContacts(body, ground, add) {
   const count = half[long] > 1 ? 4 : 2
   const point = new Vector3(),
     normal = new Vector3()
-  for (let i = 0; i <= count; i++) {
-    for (let j = 0; j < 4; j++) {
+  for (let k = 0; k < (body.supports?.length ?? (count + 1) * 4); k++) {
+    if (body.supports) point.copy(body.supports[k]).applyQuaternion(body.quaternion).add(position)
+    else
       point
         .copy(position)
-        .addScaledVector(axes[long], half[long] * ((2 * i) / count - 1))
-        .addScaledVector(axes[u], j & 1 ? half[u] : -half[u])
-        .addScaledVector(axes[v], j & 2 ? half[v] : -half[v])
-      const { x, y, z } = point
-      const height = ground(x, z)
-      const depth = height - y
-      // Anticipate fast impacts at the far end of a falling tree.
-      const speedY = body.velocity.y + body.spin.z * (x - position.x) - body.spin.x * (z - position.z)
-      if (depth < -margin && depth < speedY * dt) continue
-      const h = 0.02
-      normal.set(height - ground(x + h, z), h, height - ground(x, z + h)).normalize()
-      add(body, null, point, normal, depth * normal.y)
-    }
+        .addScaledVector(axes[long], half[long] * ((2 * Math.floor(k / 4)) / count - 1))
+        .addScaledVector(axes[u], k & 1 ? half[u] : -half[u])
+        .addScaledVector(axes[v], k & 2 ? half[v] : -half[v])
+    const { x, y, z } = point
+    const height = ground(x, z)
+    const depth = height - y
+    // Anticipate fast impacts at the far end of a falling tree.
+    const speedY = body.velocity.y + body.spin.z * (x - position.x) - body.spin.x * (z - position.z)
+    if (depth < -margin && depth < speedY * dt) continue
+    const h = 0.02
+    normal.set(height - ground(x + h, z), h, height - ground(x, z + h)).normalize()
+    add(body, null, point, normal, depth * normal.y)
   }
 }
 

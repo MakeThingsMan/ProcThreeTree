@@ -190,6 +190,8 @@ export function brushes({
   function choose(next) {
     finish(false)
     tool = next
+    $('terrainHint').textContent = !tool ? 'Choose a brush, then drag on the ground.' :
+      `Drag to ${tool} · Alt-drag to orbit · Middle-drag to pan · Esc to finish`
     for (const btn of buttons) btn.ariaPressed = String(btn.dataset.brush === tool)
     for (const [control, mode] of [
       ['terrainHeight', 'flatten'],
@@ -240,7 +242,7 @@ export function brushes({
       rng: randomStream(seed()),
       changes: new Map(),
       terrain: planting ? null : { ...t, heights: t.heights.slice(), weights: t.weights.slice() },
-      strength: read($('terrainStrength')),
+      strength: read($('terrainStrength')) * (tool === 'raise' || tool === 'lower' ? 2 : 1),
       layer: +$('terrainLayer').value,
       height: read($('terrainHeight')),
       falloff: read($('terrainFalloff')),
@@ -255,17 +257,26 @@ export function brushes({
     if (!stroke || !p) return
     const { points, terrain: t, radius: r, rng, changes } = stroke
     const last = points.at(-1)
-    if (last && Math.hypot(last.x - p.x, last.z - p.z) < r * 0.2) return
-    points.push(p)
-    if (!t) return
-    const samples = brushSamples(t, p.x, p.z, r, stroke.falloff)
-    const patch =
-      tool === 'thermal' || tool === 'hydraulic'
+    const distance = last ? Math.hypot(last.x - p.x, last.z - p.z) : 0
+    if (last && distance < r * 0.2) return
+    if (!t) return points.push(p)
+    const erosion = tool === 'thermal' || tool === 'hydraulic'
+    const steps = erosion || tool === 'stamp' ? 1 : Math.max(1, Math.ceil(distance / (r * 0.4)))
+    const dirty = new Set()
+    for (let step = 1; step <= steps; step++) {
+      const point = step === steps ? p : last.clone().lerp(p, step / steps)
+      const samples = brushSamples(t, point.x, point.z, r, stroke.falloff)
+      const patch = erosion
         ? erode(t, samples, stroke, clamp(Math.floor(400000 / samples.length), 2, 16))
         : sculpt(t, samples, stroke, rng)
-    applySamples(t, patch)
-    for (const [i, v] of patch) changes.set(i, v)
-    land().update(t, patch.keys())
+      applySamples(t, patch)
+      for (const [i, v] of patch) {
+        changes.set(i, v)
+        dirty.add(i)
+      }
+    }
+    points.push(p)
+    land().update(t, dirty)
   }
   function finish(commit) {
     if (!stroke) return

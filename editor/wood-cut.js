@@ -265,7 +265,7 @@ function crossSection() {
   return { add, contours }
 }
 
-function endGrain(paths, normal) {
+export function endGrain(paths, normal) {
   const axis = Math.abs(normal.y) < 0.9 ? new T.Vector3(0, 1, 0) : new T.Vector3(1, 0, 0)
   const u = axis.cross(normal).normalize()
   const v = normal.clone().cross(u)
@@ -301,40 +301,71 @@ function endGrain(paths, normal) {
       centre.addScaledVector(a.clone().add(b), a.cross(b) / (6 * area))
     }
     const heart = path[0].clone().addScaledVector(u, centre.x).addScaledVector(v, centre.y)
-    let radius = 0
-    for (const point of flat) radius = Math.max(radius, point.sub(centre).length())
+    // Fit the grain to the long and short axes of oblique cuts. Both
+    // halves share one UV frame, even when a cut crosses several stems.
+    for (const point of flat) point.sub(centre)
+    let xx = 0,
+      xy = 0,
+      yy = 0
+    for (let i = 0; i < flat.length; i++) {
+      const a = flat[i],
+        b = flat[(i + 1) % flat.length]
+      const w = a.cross(b) / area
+      xx += w * (a.x * a.x + a.x * b.x + b.x * b.x)
+      yy += w * (a.y * a.y + a.y * b.y + b.y * b.y)
+      xy += w * (2 * a.x * a.y + a.x * b.y + b.x * a.y + 2 * b.x * b.y)
+    }
+    const axisAngle = 0.5 * Math.atan2(xy, xx - yy)
+    const major = new T.Vector2(Math.cos(axisAngle), Math.sin(axisAngle))
+    const minor = new T.Vector2(-major.y, major.x)
+    const variation = Math.sin(heart.x * 17 + heart.y * 39 + heart.z * 23 + area * 11)
+    const theta = variation * 9
+    const grain = flat.map((p) => new T.Vector2(p.dot(major), p.dot(minor)))
+    let width = 0,
+      height = 0
+    for (const p of grain) {
+      width = Math.max(width, Math.abs(p.x))
+      height = Math.max(height, Math.abs(p.y))
+    }
+    const origin = new T.Vector2()
+    let radius = 1
+    for (const p of grain) {
+      p.set(p.x / width, p.y / height).rotateAround(origin, theta)
+      radius = Math.max(radius, Math.abs(p.x), Math.abs(p.y))
+    }
+    const coverage = T.MathUtils.clamp(0.54 + Math.sqrt(Math.abs(area)) * 0.55, 0.54, 0.98)
+    const uvScale = (coverage + 0.019 * variation) / (2 * radius)
     function vertex(point, xy, scale, shade) {
       p.lerpVectors(heart, point, scale)
       positions.push(Math.fround(p.x), Math.fround(p.y), Math.fround(p.z))
-      uv.push(0.5 + (xy.x * scale) / (2 * radius), 0.5 + (xy.y * scale) / (2 * radius))
-      colors.push(0.86 * shade, 0.51 * shade, 0.235 * shade)
+      uv.push(0.5 + xy.x * scale * uvScale, 0.5 + xy.y * scale * uvScale)
+      colors.push(shade, (0.95 + 0.034 * variation) * shade, (0.89 + 0.05 * variation) * shade)
     }
 
     const start = positions.length / 3
     if (!flat.every((a, i) => a.cross(flat[(i + 1) % flat.length]) * area > 0)) {
       // A fan could extend outside a concave slice of a fork or root.
       for (let i = 0; i < flat.length; i++) {
-        const grain = Math.cos((32 * flat[i].length()) / radius)
-        vertex(path[i], flat[i], 1, 0.81 + 0.12 * grain)
+        vertex(path[i], grain[i], 1, 0.93 + 0.06 * Math.cos(i * 2.4))
       }
       for (const [a, b, c] of T.ShapeUtils.triangulateShape(flat, []))
         triangle(start + a, start + b, start + c)
       continue
     }
-    // Alternate broad earlywood and thin latewood bands. Keep small twig
-    // sections cheap, and retain every original vertex on the outer rim.
-    const rings = T.MathUtils.clamp(Math.ceil(Math.sqrt(Math.abs(area)) * 10), 1, 7)
-    vertex(heart, centre, 0, 0.62)
+    // A narrow cambium band and dark bark lip frame the textured cut.
+    vertex(heart, origin, 0, 0.88)
     const count = path.length
-    for (let row = 1; row <= 2 * rings; row++) {
-      const light = row % 2 === 1
-      const scale = (Math.ceil(row / 2) - (light ? 0.29 : 0)) / rings
+    const lip = T.MathUtils.clamp(0.012 / Math.min(width, height), 0.014, 0.085)
+    const bands = Math.abs(area) < 0.001 ? [1] : [1 - lip * 1.8, 1 - lip, 1 - lip * 0.72, 1]
+    for (const [row, scale] of bands.entries()) {
       const first = positions.length / 3
-      for (let i = 0; i < count; i++) vertex(path[i], flat[i], scale, light ? 0.9 + scale * 0.1 : 0.68)
+      const shade = [0.96, 1, 0.31, 0.18][row]
+      for (let i = 0; i < count; i++)
+        vertex(path[i], grain[i], scale, shade * (0.94 + 0.06 * Math.cos(i * 2.4)))
       for (let i = 0; i < count; i++) {
         const a = first + i,
           b = first + ((i + 1) % count)
-        if (row === 1) triangle(start, a, b)
+        if (row === 0) triangle(start, a, b)
         else {
           triangle(a - count, a, b)
           triangle(a - count, b, b - count)
