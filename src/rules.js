@@ -21,12 +21,14 @@ import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { epiphyteSettings } from './epiphyte-settings.js'
 import { deadStubSettings } from './dead-stub-settings.js'
 import { rootSiteSettings } from './root-site.js'
+import { phenologyId, dateOptions } from './phenology.js'
 import { growthSettings } from './growth-settings.js'
 import {
   bushPresets,
   kutchPresets,
   colombiaPresets,
   countryPresets,
+  michiganPresets,
   plantPresets,
   plantKind,
   plantVariants,
@@ -2254,6 +2256,7 @@ export const presets = {
   Frailejón,
   'Páramo Bamboo': paramoBamboo,
   ...countryPresets,
+  ...michiganPresets,
 }
 const sources = []
 for (const [name, p] of Object.entries(presets)) {
@@ -2313,6 +2316,7 @@ export const limits = {
   veins: [0, 1],
   variation: [0, 1],
 }
+import { nativeLeaf } from './plants/native-leaves.js'
 export const options = {
   heightMode: ['natural', 'legacy'],
   planes: Object.keys(cardLayouts),
@@ -2443,6 +2447,10 @@ function baseRecipe(input) {
       r[key] = v
     else throw Error('Invalid ' + key)
   }
+  if (input.prairieMesh === true && ['Big Bluestem', 'Wild Bergamot', 'Sideoats Grama', 'Switchgrass'].includes(species))
+    r.prairieMesh = true
+  if (species === 'Mayapple' && input.sterile === true) r.sterile = true
+  if (species === 'Little Bluestem' && input.arching === true) r.arching = true
   if (woody && r.leafSource !== 'native') r.shape = presets[r.leafSource].shape ?? 'oak'
   // Full recipes saved by v2.4 used a single surface roughness, with a
   // remapping for the foliage. Sparse inputs keep the new independent defaults.
@@ -2463,6 +2471,8 @@ function baseRecipe(input) {
     r.deadStubs = deadStubSettings(input.deadStubs)
   if (!plantKind[species] && input.growth != null && input.growth !== false)
     r.growth = growthSettings(input.growth)
+  if (input.phenology && phenologyId(species)) r.phenology = dateOptions(input.phenology)
+  if (input.leafImages === true && nativeLeaf(r)) r.leafImages = true
   return r
 }
 export function random(seed) {

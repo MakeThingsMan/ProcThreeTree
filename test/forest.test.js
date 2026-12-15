@@ -18,6 +18,56 @@ import {
   createTreeLODChain,
 } from '../src/index.js'
 
+test('Michigan renderer-free cutouts retain closeup bounds and sampled coverage', () => {
+  for (const species of ['Indian Grass', 'Virginia Bluebells', 'Sensitive Fern', 'Common Ninebark', 'Black Chokeberry']) {
+    const far = createForestModel({ species })
+    const full = createForestModel({ species, detail: 'closeup' })
+    try {
+      assert.ok(far.bounds.equals(full.bounds), species)
+      assert.equal(far.stats.triangles, 18)
+      assert.ok(far.maps.leaf.albedo.image.data.some((value,i)=>i%4===3 && value===255))
+    } finally {
+      far.dispose()
+      full.dispose()
+    }
+  }
+})
+
+test('Michigan woody assets retain Scene Designer baked mesh levels instead of sliced cutouts', () => {
+  const baked = { ratios: [0.32, 0.09], errors: [1, 2] }
+  const tree = createForestModel({ species: 'Common Ninebark' }, { levels: true, baked, resolution: 128 })
+  try {
+    assert.deepEqual(tree.orbitErrors, baked.errors)
+    assert.equal(tree.reductions.length, 2)
+    for (const lod of tree.reductions) {
+      assert.ok(lod.stats.triangles > 0 && lod.stats.triangles < tree.stats.triangles)
+      for (const m of lod.children) assert.ok(m.geometry.attributes.position.array.every(Number.isFinite))
+    }
+  } finally {
+    tree.dispose()
+  }
+})
+
+test('near detail preserves layout, promotes nearest siblings once and leaves defaults alone', () => {
+  const options = { species: ['Wild Geranium'], variants: 1, count: 36 }
+  const base = planForest({}, options)
+  assert.deepEqual(planForest({}, { ...options, nearDetail: false }), base)
+  const nearDetail = { x: 2, z: -1, cap: 6 }
+  const plan = planForest({}, { ...options, nearDetail })
+  assert.deepEqual(plan.models, [base.models[0], { ...base.models[0], detail: 'closeup' }])
+  const d = (p) => Math.hypot(p.x - 2, p.z + 1)
+  const selected = [...base.instances].sort((a, b) => d(a) - d(b)).slice(0, 6)
+  assert.deepEqual(plan.instances, base.instances.map((p) => ({ ...p, model: +selected.includes(p) })))
+  const trees = plan.models.map((m) => createForestModel(m))
+  try {
+    assert.ok(trees[1].stats.triangles > trees[0].stats.triangles)
+  } finally {
+    trees.forEach((t) => t.dispose())
+  }
+  for (const bad of [{ cap: 49 }, { cap: 0 }, { cap: 1.5 }, { x: NaN }, 'yes'])
+    assert.throws(() => planForest({}, { nearDetail: bad }), /nearDetail/)
+})
+
 test('forest respects the full query, spacing, trail and terrain', () => {
   const query = { tags: ['europe', 'conifer'], excludeTags: ['deciduous'] }
   const plan = planForest(query, { count: 240 })
@@ -405,5 +455,43 @@ test('wind shader projects world breeze through modelMatrix with safe tilt guard
   assert.match(shader.vertexShader, /mat4 tgMat=modelMatrix;/)
   assert.match(shader.vertexShader, /tgXL>1e-5/)
   assert.match(shader.vertexShader, /tgZL>1e-5/)
+  tree.dispose()
+})
+
+test('Michigan Forest variant seeds survive catalog renumbering', () => {
+  const plan = planForest({}, { species: ['Sensitive Fern'], variants: 1 })
+  assert.equal(plan.models[0].seed, 782929)
+})
+
+test('Michigan card detail follows the camera without replanting or rebuilding', () => {
+  const plan = planForest({}, {
+    species: ['Wild Geranium'], variants: 1, count: 36, nearDetail: { cap: 3 },
+  })
+  const original = structuredClone(plan)
+  const tree = createForestModel(plan.models[1], { resolution: 128 })
+  const atlas = {
+    plantCard: true, center: new T.Vector3(0, .2, 0), radius: .4, grid: 3, tile: 176,
+    system: 'nearest', target: { textures: [null, null] },
+  }
+  const forest = assembleForest(plan, [tree, tree], [atlas])
+  const camera = new T.PerspectiveCamera(80, 1, .01, 100)
+  const active = () => forest.batches.flatMap(b => b.active.map(i => [b.model, i]))
+  const draws = forest.children.slice()
+  assert.equal(active().length, 3)
+  camera.position.set(0, 1, 3)
+  camera.lookAt(0, 0, 0)
+  forest.updateLOD(camera, 0)
+  const first = active()
+  assert.equal(first.length, 3)
+  camera.position.z = -3
+  camera.lookAt(0, 0, 0)
+  assert.equal(forest.updateLOD(camera, 50), false)
+  assert.deepEqual(active(), first)
+  assert.equal(forest.updateLOD(camera, 105), true)
+  assert.notDeepEqual(active(), first)
+  assert.equal(active().length, 3)
+  assert.deepEqual(plan, original)
+  assert.ok(draws.every((draw, i) => draw === forest.children[i]))
+  forest.dispose()
   tree.dispose()
 })

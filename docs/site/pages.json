@@ -492,15 +492,39 @@
   {
    "id": "library",
    "title": "Plant library",
-   "summary": "1,444 models by habitat, country and type.",
+   "summary": "1,536 models by habitat, country and type.",
    "pages": [
     {
      "path": "overview",
      "title": "Browse the library",
-     "description": "Find your way around 1,444 procedural trees, shrubs, flowers, crops, ferns and rocks.",
+     "description": "Find your way around 1,536 procedural trees, shrubs, flowers, crops, ferns and rocks.",
      "tags": [
       "beginner"
      ]
+    },
+    {
+     "path": "michigan",
+     "title": "Michigan natives",
+     "description": "Open six planted gardens and explore the species, geometry and seasonal cues of Michigan native plants.",
+     "tags": []
+    },
+    {
+     "path": "calendar",
+     "title": "Detroit planting calendar",
+     "description": "Set a day of the year to preview flowering, foliage and seed heads for 103 plants in southeast Michigan.",
+     "tags": []
+    },
+    {
+     "path": "scorecard",
+     "title": "Michigan seasonal review",
+     "description": "Check the timing evidence and visual limits for each plant in the Detroit planting calendar.",
+     "tags": []
+    },
+    {
+     "path": "michigan-textures",
+     "title": "Michigan blade sources",
+     "description": "Find the original photographs, creator credits and licences for the Michigan leaf textures.",
+     "tags": []
     },
     {
      "path": "species",

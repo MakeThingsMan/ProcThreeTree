@@ -5,6 +5,10 @@ void main(){
   vec3 p=vec3(coord.x,2.,coord.y);
   float r=length(coord);
   float edge=1.-smoothstep(.54,1.,r);
+  #ifdef BED_SEASON
+    edge=1.;
+    r=.2;
+  #endif
   if(edge<=.001)discard;
   float field=fxNoise(p*5.5)*.49+fxNoise(p*17.)*.32+fxNoise(p*50.)*.19;
   float flecks=fxNoise(p*141.);
@@ -26,6 +30,11 @@ void main(){
   }
   if(fxAir.z>0.)layer=mix(layer,vec4(.58,.67,.71,.74),fxAir.z);
   float snow=max(fxSeason.w*.69,fxAir.y);
+  #ifdef BED_SEASON
+    layer=vec4(.42,.18,.045,fxSeason.z*smoothstep(.73,.82,flecks));
+    layer=mix(layer,vec4(.83,.88,.95,.53),fxSeason.w*(.3+.7*field));
+    snow=fxAir.y;
+  #endif
   if(snow>0.) {
     float drift=(1.-smoothstep(.22,.7,spread))*(.7+.3*field);
     layer=mix(layer,vec4(vec3(.82,.92,1.)*(.85+.23*flecks),1.),drift*snow);

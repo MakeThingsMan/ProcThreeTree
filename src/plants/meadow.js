@@ -148,7 +148,7 @@ export function drawMeadow(batch, p, s, rng) {
     const direction = radial(a + 0.63 * (rng() - 0.5))
     direction.x += push / Math.max(0.21, reach)
     const rise = s.rise * (0.72 + 0.34 * rng()) * (1 - age * (stiff ? 0.69 : 0.96))
-    const arch = s.arch * outer * (0.54 + 0.74 * rng())
+    const arch = s.arch * outer * (0.54 + 0.74 * rng()) * (p.arching ? 1.6 : 1)
     const dry = age > (lush ? 0.92 : 0.68) + rng() * 0.32
     const colour = leaf
       .clone()
@@ -185,7 +185,8 @@ export function drawMeadow(batch, p, s, rng) {
       },
     )
   }
-  const heads = Math.ceil(s.heads * p.density * (p.variant === 'seeded' ? 1.65 : lush ? 0.34 : 1))
+  const flowering = p.season ? Math.max(p.season.flowerOpen, p.season.seedFrac) : 1
+  const heads = Math.ceil(s.heads * p.density * flowering * (p.variant === 'seeded' ? 1.65 : lush ? 0.34 : 1))
   for (let i = 0; i < heads; i++) {
     const a = phase + turn * i
     const side = radial(a)
@@ -213,6 +214,20 @@ export function drawMeadow(batch, p, s, rng) {
     const at = (t) => offset(base, axis, length * t)
     const radius = form === 'cloud' || form === 'silk' ? 0.0011 : 0.0023
     tube(foot, base, radius * 1.2, radius, stem, 4)
+    if (s.habit === 'pennant' && (p.season || p.prairieMesh)) {
+      // Sideoats Grama bears pendulous spikelets on one side of the stem.
+      let previous = base
+      for (let j = 1; j <= 12; j++) {
+        const t = j / 12
+        const node = at(t).addScaledVector(side, 0.12 * t ** 2)
+        node.y -= 0.08 * t ** 3
+        tube(previous, node, 0.002, 0.0018, stem, 4)
+        const end = offset(node, side, 0.029).addScaledVector(up, -0.051)
+        tube(node, end, 0.007, 0.002, c, 5)
+        previous = node
+      }
+      continue
+    }
     if (form === 'digits' || form === 'comb') {
       const rays = { tumble: 16, spokes: 7, pennant: 1, comb: 1 }[s.habit] ?? 3
       for (let j = 0; j < rays; j++) {

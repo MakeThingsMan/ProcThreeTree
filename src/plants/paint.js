@@ -483,7 +483,7 @@ function flowers(brush, p, s, rng, base, tip) {
         v = 0.012 + t * (y - 0.012)
       stroke(a, b, u, v, 0.0037 - 0.0017 * t, 0.0035 - 0.0017 * t, stem)
       if (s.stems) {
-        const basal = basalLeaves(s.form)
+        const basal = !s.opposite && basalLeaves(s.form)
         if (s.form === 'whorl' ? k === 10 : basal ? k === 1 : k % 3 === 1 && k < 12) {
           const length = s.bladeLength
           for (const side of [-1, 1])
@@ -795,10 +795,11 @@ function flowerHead({ stroke, dot }, s, rng, { x, y, size, angle, stem, petals, 
   }
 }
 
-// Pad the cutout colours inside each quadrant. Alpha remains untouched so
-// texture filtering no longer mixes black into the edges of narrow blades.
-function padCutouts({ n, albedo, orm }) {
+// Pad colours inside each quadrant so filtering doesn't darken blade edges.
+function padCutouts({ n, albedo, orm }, fineStems = false) {
   const cell = n / 2
+  // Keep thin stems connected on small cards without bleeding across tiles.
+  const fringe = fineStems && n <= 128 ? [] : null
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
       const i = (y * n + x) * 4
@@ -811,14 +812,20 @@ function padCutouts({ n, albedo, orm }) {
       else if (v && albedo[i - 4 * n + 3]) source = i - 4 * n
       else if (v < cell - 1 && albedo[i + 4 * n + 3]) source = i + 4 * n
       else continue
+      if (fringe && u > 0 && v > 0 && u < cell - 1 && v < cell - 1) fringe.push(i)
       for (let c = 0; c < 3; c++) {
         albedo[i + c] = albedo[source + c]
         orm[i + c] = orm[source + c]
       }
     }
+  if (fringe) for (const i of fringe) albedo[i + 3] = orm[i + 3] = 160
 }
 export function paintGrassPatch(out, p, seed) {
-  if (p.species) paintTussock(out, p, cover[p.species], random(seed), 4)
+  if (p.species) {
+    const preset = cover[p.species]
+    const project = preset.tuft || preset.arrangement ? paintWildflowers : paintTussock
+    project(out, p, preset, random(seed), 4)
+  }
   else for (let id = 0; id < 4; id++) {
     const {stroke} = painter(out, id, {roughness:.8})
     const rng = random(seed + id * 19541)
@@ -861,7 +868,9 @@ export function paintCover(p, field, tint, out) {
   const base = mix(rgb(p.leaf), [192, 139, 66], fade)
   const tip = mix(rgb(p.tips), [224, 191, 136], fade)
   const mesh = isPatchMesh(p)
-  if (preset.form === 'paramo' || preset.panicle || (mesh && plantKind[p.species] === 'grass'))
+  if (preset.tuft || preset.arrangement)
+    paintWildflowers(out, p, preset, random(p.seed), mesh ? 3 : 4)
+  else if (preset.form === 'paramo' || preset.panicle || (mesh && plantKind[p.species] === 'grass'))
     paintTussock(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else if (Object.hasOwn(countryFlowers, p.species) || wildflowerProfile(p.species))
     paintWildflowers(out, p, preset, random(p.seed), mesh ? 3 : 4)
@@ -871,7 +880,7 @@ export function paintCover(p, field, tint, out) {
       const rng = random(p.seed + id * 19541)
       paint(painter(out, id, p), p, preset, rng, lit(base, 1 + (rng() - 0.5) * p.variation * 0.42), tip)
     }
-  padCutouts(out)
+  padCutouts(out, preset.arrangement && (preset.stems ?? preset.count) <= 5)
   if (mesh) {
     flowerSurface(p, preset.form, out, plantKind[p.species] === 'grass')
     if (plantKind[p.species] === 'crop') cropFinish(p, preset.form, field, out)

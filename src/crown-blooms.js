@@ -1,3 +1,4 @@
+import { woodyLeaves } from './plants/woody.js'
 import { Color, Vector3 } from 'three'
 import { fruitShape } from './plants/catalog.js'
 import { surfaces } from './plants/surfaces.js'
@@ -17,6 +18,7 @@ function template(p, batch) {
     fruitShape(form) ||
     form === 'cone' ||
     form === 'ulmo' ||
+    (form === 'bloom' && Object.hasOwn(woodyLeaves, p.species)) ||
     gumBlossom(p) ||
     (form === 'bloom' && p.species === 'Flame of the Forest')
   ) {

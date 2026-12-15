@@ -1,3 +1,4 @@
+import { nativeLeaf } from './native-leaves.js'
 const maxSeam = (angle) => Math.max(0, Math.cos(angle)) ** 64
 import { Vector3, Color } from 'three'
 const { PI, cos, sin, pow, abs } = Math
@@ -14,6 +15,7 @@ export function frame(axis) {
 
 export function surfaces(batch, p) {
   function vertex(pos, panel, u, v, c) {
+    if (!panel && nativeLeaf(p)?.herb) v *= 0.025
     batch.vertex(
       pos.multiplyScalar(p.height),
       up,
@@ -80,6 +82,7 @@ export function surfaces(batch, p) {
       panel = 0,
       notch = 0,
       teeth = 0,
+      serration = 0,
       shape = 0.72,
       fold = 0.18,
       flare = 0,
@@ -94,7 +97,7 @@ export function surfaces(batch, p) {
     const across = dir.clone().cross(axis).normalize()
     for (let j = 0; j <= rows; j++) {
       const t = j / rows
-      const edge = teeth ? 1 - 0.16 * (1 - ((teeth * t) % 1)) : 1
+      const edge = serration ? 1 - serration * (j % 2) : teeth ? 1 - 0.16 * (1 - ((teeth * t) % 1)) : 1
       const half =
         width * (0.022 + pow(Math.max(0, sin(PI * t)), shape) * (1 + flare * (t - 0.5))) * edge
       const mid = shifted(base, dir, length * t).addScaledVector(axis, rise * t + arch * 4 * t * (1 - t))
@@ -135,5 +138,48 @@ export function surfaces(batch, p) {
       }
     }
   }
-  return { tube, bead, blade }
+  // One continuous pinnatifid sheet. Lobes sweep towards the tip on both
+  // sides of a narrow, folded midrib; the deep cuts never sever the blade.
+  function compassLeaf(base, dir, length, width, inclination, colour) {
+    const across = dir.clone().cross(up).normalize()
+    const spine = dir.clone().multiplyScalar(Math.sin(inclination)).addScaledVector(up, Math.cos(inclination))
+    const normal = across.clone().cross(spine).normalize()
+    const profile = [.04, .07, .12, .58, .69, .15, .88, .97, .17, 1, .94, .15, .86, .76, .13, .61, .49, .12, .32, .24, .01]
+    for (let j = 0; j < profile.length; j++) {
+      const t = j / (profile.length - 1)
+      for (let i = 0; i <= 4; i++) {
+        const x = i / 2 - 1, y = width * profile[j] * x
+        const pos = shifted(base, spine, length * t + .31 * abs(y))
+          .addScaledVector(across, y)
+          .addScaledVector(normal, .17 * abs(y) + .04 * length * sin(PI * t))
+        vertex(pos, 0, i / 4, t, tint(colour, i === 2 ? 1.19 : .88 + .18 * t))
+        if (i && j) stitch(batch.count - 1, 4)
+      }
+    }
+  }
+  // A single sheet radiating from the petiole, with the notch along the back.
+  function fanLeaf(origin, forward, colour, blood) {
+    const side = forward.clone().cross(up)
+    const steps = blood ? 112 : 64
+    for (let j = 0; j <= 8; j++) {
+      const t = j / 8
+      for (let i = 0; i <= steps; i++) {
+        const u = 2 * i / steps - 1
+        const a = u * (blood ? 2.48 : 2.94)
+        const lobe = cos(7 * PI * u)
+        const r = t * (blood
+          ? .091 * (1 - .32 * u * u) * (.98 - .37 * pow(.5 - .5 * lobe, 3) + .043 * cos(35 * PI * u))
+          : (.051 + .019 * cos(a)) * (1 - .92 * pow(abs(u), 12)))
+        const pos = shifted(origin, side, r * sin(a) * (blood ? .84 : 1.04))
+        pos.addScaledVector(forward, r * (blood ? .26 * cos(a) + .72 * sin(a) ** 2 : cos(a)))
+        pos.y += r * (blood ? .29 + .68 * cos(a) + .035 * lobe : .38 - .72 * t + .06 * cos(6 * a))
+        // The geometry defines the lobes. Sample the solid centre, not the cutout edge.
+        const uvRadius = blood ? .085 : .4
+        vertex(pos, 0, .5 + uvRadius * t * sin(a), .5 + uvRadius * t * cos(a),
+          tint(colour, blood ? .8 + .11 * lobe : .98 + .08 * cos(6 * a)))
+        if (i && j) stitch(batch.count - 1, steps)
+      }
+    }
+  }
+  return { tube, bead, blade, compassLeaf, fanLeaf }
 }

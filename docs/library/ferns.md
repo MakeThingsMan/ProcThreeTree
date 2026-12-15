@@ -1,6 +1,6 @@
 # Ferns
 
-[Browse all 16 ferns](https://samg-coder.github.io/ProcThreeTree/?collection=ferns) · [Inspect an autumn fern](https://samg-coder.github.io/ProcThreeTree/?species=Autumn+Fern&focus=frond) · [Open a fern patch](https://samg-coder.github.io/ProcThreeTree/?view=forest&collection=ferns&count=120)
+[Browse all 19 ferns](https://samg-coder.github.io/ProcThreeTree/?collection=ferns) · [Inspect an autumn fern](https://samg-coder.github.io/ProcThreeTree/?species=Autumn+Fern&focus=frond) · [Open a fern patch](https://samg-coder.github.io/ProcThreeTree/?view=forest&collection=ferns&count=120)
 
 ![Ferns grouped by structure in four rows, in the same order as the table below](../images/ferns.webp)
 

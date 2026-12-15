@@ -191,7 +191,7 @@ function setNear(batch, indices) {
   return true
 }
 
-export function distanceUpdates(forest, options = {}) {
+export function distanceUpdates(forest, options = {}, gardenBudget = 0) {
   const budget = options.nearBudget ?? defaultNearBudget
   if (!Number.isInteger(budget) || budget < 0)
     throw RangeError('Expected a non-negative integer nearBudget')
@@ -205,12 +205,28 @@ export function distanceUpdates(forest, options = {}) {
   const clip = new T.Matrix4(),
     previous = new T.Matrix4(),
     frustum = new T.Frustum()
-  return (camera) => {
+  // Restore the planned focus before a caller supplies its first camera.
+  let nextSelection = 0
+  for (const batch of adaptive) if (batch.focus) {
+    setNear(batch, Array.from({ length: batch.far.count }, (_, i) => i))
+    for (const mesh of batch.near) {
+      forest.stats.triangles += mesh.count * mesh.geometry.index.count / 3
+      forest.stats.drawCalls++
+    }
+  }
+  return (camera, now = performance.now()) => {
     forest.worldToLocal(camera.getWorldPosition(eye))
     clip
       .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       .multiply(forest.matrixWorld)
+    if (gardenBudget) forest.pendingLOD = false
     if (clip.equals(previous)) return false
+    // Coalesce movement without consuming the last pending camera matrix.
+    if (gardenBudget && now < nextSelection) {
+      forest.pendingLOD = true
+      return false
+    }
+    nextSelection = now + 100
     previous.copy(clip)
     frustum.setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth)
     // Prefer large visible crowns. The wider exit band keeps meshes stable
@@ -219,7 +235,7 @@ export function distanceUpdates(forest, options = {}) {
     const projection = camera.projectionMatrix.elements[5]
     const range = Math.max(3, projection / 0.38)
     const orthoScale = ortho ? forest.matrixWorld.getMaxScaleOnAxis() * projection : 0
-    const candidates = []
+    const candidates = [], garden = []
     const chosen = adaptive.map(() => [])
     function testInstance(batchIndex, batch, id) {
       const i = id * 4
@@ -228,6 +244,11 @@ export function distanceUpdates(forest, options = {}) {
       const r = (sphere.radius = spheres[i + 3])
       const d2 = sphere.center.distanceToSquared(eye)
       const keep = far.instanceColor.getX(id) < 0 ? 1.15 : 1
+      if (batch.garden) {
+        if (forest.plan.config.bed && !ortho && d2 > (3.25 * keep) ** 2) return
+        if (frustum.intersectsSphere(sphere)) garden.push({ batchIndex, id, distance: d2 / (keep * keep) })
+        return
+      }
       if (ortho ? r * orthoScale * keep < 0.38 : d2 > (r * range * keep) ** 2) return
       if (!frustum.intersectsSphere(sphere)) return
       candidates.push({ batchIndex, id, distance: d2 / (r * keep) ** 2 })
@@ -240,6 +261,12 @@ export function distanceUpdates(forest, options = {}) {
     }
     for (const [batchIndex, batch] of adaptive.entries()) {
       const { spheres, spatial, maxRadius, far } = batch
+      if (batch.garden) {
+        if (gardenBudget && frustum.intersectsBox(far.boundingBox)) {
+          for (let id = 0; id < spheres.length / 4; id++) testInstance(batchIndex, batch, id)
+        }
+        continue
+      }
       if (!budget) continue
       if (!frustum.intersectsBox(far.boundingBox)) continue
       if (!ortho && far.boundingBox.distanceToPoint(eye) > range * maxRadius * 1.15) continue
@@ -257,6 +284,8 @@ export function distanceUpdates(forest, options = {}) {
         for (let id = 0; id < spheres.length / 4; id++) testInstance(batchIndex, batch, id)
       }
     }
+    garden.sort((a, b) => a.distance - b.distance)
+    for (const { batchIndex, id } of garden.slice(0, gardenBudget)) chosen[batchIndex].push(id)
     candidates.sort((a, b) => a.distance - b.distance)
     for (const { batchIndex, id } of candidates.slice(0, budget)) chosen[batchIndex].push(id)
     let changed = forest.stats.nearTrees === undefined
@@ -279,7 +308,7 @@ export function distanceUpdates(forest, options = {}) {
     Object.assign(forest.stats, {
       triangles,
       drawCalls,
-      nearTrees: Math.min(candidates.length, budget),
+      nearTrees: Math.min(candidates.length, budget) + Math.min(garden.length, gardenBudget),
     })
     return changed
   }

@@ -110,8 +110,12 @@ function drawFern(batch, p, s, rng) {
       for (let i = 0; i <= cols; i++) {
         const x = (2 * i) / cols - 1
         const notch = fan ? 0.31 * x * x * t + 0.108 * pow(0.5 + 0.5 * cos(x * 4 * PI), 3) * t ** 4 : 0
-        const lobule = style === 'small' ? 1 + 0.12 * sin(j * PI * 0.92 + x * 1.74 + roll * 4) : 1
-        const edge = width * x * span * lobule * (1 + 0.078 * twist * sin(9 * t + x))
+        const lobule = f === 'sensitive' && round ? 1 + .14 * sin(5 * PI * t) : style === 'small' ? 1 + 0.12 * sin(j * PI * 0.92 + x * 1.74 + roll * 4) : 1
+        // A forward toe above the attachment, then an almost parallel-sided blade.
+        const ear = p.species === 'Christmas Fern'
+          ? (x > 0 && j === 2 ? 1.85 : 1) * (j > 0 && j < rows ? 1 / Math.sqrt(span) : 1)
+          : 1
+        const edge = ear * width * x * span * lobule * (1 + 0.078 * twist * sin(9 * t + x))
         const point = offset(
           root,
           axis,
@@ -127,6 +131,7 @@ function drawFern(batch, p, s, rng) {
         const c = col
           .clone()
           .multiplyScalar((0.74 + 0.37 * t) * (0.96 - 0.084 * x * x + 0.04 * sin(13 * t + roll)))
+        if (p.species === 'Christmas Fern' && !i) c.multiplyScalar(1.13)
         c.r *= 1 + 0.16 * twist
         c.b *= 1 - 0.18 * twist
         if (f === 'painted' && !dry) {
@@ -298,25 +303,27 @@ function drawFern(batch, p, s, rng) {
   for (let i = 0; i < count; i++) {
     const indexStart = batch.pos ? batch.triangles * 3 : 0
     const age = (i + 0.28) / count
-    const fertile = (f === 'deer' || f === 'royal' || f === 'ostrich') && i < Math.floor(count * 0.19)
+    const fertile = p.season?.fern ? (f === 'sensitive' ? p.season.resting || (p.season.seedFrac && i < 2)
+      : p.season.seedFrac && i < Math.floor(count * .24)) : f === 'sensitive' ? i === 0 && rng() < .45
+      : (f === 'deer' || f === 'royal' || f === 'ostrich') && i < Math.floor(count * (p.species === 'Cinnamon Fern' ? .24 : .19))
     const az = start + i * turn + jitter() * 0.25
     const d = new Vector3(sin(az), 0, cos(az)),
       side = new Vector3(cos(az), 0, -sin(az))
-    const juvenile = count > 5 && i === Math.floor(count * 0.25) && !dry
+    const juvenile = !p.season?.fern && p.species !== 'Cinnamon Fern' && count > 5 && i === Math.floor(count * 0.25) && !dry
     const open = clamp(p.unfurl * (juvenile ? 0.25 : fresh ? 0.35 + 0.59 * age : 1))
     const vigor = 1 + 0.115 * jitter()
     const base = d
       .clone()
-      .multiplyScalar((f === 'bracken' ? 0.244 : f === 'nest' ? 0.099 : 0.055) * sqrt(age))
+      .multiplyScalar((f === 'sensitive' ? .23 : f === 'bracken' ? 0.244 : f === 'nest' ? 0.099 : 0.055) * sqrt(age))
     const vase = f === 'ostrich' || f === 'royal'
     const wide = f === 'boston' || f === 'deer' || f === 'tongue'
     const reach =
       s.spread *
-      (maiden ? 0.54 : fine ? 0.75 : 0.86) *
-      (fertile ? 0.19 : 0.14 + 0.86 * pow(age, 0.68)) *
+      (f === 'sensitive' ? .43 : maiden ? 0.54 : fine ? 0.75 : 0.86) *
+      (fertile ? 0.19 : p.species === 'Christmas Fern' ? .42 + .64 * age : 0.14 + 0.86 * pow(age, 0.68)) *
       (0.25 + 0.75 * open) *
       vigor
-    const slope = fertile
+    const slope = f === 'sensitive' ? .37 : fertile
       ? 0.15
       : maiden
         ? 0.38
@@ -327,7 +334,7 @@ function drawFern(batch, p, s, rng) {
             : wide
               ? 0.89
               : 0.765
-    const end = (0.899 - slope * age * min(1.04, p.frondArch) * open) * vigor * (0.69 + 0.31 * open)
+    const end = ((p.species === 'Christmas Fern' ? .72 : .899) - slope * age * min(1.04, p.frondArch) * open) * vigor * (0.69 + 0.31 * open)
     const lift =
       (fertile
         ? 0.041
@@ -411,16 +418,23 @@ function drawFern(batch, p, s, rng) {
             const shape =
               f === 'ostrich'
                 ? pow(sin(PI * v), 0.58) * (0.48 + 0.94 * v)
-                : f === 'bracken' || f === 'leather'
+                : f === 'bracken' || f === 'leather' || (f === 'sensitive' && !fertile)
                   ? 1.32 - 1.19 * v
                   : f === 'deer'
                     ? pow(sin(PI * v), 0.43)
                     : (0.55 + 0.48 * pow(sin(PI * v), 0.67)) * (1 - 0.86 * v ** 4)
-            const length = max(0.006, s.width * scale * shape * (1 + 0.14 * jitter()))
+            const contracted = p.species === 'Christmas Fern' && v > .69 && age < .48 && (!p.season || p.season.seedFrac > 0)
+            const length = max(0.006, (contracted ? .53 : 1) * s.width * scale * shape * (1 + 0.14 * jitter()))
             const col = shadePinna(color, v, k, sign)
+            if (contracted && p.season) col.lerp(bronze, .48)
             if (fertile && (f !== 'royal' || v > 0.58)) {
               const spores = f === 'deer' ? col : bronze
-              if (f === 'royal') feather(root, dir, n, length * 0.57, spores, 'round', 5, 0.026)
+              if (f === 'sensitive') {
+                const brown = new Color('#56361e')
+                for (let b = 0; b < 5; b++)
+                  segment(offset(root, dir, b * .014), dir, n, .019, .011, brown, 'round', .2)
+              }
+              else if (f === 'royal') feather(root, dir, n, length * 0.57, spores, 'round', 5, 0.026)
               else
                 segment(
                   root,
@@ -450,7 +464,7 @@ function drawFern(batch, p, s, rng) {
               )
             } else {
               const width =
-                (f === 'sword' ? 0.013 : f === 'deer' ? 0.018 : f === 'boston' ? 0.016 : 0.015) *
+                (f === 'sensitive' ? 0.044 : p.species === 'Christmas Fern' ? .023 : f === 'sword' ? 0.013 : f === 'deer' ? 0.018 : f === 'boston' ? 0.016 : 0.015) *
                 scale *
                 (0.56 + 0.44 * shape)
               segment(

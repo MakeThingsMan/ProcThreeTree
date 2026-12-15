@@ -18,18 +18,18 @@ import { objSnapshot } from '../editor/model-export.js'
 const ferns = findSpecies({ kind: 'fern' })
 const digest = (a) => createHash('sha256').update(a).digest('hex')
 test('fern collections and seeded understorey filters preserve older asset IDs', () => {
-  assert.equal(ferns.length, 16)
+  assert.equal(ferns.length, 19)
   const names = ferns.map((s) => s.name)
   assert.deepEqual(
     ferns.map((f) => f.id),
-    Array.from({ length: 16 }, (_, i) => 412 + i),
+    [...Array.from({ length: 16 }, (_, i) => 412 + i), 1488, 1489, 1490],
   )
   assert.deepEqual(Object.keys(collections.ferns), names)
   assert.deepEqual(
     ['featherFerns', 'colourFerns', 'dividedFerns', 'bladeFerns'].flatMap((k) =>
       Object.keys(collections[k]),
     ),
-    names,
+    names.slice(0, 16),
   )
   const query = { kind: 'fern', tags: ['understorey', 'rainforest'], variant: 'unfurling' }
   const eligible = findSpecies(query)
@@ -87,8 +87,8 @@ test('every fern produces a distinct 3D crown, a focus range and projected cards
     lod.dispose()
     tree.dispose()
   }
-  assert.equal(meshes.size, 16)
-  assert.equal(maps.size, 16)
+  assert.equal(meshes.size, 19)
+  assert.equal(maps.size, 19)
 })
 
 test('unfurl, arch and width update the full plant and the LOD texture through the worker', () => {
@@ -152,7 +152,7 @@ test('fern vein and wear controls survive projection without changing the cutout
 })
 
 test('broad fronds have continuous positions and shading across texture boundaries', () => {
-  for (const { name: species } of ferns.slice(-4)) {
+  for (const { name: species } of ferns.slice(12, 16)) {
     const { position, normal, uv } = grow({ species, detail: 'closeup' }).foliage.attributes
     const positions = new Map()
     let shared = 0

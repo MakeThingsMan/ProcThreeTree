@@ -1,4 +1,5 @@
 export { foliageProfile, foliageProfiles } from './foliage.js'
+export { phenology, phenologyId, seasonWeather } from './phenology.js'
 export { simulateGrowth } from './growth.js'
 export { growthDefaults, growthLimits, growthSettings } from './growth-settings.js'
 export { branchSketch } from './branch-sketch.js'

@@ -68,7 +68,7 @@ window.addEventListener('load', async () => {
   check(
     el('sortSpecies').value === 'updated' &&
       (await libraryCards((card) => card.querySelectorAll('time').length)).filter((n) => n === 2)
-        .length === 1444,
+        .length === 1536,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
@@ -77,7 +77,7 @@ window.addEventListener('load', async () => {
     Number(card.querySelector('.mobile').textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1444 &&
+    mobileCounts.length === 1536 &&
       mobileCounts[0] > mobileCounts.at(-1) &&
       mobileCounts.every((n, i) => n > 0 && (!i || n <= mobileCounts[i - 1])),
     'Mobile sort',
@@ -92,10 +92,10 @@ window.addEventListener('load', async () => {
   el('filterToggle').click()
   el('plantKind').value = 'fern'
   el('plantKind').onchange()
-  check((await libraryCards((card) => card)).length === 16, 'Mobile fern filter')
+  check((await libraryCards((card) => card)).length === 19, 'Mobile fern filter')
   el('plantKind').value = 'flower'
   el('plantKind').onchange()
-  check((await libraryCards((card) => card)).length === 92, 'Mobile filter')
+  check((await libraryCards((card) => card)).length === 160, 'Mobile filter')
   el('category').closest('.choiceFace').click()
   const popup = el('choicePopup')
   const bounds = popup.getBoundingClientRect()
@@ -121,7 +121,7 @@ window.addEventListener('load', async () => {
     el('category').value === '' &&
       el('category').parentElement.ariaLabel.endsWith('All categories') &&
       el('plantKind').value === 'flower' &&
-      (await libraryCards((card) => card)).length === 92,
+      (await libraryCards((card) => card)).length === 160,
     'Removing the collection should keep the other filters',
   )
   el('libraryClose').click()

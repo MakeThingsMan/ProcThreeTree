@@ -1,4 +1,6 @@
+import { gardenCard } from '../plants/catalog.js'
 import { ThreeJSTreeGen } from '../tree.js'
+import { slicedModel } from './slices.js'
 import { rules } from '../rules.js'
 import { createMeshLOD } from '../lod.js'
 import { buildMeshlets, expandMeshlets } from './meshlets.js'
@@ -7,11 +9,12 @@ import { buildMeshlets, expandMeshlets } from './meshlets.js'
 // allocating thousands of tiny shoots that will never cover a pixel.
 export function createForestModel(
   input,
-  { detail = 0.12, resolution = 256, meshlets = true, levels, baked } = {},
+  { detail = 0.12, resolution = 256, meshlets = true, levels, baked, prairieMesh = false } = {},
 ) {
   if (!Number.isFinite(detail) || detail <= 0 || detail > 1)
     throw RangeError('Expected forest detail in (0, 1]')
   const p = rules(input)
+  if (p.detail === 'closeup') detail = 1
   const recipe =
     detail === 1 || p.planes || p.asset
       ? p
@@ -29,7 +32,10 @@ export function createForestModel(
       if (recipe.shader.output[key] > resolution) recipe.shader.output[key] = resolution
     }
   }
-  const tree = new ThreeJSTreeGen({ ...recipe, resolution })
+  // Volume cutouts have no growth grids for Scene Designer's mesh reductions.
+  const sliced = !levels && !recipe.shader && !p.phenology && !prairieMesh &&
+    detail < 1 && gardenCard(p.species)
+  const tree = sliced ? slicedModel({ ...p, resolution }) : new ThreeJSTreeGen({ ...recipe, resolution })
   try {
     if (levels && !p.planes) {
       tree.reductions = []
@@ -37,7 +43,7 @@ export function createForestModel(
       for (const ratio of ratios) tree.reductions.push(createMeshLOD(tree, detail * ratio))
       tree.orbitErrors = baked?.errors
     }
-    if (detail < 1 && !p.planes) {
+    if (!sliced && detail < 1 && !p.planes) {
       const reduced = createMeshLOD(tree, detail)
       for (const [i, mesh] of tree.children.entries()) {
         mesh.geometry.dispose()

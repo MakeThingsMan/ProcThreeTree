@@ -9,4 +9,10 @@ export const regionalNames = new Map([
 
 const canonical = new Map([...regionalNames].map(([name, { alias }]) => [alias, name]))
 canonical.set('Coigue', 'Coigüe')
+// Draft Michigan projects used separate recipe keys for existing taxa.
+for (const name of ['American Beech', 'Sassafras', 'New England Aster', 'Little Bluestem', 'Prairie Smoke'])
+  canonical.set(`${name} (Michigan)`, name)
+canonical.set('Ninebark', 'Common Ninebark')
+canonical.set('Spicebush', 'Northern Spicebush')
+canonical.set('Lance-leaved Coreopsis', 'Lanceleaf Coreopsis')
 export const resolveSpecies = (name) => canonical.get(name) ?? name

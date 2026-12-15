@@ -1,7 +1,7 @@
-import { isCard } from '../plants/catalog.js'
+import { gardenCard, isCard } from '../plants/catalog.js'
 import * as T from 'three'
 import { distanceBatch, distanceUpdates } from './distance.js'
-import { bakeImpostor } from '../impostor.js'
+import { bakeImpostor, createImpostor } from '../impostor.js'
 import { planForest } from './plan.js'
 import { createForestModel } from './model.js'
 
@@ -27,7 +27,7 @@ function partition(plan, adaptive) {
   return batches.values()
 }
 
-function batchFor(tree, instances, atlas, options) {
+function batchFor(tree, instances, atlas, options, garden) {
   const matrices = new Float32Array(instances.length * 16)
   const colours = new Float32Array(instances.length * 4)
   const matrix = new T.Matrix4(),
@@ -36,6 +36,7 @@ function batchFor(tree, instances, atlas, options) {
   for (const [i, item] of instances.entries()) {
     if (item.rotation) matrix.makeRotationFromEuler(rotation.set(...item.rotation))
     else matrix.makeRotationY(item.yaw)
+    if (item.lean) matrix.multiply(new T.Matrix4().makeRotationZ(item.lean))
     matrix
       .scale(scale.set(item.width, item.height, item.depth))
       .setPosition(item.x, item.y, item.z)
@@ -44,6 +45,14 @@ function batchFor(tree, instances, atlas, options) {
     colours[4 * i + 3] = 1
   }
   const data = { model: instances[0].model, matrices, colours }
+  if (atlas?.plantCard) {
+    if (garden) return { ...data, ...distanceBatch(tree, atlas, matrices, colours, { ...options, nearBudget: instances.length }), garden: true }
+    const card = createImpostor(atlas, { matrices, castShadow: true })
+    const tint = new T.Color()
+    for (const [i, item] of instances.entries()) card.setColorAt(i, tint.fromArray(item.tint))
+    card.computeBoundingBox()
+    return { ...data, draws: [card] }
+  }
   if (atlas) return { ...data, ...distanceBatch(tree, atlas, matrices, colours, options) }
   const draws = []
   for (const {
@@ -85,10 +94,27 @@ export function assembleForest(plan, models, atlases, options = {}) {
     drawCalls: 0,
     meshlets: 0,
   })
+  // Borrow the same card for the focus and ordinary batches. Keep the original
+  // plan and export buffers intact, including closeups without a far sibling.
+  const siblings = new Map()
+  const siblingKey = (m) => `${m.species}:${m.seed}:${m.phenology?.day ?? ''}`
+  if (plan.config?.nearDetail) atlases?.forEach((atlas, id) => {
+    if (atlas?.plantCard) siblings.set(siblingKey(plan.models[id]), atlas)
+  })
+  let gardenBudget = 0
   for (const instances of partition(plan, atlases)) {
     const tree = models[instances[0].model]
-    const batch = batchFor(tree, instances, atlases?.[instances[0].model], options)
-    if (atlases && !tree.recipe.planes && !batch.far) throw Error('Missing forest atlas')
+    // Low-level callers may pass just instances, without planner metadata.
+    const model = siblings.size ? plan.models[instances[0].model] : null
+    const sibling = model && siblings.get(siblingKey(model))
+    const atlas = sibling ?? atlases?.[instances[0].model]
+    const batch = batchFor(tree, instances, atlas, options, sibling)
+    if (sibling && model.detail === 'closeup') {
+      batch.focus = true
+      gardenBudget += instances.length
+    }
+    if (atlases && !tree.recipe.planes && !atlas && (!plan.config || needsForestAtlas(plan)))
+      throw Error('Missing forest atlas')
     forest.batches.push(batch)
     for (const mesh of batch.draws) {
       forest.add(mesh)
@@ -100,7 +126,7 @@ export function assembleForest(plan, models, atlases, options = {}) {
     for (const part of tree.children)
       stats.meshlets += ((part.geometry.meshlets?.descriptors.length ?? 0) * instances.length) / 4
   }
-  if (atlases) forest.updateLOD = distanceUpdates(forest, options)
+  if (forest.batches.some((batch) => batch.far)) forest.updateLOD = distanceUpdates(forest, options, gardenBudget)
   // Compile hidden near-mesh programs behind a loading screen instead of
   // hitching the first frame the camera approaches a tree.
   forest.prewarm = (renderer, camera, targetScene = forest) => {
@@ -134,20 +160,55 @@ export function assembleForest(plan, models, atlases, options = {}) {
 export const forestAtlasOptions = Object.freeze({ system: 'depth', grid: 5, tile: 128, supersample: 1 })
 export const forestMeshLimit = 240
 export const needsForestAtlas = (plan) => plan.config.count > forestMeshLimit && !groundCoverOnly(plan)
+// A card and its promoted sibling share a seed and the same source mesh.
+export const plantCard = (input, options) =>
+  options.detail !== 1 && input.detail !== 'closeup' && gardenCard(input.species)
+export function bakePlant(renderer, tree) {
+  const milkweed = tree.recipe.species === 'Butterfly Milkweed'
+  // Preserve gaps between fine stems and the pale terminal flower clusters.
+  const fine = ['Purple Prairie Clover', 'Tall Coreopsis', 'Maryland Senna',
+    "False Solomon's Seal", 'Heart-leaved Aster', 'Fragrant White Water Lily',
+    'Prairie Dropseed', 'Little Bluestem', 'Indian Grass', 'Prairie Dock',
+    "Culver's Root", 'Missouri Ironweed'].includes(tree.recipe.species)
+  const atlas = bakeImpostor(renderer, tree, {
+    ...forestAtlasOptions,
+    system: 'nearest',
+    grid: 3,
+    tile: fine ? 352 : 176,
+    supersample: fine || tree.recipe.species === 'Prairie Dropseed' ? 2 : 1,
+    plantViews: true,
+    cutoff: milkweed ? 0.51 : 0.31,
+    brightness: milkweed ? 0.78 : 1,
+    saturation: milkweed ? 0.86 : 1,
+    backlight: 0.1,
+  })
+  atlas.plantCard = true
+  atlas.floating = tree.recipe.species === 'Fragrant White Water Lily'
+  return atlas
+}
 export function createForest(query = {}, options = {}) {
   const plan = planForest(query, options)
   const models = []
-  const atlases = options.renderer && needsForestAtlas(plan) ? [] : null
+  const adaptive = options.renderer && needsForestAtlas(plan)
+  const atlases =
+    adaptive || (options.renderer && plan.models.some((m) => plantCard(m, options))) ? [] : null
   const release = () => {
     atlases?.forEach((atlas) => atlas.dispose())
     models.forEach((tree) => tree.dispose())
   }
   try {
-    for (const id of new Set(plan.instances.map((item) => item.model)))
-      models[id] = createForestModel(plan.models[id], options)
+    for (const id of new Set(plan.instances.map((item) => item.model))) {
+      const input = plan.models[id]
+      models[id] = createForestModel(
+        atlases && plantCard(input, options) ? { ...input, detail: 'closeup' } : input,
+        options,
+      )
+    }
     if (atlases)
       models.forEach((tree, id) => {
-        if (!tree.recipe.planes) atlases[id] = bakeImpostor(options.renderer, tree, forestAtlasOptions)
+        if (plantCard(plan.models[id], options)) atlases[id] = bakePlant(options.renderer, tree)
+        else if (adaptive && !tree.recipe.planes)
+          atlases[id] = bakeImpostor(options.renderer, tree, forestAtlasOptions)
       })
     const forest = assembleForest(plan, models, atlases, options)
     const disposeInstances = forest.dispose

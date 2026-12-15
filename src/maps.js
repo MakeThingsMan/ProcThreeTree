@@ -1,11 +1,14 @@
 import { shaderSize } from './shader/schema.js'
 import { shadeMaps } from './shader/bake.js'
+import { bladeImages } from './plants/blade-images.js'
+import { nativeLeaf, leafPanels } from './plants/native-leaves.js'
 import { customOrgan, organShape } from './designer.js'
 import { gumBlossom } from './plants/australian-trees.js'
 import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
 import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
 import { paintStone } from './rocks/material.js'
+import { seasonalRecipe } from './phenology.js'
 import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
@@ -23,7 +26,7 @@ const sat = (x) => Math.max(0, Math.min(1, x))
 const smooth = (x) => x * x * (3 - 2 * x)
 const mix = (a, b, k) => a + (b - a) * k
 export function generateMaps(input = {}, kind = 'bark') {
-  const p = conditionMaterial(growthParameters(rules(input))),
+  const p = conditionMaterial(growthParameters(seasonalRecipe(rules(input)))),
     wood = kind === 'bark' || kind === 'stone',
     n = shaderSize(p, wood ? 'bark' : 'leaf'),
     field = p.asset === 'rock' ? null : noiseSource(p.seed + 13)
@@ -57,6 +60,9 @@ export function generateMaps(input = {}, kind = 'bark') {
   const buffers = { albedo, orm, height, n }
   paint(p, field, tint, buffers)
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
+  const spec = !wood && nativeLeaf(p)
+  if (spec && (!p.leafImages || spec.leaflets)) leafPanels(spec, buffers, tint)
+  if (spec && p.leafImages) bladeImages(p, spec, buffers)
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
       const dx =
@@ -157,6 +163,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const berry = !extra && organ === 'bloom' && !!shrubs[p.species]?.berries
   const fruit = fruitShape(organ),
     mixed = fruit || floweringShape(organ) || organ === 'cone'
+  const head =
+    !extra && organ === 'bloom' &&
+    ['Serviceberry', 'Common Ninebark', 'American Elderberry', 'Staghorn Sumac'].includes(
+      p.species,
+    )
   const profile = foliageProfile(p),
     sample = {}
   const { form, ribs = 8, teeth = 0, bend = 0 } = profile
@@ -589,7 +600,25 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             : 0
         vein = exp(-across * 82) + 0.49 * exp(-abs(sin(21 * along - 9 * across)) * 8)
       }
-      if (organ === 'cone' && flower) {
+      const dogwoodFruit = flower && p.season?.seedFrac && p.species === 'Pagoda Dogwood'
+      if (dogwoodFruit) {
+        // A fork of scarlet stalks carrying the blue-black drupes.
+        alpha = (x < .045 && f < .73) || (Math.abs(x - (f - .23) * 1.25) < .069 && f < .64) ||
+          Math.hypot(x - .49, (f - .65) * 2) < .32 || Math.hypot(x, (f - .79) * 2) < .31 ? 1 : 0
+      } else if (head && flower) {
+        // Reduced silhouette for distant racemes, panicles and compound cymes.
+        const flat = p.species === 'American Elderberry',
+          cone = p.species === 'Staghorn Sumac',
+          chain = p.species === 'Serviceberry'
+        const edge = cone
+          ? 0.8 * (1 - f * f)
+          : chain
+            ? 0.48 + 0.25 * sin(f * 31)
+            : 0.94 * Math.sqrt(Math.max(0, 1 - ((f - 0.71) / (flat ? 0.155 : 0.29)) ** 2))
+        alpha =
+          (x < 0.03 && f < 0.77) || (f > 0.13 && x < edge + 0.15 * (speck - 0.5) && edge > 0) ? 1 : 0
+        vein = 0.4 * speck
+      } else if (organ === 'cone' && flower) {
         const phase = PI * (f * 9 + 0.22 * cos(signed * 14))
         const radius = 0.73 * pow(lobes, 0.53) * (1.26 - 0.74 * f) + 0.055 * cos(phase * 2)
         alpha = stem || (f > 0 && f < 1 && x < radius) ? 1 : 0
@@ -894,6 +923,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         height[i] += 0.5 * Math.sqrt(1 - d * d)
         rough = 0.44 + 0.07 * grain
       }
+      if (p.species === 'Black Chokeberry' || p.species === 'Black Cherry') rough *= 0.63
       rust = freckles * 0.84
       // Colour breaks unevenly between veins. Preserve the organ tiles.
       const age =
@@ -907,6 +937,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
         if (p.shape === 'bloom' && flower) {
           if (ulmo && pollen) colour = [0.98, 0.59, 0.12][c] * (0.78 + 0.36 * speck)
+          if (dogwoodFruit) colour = f < .54 || (x < .23 && f < .67) ? [.66, .034, .02][c] : tip[c]
+          if (head) colour = tip[c] * (0.84 + 0.31 * speck)
           if (berry) colour = tip[c] * (variant === 2 ? 0.85 : 1.12)
           if (profile.bracts && Math.hypot(signed, (f - 0.5) * 1.74) < 0.166)
             colour = [0.76, 0.72, 0.18][c]

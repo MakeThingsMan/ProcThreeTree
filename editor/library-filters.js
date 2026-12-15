@@ -1,6 +1,7 @@
 import { natureKinds, newGroups } from '../src/nature/catalog.js'
 import { treeGroups } from '../src/plants/tree-records.js'
 import { palettes } from '../src/plants/field.js'
+import { michiganPresets } from '../src/plants/catalog.js'
 import { regions } from '../src/plants/regions.js'
 import { regionalNames } from '../src/plants/names.js'
 import {
@@ -239,6 +240,15 @@ export function setupFilters(params, refresh) {
   function query() {
     return { kind: $('plantKind').value, variant: $('plantVariant').value, tags: [...activeTags] }
   }
+  function forestFilters(items) {
+    const filter = query()
+    // Studio passes a list even for unfiltered forests. Preserve existing
+    // seeded palettes unless the user chose a collection, search or favourite.
+    const explicit = $('category').value || $('search').value.trim() || starred() ||
+      filter.tags.includes('michigan')
+    const original = explicit ? [] : items.filter(({ name }) => !Object.hasOwn(michiganPresets, name))
+    return { ...filter, species: (original.length ? original : items).map(({ name }) => name) }
+  }
   function matches() {
     const filter = $('category').value
     const collection = Object.hasOwn(collections, filter) ? collections[filter] : null
@@ -265,6 +275,7 @@ export function setupFilters(params, refresh) {
 
   return {
     matches,
+    forestFilters,
     activeFilters,
     query,
     setTags,

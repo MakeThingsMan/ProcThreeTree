@@ -269,7 +269,7 @@ export function setupLibrary(params, openAsset, onFilter) {
       return items
     },
     setTags: filters.setTags,
-    forestFilters: () => ({ ...filters.query(), species: items.map((item) => item.name) }),
+    forestFilters: () => filters.forestFilters(items),
     select(recipe, models) {
       filters.identify(recipe)
       cards.select(recipe.species, models)

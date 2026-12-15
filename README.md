@@ -20,7 +20,7 @@ Every tree comes from a recipe, so you can change its height, age, branches, bar
 
 | | |
 | --- | --- |
-| **[Pick from 1,444 models](docs/library/overview.md)** | 686 trees plus shrubs, flowers, crops, ferns, fungi and rocks, grouped by country and habitat. |
+| **[Pick from 1,536 models](docs/library/overview.md)** | 691 trees plus shrubs, flowers, crops, ferns, fungi and rocks, including [Michigan native gardens](docs/library/michigan.md). |
 | **[Shape and draw trees](docs/tutorials/draw-a-tree.md)** | Draw branches, grow a tree over time, or [describe it in English](docs/tutorials/describe-a-tree.md). |
 | **[Style materials](docs/tutorials/cel-shaded-tree.md)** | Procedural bark and leaves, with a shader graph for anything from PBR to anime. |
 | **[Build scenes](docs/tutorials/first-scene.md)** | Sculpt terrain, paint grass, plant forests, cut logs and light it all. |

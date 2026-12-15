@@ -3,6 +3,7 @@ import { getForestBuffers } from '../../src/forest/buffers.js'
 import { exportGroup } from '../export.js'
 import { tangentSpace, visibleGeometry } from '../model-export.js'
 import { exportCutout } from '../preferences.js'
+import { replacedByHedge } from './lurie.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import * as T from 'three'
 
@@ -21,6 +22,28 @@ export function meshletBundle(forest) {
   )
   files['scene.json'] = strToU8(manifest)
   return zipSync(files, { level: 0 })
+}
+
+// Survey beds have textured surfaces, paths and instanced scenery instead
+// of a terrain grid. Keep local transforms without reparenting live objects.
+function gardenMesh(source) {
+  const mesh = source.isReflector
+    ? new T.Mesh(source.geometry, new T.MeshStandardMaterial({ color: 0x779da5, roughness: 0.2 }))
+    : source.clone(false)
+  if (source.isReflector) T.Object3D.prototype.copy.call(mesh, source, false)
+  if (source.material?.isMeshLambertMaterial) {
+    const { color, map, alphaTest, side, vertexColors } = source.material
+    mesh.material = new T.MeshStandardMaterial({ color, map, alphaTest, side, vertexColors })
+  }
+  addGardenFeatures(source, mesh)
+  return mesh
+}
+
+function addGardenFeatures(source, mesh) {
+  for (const child of source.children) {
+    if (!child.visible || (child.material?.isShaderMaterial && !child.isReflector)) continue
+    mesh.add(gardenMesh(child))
+  }
 }
 
 // The studio extends its floor into the fog. Keep a little more than the
@@ -50,7 +73,9 @@ function groundMesh(floor) {
   geometry.deleteAttribute('trail')
   const mesh = new T.Mesh(geometry, floor.material)
   mesh.name = 'Ground'
-  return exportGroup({ name: 'Landscape', recipe: {}, children: [mesh] }).children[0]
+  const ground = exportGroup({ name: 'Landscape', recipe: {}, children: [mesh] }).children[0]
+  addGardenFeatures(floor, ground)
+  return ground
 }
 
 // The preview swaps distant meshes for impostors and can hide whole cells.
@@ -83,6 +108,7 @@ export async function forestGLB(forest, { ground, progress } = {}) {
         tints.setXYZ(offset++, colours[i], colours[i + 1], colours[i + 2])
     }
     instances += count
+    if (replacedByHedge(tree.recipe.species, ground)) continue
     const converted = exportGroup(tree, null, true, exportCutout())
     for (const part of converted.children) {
       // Supply the shared attributes directly instead of initialising a
@@ -97,12 +123,13 @@ export async function forestGLB(forest, { ground, progress } = {}) {
   }
   if (!group.children.length || instances !== forest.plan.instances.length)
     throw Error('Forest buffers do not match the placement plan')
-  if (ground) group.add(groundMesh(ground))
+  if (ground?.geometry.attributes.trail) group.add(groundMesh(ground))
   // Give importers the same normal-map basis. The converted geometry may
   // share a normal buffer with the live model, so normalise a private copy.
   for (const { geometry } of group.children) {
     geometry.setAttribute('normal', geometry.attributes.normal.clone())
     tangentSpace(geometry)
   }
+  if (ground && !ground.geometry.attributes.trail) group.add(gardenMesh(ground))
   return new GLTFExporter().parseAsync(group, { binary: true, includeCustomExtensions: true })
 }

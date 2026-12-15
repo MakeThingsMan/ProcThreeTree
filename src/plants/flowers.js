@@ -1,3 +1,4 @@
+import { herb } from './herb.js'
 import { wildflowerProfile, wildLeaves } from './wildflowers.js'
 import { projectedAtlas } from './crop-atlas.js'
 import { fieldHeads, fieldLeaves } from './field-flowers.js'
@@ -257,7 +258,7 @@ function cluster(brush, base, r, colour, plant) {
   const bract = form === 'bract',
     flat = form === 'umbel',
     lily = form === 'lily'
-  const count = plant.wild
+  const count = plant.s.tufted ? 48 : plant.wild
     ? flat
       ? 35
       : 46
@@ -302,7 +303,16 @@ function cluster(brush, base, r, colour, plant) {
       bead(shifted(tip, axis, 0.009), axis, 0.004, 0.003, new Color('#ffe394'))
       continue
     }
-    if (flat && plant.wild) {
+    // A dense cylindrical brush of disk florets rather than an open raceme.
+    if (plant.s.tufted) {
+      const axis = side.clone().addScaledVector(up, 0.65).normalize()
+      const tip = shifted(origin, axis, r)
+      bead(tip, axis, r * 0.65, r, colour)
+      for (let j = -2; j <= 2; j++) {
+        const ray = axis.clone().applyAxisAngle(up, j * 0.28)
+        blade(tip, up, ray, r * 0.82, r * 0.09, r * 0.76, 0, core, { panel: 1, rows: 3, cols: 2 })
+      }
+    } else if (flat && plant.wild) {
       // Common Yarrow forms a corymb of small groups at unequal heights.
       const group = Math.floor(k / 5),
         ray = k % 5
@@ -326,7 +336,7 @@ function cluster(brush, base, r, colour, plant) {
     const offset = flat ? r * 2.35 * Math.sqrt(t) : lily ? 0.068 : 0.041 * (1 - 0.76 * t)
     const joint = shifted(origin, side, offset).addScaledVector(
       axis,
-      flat ? 0.08 - 0.023 * t : lily ? 0.083 + 0.043 * rng() : 0.02,
+      plant.s.domed ? 0.094 - 0.062 * t : flat ? 0.08 - 0.023 * t : lily ? 0.083 + 0.043 * rng() : 0.02,
     )
     const outward = side
       .clone()
@@ -345,6 +355,18 @@ function foliage(brush, stem, plant, index) {
   if (plant.wild) return wildLeaves(brush, stem, plant, index)
   if (plant.s.stems) return fieldLeaves(brush, stem, plant, index)
   const { form, leaf, rng, p } = plant
+  if (p.species === 'Blue Flag Iris') {
+    // Interleaved sheaths in one plane per rhizome, shorter at either edge.
+    const root = stem(.015), angle = index * .23 + .22 * rng()
+    for (let j = -4; j <= 4; j++) {
+      const side = radial(angle + (j < 0 ? PI : 0) + .06 * rng())
+      const edge = Math.abs(j) / 4
+      brush.blade(shifted(root, side, .029 * edge), up, side,
+        .025 + .29 * edge ** 1.5, .014 + .003 * rng(), .94 - .29 * edge + .07 * rng(),
+        .08 * edge, tint(leaf, .78 + .39 * rng()), { shape: .34, flare: -.83, fold: .19, rows: 14 })
+    }
+    return
+  }
   const fan = ['iris', 'bells', 'torch'].includes(form),
     broad = form === 'bract',
     marsh = form === 'marsh' || form === 'fiveSpot'
@@ -493,6 +515,12 @@ function drawFlowers(p, batch, rng) {
   const wild = wildflowerProfile(p.species)
   const s = cover[p.species],
     form = s.form
+  if (p.season?.meadow && form === 'iris') return herb(p, { ...s, wetland: 'iris' }, batch, rng)
+  if (p.season && p.species === 'Wild Bergamot') {
+    return herb(p, { ...s, arrangement: 'opposite', nodes: 10, length: .115, width: .036,
+      shape: 'lance', head: 'bergamot', radius: .036, girth: .003 }, batch, rng)
+  }
+  if (s.arrangement || s.tuft) return herb(p, s, batch, rng)
   const brush = surfaces(batch, p)
   const special = fieldHeads[form] ?? { bells: bluebells, torch: poker, trout: troutLily }[form]
   const clustered = !!special || ['bract', 'raceme', 'spire', 'umbel', 'lily'].includes(form)
@@ -525,7 +553,7 @@ function drawFlowers(p, batch, rng) {
     const bend = radial(i * turn + phase + PI / 2)
     const stem = (t) => {
       const extent =
-        form === 'twin' ? 0.84 : wild ? 0.23 + (form === 'spire' ? 0.4 : 0.42) * t : 0.25 + 0.54 * t
+        form === 'twin' ? 0.84 : wild ? 0.23 + (form === 'spire' ? 0.4 : 0.42) * t : p.species === 'Blue Flag Iris' ? .37 + .065 * t : 0.25 + 0.54 * t
       const point = dir.clone().multiplyScalar(spread * extent + 0.026 * sin(t * PI))
       point.addScaledVector(bend, curve * sin(PI * t))
       point.y = height * t - 0.014
@@ -544,7 +572,8 @@ function drawFlowers(p, batch, rng) {
     foliage(brush, stem, plant, i)
     const head = stem(1)
     const r =
-      s.size * (0.9 + rng() * 0.34) * (form === 'wool' ? 1.32 : wild && form === 'daisy' ? 1.14 : 1)
+      // In the surveyed bed a Monarda head spans about 35 mm, not 14 cm.
+      (p.prairieMesh ? 0.017 : s.size) * (0.9 + rng() * 0.34) * (form === 'wool' ? 1.32 : wild && form === 'daisy' ? 1.14 : 1)
     const colour = tint(tips, 1 + (rng() - 0.5) * p.variation * 0.68)
     if (wild && (form === 'cup' || form === 'fringe') && i % 3 === 1) {
       const origin = stem(0.59)

@@ -1,3 +1,4 @@
+import { michiganCover } from '../michigan.js'
 import { plant, canopy, bush, flower, grass } from './recipe.js'
 import { crown } from '../regions.js'
 import { simple, spray, pinnate } from '../profiles.js'
@@ -63,7 +64,7 @@ export const usa = [
   plant(1004, 'New England Aster', 'Symphyotrichum novae-angliae', 'Northeast',
     'meadow prairie wetland', 'perennial violet autumn yellow',
     'Compare the tall leafy patch, narrow purple rays and warm orange centres.',
-    flower(1.146,.43,'#427333','#98369f','daisy',37,.049,'#ec9228',13,.138,.018,.93)),
+    { type: 'Flower', recipe: michiganCover['New England Aster'] }),
   plant(1005, 'Atlantic White Cedar', 'Chamaecyparis thyoides', 'Southeast',
     'coastal swamp bog wetland', 'evergreen scale slender',
     'Look for a long clear stem with fine vertical ridges and dense blue-green fans near the tips.',
@@ -74,7 +75,7 @@ export const usa = [
   plant(1006, 'Lanceleaf Coreopsis', 'Coreopsis lanceolata', 'Southeast',
     'dry meadow prairie open', 'perennial yellow summer',
     'Compare the toothed tips on the golden rays and the narrow lance-shaped leaves.',
-    flower(.514,.542,'#517339','#ffcb15','tickseed',8,.088,'#de7e12',8,.229,.025,.867)),
+    { type: 'Flower', recipe: michiganCover['Lanceleaf Coreopsis'] }),
   plant(1007, 'Little Bluestem', 'Schizachyrium scoparium', 'Great Plains',
     'prairie dry grassland', 'perennial clumping blue-green fluffy',
     'Check the narrow blue-green clump and pale seed clusters held above the blades.',
@@ -82,7 +83,7 @@ export const usa = [
   plant(1008, 'Prairie Smoke', 'Geum triflorum', 'Great Plains',
     'prairie meadow dry', 'pink nodding perennial divided',
     'Look for divided basal leaves and nodding rose-coloured heads in small groups.',
-    flower(.351,.632,'#497133','#b54d66','smoke',5,.061,'#f6c3ad',6,.267,.053,.694)),
+    { type: 'Flower', recipe: michiganCover['Prairie Smoke'] }),
   plant(1009, 'Velvet Mesquite', 'Neltuma velutina', 'Southwest',
     'desert wash dry woodland', 'deciduous umbrella bipinnate',
     'Inspect the broad low canopy and the two levels of division on the fine leaves.',

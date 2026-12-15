@@ -1,3 +1,4 @@
+import { bank } from '../../src/forest/bed.js'
 import * as T from 'three'
 import { groundSettings, groundSample, generateGroundMaps } from '../../src/ground.js'
 import { grassGeometry, grassMaterial, groundMaterial } from '../../src/grass.js'
@@ -21,8 +22,18 @@ export function defaultGround(plan) {
   })
 }
 
-export function terrainMaterial(p) {
+export function terrainMaterial(p, bed) {
   const maps = generateGroundMaps(p)
+  if (bed === 'wood') {
+    // Cool the rust-coloured fragments without muting moss greens.
+    const pixels = maps.albedo.image.data
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] <= pixels[i + 1]) continue
+      pixels[i] *= 0.69
+      pixels[i + 1] *= 0.87
+      pixels[i + 2] *= 1.32
+    }
+  }
   const ground = groundMaterial(maps, true)
   // The winding trail has its own bare soil sample. Keep the texture scale
   // locked to world metres as the forest grows from a few trees to thousands.
@@ -56,14 +67,16 @@ export function terrainMaterial(p) {
 // A camera-centred grid of world cells. Only new camera cells change the
 // instance buffers. All other frames update two wind uniforms. Distant
 // blades collapse into the matching soil texture at the edge of the grid.
-export function grassField({ site }, p) {
+export function grassField({ site, config }, p) {
   const field = new T.Group()
   const mobile = p.quality === 'mobile' || matchMedia('(pointer:coarse)').matches
   const matrix = new T.Matrix4(),
     color = new T.Color(),
     sample = {}
   const short = p.height < 0.13
-  const bands = mobile
+  const bands = config?.bed
+    ? [[0, 3, config.bed === 'wet' ? 4 : config.bed === 'prairie' ? 5 : 2, 'mobile'], [3, 7, config.bed === 'prairie' ? 3 : 1, 'mobile']]
+    : mobile
     ? [
         [0, 4, short ? 4 : 2, 'mobile'],
         [4, 16, 1, 'mobile'],
@@ -106,6 +119,7 @@ export function grassField({ site }, p) {
           )
             continue
           if (trailDistance(site, x, z) < site.trailWidth * (0.79 + rand() * 0.28)) continue
+          if (site.channel && bank(site, x, z) < .06) continue
           groundSample(p, x / p.size + 0.5, 0.5 - z / p.size, sample)
           if (rand() >= sample.cover * Math.sqrt(p.density / 150)) continue
           const y = forestHeight(site, x, z) - soilY - 0.008

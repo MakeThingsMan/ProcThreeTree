@@ -27,6 +27,8 @@ import './theme.css'
 import { setupThemes } from './themes.js'
 import { treeLights, isLitSpecies } from './tree-lights.js'
 import { rememberTree } from './scene-recovery.js'
+import { phenologyId } from '../src/phenology.js'
+import { plantCalendar } from './plant-calendar.js'
 import { modelEffects } from './effects.js'
 import { spritePanel } from './sprites/panel.js'
 import { setupLibrary } from './library.js'
@@ -1504,6 +1506,13 @@ function renderInspector() {
     root.append(launch)
   }
   if (tab === 'shape') {
+    if (phenologyId(recipe.species)) {
+      plantCalendar(root, recipe, 'calendarOn', (done) => {
+        clearTimeout(pending)
+        if (done) return rebuild()
+        pending = setTimeout(() => rebuild(), 110)
+      }, record, flush)
+    }
     const habit = document.createElement('div')
     habit.id = 'habit'
     if (kind !== 'tree') {

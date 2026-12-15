@@ -57,7 +57,7 @@ export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index
     return
   }
   if (form === 'twin') return runner({ blade, tube }, stem, { leaf, rng }, index)
-  const basal = basalLeaves(form)
+  const basal = !s.opposite && basalLeaves(form)
   if (form === 'bunchberry' || form === 'mayflower' || form === 'dahlia') {
     // Six near-horizontal leaves just below the bunchberry bracts. On
     // mayflower only two broad leaves flank a much taller raceme.
@@ -114,13 +114,13 @@ export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index
     return
   }
   const whorl = form === 'whorl'
-  const pairs =
+  const pairs = s.opposite ||
     form === 'whorlTube' ||
     form === 'lip' ||
     form === 'gentian' ||
     form === 'dianthus' ||
     form === 'felicia'
-  const dissected = [
+  const dissected = s.divided || [
     'star',
     'meadowRue',
     'buttercup',
@@ -132,14 +132,23 @@ export function fieldLeaves({ blade, tube }, stem, { s, leaf, rng, form }, index
     'smoke',
     'anemone',
   ].includes(form)
-  const count = whorl ? 3 : form === 'snowdrop' ? 2 : basal ? 5 : pairs ? 10 : 7
+  const count = s.whorled ? 16 : whorl ? 3 : form === 'snowdrop' ? 2 : basal ? 5 : pairs ? 10 : 7
   for (let i = 0; i < count; i++) {
-    const a =
-      index * turn +
-      (whorl ? (2 * PI * i) / 3 : pairs ? PI * i + (PI / 2) * Math.floor(i / 2) : i * turn)
+    const a = s.whorled
+      ? index * turn + (i * PI) / 2 + Math.floor(i / 4) * turn
+      : index * turn +
+        (whorl ? (2 * PI * i) / 3 : pairs ? PI * i + (PI / 2) * Math.floor(i / 2) : i * turn)
     const ray = new Vector3(cos(a), 0, sin(a))
     const point = stem(
-      whorl ? 0.69 : basal ? 0.026 : pairs ? 0.12 + 0.15 * Math.floor(i / 2) : 0.06 + i * 0.109,
+      s.whorled
+        ? 0.15 + 0.19 * Math.floor(i / 4)
+        : whorl
+          ? 0.69
+          : basal
+            ? 0.026
+            : pairs
+              ? 0.12 + 0.15 * Math.floor(i / 2)
+              : 0.06 + i * 0.109,
     )
     const l = s.bladeLength * (0.84 + 0.3 * rng()) * (basal || whorl ? 1 : 1 - 0.045 * i)
     const tint = leaf.clone().multiplyScalar(0.72 + 0.51 * rng())

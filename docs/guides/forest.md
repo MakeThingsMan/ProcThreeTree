@@ -4,6 +4,12 @@
 
 ![A winding trail through birch, spruce and pine in TreeGen Studio](../images/forest-studio.webp)
 
+## Garden detail
+
+In Forest, aim the orbit view at the part of the bed you want to inspect. Change **Near plants** from **Off** to **Full detail · 24**. This fixes the nearest 24 plants to that ground focus at closeup quality. Choose 12 for heavy models or 48 for a wider patch. In renderer-backed Michigan beds, `forest.updateLOD(camera)` (automatic in Studio) shifts detail to the closest visible plants, checking at most every 100 ms with a 15% retention margin. No planting or atlas rebuild is needed. Other beds use the saved focus; toggle off and on to refocus. Projects save the focus.
+
+`planForest(query, { nearDetail: true })` and `createForest` use the nearest 24 non-rock instances to the origin. Use `nearDetail: { x: 1, z: -2, cap: 12 }` for a different horizontal focus in metres and integer budget (1–48). Omit or set false for the original layout and model list. Promoted instances share a closeup recipe per original model; pass the entire recipe to `createForestModel` to skip mesh reduction. Other instances retain the usual geometry settings. This limits plant count, not triangles; costs vary by species and variants. Existing distant impostors still apply in large stands.
+
 ## Tree age and site
 
 [Try a young boreal forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&tags=boreal&age=18). **Tree growth** applies a shared age and site to the tree models. Mixed stands retain their original shrubs, grasses and flowers. The [growth guide](growth.md) covers the settings and how to use them in `createForest` and `planForest`.
@@ -64,7 +70,7 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | --- | --- | --- |
 | seed | 734 | Integer 0–999999. Each block of 100 shares a layout. |
 | count | 96 | 1–100,000 placements |
-| speciesLimit | 4 | 1–1,444 assets, capped by matches and count |
+| speciesLimit | 4 | 1–1,536 assets, capped by matches and count |
 | species | All matches | Optional array of allowed species names |
 | epiphytes | Off | [Attach plants to branches](../library/ecuador.md#javascript) on each shared tree model |
 | variant | Species default | Use a compatible [growth variant](../library/plants.md) |

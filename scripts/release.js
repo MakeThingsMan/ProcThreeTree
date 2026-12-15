@@ -27,6 +27,7 @@ function archive(filename, files) {
   downloads.push(filename)
 }
 const modelNotices = {
+  'Michigan-textures.md': readFileSync('docs/library/michigan-textures.md'),
   'tree-prompt/LICENSE-2.0.txt': readFileSync('editor/tree-prompt/LICENSE-2.0.txt'),
   'tree-prompt/NOTICE.md': readFileSync('editor/tree-prompt/NOTICE.md'),
 }

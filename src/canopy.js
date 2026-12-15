@@ -1,3 +1,4 @@
+import { nativeLeaf, folded, compound } from './plants/native-leaves.js'
 import { organShape, customOrgan } from './designer.js'
 import { Vector3 as V, Color } from 'three'
 import { bladeContours } from './maps.js'
@@ -17,8 +18,11 @@ const offset = (p, axis, distance) => p.clone().addScaledVector(axis, distance)
 // The original grid stays at the front of the vertex buffer for LOD sampling.
 // Only the index buffer changes for the selected sprays. This also avoids a
 // second material, a second draw, or advancing either of the growth RNGs.
-export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
+export function detailCanopy(p, crown, count, stride, Batch, regions = [], bladeTriangles = crown.triangles) {
   const data = { bladeStride: stride }
+  // Score the exposed face from the elevated foliage inspection angle.
+  const inspection = p.leafImages && p.species === 'Sassafras'
+    ? new V(.4, .8, 1).normalize() : view
   const form = organShape(p)
   const profile = foliageProfile(p)
   const organRecipe = customOrgan(p)
@@ -43,7 +47,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
     s = new V(),
     normal = new V()
   const edge = new V()
-  const originalTris = crown.triangles / count
+  const originalTris = bladeTriangles / count
   for (let i = 0; i < count; i++) {
     const k = i * stride
     const tile = tileAt(k)
@@ -55,7 +59,10 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
     if (fan) s.fromArray(crown.pos, 3 * (tip + 24)).sub(point(tip - 24))
     else s.fromArray(crown.pos, 3 * (k + 2)).sub(edge.fromArray(crown.pos, 3 * k))
     normal.crossVectors(s, d).normalize()
-    const score = b.dot(view) + 0.55 * d.dot(view) + d.length() * 0.84 * abs(normal.dot(view))
+    const lobed = nativeLeaf(p)?.veins === 'trinerved' && tile === 2
+    const alignment = abs(normal.dot(inspection))
+    const score = (lobed ? p.height : 0) + b.dot(inspection) + 0.55 * d.dot(inspection)
+      + d.length() * (inspection === view ? 0.84 : 3.2) * alignment
     if (!best[organ] || score > best[organ].score) best[organ] = { i, score }
     if (!fan) candidates.push(i)
     if (organ) organs.push(i)
@@ -137,6 +144,12 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
       start = detail.triangles * 3
     const { base, dir, len, green } = item
     if (item.organ) treeBloom(brush, organRecipe, item)
+    else if (nativeLeaf(p)?.leaflets) compound(detail,brush,nativeLeaf(p),item)
+    else if (nativeLeaf(p)) {
+      const spec = nativeLeaf(p)
+      folded(detail, spec, base, dir, item.side, len, item.width, item.tint, item.tile)
+      brush.tube(base, offset(base, dir, len * spec.petiole), len * 0.009, len * 0.006, green, 5)
+    }
     else if (conifer) meshConifer(detail, brush, plan(item.tile), item)
     else if (profile.pairs || profile.scales) spray(brush, p, profile, item)
     else if (profile.fingers || p.shape === 'raceme') fingers(brush, profile, item)
@@ -203,6 +216,11 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
       if (dst < i * step) crown.idx.copyWithin(dst, i * step, (i + 1) * step)
       dst += step
     }
+  // Dogwood fruit follows the uniform cards and must not enter their stride.
+  if (bladeTriangles < crown.triangles) {
+    crown.idx.copyWithin(dst, bladeTriangles * 3, crown.triangles * 3)
+    dst += (crown.triangles - bladeTriangles) * 3
+  }
   for (const key of ['leafRange', 'organRange']) if (data[key]) data[key][0] += dst
   const g = detail.geometry()
   g.computeVertexNormals()

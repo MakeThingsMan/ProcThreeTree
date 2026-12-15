@@ -1,4 +1,5 @@
 import { assetKind } from '../src/catalog.js'
+import { resolveSpecies } from '../src/plants/names.js'
 import { rules } from '../src/rules.js'
 import { rootSiteSettings } from '../src/root-site.js'
 import { readQuality, readCamera } from './scene-play-settings.js'
@@ -73,7 +74,7 @@ export function readScene(input) {
     return value
   })
   const recipe = (v) => {
-    if (!object(v) || assetKind[v.species] !== 'tree') throw Error('Unknown tree prefab.')
+    if (!object(v) || assetKind[resolveSpecies(v.species)] !== 'tree') throw Error('Unknown tree prefab.')
     return rules(v)
   }
   const nameOf = (v) => {
