@@ -115,7 +115,7 @@ export const arboretum = [
   ["Sugar Pine","Pinus lambertiana","north-america usa california","mountain forest","plume",30,79,33,31,24,"furrowed","#74574c","pine",407,7,5,22,"#355e44","evergreen cone-bearing"],
   ["Jeffrey Pine","Pinus jeffreyi","north-america usa california","mountain dry","cone",26,61,28,26,28,"plate","#955d40","pine",414,8,3,28,"#486239","evergreen"],
   ["Coulter Pine","Pinus coulteri","north-america usa california","mountain dry","windswept",18,57,26,39,18,"furrowed","#63463b","pine",468,6,3,33,"#53664d","evergreen cone-bearing"],
-  ["Torrey Pine","Pinus torreyana","north-america usa california","coastal dry","windswept",11,44,24,63,15,"plate","#81573d","pine",472,6,5,36,"#607053","evergreen"],
+  ["Torrey Pine","Pinus torreyana","north-america usa california","coastal dry","windswept",11,44,24,63,15,"furrowed","#724739","pine",472,6,5,36,"#607053","evergreen"],
   ["Knobcone Pine","Pinus attenuata","north-america usa california","dry chaparral","plume",12,29,21,32,20,"scaly","#855f4b","pine",337,7,3,21,"#587040","evergreen cone-bearing"],
   ["Bishop Pine","Pinus muricata","north-america usa california","coastal forest","windswept",14,39,29,52,17,"block","#684a3b","pine",353,8,2,25,"#3d6045","evergreen"],
   ["Western White Pine","Pinus monticola","north-america canada usa","mountain forest","cone",28,55,27,24,31,"scaly","#6c6053","pine",341,9,5,22,"#436c53","evergreen silver"],
