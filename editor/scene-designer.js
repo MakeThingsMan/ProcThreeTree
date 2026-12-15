@@ -78,6 +78,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   let scene = newScene(), selected = new Set(), active = false, edit = null, land, forest,
     revision = 0, snapshot, recovery = true, savedCamera, gesture, preview, lastPlan, lastModels, lastAtlases
   let modelByEntity = new Map()
+  let rootSelected = true
   let authoring, runtime, paused = false, seconds = 0, pendingBuild, buildError
   const allItems = () => [...scene.entities,...scene.objects]
   const editable = () => active && !authoring && !components.play.previewing()
@@ -172,6 +173,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     select,
     editable,
     selected: entities,
+    sceneSelected: () => rootSelected,
     current: () => scene,
     run: history.run,
     playing: () => !!authoring,
@@ -282,15 +284,17 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       btn.setAttribute('aria-pressed', String(btn.dataset.transform === mode))
     invalidate()
   }
-  function select(ids, event = {}) {
+  function select(ids, event = {}, root = false) {
     if (authoring) return
     if (painter.tool) painter.cancel()
     project.clear()
+    rootSelected = root
     selected = selectEntities(selected, ids, event.ctrlKey || event.metaKey ? 'toggle' : event.shiftKey ? 'add' : 'replace')
     refreshSelection(false)
   }
   function refreshSelection(redrawHierarchy = true) {
     const items = entities()
+    if (items.length) rootSelected = false
     markers.clear()
     for (const e of items) {
       const box = bounds(e)
@@ -310,12 +314,24 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       pivot.updateMatrixWorld()
       gizmo.attach(pivot)
     }
-    inspect(items, items[0] && (items[0].name ?? items[0].override?.species ?? assetName(prefabMap().get(items[0].prefab))))
+    inspect(items, items[0] && (items[0].name ?? items[0].override?.species ?? assetName(prefabMap().get(items[0].prefab))), rootSelected)
     $('sceneMakePrefab').hidden = !items.some(o=>o.prefab)
     $('sceneCount').textContent = (scene.entities.length + scene.objects.length).toLocaleString()
+    const terrainSelected = !rootSelected && !items.length
+    const prefabs = prefabMap()
+    const hasTree = items.some(e => prefabs.get(e.prefab)?.recipe)
+    $('sceneRoot').ariaPressed = String(rootSelected)
+    $('sceneGround').ariaPressed = String(terrainSelected)
+    $('sceneTitle').textContent = scene.name
+    $('sceneTitleEdit').value = scene.name
+    $('sceneSummary').textContent = `${scene.entities.length + scene.objects.length} objects · ${scene.prefabs.length} prefabs · ${scene.terrain.size} m terrain`
+    for (const key of ['sceneIdentity', 'sceneEnvironment', 'sceneNavigation', 'component-roots'])
+      $(key).hidden = !rootSelected
+    for (const key of ['sceneContext', 'component-rocks']) $(key).hidden = !terrainSelected
+    $('component-materials').hidden = !rootSelected && !items.some(e => e.prefab)
+    $('planting').hidden = !terrainSelected && !hasTree
+    $('rootFit').hidden = !rootSelected && !hasTree
     components.refresh()
-    $('sceneGround').ariaPressed = String(!items.length)
-    $('sceneContext').hidden = !!items.length
     painter.refresh()
     $('sceneHint').textContent = painter.tool ? $('terrainHint').textContent : items.length
       ? items.length + ' selected · Right-click to create an object'
@@ -740,12 +756,19 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     btn.onclick = () => transformMode(btn.dataset.transform)
   $('sceneFrame').onclick = () => frame()
   $('sceneAll').onclick = () => frame(true)
-  $('sceneGround').onclick = () => {
-    select([])
+  $('sceneTitleEdit').onchange = ({target}) => {
+    const name = target.value.trim()
+    target.value = name || scene.name
+    if (name && name !== scene.name) history.run({ settings: { name: delta(scene.name, name) } })
+  }
+  function inspectWorld(root) {
+    select([], {}, root)
     $('sceneInspector').closest('main')?.classList.remove('hide-right', 'maximized')
-    $('terrainTools').closest('details').open = true
+    if (!root) $('terrainTools').closest('details').open = true
     $('sceneInspector').querySelector('.dockScroll').scrollTop = 0
   }
+  $('sceneRoot').onclick = () => inspectWorld(true)
+  $('sceneGround').onclick = () => inspectWorld(false)
   $('sceneSpace').onclick = () => {
     local = !local
     gizmo.setSpace(local ? 'local' : 'world')
@@ -840,6 +863,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
         notify('Could not restore the last scene. Open a saved scene JSON to recover it.')
       }
       selected.clear()
+      rootSelected = true
       history.clear()
       collapsed.clear()
       models.retain(scene.models)

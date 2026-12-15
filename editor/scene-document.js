@@ -20,6 +20,7 @@ const daylight = { sun: 2.9, azimuth: -53, sky: 2.15, shadows: true }
 export const newScene = () => ({
   kind: 'treegen-scene',
   version: 1,
+  name: 'Scene',
   environment: { ...daylight },
   models: [],
   objects: [],
@@ -160,6 +161,7 @@ export function readScene(input) {
     return { ...b, palette }
   })
   return { kind: input.kind, version: 1, environment: { ...environment }, terrain: readTerrain(terrain),
+    name: input.name === undefined ? 'Scene' : nameOf(input.name),
     quality:readQuality(input.quality), lighting:readLighting(input.lighting), cameraId, objects, materials, blueprints,
     rootNetwork: readRootNetwork(input.rootNetwork),
     models, prefabs: p, entities: e, brushes, liveRoots: input.liveRoots ?? true }

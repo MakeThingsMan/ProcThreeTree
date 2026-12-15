@@ -62,7 +62,11 @@ body.sceneDesigner main:is(.hide-bottom,.maximized) #sceneAssets { display: none
 .dockSearch input { width: 100%; color: var(--ink); outline: 0 }
 .dockSearch input::placeholder { color: var(--muted) }
 #sceneAssets .dockSearch { width: min(33%, 300px); margin: 0 }
-.sceneRoot { background: var(--well); padding: 5px 9px; font-weight: 600 }
+.sceneRoot { background: var(--well); padding: 4px; font-weight: 600; flex-shrink: 0 }
+body.sceneDesigner #sceneRoot { flex: 1; min-width: 0; justify-content: start }
+#sceneTitle, #sceneName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#sceneRoot svg { flex-shrink: 0; color: var(--accent) }
+#sceneInspector [hidden] { display: none !important }
 #sceneEntities,.dockScroll,#sceneFolders,#scenePrefabs { min-height: 0; overflow: auto; overscroll-behavior: contain }
 #sceneEntities { padding-bottom: 10px }
 .scenePanel summary { padding: 0 9px; height: 25px; gap: 6px; font-size: 12px; font-weight: 490; letter-spacing: normal; background: none; margin: 0; border: none }

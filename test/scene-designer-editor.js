@@ -59,6 +59,15 @@ window.addEventListener('load', async () => {
     drop('English Oak', 0, 0)
     const placed = await save()
     check(placed.kind === 'treegen-scene' && placed.entities.length === 1, 'Drag did not place a tree')
+    check(el('sceneEnvironment').hidden && el('sceneContext').hidden, 'Tree inspector shows global controls')
+    el('sceneRoot').click()
+    check(!el('sceneEnvironment').hidden && el('sceneContext').hidden && el('sceneTransform').hidden,
+      'Scene root did not select global settings')
+    el('sceneTitleEdit').value = 'Woodland test'
+    el('sceneTitleEdit').dispatchEvent(new Event('change'))
+    check((await save()).name === 'Woodland test', 'Scene name not saved')
+    el('undo').click()
+    check(el('sceneTitle').textContent === placed.name, 'Scene rename not undoable')
     el('sceneSky').value = '1'
     el('sceneSky').oninput()
     el('sceneSky').onchange()
@@ -120,6 +129,7 @@ window.addEventListener('load', async () => {
       'Placing the variant lost the seed')
     el('undo').click()
     el('sceneGround').click()
+    check(!el('sceneContext').hidden && el('sceneEnvironment').hidden, 'Terrain inspector did not switch')
     el('landSize').value = 512
     el('landResolution').value = '129'
     el('landResize').click()
@@ -202,6 +212,7 @@ window.addEventListener('load', async () => {
     check(!(await save()).rootNetwork, 'Root removal failed')
     el('undo').click()
     create('Scatter rocks…')
+    check(!el('component-rocks').hidden, 'Rock tools hidden after context menu')
     await el('component-rocks').querySelector('button').onclick()
     const rocks = await save()
     check(rocks.models.length === 1 && rocks.entities.length > planted.entities.length + 1, 'No shared rock batch')

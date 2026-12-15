@@ -137,7 +137,7 @@ export function install(ctx) {
   }
   function refresh() {
     if (!panel.open) return
-    if (!ctx.editable()) return exit()
+    if (!ctx.editable() || ctx.inspector.hidden) return exit()
     if (busy) return
     point ??= ctx.controls.target.clone()
     const settings = { scatter: fields.mode.value === 'Scatter' }
@@ -209,6 +209,7 @@ export function install(ctx) {
   for (const mode of ['Single', 'Scatter']) {
     ctx.menu(mode === 'Single' ? 'Rock…' : 'Scatter rocks…', (position) => {
       if (busy) return
+      ctx.select?.([])
       point = position
       fields.mode.value = mode
       panel.open = true

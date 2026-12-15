@@ -162,7 +162,10 @@
       <section id="sceneHierarchy" class="scenePanel">
         <div class="dockTitle"><h2>@GitFork Hierarchy</h2><span id="sceneCount"></span><button data-dock="left" title="Hide hierarchy">@PanelLeftClose</button></div>
         <label class="dockSearch">@Search <input id="sceneSearch" type="search" placeholder="Search hierarchy" aria-label="Search hierarchy" /></label>
-        <div class="sceneRoot">@Boxes Scene <button id="addObject">@Plus Create</button></div>
+        <div class="sceneRoot">
+          <button id="sceneRoot" aria-pressed="true" title="Scene settings">@Boxes <span id="sceneTitle">Scene</span></button>
+          <button id="addObject">@Plus Create</button>
+        </div>
         <div id="objectMenu" popover="auto" role="menu" aria-label="Create object"></div>
         <button id="sceneGround">@Mountain Terrain</button>
         <div id="sceneEntities"></div>
@@ -172,6 +175,10 @@
         <div class="dockTitle"><h2>@SlidersHorizontal Inspector</h2><button data-dock="right" title="Hide inspector">@PanelRightClose</button></div>
         <div class="dockScroll">
           <div id="sceneObject">@Mountain <strong id="sceneName">Terrain</strong></div>
+          <div id="sceneIdentity">
+            <label>Name<input id="sceneTitleEdit" maxlength="100" required /></label>
+            <p id="sceneSummary" class="sceneEmpty"></p>
+          </div>
           <details id="sceneTransform" open>
             <summary>@Move Transform</summary>
             <div id="sceneXYZ"></div>

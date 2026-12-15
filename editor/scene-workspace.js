@@ -59,10 +59,10 @@ export function transformInspector(change) {
     }
     $('sceneXYZ').append(field)
   }
-  return (items, label) => {
+  return (items, label, root) => {
     $('sceneTransform').hidden = !items.length
-    $('sceneObject').firstElementChild.outerHTML = svg(items.length ? 'Box' : 'Mountain')
-    $('sceneName').textContent = items.length > 1 ? items.length + ' objects' : label || 'Terrain'
+    $('sceneObject').firstElementChild.outerHTML = svg(items.length ? 'Box' : root ? 'Boxes' : 'Mountain')
+    $('sceneName').textContent = items.length > 1 ? items.length + ' objects' : label || (root ? 'Scene' : 'Terrain')
     if (!items.length) return
     for (const { prop, axis, input, k } of fields) {
       const value = items[0][prop][axis]
