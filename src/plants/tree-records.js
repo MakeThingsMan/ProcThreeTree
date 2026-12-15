@@ -168,7 +168,7 @@ export const arboretum = [
   ["Sugarberry","Celtis laevigata","north-america usa","wetland floodplain","broad",18,58,27,56,18,"fine","#999084","pointed",213,8,11,21,"#53782d","deciduous"],
   ["White Ash","Fraxinus americana","north-america canada usa","temperate forest","oval",24,62,37,43,18,"diamond","#716754","compound",429,3,0,32,"#446c31","deciduous opposite"],
   ["Green Ash","Fraxinus pennsylvanica","north-america canada usa","riparian woodland","vase",19,47,27,46,16,"diamond","#756955","compound",403,4,0,27,"#476734","deciduous opposite"],
-  ["Black Ash","Fraxinus nigra","north-america canada usa","wetland forest","column",18,36,32,28,17,"plate","#726a5d","compound",371,5,0,31,"#467137","deciduous opposite"],
+  ["Black Ash","Fraxinus nigra","north-america canada usa","wetland forest","column",18,36,32,28,17,"plate","#8b8477","compound",371,5,0,31,"#467137","deciduous opposite"],
   ["Pumpkin Ash","Fraxinus profunda","north-america usa","wetland forest","tower",24,69,35,41,17,"diamond","#888174","compound",438,4,0,36,"#51763b","deciduous opposite"],
   ["Butternut","Juglans cinerea","north-america canada usa","temperate woodland","open",16,51,26,59,14,"shaggy","#8e806f","compound",347,7,0,37,"#6c853c","deciduous"],
   ["Pecan","Carya illinoinensis","north-america usa","floodplain orchard","dome",24,74,28,54,19,"shaggy","#7b6c5b","compound",379,6,0,35,"#476433","deciduous edible"],

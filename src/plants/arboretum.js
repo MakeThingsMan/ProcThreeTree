@@ -107,6 +107,7 @@ const barkDetails = {
   'Pyrenean Oak': { grooveScale: 0.78, grooveDepth: 1.36 },
   'Shortleaf Pine': { grooveScale: 1.14, grooveDepth: 0.88 },
   'Red Spruce': { grooveScale: 0.79, grooveDepth: 0.94 },
+  'Black Ash': { grooveScale: 0.69, grooveDepth: 0.71 },
 }
 
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
