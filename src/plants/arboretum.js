@@ -25,6 +25,7 @@ const habits={
 }
 const bladeDetails = {
   'Hungarian Oak': { lobed: true, depth: 0.71, secondary: 0.055, petiole: 0.042 },
+  'Pyrenean Oak': { lobed: true, depth: 0.68, secondary: 0.082, petiole: 0.105 },
   'Pin Oak': { deepSinus: true, sweep: 0.084, petiole: 0.209 },
   'Scarlet Oak': { deepSinus: true, sweep: 0.12, petiole: 0.201 },
   'Shumard Oak': { deepSinus: true, sweep: 0.13, petiole: 0.173 },
