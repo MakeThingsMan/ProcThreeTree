@@ -9,6 +9,8 @@ import { modelInstances } from './scene-models.js'
 import { landscape } from './scene-landscape.js'
 import { brushes } from './scene-brushes.js'
 import { treeSite, plantedRecipe, terrainSample } from './scene-terrain.js'
+import { grassLayer } from './scene-grass.js'
+import { chunks, chunkDimensions } from './scene-chunks.js'
 import { newScene, readScene, packScene, sceneByteLimit, sceneHistory, selectEntities } from './scene-document.js'
 import { sceneComponents } from './scene-components.js'
 import { placeGenerated } from './scene-props.js'
@@ -35,6 +37,9 @@ const setTransform = (object, entity) => {
 export function sceneDesigner({ renderer, camera, controls, invalidate, notify, historyChanged, editRecipe, restoreRecipe }) {
   const canvas = renderer.domElement
   const world = new T.Scene()
+  const patches = new T.Group()
+  patches.name = 'Grass'
+  const cover = grassLayer(patches)
   world.background = new T.Color(0xb6cfe2)
   world.fog = new T.FogExp2(0xb6cfe2, .003)
   const ambient = new T.HemisphereLight(0xf2f7ff, 0x647755, 2.15)
@@ -78,6 +83,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   let scene = newScene(), selected = new Set(), active = false, edit = null, land, forest,
     revision = 0, snapshot, recovery = true, savedCamera, gesture, preview, lastPlan, lastModels, lastAtlases
   let modelByEntity = new Map()
+  let rootSelected = true
   let authoring, runtime, paused = false, seconds = 0, pendingBuild, buildError
   const allItems = () => [...scene.entities,...scene.objects]
   const editable = () => active && !authoring && !components.play.previewing()
@@ -96,6 +102,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     scene = update(scene)
     if (command.settings?.terrain) terrain()
     if (command.terrain) land.update(scene.terrain,command.terrain[0].keys())
+    if (command.terrain || command.settings?.grass || command.settings?.quality)
+      cover.update(scene, command.terrain?.[0].keys())
     if (scene.environment !== previous) {
       light(scene.environment)
       components.lights.refresh()
@@ -144,6 +152,10 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     return scene.entities.filter(e => !e.hidden && props.has(e.prefab)).map(bounds)
   }
   const painter = brushes({current:()=>scene, selected:entities, project, id, run:history.run, notify,
+    previewGrass(grass) {
+      cover.update({...scene,grass})
+      invalidate()
+    },
     land:()=>land, invalidate, boxes, activate(tool) {
       if (!tool) return transformMode('translate')
       $('sceneHint').textContent = $('terrainHint').textContent
@@ -172,6 +184,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     select,
     editable,
     selected: entities,
+    sceneSelected: () => rootSelected,
     current: () => scene,
     run: history.run,
     playing: () => !!authoring,
@@ -262,6 +275,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       land.dispose()
     }
     land = landscape(scene.terrain)
+    land.group.add(patches)
+    cover.update(scene)
     world.add(land.group)
     grid()
     const extent = scene.terrain.size * .55
@@ -283,15 +298,17 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       btn.setAttribute('aria-pressed', String(btn.dataset.transform === mode))
     invalidate()
   }
-  function select(ids, event = {}) {
+  function select(ids, event = {}, root = false) {
     if (authoring) return
     if (painter.tool) painter.cancel()
     project.clear()
+    rootSelected = root
     selected = selectEntities(selected, ids, event.ctrlKey || event.metaKey ? 'toggle' : event.shiftKey ? 'add' : 'replace')
     refreshSelection(false)
   }
   function refreshSelection(redrawHierarchy = true) {
     const items = entities()
+    if (items.length) rootSelected = false
     markers.clear()
     for (const e of items) {
       const box = bounds(e)
@@ -311,12 +328,24 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       pivot.updateMatrixWorld()
       gizmo.attach(pivot)
     }
-    inspect(items, items[0] && (items[0].name ?? items[0].override?.species ?? assetName(prefabMap().get(items[0].prefab))))
+    inspect(items, items[0] && (items[0].name ?? items[0].override?.species ?? assetName(prefabMap().get(items[0].prefab))), rootSelected)
     $('sceneMakePrefab').hidden = !items.some(o=>o.prefab)
     $('sceneCount').textContent = (scene.entities.length + scene.objects.length).toLocaleString()
+    const terrainSelected = !rootSelected && !items.length
+    const prefabs = prefabMap()
+    const hasTree = items.some(e => prefabs.get(e.prefab)?.recipe)
+    $('sceneRoot').ariaPressed = String(rootSelected)
+    $('sceneGround').ariaPressed = String(terrainSelected)
+    $('sceneTitle').textContent = scene.name
+    $('sceneTitleEdit').value = scene.name
+    $('sceneSummary').textContent = `${scene.entities.length + scene.objects.length} objects · ${scene.prefabs.length} prefabs · ${chunks(scene.terrain).length} × ${chunkDimensions(scene.terrain).size} m terrain`
+    for (const key of ['sceneIdentity', 'sceneEnvironment', 'sceneNavigation', 'component-roots'])
+      $(key).hidden = !rootSelected
+    for (const key of ['sceneContext', 'component-rocks']) $(key).hidden = !terrainSelected
+    $('component-materials').hidden = !rootSelected && !items.some(e => e.prefab)
+    $('planting').hidden = !terrainSelected && !hasTree
+    $('rootFit').hidden = !rootSelected && !hasTree
     components.refresh()
-    $('sceneGround').ariaPressed = String(!items.length)
-    $('sceneContext').hidden = !!items.length
     painter.refresh()
     $('sceneHint').textContent = painter.tool ? $('terrainHint').textContent : items.length
       ? items.length + ' selected · Right-click to create an object'
@@ -749,12 +778,19 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     btn.onclick = () => transformMode(btn.dataset.transform)
   $('sceneFrame').onclick = () => frame()
   $('sceneAll').onclick = () => frame(true)
-  $('sceneGround').onclick = () => {
-    select([])
+  $('sceneTitleEdit').onchange = ({target}) => {
+    const name = target.value.trim()
+    target.value = name || scene.name
+    if (name && name !== scene.name) history.run({ settings: { name: delta(scene.name, name) } })
+  }
+  function inspectWorld(root) {
+    select([], {}, root)
     $('sceneInspector').closest('main')?.classList.remove('hide-right', 'maximized')
-    $('terrainTools').closest('details').open = true
+    if (!root) $('terrainTools').closest('details').open = true
     $('sceneInspector').querySelector('.dockScroll').scrollTop = 0
   }
+  $('sceneRoot').onclick = () => inspectWorld(true)
+  $('sceneGround').onclick = () => inspectWorld(false)
   $('sceneSpace').onclick = () => {
     local = !local
     gizmo.setSpace(local ? 'local' : 'world')
@@ -830,6 +866,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     ++revision
     cache.cancel()
     project.close()
+    cover.dispose()
     models.clear()
     replaceForest(null)
     lastPlan = lastModels = lastAtlases = null
@@ -849,6 +886,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
         notify('Could not restore the last scene. Open a saved scene JSON to recover it.')
       }
       selected.clear()
+      rootSelected = true
       history.clear()
       collapsed.clear()
       models.retain(scene.models)
@@ -906,6 +944,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       }
       if (authoring) models.sync(paused ? 0 : dt)
       components.tick(seconds,dt)
+      if (scene.grass.length) cover.tick(seconds, authoring ? scene.objects : [])
       const view = components.play.renderCamera()
       const editing = editable()
       if (editing && view === camera) {

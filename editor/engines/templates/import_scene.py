@@ -53,11 +53,14 @@ def prototype(name, tint=None):
                 collection.objects.unlink(obj)
             group.objects.link(obj)
             for slot in obj.material_slots:
-                # Studio has no sky reflections, which would turn the leaves grey.
-                if slot.material and slot.material.name.split(".")[0] == "leaf":
+                # Studio has no sky reflections, which would turn foliage grey.
+                if slot.material and (slot.material.name.split(".")[0] == "leaf" or obj.name.startswith("Grass")):
                     for node in slot.material.node_tree.nodes:
                         if node.type == "BSDF_PRINCIPLED":
                             node.inputs["Specular IOR Level"].default_value = 0.1
+            if name == "Ground" and obj.name.startswith("Grass"):
+                # Studio grass receives shadows without casting them.
+                obj.visible_shadow = False
         models[name] = group
     if not tint:
         return models[name]
@@ -153,6 +156,8 @@ scene.view_settings.view_transform = "Standard"
 scene.render.engine = "CYCLES"
 scene.cycles.samples, scene.cycles.preview_samples = 256, 64
 scene.cycles.use_adaptive_sampling = True
+# A ray can cross dozens of grass cutouts. The default of 8 turns dense cover black.
+scene.cycles.transparent_max_bounces = 128
 scene.cycles.use_denoising = scene.cycles.use_preview_denoising = True
 if hasattr(scene, "eevee") and hasattr(scene.eevee, "use_raytracing"):
     scene.eevee.use_raytracing = True

@@ -145,12 +145,11 @@ test('seeded random streams replay per instance, reuse shared inputs and support
   for (const [a, b] of run('shared seed')) assert.equal(a, b)
 })
 
-test('Studio graph validation rejects invalid parameters and preserves the portable boundary', () => {
+test('graph validation rejects invalid timer, state, event and random parameters', () => {
   for (const [type, params] of [
     ['startTimer', { seconds: 0 }], ['random', { seed: .5 }], ['setState', { machine: '' }],
     ['sendEvent', { target: 'not an id' }], ['onEvent', { event: 'bad.name' }],
-  ]) assert.throws(() => standalone.readStudioBlueprints([graph([{ id: 'n', type, params }])]), /Blueprint/)
-  assert.throws(() => readBlueprints([graph([{ id: 'n', type: 'onTimer' }])]), /Studio runtime/)
+  ]) assert.throws(() => standalone.readBlueprints([graph([{ id: 'n', type, params }])]), /Blueprint/)
 })
 
 test('Blueprint entry imports without DOM, normalizes missing fields and round-trips disconnected drafts', () => {

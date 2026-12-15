@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, Mesh, Vector3 } from 'three'
+import { isPatchMesh, plantKind } from '../src/plants/catalog.js'
 
 // Card anchors are retained for LOD generation, even when the base draw
 // replaces them with 3D surfaces. Exclude loose vertices from model files.
@@ -117,6 +118,7 @@ function tintedImage(image, palettes, albedo, whole) {
           const a = ((py + y * 4 + 2) * n + px + x * 4 + 2) * 4
           const b = ((py + (slot >> 2) * size + y) * n + px + (slot % 4) * size + x) * 4
           for (let k = 0; k < 3; k++) out[b + k] = Math.round(data[a + k] * (albedo ? c[k] : 1))
+          out[b + 3] = data[a + 3]
         }
     }
   }
@@ -126,7 +128,14 @@ function tintedImage(image, palettes, albedo, whole) {
 export function objSnapshot(tree) {
   const leaf = tree.children[1].geometry
   const whole = tree.recipe.asset === 'nature'
-  if (!whole && !leaf.userData.refinedCards && !leaf.userData.bloomFocus && !leaf.userData.frondFocus)
+  const grass = plantKind[tree.recipe.species] === 'grass' && isPatchMesh(tree.recipe)
+  if (
+    !whole &&
+    !grass &&
+    !leaf.userData.refinedCards &&
+    !leaf.userData.bloomFocus &&
+    !leaf.userData.frondFocus
+  )
     return tree
   const children = tree.children.map((m) => {
     const mesh = new Mesh(visibleGeometry(m.geometry), m.material)

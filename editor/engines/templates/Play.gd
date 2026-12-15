@@ -14,6 +14,12 @@ var trees: Array[int] = []
 var levels := {}
 var variables := {}
 var memo := {}
+var grass := {}
+var timers := {}
+var modes := {}
+var streams := {}
+var queue := []
+var Payload := 0.0
 var held := {}
 var down := {}
 var up := {}
@@ -28,8 +34,46 @@ func soften_leaves(node: Node) -> void:
 	for child in node.get_children():
 		soften_leaves(child)
 
+# The imported cutouts work without this. The shader adds Studio's wind and soil blend.
+func plant_grass(node: Node) -> void:
+	if node is MeshInstance3D and node.name.begins_with("Grass"):
+		var source = node.mesh.surface_get_material(0)
+		var texture: Texture2D = source.albedo_texture if source is BaseMaterial3D else null
+		if texture:
+			if not grass.has(texture):
+				var material := ShaderMaterial.new()
+				material.shader = load("res://Grass.gdshader")
+				material.set_shader_parameter("albedo_map", texture)
+				grass[texture] = material
+			node.material_override = grass[texture]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Import LODs would merge the separate cards.
+		node.lod_bias = 128.0
+	for child in node.get_children():
+		plant_grass(child)
+
+func blow_grass() -> void:
+	var zones: Array[Vector4] = []
+	var gusts: Array[Vector4] = []
+	for i in winds:
+		if zones.size() == 8 or not nodes[i].visible:
+			continue
+		var zone: Dictionary = items[i].wind
+		var yaw := Read(i, 4)
+		zones.append(Vector4(Read(i, 0), Read(i, 1), Read(i, 2), zone.radius * Read(i, 6) if zone.mode == "sphere" else 0.0))
+		gusts.append(Vector4(cos(yaw) * zone.strength, -sin(yaw) * zone.strength, zone.flutter, zone.pulse))
+	var count := zones.size()
+	zones.resize(8)
+	gusts.resize(8)
+	for material in grass.values():
+		material.set_shader_parameter("tree_grass_time", Clock)
+		material.set_shader_parameter("zone_count", count)
+		material.set_shader_parameter("zones", zones)
+		material.set_shader_parameter("gusts", gusts)
+
 func _ready():
 	soften_leaves(self)
+	plant_grass($Ground)
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://manifest.json"))
 	items = data.items
 	for i in items.size():
@@ -37,6 +81,9 @@ func _ready():
 		if Graph(i) >= 0:
 			actors.append(i)
 			variables[i] = {}
+			timers[i] = {}
+			modes[i] = {}
+			streams[i] = {}
 		if items[i].kind == "wind":
 			winds.append(i)
 		if items[i].kind == "tree":
@@ -139,28 +186,116 @@ func V(who: int, pc: int) -> float:
 		memo[pc] = result if is_finite(result) and absf(result) <= 1e9 else 0.0
 	return memo[pc]
 
+# Timers, states and events follow Studio's runtime step for step: the same order,
+# work limit and random sequence. Signals wait in a queue until the sending chain ends.
+func Armed(who: int, timer: int) -> bool:
+	return timers[who].has(timer)
+
+func Disarm(who: int, timer: int, next: int) -> int:
+	timers[who].erase(timer)
+	return next
+
+func Arm(who: int, timer: int, seconds: float, repeat: int, next: int) -> int:
+	if budget < 0:
+		return -1
+	if not seconds > 0.0:
+		return Disarm(who, timer, next)
+	timers[who][timer] = [seconds, seconds, repeat != 0]
+	return next
+
+func post(who: int, kind: int, signal_id: int, value: float) -> void:
+	if budget > 0 and Graph(who) >= 0:
+		queue.append([who, kind, signal_id, value])
+
+func Send(who: int, signal_id: int, value: float, next: int) -> int:
+	post(who, 8, signal_id, value)
+	return next
+
+func InState(who: int, machine: int, state: int) -> bool:
+	return modes[who].get(machine, -1) == state
+
+func Shift(who: int, machine: int, state: int, next: int) -> int:
+	var previous: int = modes[who].get(machine, -1)
+	if previous != state:
+		modes[who][machine] = state
+		if previous >= 0:
+			post(who, 7, previous, 0.0)
+		post(who, 6, state, 0.0)
+	return next
+
+# Mulberry32 in unsigned 32-bit arithmetic.
+func Draw(who: int, node: int, seed_value: int, shared: int, low: float, high: float) -> float:
+	const MASK := 0xffffffff
+	var n: int = seed_value & MASK
+	if streams[who].has(node):
+		n = streams[who][node]
+	elif not shared:
+		for c in String(items[who].id).to_utf8_buffer():
+			n = ((n ^ c) * 16777619) & MASK
+	n = (n + 0x6d2b79f5) & MASK
+	streams[who][node] = n
+	n = ((n ^ (n >> 15)) * (n | 1)) & MASK
+	n ^= (n + (((n ^ (n >> 7)) * (n | 61)) & MASK)) & MASK
+	return low + (n ^ (n >> 14)) / 4294967296.0 * (high - low)
+
+func run(who: int, pc: int) -> void:
+	while pc >= 0:
+		budget -= 1
+		if budget < 0:
+			return
+		memo.clear()
+		pc = int(Step(who, pc))
+
+func flush() -> void:
+	var i := 0
+	while i < queue.size() and budget > 0:
+		var message: Array = queue[i]
+		Payload = message[3]
+		for trigger in data.programs[Graph(message[0])].triggers:
+			if int(trigger.event) == message[1] and int(trigger.signal) == message[2] and budget > 0:
+				run(message[0], int(trigger.pc))
+		i += 1
+	queue.clear()
+	Payload = 0.0
+
+func advance_timers() -> void:
+	for who in actors:
+		for timer in timers[who].keys():
+			budget -= 1
+			if budget < 0:
+				return
+			var t: Array = timers[who][timer]
+			t[1] -= Delta
+			if t[1] > 1e-12 or Delta <= 0.0:
+				continue
+			# One trigger per frame, keeping the phase of the next deadline.
+			if t[2]:
+				t[1] = t[0] + fmod(minf(0.0, t[1]), t[0])
+				if t[1] < 1e-12:
+					t[1] = t[0]
+			else:
+				timers[who].erase(timer)
+			post(who, 5, timer, 0.0)
+	flush()
+
 func dispatch(starting: bool):
 	for who in actors:
 		for trigger in data.programs[Graph(who)].triggers:
 			var code := int(trigger.event)
-			if (code == 0) != starting:
+			if code >= 5 or (code == 0) != starting:
 				continue
 			budget -= 1
 			if budget < 0:
 				return
 			if code >= 2 and not [down, up, held][code - 2].has(int(trigger.key)):
 				continue
-			var pc := int(trigger.pc)
-			while pc >= 0:
-				budget -= 1
-				if budget < 0:
-					return
-				memo.clear()
-				pc = int(Step(who, pc))
+			run(who, int(trigger.pc))
+			flush()
 
 func sway():
 	if winds.is_empty():
 		return
+	blow_grass()
 	var zones := []
 	for i in winds:
 		if nodes[i].visible and zones.size() < 8:
@@ -187,6 +322,7 @@ func _process(dt: float):
 	if first:
 		dispatch(true)
 		first = false
+	advance_timers()
 	dispatch(false)
 	down.clear()
 	up.clear()

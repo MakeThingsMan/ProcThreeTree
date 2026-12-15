@@ -11,7 +11,7 @@ public sealed class TreeScene : MonoBehaviour
     [Serializable] public class Zone { public string mode; public float radius, strength, flutter, pulse; }
     [Serializable] public class Levels { public string[] models; public float high, low, height, hysteresis; }
     [Serializable] public class Item {
-        public string name, model, kind;
+        public string id, name, model, kind;
         public int graph;
         public double[] pose;
         public Lens camera;
@@ -35,6 +35,7 @@ public sealed class TreeScene : MonoBehaviour
     readonly TreeProgram game = new TreeProgram();
     Document doc;
     int[] zones;
+    readonly Vector4[] sites = new Vector4[8], gusts = new Vector4[8];
 
     public static void Apply(Transform node, double[] p, string kind)
     {
@@ -54,7 +55,7 @@ public sealed class TreeScene : MonoBehaviour
     {
         doc = JsonUtility.FromJson<Document>(manifest.text);
         game.Actors = Array.ConvertAll(doc.items, item =>
-            new TreeProgram.State { Pose = item.pose, Program = item.graph });
+            new TreeProgram.State { Id = item.id, Pose = item.pose, Program = item.graph });
         zones = new int[8];
         for (int i = 0; i < nodes.Length; i++) {
             var tint = doc.items[i].tint;
@@ -98,6 +99,25 @@ public sealed class TreeScene : MonoBehaviour
     void ReadKeys() {}
 #endif
 
+    // Grass bends in its shader, in Studio coordinates.
+    void BlowGrass(int count)
+    {
+        for (int j = 0; j < count; j++) {
+            var p = game.Actors[zones[j]].Pose;
+            Zone zone = doc.items[zones[j]].wind;
+            float yaw = (float)p[4];
+            sites[j] = new Vector4((float)p[0], (float)p[1], (float)p[2],
+                zone.mode == "sphere" ? zone.radius * (float)p[6] : 0);
+            gusts[j] = new Vector4(Mathf.Cos(yaw) * zone.strength, -Mathf.Sin(yaw) * zone.strength, zone.flutter, zone.pulse);
+        }
+        Shader.SetGlobalVectorArray("_TreeGrassZones", sites);
+        Shader.SetGlobalVectorArray("_TreeGrassGusts", gusts);
+        Shader.SetGlobalFloat("_TreeGrassCount", count);
+        Shader.SetGlobalFloat("_TreeGrassTime", (float)game.Clock);
+    }
+
+    void OnDisable() => Shader.SetGlobalFloat("_TreeGrassCount", 0);
+
     void Update()
     {
         ReadKeys();
@@ -111,6 +131,7 @@ public sealed class TreeScene : MonoBehaviour
             if (doc.items[i].kind == "wind" && nodes[i].gameObject.activeSelf && count < 8)
                 zones[count++] = i;
         }
+        BlowGrass(count);
         editorView.enabled = doc.camera < 0 || !nodes[doc.camera] || !nodes[doc.camera].gameObject.activeSelf;
         Camera view = editorView.enabled ? editorView : nodes[doc.camera].GetComponent<Camera>();
         for (int i = 0; i < nodes.Length; i++) {

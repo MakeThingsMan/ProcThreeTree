@@ -8,8 +8,9 @@ import { readLight, readLighting } from './scene-lighting.js'
 import { readMaterials } from './scene-materials.js'
 import { readWind } from './scene-wind.js'
 import { modelMetadata, readComponents } from './scene-component-data.js'
-import { readStudioBlueprints } from './scene-blueprints-runtime.js'
+import { readBlueprints } from './scene-blueprints-runtime.js'
 import { applySamples, layers, packTerrain, readTerrain } from './scene-terrain.js'
+import { readGrass } from './scene-grass.js'
 
 const object = (v) => v && typeof v === 'object' && !Array.isArray(v)
 const id = (v) => typeof v === 'string' && /^[\w-]{1,80}$/.test(v)
@@ -21,6 +22,7 @@ const daylight = { sun: 2.9, azimuth: -53, sky: 2.15, shadows: true }
 export const newScene = () => ({
   kind: 'treegen-scene',
   version: 1,
+  name: 'Scene',
   environment: { ...daylight },
   models: [],
   objects: [],
@@ -30,6 +32,7 @@ export const newScene = () => ({
   materials: [],
   blueprints: [],
   terrain: readTerrain({ size: 256, resolution: 257, heights: Array(257 ** 2).fill(0) }),
+  grass: [],
   brushes: [],
   liveRoots: true,
   rootNetwork: null,
@@ -98,7 +101,7 @@ export function readScene(input) {
   const staticIds = new Map(p.filter((v) => v.model).map((v) => [v.id, modelIds.get(v.model)]))
   const materials = readMaterials(input.materials)
   const materialIds = new Set(materials.map(m => m.id))
-  const blueprints = readStudioBlueprints(input.blueprints)
+  const blueprints = readBlueprints(input.blueprints)
   const links = ({materialId,blueprintId}) => {
     if (materialId != null && !materialIds.has(materialId)) throw Error('Unknown scene material.')
     if (blueprintId != null && !blueprints.some(g => g.id === blueprintId)) throw Error('Unknown blueprint.')
@@ -161,7 +164,10 @@ export function readScene(input) {
     })
     return { ...b, palette }
   })
-  return { kind: input.kind, version: 1, environment: { ...environment }, terrain: readTerrain(terrain),
+  const ground = readTerrain(terrain)
+  return { kind: input.kind, version: 1, environment: { ...environment }, terrain: ground,
+    grass: readGrass(input.grass, ground),
+    name: input.name === undefined ? 'Scene' : nameOf(input.name),
     quality:readQuality(input.quality), lighting:readLighting(input.lighting), cameraId, objects, materials, blueprints,
     rootNetwork: readRootNetwork(input.rootNetwork),
     models, prefabs: p, entities: e, brushes, liveRoots: input.liveRoots ?? true }

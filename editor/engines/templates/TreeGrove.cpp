@@ -6,6 +6,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Modules/ModuleManager.h"
 
 IMPLEMENT_MODULE(FDefaultModuleImpl, TreeGrove)
@@ -32,6 +34,8 @@ void UTreeGroveLogic::Place()
     for (int32 I = 0; I < Programs.Num(); ++I)
     {
         Game.Actors[I].Program = Programs[I];
+        // Seeded random values vary by object ID.
+        if (Ids.IsValidIndex(I)) Game.Actors[I].Id = TCHAR_TO_UTF8(*Ids[I]);
         for (int J = 0; J < 10; ++J) Game.Actors[I].Pose[J] = Poses[I * 10 + J];
     }
     Sync(true);
@@ -73,6 +77,21 @@ void UTreeGroveLogic::Sync(bool All)
         const int32 Slot = WindSlots[Z];
         if (Slot >= 0 && Slot < static_cast<int32>(Game.Actors.size()) && Game.Actors[Slot].Pose[9])
             Zones.Add(Z);
+    }
+    if (GrassWind)
+    {
+        // Grass bends in its material, in Studio coordinates.
+        for (int32 N = 0; N < Zones.Num(); ++N)
+        {
+            const double* W = Game.Actors[WindSlots[Zones[N]]].Pose;
+            const FVector4& Field = WindFields[Zones[N]];
+            UKismetMaterialLibrary::SetVectorParameterValue(this, GrassWind, *FString::Printf(TEXT("Zone%d"), N),
+                FLinearColor(W[0], W[1], W[2], Field.X * W[6]));
+            UKismetMaterialLibrary::SetVectorParameterValue(this, GrassWind, *FString::Printf(TEXT("Gust%d"), N),
+                FLinearColor(FMath::Cos(W[4]) * Field.Y, -FMath::Sin(W[4]) * Field.Y, Field.Z, Field.W));
+        }
+        UKismetMaterialLibrary::SetVectorParameterValue(this, GrassWind, TEXT("State"),
+            FLinearColor(Game.Clock, All ? 0 : Zones.Num(), 0, 0));
     }
     for (int32 I = 0; I < Parts.Num(); ++I)
     {

@@ -10,6 +10,10 @@ const event = (label, params = {}) => ({ label, kind: 'Event', params, paths: ['
 const value = (label, params = {}, inputs = {}) => ({ label, kind: 'Value', params, inputs })
 const action = (label, params, inputs = {}, paths = ['then']) => ({ label, kind: 'Action', params, inputs, paths })
 
+const timer = { timer: 'pulse' }
+const state = { machine: 'mode', state: 'Idle' }
+const signal = { event: 'activate' }
+
 export const blueprintNodes = {
   start: event('Start'),
   tick: event('Tick'),
@@ -32,14 +36,6 @@ export const blueprintNodes = {
   addTransform: action('Add to transform', channel, { value: 1 }),
   setVisible: action('Set visible', target, { visible: 1 }),
   toggleVisible: action('Toggle visibility', target),
-}
-
-// Keep the portable registry separate until native compilers support these nodes.
-const timer = { timer: 'pulse' }
-const state = { machine: 'mode', state: 'Idle' }
-const signal = { event: 'activate' }
-export const studioNodes = {
-  ...blueprintNodes,
   onTimer: event('On timer', timer),
   onEnter: event('Enter state', state),
   onExit: event('Exit state', state),
@@ -83,13 +79,12 @@ function readParams(spec, params = {}) {
   return clean
 }
 
-function readNode(raw, registry) {
+function readNode(raw) {
   fields(raw, ['id', 'type', 'x', 'y', 'params', 'inputs', 'next'])
   const { id, type, x = 0, y = 0, inputs = {}, next = {} } = raw
-  check(validId(id) && typeof type === 'string' && Object.hasOwn(studioNodes, type), 'invalid node.')
-  check(Object.hasOwn(registry, type), `${studioNodes[type].label} requires the Studio runtime.`)
+  check(validId(id) && typeof type === 'string' && Object.hasOwn(blueprintNodes, type), 'invalid node.')
   check(bounded(x, 20000) && bounded(y, 20000), 'invalid node position.')
-  const spec = registry[type]
+  const spec = blueprintNodes[type]
   fields(inputs, Object.keys(spec.inputs ?? {}))
   fields(next, spec.paths ?? [])
   return { id, type, x, y, params: readParams(spec, raw.params), inputs: { ...inputs }, next: { ...next } }
@@ -106,7 +101,7 @@ function validateLinks(nodes) {
     function follow(links, kind) {
       for (const id of Object.values(links)) {
         const dest = index.get(id)
-        check(dest && studioNodes[dest.type].kind === kind, 'missing or incompatible connection.')
+        check(dest && blueprintNodes[dest.type].kind === kind, 'missing or incompatible connection.')
         visit(dest)
       }
     }
@@ -118,11 +113,7 @@ function validateLinks(nodes) {
   nodes.forEach(visit)
 }
 
-export function readStudioBlueprints(value) {
-  return readBlueprints(value, studioNodes)
-}
-
-export function readBlueprints(value = [], registry = blueprintNodes) {
+export function readBlueprints(value = []) {
   check(Array.isArray(value) && value.length <= 128, 'expected up to 128 graphs.')
   const ids = new Set()
   return Array.from(value, (raw) => {
@@ -132,7 +123,7 @@ export function readBlueprints(value = [], registry = blueprintNodes) {
     ids.add(id)
     check(typeof name === 'string' && name.trim() && name.length <= 100, 'enter a name of up to 100 characters.')
     check(Array.isArray(nodes) && nodes.length <= 128, 'expected up to 128 nodes per graph.')
-    const clean = Array.from(nodes, (node) => readNode(node, registry))
+    const clean = Array.from(nodes, (node) => readNode(node))
     validateLinks(clean)
     return { id, name: name.trim(), nodes: clean }
   })
@@ -192,8 +183,8 @@ function sample(instance, node) {
 export function createRuntime(scene, inputTarget = globalThis.window) {
   const programs = new Map()
   const keys = new Set()
-  for (const graph of readStudioBlueprints(scene.blueprints)) {
-    const events = graph.nodes.filter((node) => studioNodes[node.type].kind === 'Event' && node.next.then)
+  for (const graph of readBlueprints(scene.blueprints)) {
+    const events = graph.nodes.filter((node) => blueprintNodes[node.type].kind === 'Event' && node.next.then)
     const handlers = new Map()
     for (const { type, params: p, next } of events) {
       if (!type.startsWith('on')) continue

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { createMeshLOD, createRock, rockCatalog } from '../src/index.js'
 import { glb } from './export.js'
 import { plantStroke, terrainSample } from './scene-terrain.js'
+import { containsGround } from './scene-chunks.js'
 
 const up = new T.Vector3(0, 1, 0)
 const maxCount = 128
@@ -29,7 +30,7 @@ export function rockPlacements({ terrain, entities }, point, size, settings) {
   const { scale, yaw, count, radius, spacing, variation, seed, species } = settings
   if (entities.length >= 20000) return []
   if (!settings.scatter) {
-    if (Math.max(Math.abs(point.x), Math.abs(point.z)) > terrain.size / 2) return []
+    if (!containsGround(terrain,point.x,point.z)) return []
     return [fit(terrain, size, point.x, point.z, scale, T.MathUtils.degToRad(yaw))]
   }
   // Reuse the planting brush's seeded disk sampling, spacing grid and scene limits.
@@ -137,7 +138,7 @@ export function install(ctx) {
   }
   function refresh() {
     if (!panel.open) return
-    if (!ctx.editable()) return exit()
+    if (!ctx.editable() || ctx.inspector.hidden) return exit()
     if (busy) return
     point ??= ctx.controls.target.clone()
     const settings = { scatter: fields.mode.value === 'Scatter' }
@@ -209,6 +210,7 @@ export function install(ctx) {
   for (const mode of ['Single', 'Scatter']) {
     ctx.menu(mode === 'Single' ? 'Rock…' : 'Scatter rocks…', (position) => {
       if (busy) return
+      ctx.select?.([])
       point = position
       fields.mode.value = mode
       panel.open = true

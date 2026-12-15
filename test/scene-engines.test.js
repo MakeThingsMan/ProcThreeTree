@@ -14,6 +14,7 @@ import { buildMeshlets, expandMeshlets } from '../src/forest/meshlets.js'
 import { gameCode, sceneFolders } from '../editor/engines/game.js'
 import { hydrate, packGeometry } from '../editor/parts.js'
 import { createTree } from '../src/index.js'
+import { frames, logicScene, studioPoses } from './scene-logic.js'
 import { animatedModel } from './animated-model.js'
 import { modelInstances, encodeModel } from '../editor/scene-models.js'
 import { defaultAnimator } from '../editor/scene-animator.js'
@@ -100,7 +101,10 @@ test('all five archives retain shared rig sources and per-placement component bi
   ]
   const pose = { prefab: 'prop', position: [1, 2, 3], rotation: [0, 0, 0], scale: [1, 1, 1] }
   const components = { animator: { ...defaultAnimator(), clip: 1, speed: 2 } }
-  scene.entities = [{ ...pose, id: 'moving', components }, { ...pose, id: 'fixed' }]
+  scene.entities = [
+    { ...pose, id: 'moving', components },
+    { ...pose, id: 'fixed' },
+  ]
   models.draw(scene, new Set())
   const ctx = {
     ...context(scene),
@@ -292,7 +296,10 @@ test('each target opens as its own project, and a still Unreal scene needs no co
   assert.ok(moving['Content/Python/init_unreal.py'] && moving['Source/TreeGenSceneEditor.Target.cs'])
   scene.objects = scene.objects.slice(0, 2).map(({ blueprintId, ...item }) => item)
   const still = await open('Unreal')
-  assert.match(strFromU8(still['TreeGenScene/import_level.py']), /if needs_logic and hasattr\(ue, "TreeGroveDirector"\)/)
+  assert.match(
+    strFromU8(still['TreeGenScene/import_level.py']),
+    /if needs_logic and hasattr\(ue, "TreeGroveDirector"\)/,
+  )
   assert.equal(JSON.parse(strFromU8(still['TreeGenScene.uproject'])).Modules, undefined)
   assert.ok(!Object.keys(still).some((name) => /^(Source|Plugins)\//.test(name)))
 })
@@ -429,4 +436,123 @@ test('leaf wind weights stay normalised through the editor worker transfer', () 
   assert.equal(copy.attributes.position.normalized, false)
   assert.ok(copy.attributes.wind.getX(0) <= 1)
   tree.dispose()
+})
+
+// Print every pose of every frame, then compare with Studio's own runtime.
+function logicProgram(cpp) {
+  const scene = logicScene()
+  const { programs, bindings } = compile(scene)
+  const items = scene.objects.map(({ id, position }, i) => ({ id, graph: bindings[i], x: position[0] }))
+  const steps = frames.map(({ dt, space }) => `S(${dt}, ${space});`).join(' ')
+  const code = gameCode(programs, cpp ? 'unreal' : 'unity')
+  if (cpp)
+    return `${code}
+#include <cstdio>
+FTreeProgram game;
+void S(double dt, bool space) {
+  game.Down[0] = game.Keys[0] = space;
+  game.Advance(dt);
+  for (auto& a : game.Actors) for (double v : a.Pose) printf("%.17g ", v);
+}
+int main() {
+  game.Actors.resize(${items.length});
+  ${items
+    .map(
+      ({ id, graph, x }, i) =>
+        `game.Actors[${i}].Id = "${id}"; game.Actors[${i}].Program = ${graph}; game.Actors[${i}].Pose[0] = ${x};`,
+    )
+    .join('\n  ')}
+  for (auto& a : game.Actors) for (int k = 6; k < 10; k++) a.Pose[k] = 1;
+  ${steps}
+}`
+  return `${code}
+static class Test {
+  static readonly TreeProgram game = new TreeProgram();
+  static void S(double dt, bool space) {
+    game.Down[0] = game.Keys[0] = space;
+    game.Advance(dt);
+    foreach (var a in game.Actors) foreach (double v in a.Pose)
+      System.Console.Write(v.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + " ");
+  }
+  static void Main() {
+    game.Actors = new TreeProgram.State[] { ${items
+      .map(
+        ({ id, graph, x }) =>
+          `new TreeProgram.State { Id = "${id}", Program = ${graph}, Pose = new double[] { ${x},0,0,0,0,0,1,1,1,1 } }`,
+      )
+      .join(', ')} };
+    ${steps}
+  }
+}`
+}
+
+for (const cpp of [true, false]) {
+  const installed = cpp ? has('g++') : has('mcs') && has('mono')
+  test(
+    `${cpp ? 'Unreal' : 'Unity'} timers, states, events and random values match Studio on every frame`,
+    { skip: !installed },
+    (t) => {
+      const folder = mkdtempSync(join(tmpdir(), 'treegen-'))
+      t.after(() => rmSync(folder, { recursive: true, force: true }))
+      const run = (cmd, args) => execFileSync(cmd, args, { cwd: folder, encoding: 'utf8' })
+      writeFileSync(join(folder, cpp ? 'run.cpp' : 'run.cs'), logicProgram(cpp))
+      if (cpp) run('g++', ['-std=c++17', 'run.cpp', '-o', 'run'])
+      else run('mcs', ['run.cs'])
+      const output = cpp ? run('./run', []) : run('mono', ['run.exe'])
+      const actual = output.trim().split(' ').map(Number)
+      const expected = studioPoses().flat(2)
+      assert.equal(actual.length, expected.length)
+      const bad = expected.findIndex((v, i) => Math.abs(v - actual[i]) > 1e-9)
+      const at =
+        bad < 0
+          ? ''
+          : `frame ${Math.floor(bad / 110)} item ${Math.floor((bad % 110) / 10)} channel ${bad % 10}`
+      assert.equal(bad, -1, `${at}: Studio ${expected[bad]}, engine ${actual[bad]}`)
+    },
+  )
+}
+
+test('engine code for wind without any graphs has no empty switch', () => {
+  for (const platform of ['unity', 'unreal']) {
+    const code = gameCode([], platform)
+    const bodies = code.split(/switch \([^{]*\{/).slice(1)
+    assert.ok(bodies.length >= 3)
+    for (const body of bodies) assert.match(body.trimStart(), /^case /)
+  }
+})
+
+test('painted grass keeps its cutout and carries wind and soil to engines with a grass shader', async () => {
+  const scene = fixture()
+  const ground = new T.Mesh(new T.PlaneGeometry(), new T.MeshStandardMaterial())
+  const grass = new T.Mesh(
+    new T.PlaneGeometry(),
+    new T.MeshStandardMaterial({ alphaTest: 0.43, side: T.DoubleSide }),
+  )
+  grass.name = 'Grass meadow:0:0'
+  grass.userData.grass = 'meadow'
+  const four = (...row) => new Float32Array([row, row, row, row].flat())
+  grass.geometry.setAttribute('soil', new T.BufferAttribute(four(0.1, 0.2, 0.3), 3))
+  grass.geometry.setAttribute('rise', new T.BufferAttribute(four(1, 0.6), 2))
+  const terrain = () => new T.Group().add(ground, grass)
+  for (const target of ['Unity', 'Unreal', 'Godot', 'Blender']) {
+    const files = unzipSync(await sceneArchive({ ...context(scene), terrain }, 'player', target))
+    const glb = Buffer.from(files[(sceneFolders[target] ?? '') + 'models/Ground.glb'])
+    const size = glb.readUInt32LE(12)
+    const json = JSON.parse(glb.subarray(20, 20 + size))
+    const node = json.nodes.find(({ extras }) => extras?.grass)
+    const { attributes, material } = json.meshes[node.mesh].primitives[0]
+    assert.equal(node.extras.grass, 'meadow')
+    assert.equal(json.materials[material].alphaMode, 'MASK')
+    assert.equal(json.materials[material].alphaCutoff, 0.43)
+    assert.equal(json.materials[material].doubleSided, true)
+    const shaded = target !== 'Blender'
+    assert.equal('TEXCOORD_1' in attributes && 'TEXCOORD_2' in attributes, shaded, target)
+    if (!shaded) continue
+    const read = (name) => {
+      const { bufferView, byteOffset = 0 } = json.accessors[attributes[name]]
+      const at = 28 + size + (json.bufferViews[bufferView].byteOffset ?? 0) + byteOffset
+      return [glb.readFloatLE(at), glb.readFloatLE(at + 4)].map((v) => +v.toFixed(3))
+    }
+    assert.deepEqual([...read('TEXCOORD_1'), ...read('TEXCOORD_2')], [0.6, 0.1, 0.2, 0.3])
+  }
 })

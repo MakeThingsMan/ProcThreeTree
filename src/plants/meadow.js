@@ -48,9 +48,75 @@ export const meadowGrasses = {
   Cheatgrass: tuft(0.52, 0.54, '#978345', '#bd8154', 'drooping', 202, 0.0081, 0.56, 0.187, 18, 0.276),
 }
 
+// Convert legacy painted forms from stroke counts and widths to folded leaves.
+// Each profile describes the flowering habit, leaf rise, arch, culms and head length.
+const habits = {
+  reed: ['fan', 0.47, 0.1, 12, 0.24],
+  mist: ['cloud', 0.51, 0.19, 38, 0.33],
+  plume: ['fan', 0.58, 0.29, 24, 0.34],
+  hummock: ['spike', 0.78, 0.08, 7, 0.15],
+  cascade: ['silk', 0.62, 0.35, 10, 0.22],
+  natal: ['cloud', 0.52, 0.13, 25, 0.22],
+  basket: ['drooping', 0.8, 0.16, 6, 0.15],
+  millet: ['cloud', 0.62, 0.14, 11, 0.28],
+  awn: ['forked', 0.69, 0.09, 15, 0.19],
+  rice: ['cloud', 0.54, 0.18, 20, 0.21],
+  hakone: ['silk', 0.66, 0.31, 8, 0.18],
+  weeping: ['drooping', 0.63, 0.33, 17, 0.26],
+  turkeyFoot: ['digits', 0.54, 0.13, 14, 0.16],
+  moor: ['fine', 0.43, 0.18, 22, 0.22],
+  tumble: ['digits', 0.64, 0.1, 7, 0.13],
+  paired: ['bluestem', 0.66, 0.14, 15, 0.14],
+  sasa: ['fine', 0.86, 0.09, 0, 0.1],
+  floating: ['carpet', 0.5, 0.21, 9, 0.19],
+  brush: ['brush', 0.58, 0.18, 12, 0.23],
+  spike: ['spike', 0.61, 0.12, 16, 0.21],
+  fine: ['fine', 0.75, 0.06, 12, 0.16],
+  fan: ['fan', 0.72, 0.25, 15, 0.23],
+  silk: ['silk', 0.67, 0.15, 28, 0.23],
+  oats: ['pendant', 0.63, 0.21, 13, 0.26],
+  trident: ['digits', 0.71, 0.14, 17, 0.16],
+  spray: ['cloud', 0.67, 0.12, 24, 0.26],
+  rye: ['drooping', 0.68, 0.16, 14, 0.2],
+  comb: ['comb', 0.42, 0.11, 22, 0.15],
+  pennant: ['comb', 0.58, 0.16, 19, 0.29],
+  pendant: ['pendant', 0.45, 0.17, 18, 0.28],
+  crest: ['spike', 0.52, 0.1, 19, 0.14],
+  bunny: ['brush', 0.57, 0.12, 18, 0.086],
+  feather: ['featherAwn', 0.45, 0.12, 15, 0.24],
+  flameBlade: ['spike', 0.91, 0.055, 0, 0.16],
+  tier: ['fan', 0.69, 0.18, 8, 0.19],
+  brome: ['drooping', 0.62, 0.19, 11, 0.27],
+  waterfall: ['silk', 0.66, 0.32, 23, 0.25],
+  flocks: ['brush', 0.53, 0.19, 18, 0.21],
+  whip: ['drooping', 0.64, 0.22, 14, 0.21],
+  twin: ['bluestem', 0.71, 0.085, 13, 0.16],
+  spokes: ['digits', 0.48, 0.2, 10, 0.28],
+  needleFan: ['silk', 0.68, 0.13, 22, 0.19],
+  tassel: ['fine', 0.73, 0.073, 17, 0.14],
+  buffel: ['brush', 0.6, 0.12, 21, 0.18],
+  sevan: ['spike', 0.69, 0.11, 15, 0.21],
+}
+
+export function meadowProfile(s) {
+  if (s.panicle) return s
+  const [form, rise, arch, heads, panicle] = habits[s.form]
+  return {
+    ...s,
+    habit: s.form,
+    form,
+    count: s.count * 3,
+    size: s.size * 0.62,
+    rise,
+    arch,
+    heads,
+    panicle,
+  }
+}
+
 export function drawMeadow(batch, p, s, rng) {
   if (!p.density) return 0
-  const { blade, tube } = surfaces(batch, { ...p, height: 1 })
+  const { blade, tube, bead } = surfaces(batch, { ...p, height: 1 })
   const { form, spread } = s
   const leaf = new Color(p.leaf),
     seed = new Color(p.tips),
@@ -88,15 +154,36 @@ export function drawMeadow(batch, p, s, rng) {
       .clone()
       .lerp(dry ? straw : seed, dry ? 0.31 + 0.52 * rng() : 0.057 * rng())
       .multiplyScalar(variation())
-    blade(foot, up, direction, reach, s.size * (0.54 + 0.68 * rng()), rise, arch, colour, {
-      rows: stiff ? 6 : 9,
-      cols: 2,
-      fold: form === 'spike' ? 0.87 : 0.34,
-      shape: 0.42,
-      flare: -0.65,
-      phase: a,
-      torsion: (rng() - 0.5) * (stiff ? 0.67 : 1.71),
-    })
+    const jointed = ['reed', 'sasa', 'basket', 'tier'].includes(s.habit)
+    if (jointed) {
+      const node = 1 + (i % 5)
+      const stem = Math.floor(i / 5)
+      const base = radial(stem * turn + phase, spread * (0.08 + 0.23 * ((stem * 0.618) % 1)))
+      foot.copy(base)
+      foot.y = node * 0.13
+      if (node === 1) tube(base, offset(base, up, 0.65), 0.005, 0.002, colour, 6)
+    }
+    blade(
+      foot,
+      up,
+      direction,
+      reach,
+      s.size * (0.54 + 0.68 * rng()),
+      jointed ? rise * 0.33 : rise,
+      arch,
+      colour,
+      {
+        rows: stiff ? 8 : 12,
+        ripple: stiff ? 0.035 : 0.112,
+        tipColour: s.habit === 'flameBlade' ? seed : null,
+        cols: 2,
+        fold: form === 'spike' ? 0.87 : 0.34,
+        shape: 0.42,
+        flare: -0.65,
+        phase: a,
+        torsion: (rng() - 0.5) * (stiff ? 0.67 : 1.71),
+      },
+    )
   }
   const heads = Math.ceil(s.heads * p.density * (p.variant === 'seeded' ? 1.65 : lush ? 0.34 : 1))
   for (let i = 0; i < heads; i++) {
@@ -126,6 +213,33 @@ export function drawMeadow(batch, p, s, rng) {
     const at = (t) => offset(base, axis, length * t)
     const radius = form === 'cloud' || form === 'silk' ? 0.0011 : 0.0023
     tube(foot, base, radius * 1.2, radius, stem, 4)
+    if (form === 'digits' || form === 'comb') {
+      const rays = { tumble: 16, spokes: 7, pennant: 1, comb: 1 }[s.habit] ?? 3
+      for (let j = 0; j < rays; j++) {
+        const lateral = around(turn * j)
+        const end = offset(base, lateral, length * (s.habit === 'comb' ? 1 : 0.58)).addScaledVector(
+          axis,
+          length * (s.habit === 'comb' ? 0.14 : 0.8),
+        )
+        tube(base, end, 0.0027, 0.0006, stem, 4)
+        for (let k = 0; k < 18; k++) {
+          const from = base.clone().lerp(end, k / 18)
+          const dir = form === 'comb' ? axis : around(j * turn + Math.PI * (k % 2))
+          tube(from, offset(from, dir, 0.024 * variation()), 0.0039, 0.0007, c, 4)
+        }
+      }
+      continue
+    }
+    if (form === 'pendant') {
+      tube(base, at(1), radius, radius * 0.36, stem, 4)
+      for (let j = 0; j < 11; j++) {
+        const node = at(j / 11)
+        const end = offset(node, around(turn * j), 0.06 * variation()).addScaledVector(up, -0.028)
+        tube(node, end, 0.0012, 0.0006, stem, 3)
+        bead(offset(end, up, -0.014), up, 0.009, s.habit === 'oats' ? 0.024 : 0.014, c, 5, 4)
+      }
+      continue
+    }
     if (form === 'paspalum' || form === 'inflexa') {
       // Rows of spikelets on separate racemes. The short bent spike
       // of Echinolaena has a single row of pendant grains.
