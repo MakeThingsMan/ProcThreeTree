@@ -438,7 +438,7 @@ export const broadleaves = {
   'Andean Polylepis': species(
     oval,
     wood('#995135', 0.82, 1.11, 0.08, 0.4),
-    leaflet(0.21, { tooth: 0.12 }),
+    leaflet(0.21, { tooth: 0.09, petiolule: 0.062, slender: 0.338, terminalWidth: 0.229 }),
     { peelAmount: 0.96, peelLift: 1.12, leafCup: 0.19, spots: 0.133 },
   ),
   Neem: species(
