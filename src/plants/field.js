@@ -242,7 +242,7 @@ export const floraLeaves = {
   'Strawberry Tree': simple(.191,'obovate',10,24),
   'Spanish Broom': simple(.093,'lance',4),
   'Myrtle': simple(.212,'pointed',5,0,.025),
-  'Katsura': simple(.494,'cordate',7,19),
+  'Katsura': {...simple(.456,'cordate',7,19),pointedHeart:true},
   'Hinoki Cypress': {width:.433,scales:true,rows:7,rise:.3},
   'Chinese Pistache': pinnate(.335,6,0,false),
   'Kousa Dogwood': {...simple(.279,'ovate',5),bloom:.31,bracts:4},
