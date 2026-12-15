@@ -128,7 +128,7 @@ export const arboretum = [
   ["Shortleaf Pine","Pinus echinata","north-america usa","woodland dry","cone",24,47,33,27,27,"block","#955c3a","pine",331,9,2,22,"#406044","evergreen"],
   ["Pitch Pine","Pinus rigida","north-america usa","coastal barrens","twisted",14,38,19,48,19,"block","#584035","pine",341,8,3,23,"#435f2e","evergreen"],
   ["Red Pine","Pinus resinosa","north-america canada usa","boreal forest","plume",24,45,41,25,22,"plate","#a36c4c","pine",356,8,2,26,"#31542d","evergreen"],
-  ["Virginia Pine","Pinus virginiana","north-america usa","dry woodland","windswept",13,27,29,39,18,"scaly","#926044","pine",304,9,2,18,"#506631","evergreen"],
+  ["Virginia Pine","Pinus virginiana","north-america usa","dry woodland","windswept",13,27,29,39,18,"plate","#926044","pine",304,9,2,18,"#506631","evergreen"],
   ["Austrian Pine","Pinus nigra","europe","mountain dry","plume",23,54,24,33,25,"plate","#615750","pine",387,9,2,25,"#24452e","evergreen"],
   ["Mountain Pine","Pinus mugo","europe","alpine mountain","low",4,17,9,71,16,"scaly","#66584b","pine",365,11,2,19,"#345226","evergreen"],
   ["Canary Island Pine","Pinus canariensis","europe mediterranean","mountain dry","cone",27,61,26,31,27,"plate","#795441","pine",451,6,3,39,"#527636","evergreen pendant"],
