@@ -295,7 +295,7 @@ export const arboretum = [
   ["Chilean Myrtle","Luma apiculata","south-america chile","temperate rainforest","twisted",11,36,17,54,18,"mottled","#b67550","ellipse",294,7,0,15,"#254825","evergreen opposite glossy"],
   ["Chilean Hazelnut","Gevuina avellana","south-america chile","temperate forest","dome",12,39,23,51,18,"smooth","#846e56","compound",359,4,0,29,"#325e27","evergreen"],
   ["Chilean Laurel","Laurelia sempervirens","south-america chile","rainforest forest","tower",24,58,37,41,17,"furrowed","#8b7b65","oblong",211,11,15,21,"#285631","evergreen opposite"],
-  ["Chilean Plum Yew","Prumnopitys andina","south-america chile","mountain forest","cone",17,42,19,33,31,"plate","#80644d","needle",431,12,1,19,"#325747","evergreen"],
+  ["Chilean Plum Yew","Prumnopitys andina","south-america chile","mountain forest","cone",17,42,19,33,31,"smooth","#837f74","needle",431,12,1,19,"#325747","evergreen"],
   ["Brazilian Rosewood","Dalbergia nigra","south-america brazil","tropical rainforest","tower",22,49,39,37,17,"reticulate","#695041","compound",307,6,0,24,"#44632b","deciduous"],
   ["Silky Oak","Grevillea robusta","australia oceania","subtropical forest","tower",22,52,36,34,22,"furrowed","#6c5041","twice",273,8,5,32,"#38623b","evergreen silver flowering orange"],
   ["Queensland Kauri","Agathis robusta","australia oceania","rainforest subtropical","column",29,75,45,27,24,"scaly","#957f62","oblong",189,19,0,22,"#2d5635","evergreen glossy"],
