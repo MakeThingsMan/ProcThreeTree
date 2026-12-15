@@ -64,7 +64,8 @@ export function breakPlane(item, originalCenter, { seed, height }, rotation, sca
   const normal = new Vector3(Math.cos(angle) * tilt, 1, Math.sin(angle) * tilt).normalize()
   const point = new Vector3()
   let bottom = Infinity,
-    top = -Infinity
+    top = -Infinity,
+    rootLevel = 0
   // Growth and drawn trunks can be much shorter than the mature recipe.
   for (const mesh of item.group.children) {
     if (mesh.userData.woodKind !== 'bark') continue
@@ -74,10 +75,17 @@ export function breakPlane(item, originalCenter, { seed, height }, rotation, sca
       const level = point.dot(normal) / normal.y
       bottom = Math.min(bottom, level)
       top = Math.max(top, level)
+      // Leave distant aerial roots with the stump, not in the crown's collision box.
+      if (point.y < height * 0.1 && point.x ** 2 + point.z ** 2 > (height * 0.25) ** 2)
+        rootLevel = Math.max(rootLevel, level)
     }
   }
   const base = Math.max(0, bottom)
-  const level = base + Math.min(height, top - base) * fraction
+  const extent = Math.min(height, top - base)
+  const level = Math.max(
+    base + extent * fraction,
+    Math.min(rootLevel, base + extent * 0.2) + extent * 0.005,
+  )
   return new Plane().setFromNormalAndCoplanarPoint(normal, point.set(0, level, 0)).applyMatrix4(matrix)
 }
 

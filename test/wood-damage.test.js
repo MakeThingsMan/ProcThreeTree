@@ -62,21 +62,26 @@ test('a lightning strike intersects a one-year sapling below mature trunk height
   tree.dispose()
 })
 
-test('a broad oak crown falls clear of its fractured stump instead of balancing upright', () => {
-  const tree = new ThreeJSTreeGen({ species: 'English Oak', seed: 42, resolution: 128 })
-  const model = createMeshLOD(tree, 0.25)
-  for (const mesh of model.children) mesh.userData.woodKind = mesh.name === 'bark' ? 'bark' : 'leaves'
-  const item = piece(model, 'Tree', true)
-  item.damage = applyDamage(null, 'lightning', 1)
-  const plane = breakPlane(item, item.position, tree.recipe, [0, 0, 0], [1, 1, 1])
-  const parts = separate(item, plane, null, true)
-  const frames = simulate(parts, { seed: 42 })
-  const { position, quaternion } = frames.at(-1)[0]
-  assert.ok(position[1] < parts[0].position.y)
-  assert.ok(1 - 2 * (quaternion[0] ** 2 + quaternion[2] ** 2) < 0.85)
-  model.dispose()
-  tree.dispose()
-})
+for (const [species, pass] of [
+  ['English Oak', 'lightning'],
+  ['Grey Mangrove', 'fire'],
+]) {
+  test(`${species} falls clear of its fractured stump instead of balancing upright`, () => {
+    const tree = new ThreeJSTreeGen({ species, seed: 42, resolution: 128 })
+    const model = createMeshLOD(tree, 0.25)
+    for (const mesh of model.children) mesh.userData.woodKind = mesh.name === 'bark' ? 'bark' : 'leaves'
+    const item = piece(model, 'Tree', true)
+    item.damage = applyDamage(null, pass, 1)
+    const plane = breakPlane(item, item.position, tree.recipe, [0, 0, 0], [1, 1, 1])
+    const parts = separate(item, plane, null, true)
+    const frames = simulate(parts, { seed: 42 })
+    const { position, quaternion } = frames.at(-1)[0]
+    assert.ok(position[1] < parts[0].position.y)
+    assert.ok(1 - 2 * (quaternion[0] ** 2 + quaternion[2] ** 2) < 0.85)
+    model.dispose()
+    tree.dispose()
+  })
+}
 
 test('fractures settle, take two more cuts and replay with independent damage', () => {
   const tree = new ThreeJSTreeGen({ species: 'River Red Gum', seed: 42, resolution: 128 })
