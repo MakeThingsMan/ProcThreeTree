@@ -105,7 +105,7 @@ const bladeDetails = {
   Pūriri: { petiolule: 0.111, fingerWidth: 0.94 },
   Kōwhai: { divided: true, equalPairs: true },
   'Brazilian Rosewood': { slender: 0.37, stagger: 0.314 },
-  'Silky Oak': { divided: true, stagger: 0.2 },
+  'Silky Oak': { divided: true, stagger: 0.48, lobedPinnae: true, rise: 0.151, curve: 0.75 },
 }
 const presetDetails = {
   'Siberian Elm': { margin: 'serrate', toothDepth: 0.042 },

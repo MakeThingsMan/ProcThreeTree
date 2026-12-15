@@ -447,7 +447,17 @@ function broadleafSpray(profile, x, v, side, variant, out) {
   let lateral = false,
     vein = 0
   if (t < 1 && d < 0.69) {
-    if (pinnae) {
+    if (profile.lobedPinnae) {
+      // Silky oak has deeply cut, forward-swept lobes joined along the pinna.
+      const count = pinnae - round(2 * age)
+      const lobe = (count + 0.72) * t - d * 1.77 + 0.09 * sin(7 * t + side + i)
+      const center = abs(lobe - round(lobe))
+      const length = 0.416 + 0.066 * sin(4 * round(lobe) + variant + i)
+      const width = 0.31 * (1 - (d / length) ** 3)
+      const midrib = 0.095 * (1 - t ** 6)
+      lateral = d < midrib || (lobe > 0.5 && lobe < count - 0.5 && center < width)
+      vein = 0.81 * exp(-d * 21) + 0.5 * exp(-center * 17)
+    } else if (pinnae) {
       // Narrow axes and separated leaflets replace a continuous sawtooth edge.
       const longPinnules = pairs === 3 && pinnae >= 10
       const sweep = longPinnules ? 1.65 + 0.42 * sin(11 * t + i + side) : 0.72
