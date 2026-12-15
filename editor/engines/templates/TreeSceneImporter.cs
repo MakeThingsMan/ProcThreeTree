@@ -70,7 +70,14 @@ public static class TreeSceneImporter
             var node = new GameObject(item.name);
             node.transform.SetParent(root.transform, false);
             root.nodes[i] = node.transform;
-            if (!string.IsNullOrEmpty(item.model))
+            if (item.lod?.models?.Length == 3) {
+                var group = new GameObject("Model");
+                group.transform.SetParent(node.transform, false);
+                foreach (var name in item.lod.models) {
+                    var level = (GameObject)PrefabUtility.InstantiatePrefab(Model(name), group.transform);
+                    level.SetActive(group.transform.childCount == 1);
+                }
+            } else if (!string.IsNullOrEmpty(item.model))
                 PrefabUtility.InstantiatePrefab(Model(item.model), node.transform);
             if (item.kind == "camera") Lens(node, item.camera).enabled = i == doc.camera;
             if (item.kind == "point" || item.kind == "directional" || item.kind == "spot") {

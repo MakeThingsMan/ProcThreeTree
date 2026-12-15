@@ -142,6 +142,7 @@ const timeoutMs =
   process.argv.includes('--whole-plants') || process.argv.includes('--studies')
     ? 480000
     : desktopEditor ||
+        process.argv.includes('--scene-designer') ||
         process.argv.includes('--forest') ||
         process.argv.includes('--forest-export') ||
         process.argv.includes('--effects')

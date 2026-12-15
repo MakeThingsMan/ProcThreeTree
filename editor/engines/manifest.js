@@ -15,6 +15,9 @@ export function makeManifest(scene, models, view, options) {
       name: item.name ?? prefab.name ?? item.override?.species ?? prefab.recipe.species,
       kind,
       model,
+      lod: options?.levels?.get(id),
+      tint: item.tint,
+      independent: item.independent,
       camera,
       light,
       wind,
@@ -52,6 +55,7 @@ export function makeManifest(scene, models, view, options) {
     sun,
     environment: scene.environment,
     shadows: scene.quality.shadows,
+    quality: scene.quality,
   }
   return { data, programs }
 }

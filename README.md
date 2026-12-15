@@ -101,9 +101,20 @@ In **Scene Designer**, stop Play, select a target next to **Export ZIP**, then e
 | Unreal 5.9 (experimental) | Open `TreeGenScene.uproject`. Scenes with wind or Blueprints ask to compile C++ first, which needs Visual Studio. | Blueprint-callable C++ component, not editable Unreal graphs. |
 | Blender 5.2+ | Open `TreeGenScene.blend` and choose **Allow Execution**. For 4.3 to 5.1 run `import_scene.py`. | Five seconds of keyframes at 30 fps, up to 500 animated targets. No input, camera switching or wind simulation. |
 
+**Tree LOD** in the Inspector controls all procedural trees in a scene:
+
+- **Default · budget** keeps the near mesh budget and Studio billboards. Exports use a single mesh per prototype.
+- **Screen pixels** switches between three meshes generated from the same tree. Set the projected height in pixels for each reduction. Hysteresis adds a margin when moving closer, so small camera movements don't repeatedly switch meshes.
+- **360° silhouette bake** starts with the screen pixel settings. Click **Bake LODs** to compare ten reductions from 16 directions, measuring branch and alpha-tested leaf coverage separately in 128×128 masks. The bake chooses a pair that doesn't increase either sampled error over the standard reductions and caps each level at 35% more triangles. If necessary it lowers the switch heights to approach the changed-pixel budgets. These are estimates, not guarantees about shaded pixels, moving leaves or every camera angle. Baking is optional, cancellable and undoable. The scene stores the chosen ratios and errors per recipe; preview, Play and export reuse them without another sweep. Changed recipes, quality or pixel budgets need rebaking.
+- **Meshlets only** bypasses level swaps and billboards. Studio, WebGL, Unity and Godot use indexed groups of adjacent tree meshlets (up to eight draws per material). Blender imports editable groups. These are conventional meshes, not GPU mesh shaders; groups can cost more draws than ordinary trees. Unreal asks Nanite to rebuild its own clusters on tree static meshes. Use opaque or masked materials and a Nanite-capable project. Props and terrain are unchanged.
+
+For screen pixels and silhouette baking, Web, Godot, Unity and Unreal switch levels at runtime. Blender picks a level at import and keeps all three collections. Plane assets and imported props stay at one level. Custom modes disable automatic mesh LOD generation in the exported Godot project's scene import defaults.
+
+**Planting brushes** can place shared prefab instances or independent recipe snapshots. Use a fixed stroke seed to replay the same path on unchanged ground. Zero variants keeps the source seed; 1–16 builds a reusable pool per prefab. Tint mix controls how strongly a random colour between the two endpoints multiplies the leaves. Save the brush to keep the settings.
+
 To add a scene to an existing project, use the importer inside the archive. Its `README.txt` has the steps for each engine.
 
-Native exports share static GLB meshes at the chosen quality. Game targets approximate wind by swaying trees, not leaves. Light levels are converted for each engine, and each project opens with its better lighting on: Lumen and Nanite in Unreal, SDFGI with SSIL in Godot, Cycles in Blender, and Forward+ with ambient occlusion in Unity URP. LODs, baked terrain lighting, instance tints and live shader graphs do not transfer. See the archive's `README.txt` for setup and limits.
+Native exports share static GLB meshes at the chosen quality. Game targets approximate wind by swaying trees, not leaves. Light levels are converted for each engine, and each project opens with its better lighting on: Lumen and Nanite in Unreal, SDFGI with SSIL in Godot, Cycles in Blender, and Forward+ with ambient occlusion in Unity URP. Baked terrain lighting and live shader graphs do not transfer. Unreal needs a material hookup for leaf tint and C++ for runtime LOD switching. See the archive's `README.txt` for setup and limits.
 
 ## Tutorial 3 · Bring edits across from Studio
 

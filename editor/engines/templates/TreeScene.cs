@@ -9,6 +9,7 @@ public sealed class TreeScene : MonoBehaviour
     [Serializable] public class Lens { public string projection; public float fov, height, near, far; }
     [Serializable] public class Lamp { public string color; public float intensity, range, angle, penumbra; public bool shadows; }
     [Serializable] public class Zone { public string mode; public float radius, strength, flutter, pulse; }
+    [Serializable] public class Levels { public string[] models; public float high, low, height, hysteresis; }
     [Serializable] public class Item {
         public string name, model, kind;
         public int graph;
@@ -16,6 +17,8 @@ public sealed class TreeScene : MonoBehaviour
         public Lens camera;
         public Lamp light;
         public Zone wind;
+        public Levels lod;
+        public float[] tint;
     }
     [Serializable] public class Sky { public float sun, sky; public bool shadows; }
     [Serializable] public class Document {
@@ -53,6 +56,18 @@ public sealed class TreeScene : MonoBehaviour
         game.Actors = Array.ConvertAll(doc.items, item =>
             new TreeProgram.State { Pose = item.pose, Program = item.graph });
         zones = new int[8];
+        for (int i = 0; i < nodes.Length; i++) {
+            var tint = doc.items[i].tint;
+            if (!nodes[i] || tint == null || tint.Length != 3) continue;
+            foreach (var mesh in nodes[i].GetComponentsInChildren<MeshRenderer>(true)) {
+                if (!mesh.name.EndsWith(" leaf") || !mesh.sharedMaterial) continue;
+                var block = new MaterialPropertyBlock();
+                foreach (string key in new[] {"_BaseColorFactor", "_BaseColor", "_Color"})
+                    if (mesh.sharedMaterial.HasProperty(key))
+                        block.SetColor(key, mesh.sharedMaterial.GetColor(key) * new Color(tint[0], tint[1], tint[2]));
+                mesh.SetPropertyBlock(block);
+            }
+        }
     }
 
 #if ENABLE_LEGACY_INPUT_MANAGER
@@ -97,9 +112,22 @@ public sealed class TreeScene : MonoBehaviour
                 zones[count++] = i;
         }
         editorView.enabled = doc.camera < 0 || !nodes[doc.camera] || !nodes[doc.camera].gameObject.activeSelf;
+        Camera view = editorView.enabled ? editorView : nodes[doc.camera].GetComponent<Camera>();
         for (int i = 0; i < nodes.Length; i++) {
             var node = nodes[i];
             if (!node || doc.items[i].kind != "tree" || node.childCount == 0) continue;
+            var lod = doc.items[i].lod;
+            var group = node.GetChild(0);
+            if (view && lod?.models?.Length == 3 && group.childCount >= 3) {
+                float depth = Vector3.Dot(node.position - view.transform.position, view.transform.forward);
+                float span = view.orthographic ? 2 * view.orthographicSize :
+                    2 * Mathf.Max(view.nearClipPlane, depth) * Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad / 2);
+                float h = view.pixelHeight * lod.height * node.lossyScale.y / span;
+                float band = 1 + lod.hysteresis / 100;
+                int level = h >= lod.high * (group.GetChild(0).gameObject.activeSelf ? 1 : band) ? 0 :
+                    h >= lod.low * (group.GetChild(2).gameObject.activeSelf ? band : 1) ? 1 : 2;
+                for (int j = 0; j < 3; j++) group.GetChild(j).gameObject.SetActive(j == level);
+            }
             float t = (float)game.Clock;
             float phase = t * 1.7f - node.position.x * .17f + node.position.z * .11f;
             Vector3 flow = Vector3.zero;

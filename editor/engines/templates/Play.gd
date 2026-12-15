@@ -11,6 +11,7 @@ var nodes: Array[Node3D] = []
 var actors: Array[int] = []
 var winds: Array[int] = []
 var trees: Array[int] = []
+var levels := {}
 var variables := {}
 var memo := {}
 var held := {}
@@ -40,6 +41,41 @@ func _ready():
 			winds.append(i)
 		if items[i].kind == "tree":
 			trees.append(i)
+			if items[i].has("lod"):
+				levels[i] = -1
+			if items[i].has("tint"):
+				var tint: Array = items[i].tint
+				for mesh in nodes[i].find_children("*", "MeshInstance3D", true, false):
+					if not str(mesh.name).ends_with(" leaf"):
+						continue
+					var mat = mesh.get_active_material(0)
+					if mat is BaseMaterial3D:
+						var copy = mat.duplicate()
+						copy.albedo_color *= Color(tint[0], tint[1], tint[2]).linear_to_srgb()
+						mesh.material_override = copy
+
+func update_levels(camera: Camera3D):
+	var pixels := get_viewport().get_visible_rect().size.y
+	for i in levels:
+		var node := nodes[int(i)]
+		if not node.visible:
+			continue
+		var lod: Dictionary = items[i].lod
+		var span := camera.size
+		if camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
+			var depth := -camera.to_local(node.global_position).z
+			span = 2.0 * maxf(camera.near, depth) * tan(deg_to_rad(camera.fov) * 0.5)
+		var h: float = pixels * lod.height * node.scale.y / span
+		var old: int = levels[i]
+		var band: float = 1.0 + lod.hysteresis / 100.0
+		var level := 0
+		if h < lod.high * (band if old > 0 else 1.0):
+			level = 2 if h < lod.low * (band if old > 1 else 1.0) else 1
+		if old != level:
+			levels[i] = level
+			var model := node.get_node("Model")
+			for j in 3:
+				model.get_child(j).visible = j == level
 
 func _input(event):
 	if event is InputEventKey and not event.echo:
@@ -158,4 +194,5 @@ func _process(dt: float):
 	var camera: Camera3D = nodes[active] if active >= 0 and nodes[active].visible else $EditorView
 	if not camera.current:
 		camera.make_current()
+	update_levels(camera)
 	sway()
