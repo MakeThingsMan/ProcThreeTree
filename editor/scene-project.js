@@ -200,6 +200,7 @@ export function sceneProject({
         id: id(),
         name,
         ...(recipe ? { recipe } : { model: source.model }),
+        ...(source.wood && { wood: source.wood }),
       }
       if (source.components) p.components = structuredClone(source.components)
       prefabs.push([null, p])

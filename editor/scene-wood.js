@@ -7,6 +7,7 @@ import { exportCutout } from './preferences.js'
 import { sampleStep, terrainSample } from './scene-terrain.js'
 import { piece, pickWood, harvest, saw, showAge, simulate, woodGLB } from './wood-pieces.js'
 import { woodTextures } from './wood-textures.js'
+import { placePiece, restoreWood, saveWood, woodSource } from './wood-session.js'
 import './scene-wood.css'
 
 export function install(ctx) {
@@ -18,7 +19,7 @@ export function install(ctx) {
     const [item, other] = ctx.selected()
     if (other || !item?.prefab || !ctx.editable()) return
     const prefab = ctx.current().prefabs.find((p) => p.id === item.prefab)
-    if (prefab?.recipe) return item
+    if (prefab?.recipe || prefab?.wood) return item
   }
   button.onclick = async () => {
     const entity = source()
@@ -28,7 +29,7 @@ export function install(ctx) {
     try {
       await ctx.ready()
       textures = await woodTextures()
-      if (entity !== source()) throw Error('Select one procedural tree.')
+      if (entity !== source()) throw Error('Select one procedural tree or editable wood prefab.')
       workshop(ctx, entity, textures)
     } catch (error) {
       textures?.dispose()
@@ -39,20 +40,28 @@ export function install(ctx) {
   }
   return {
     refresh() {
-      button.hidden = !source()
+      const item = source()
+      button.hidden = !item
+      if (item)
+        button.textContent = ctx.current().prefabs.find((p) => p.id === item.prefab).wood
+          ? 'Edit wood…'
+          : 'Cut into wood…'
     },
   }
 }
 
 function workshop(ctx, entity, textures) {
   const scene = ctx.current()
-  const recipe = ctx.treeRecipe(entity)
-  const scale = new T.Vector3(...entity.scale)
+  const saved = scene.prefabs.find((p) => p.id === entity.prefab).wood
+  const { scale: size, rotation, tint } = saved ?? entity
+  const recipe = saved?.recipe ?? ctx.treeRecipe(entity)
+  const cutout = saved?.cutout ?? exportCutout()
+  const scale = new T.Vector3(...size)
   const origin = new T.Vector3(...entity.position)
   const ground = (x, z) => terrainSample(scene.terrain, x + origin.x, z + origin.z) - origin.y
   const tree = new ThreeJSTreeGen({ ...recipe, resolution: 512 })
   const reduced = createMeshLOD(tree, 0.25)
-  const source = exportGroup(reduced, null, true, exportCutout())
+  const source = exportGroup(reduced, null, true, cutout)
   const bark = source.children.find((m) => m.name === 'bark')
   if (!bark) {
     reduced.dispose()
@@ -61,13 +70,25 @@ function workshop(ctx, entity, textures) {
   }
   for (const mesh of source.children) {
     mesh.userData.woodKind = mesh === bark ? 'bark' : 'leaves'
-    if (mesh !== bark && entity.tint) mesh.material.color.multiply(new T.Color(...entity.tint))
+    if (mesh !== bark && tint) mesh.material.color.multiply(new T.Color(...tint))
     for (const name of Object.keys(mesh.geometry.attributes))
       if (!['position', 'normal', 'uv', 'color'].includes(name)) mesh.geometry.deleteAttribute(name)
-    mesh.geometry.scale(...entity.scale)
-    mesh.geometry.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...entity.rotation)))
+    mesh.geometry.scale(...size)
+    mesh.geometry.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...rotation)))
   }
   const original = piece(source, 'Standing tree', true)
+  original.index = 0
+  const standing = { kind: 'tree', count: 1, length: 2 }
+  let base = saved?.base ?? standing
+  let cuts = saved?.cuts ?? []
+  let pieces
+  try {
+    pieces = saved ? restoreWood(saved, original, tree, bark.material, entity) : [original]
+  } catch (error) {
+    reduced.dispose()
+    tree.dispose()
+    throw error
+  }
   const renderer = new T.WebGLRenderer({ antialias: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
@@ -80,7 +101,11 @@ function workshop(ctx, entity, textures) {
   light.shadow.mapSize.set(1024, 1024)
   light.shadow.bias = -0.0003
   const stage = new T.Group()
-  const radius = Math.max(10, original.halfSize.length() * 3)
+  const radius = Math.max(
+    10,
+    original.halfSize.length() * 3,
+    ...pieces.map((p) => p.position.length() + p.halfSize.length() + 2),
+  )
   // Use the same grid lines and diagonals as terrainSample, including
   // narrow ridges that would disappear on a uniformly resampled floor.
   const step = sampleStep(scene.terrain)
@@ -173,8 +198,16 @@ function workshop(ctx, entity, textures) {
   document.body.append(dialog)
   dialog.showModal()
   const undo = []
-  let pieces = [original],
-    selected = 0,
+  if (saved) {
+    el('save').textContent = scene.entities.some((e) => e !== entity && e.prefab === entity.prefab)
+      ? 'Save selection as new prefab'
+      : 'Update wood prefab'
+    el('years').value = saved.years
+    el('length').value = base.length
+    el('count').value = base.kind === 'tree' ? 12 : base.count
+    showYears()
+  }
+  let selected = 0,
     tool = 'saw',
     frames = [],
     raf,
@@ -290,6 +323,8 @@ function workshop(ctx, entity, textures) {
   }
   function checkpoint() {
     undo.push({
+      base,
+      cuts,
       pieces: pieces.map((p) => ({
         ...p,
         position: p.position.clone(),
@@ -346,9 +381,15 @@ function workshop(ctx, entity, textures) {
       select(selected)
     }
   }
-  function replace(items, automatic) {
+  function replace(items, kind, length) {
     checkpoint()
-    pieces = items
+    const automatic = kind !== 'tree'
+    base = { kind, length, count: items.length }
+    cuts = []
+    items.forEach((item, i) => {
+      item.index = i
+    })
+    pieces = saved && !automatic ? items.map((item) => placePiece(item, entity)) : items
     selected = 0
     rebuild()
     mode(automatic ? 'translate' : 'saw')
@@ -358,16 +399,18 @@ function workshop(ctx, entity, textures) {
   for (const name of ['logs', 'sticks'])
     el(name).onclick = () => {
       try {
+        const length = T.MathUtils.clamp(+el('length').value, 0.1, 20)
         const items = harvest(
           tree,
           bark.material,
           scale,
           name === 'sticks',
-          T.MathUtils.clamp(+el('length').value, 0.1, 20),
+          length,
           T.MathUtils.clamp(Math.floor(+el('count').value), 1, 64),
           ground,
+          saved ? (item) => placePiece(item, entity) : undefined,
         )
-        replace(items, true)
+        replace(items, name, length)
       } catch (error) {
         hint.textContent = error.message
       }
@@ -375,7 +418,8 @@ function workshop(ctx, entity, textures) {
   el('reset').onclick = () =>
     replace(
       [{ ...original, position: initial.clone(), quaternion: new T.Quaternion(), fixed: true }],
-      false,
+      'tree',
+      2,
     )
   const initial = original.position.clone()
   el('frame').onclick = () => frame(stage.children[selected])
@@ -424,6 +468,8 @@ function workshop(ctx, entity, textures) {
     if (!undo.length) return
     clearBake()
     const state = undo.pop()
+    base = state.base
+    cuts = state.cuts
     pieces = state.pieces
     selected = state.selected
     el('years').value = state.years
@@ -507,12 +553,23 @@ function workshop(ctx, entity, textures) {
       hint.textContent = 'Maximum 64 pieces. Delete a piece first.'
       return
     }
-    const parts = saw(pieces[selected], point, normal)
+    if (cuts.length >= 128) {
+      hint.textContent = 'Maximum 128 cuts per prefab.'
+      return
+    }
+    let plane
+    const parts = saw(pieces[selected], point, normal, (local) => {
+      plane = local
+    })
     if (!parts) {
       hint.textContent = 'No cross-section. Cut through a thicker part of the wood.'
       return
     }
     checkpoint()
+    parts.forEach((part, side) => {
+      part.index = base.count + 2 * cuts.length + side
+    })
+    cuts = [...cuts, { ...woodSource(pieces[selected]), plane }]
     pieces.splice(selected, 1, ...parts)
     rebuild()
     if (el('auto').checked) bake()
@@ -535,15 +592,22 @@ function workshop(ctx, entity, textures) {
     select(selected)
     busy = dialog.inert = true
     try {
-      const bytes = await woodGLB(stage.children)
+      const placement = saved && place ? entity : undefined
+      const bytes = await woodGLB(stage.children, placement)
       const name = recipe.species + ' · Wood'
       if (!place) return download(bytes, name + '.glb')
       if (ctx.current() !== scene) throw Error('Scene changed. Export the model instead.')
       await ctx.placeProp({
         name,
         bytes,
+        wood: saveWood(
+          { version: 1, recipe, rotation, scale: size, tint, cutout, base, cuts },
+          pieces,
+          +el('years').value,
+          placement,
+        ),
         replace: entity,
-        placements: [{ position: entity.position, rotation: [0, 0, 0], scale: 1 }],
+        placements: [placement ?? { position: entity.position, rotation: [0, 0, 0], scale: 1 }],
       })
       dialog.close()
     } catch (error) {
@@ -582,6 +646,6 @@ function workshop(ctx, entity, textures) {
   }
   clearBake()
   rebuild()
-  mode('saw')
+  mode(saved ? 'translate' : 'saw')
   frame()
 }
