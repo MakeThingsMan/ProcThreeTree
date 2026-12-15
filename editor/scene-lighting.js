@@ -436,6 +436,8 @@ export function install(ctx) {
     updateStatus()
     try {
       const scene = ctx.current()
+      await ctx.ready?.()
+      if (job !== current || ctx.playing() || scene !== ctx.current()) return
       const input = rig.capture()
       const result = await bakeTerrain(input, async (progress) => {
         current.progress = Math.round(100 * progress)
@@ -479,6 +481,7 @@ export function install(ctx) {
     refresh,
     bake,
     clear,
+    baked: () => !!pass && daylight === sunState(),
     tick() {
       if (!ctx.playing()) return
       const changed = rig.animate()

@@ -35,7 +35,10 @@ const page = `<!doctype html>
     try {
       const {default: play} = await import('./player.js')
       const {default: createRuntime} = await import('./runtime.js')
-      await play(createRuntime, report)
+      const {attachTreeWind} = await import('./wind.js')
+      const {windFields} = await import('./zones.js')
+      const {terrainPass} = await import('./lighting.js')
+      await play(createRuntime, report, {attachTreeWind, windFields, terrainPass})
       status.hidden = true
     } catch (error) {
       report(error)
@@ -92,6 +95,7 @@ export async function sceneArchive(ctx, player = playerSource) {
     props: ctx.props(),
     terrain: ctx.terrain(),
     camera: ctx.renderCamera(),
+    baked: ctx.baked?.(),
     bakeMaterial: ctx.bakeMaterial,
   })
   return zipSync(
@@ -99,6 +103,9 @@ export async function sceneArchive(ctx, player = playerSource) {
       'scene.glb': new Uint8Array(glb),
       'scene.json': [json, { level: 6 }],
       'player.js': strToU8(player),
+      'wind.js': strToU8(ctx.sources.wind),
+      'zones.js': strToU8(ctx.sources.zones),
+      'lighting.js': strToU8(ctx.sources.lighting),
       'runtime.js': strToU8('const factory =\n' + ctx.runtimeSource + '\nexport default factory\n'),
       'index.html': strToU8(page),
       'README.txt': strToU8(instructions),

@@ -46,15 +46,32 @@ for (const instanced of [false, true]) {
     const transform = new T.Matrix4().makeRotationY(Math.PI / 4).scale(new T.Vector3(...scales))
     gl.uniformMatrix4fv(loc('modelMatrix'), false, (instanced ? new T.Matrix4() : transform).elements)
     gl.uniformMatrix4fv(loc('instanceMatrix'), false, transform.elements)
-    gl.enable(gl.RASTERIZER_DISCARD)
-    gl.beginTransformFeedback(gl.POINTS)
-    gl.drawArrays(gl.POINTS, 0, 1)
-    gl.endTransformFeedback()
-    gl.disable(gl.RASTERIZER_DISCARD)
-    const d = new Float32Array(3)
-    gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, d)
-    if (gl.getError() !== gl.NO_ERROR) throw Error('GL error')
+    function displacement(fields) {
+      state.update(0, 1, { fields })
+      gl.uniform1i(loc('tgZoneCount'), state.zoneCount.value)
+      gl.uniform4fv(loc('tgZones[0]'), state.zones.value)
+      gl.enable(gl.RASTERIZER_DISCARD)
+      gl.beginTransformFeedback(gl.POINTS)
+      gl.drawArrays(gl.POINTS, 0, 1)
+      gl.endTransformFeedback()
+      gl.disable(gl.RASTERIZER_DISCARD)
+      const d = new Float32Array(3)
+      gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, d)
+      if (gl.getError() !== gl.NO_ERROR) throw Error('GL error')
+      return d
+    }
+    const d = displacement([])
     if (!d.every(Number.isFinite) || d[0] <= 0) throw Error('Missing positive X displacement')
+    const field = [0, 0, 0, 10, 0, 1, 1, 0]
+    const atCenter = displacement([field])
+    if (!(atCenter[2] > 0 && Math.abs(atCenter[0]) < 1e-6)) throw Error('Wrong wind zone direction')
+    field[0] = 5
+    if (Math.abs(displacement([field])[2] - atCenter[2] / 2) > 1e-6) throw Error('No wind falloff')
+    field[0] = 11
+    if (!displacement([field]).every((x) => x === 0)) throw Error('Wind outside zone')
+    field[3] = 0
+    if (!displacement([field, [0, 0, 0, 0, 0, -1, 1, 0]]).every((x) => x === 0))
+      throw Error('Opposing directions did not cancel')
     result.push({
       instanced,
       scales,

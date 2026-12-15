@@ -192,6 +192,11 @@ test('ZIP waits for a rebuild, keeps editable data out of code and includes a ru
   const before = structuredClone(scene)
   let ready = false
   const ctx = {
+    sources: {
+      wind: readFileSync(new URL('../src/wind.js', import.meta.url), 'utf8'),
+      zones: readFileSync(new URL('../editor/scene-wind.js', import.meta.url), 'utf8'),
+      lighting: readFileSync(new URL('../editor/scene-lighting-bake.js', import.meta.url), 'utf8'),
+    },
     ready: async () => {
       await Promise.resolve()
       ready = true
@@ -216,6 +221,8 @@ test('ZIP waits for a rebuild, keeps editable data out of code and includes a ru
   assert.match(strFromU8(files['README.txt']), /http.server/)
   assert.match(strFromU8(files['index.html']), /three@0\.187\.0/)
   assert.equal(strFromU8(files['player.js']), player)
+  for (const [key, source] of Object.entries(ctx.sources))
+    assert.equal(strFromU8(files[key + '.js']), source)
   assert.ok(strFromU8(files['runtime.js']).includes(ctx.runtimeSource))
   for (const file of ['runtime.js', 'player.js', 'index.html'])
     assert.ok(!strFromU8(files[file]).includes(label))

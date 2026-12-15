@@ -137,9 +137,8 @@ export function install(ctx) {
     const scene = ctx.current()
     const items = selection()
     try {
-      // The existing editor imports browser-only CSS. Load it only on interaction so scene
-      // validation stays usable in Node. A graph-bearing recipe gives it its own preview tree.
-      const { shaderEditor } = await import('./shader/editor.js')
+      // Inject the browser editor so document validation also works in Node.
+      const { shaderEditor } = ctx
       if (ctx.playing() || scene !== ctx.current() || document.querySelector('dialog[open]')) return
       const prefabs = new Map(scene.prefabs.map((p) => [p.id, p.recipe]))
       const source = items.map((e) => e.override ?? prefabs.get(e.prefab)).find(Boolean)

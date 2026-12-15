@@ -108,6 +108,9 @@ function addTree(root, tree, entities, tints) {
     geometry.deleteAttribute('tangent')
     if (geometry.attributes.uv) tangentSpace(geometry)
     const mesh = instances(root, part, entities)
+    mesh.userData.treeHeight = (tree.bounds ?? new T.Box3().setFromObject(tree)).getSize(
+      new T.Vector3(),
+    ).y
     mesh.name = tree.recipe.species + ' ' + part.name
     if (tints && (part.name === 'leaf' || tree.recipe.asset === 'rock')) {
       const color = new T.Color()
@@ -177,6 +180,8 @@ function addProps(root, props, entities, placed) {
     })
     const first = new T.Matrix4()
     part.getMatrixAt(0, first)
+    part.updateMatrix()
+    first.premultiply(part.matrix)
     const local = transform(new T.Object3D(), items[0]).invert().multiply(first)
     addProp(root, part, local, items)
   })
@@ -189,7 +194,7 @@ async function addHidden(root, scene, hidden, release, bakeMaterial) {
   const materials = new Map(scene.materials?.map((m) => [m.id, m]))
   const batches = new Map()
   for (const item of hidden) {
-    const key = JSON.stringify([item.override ?? item.prefab, item.materialId])
+    const key = JSON.stringify([item.override ?? item.prefab, item.materialId, item.rootBake])
     if (!batches.has(key)) batches.set(key, [])
     batches.get(key).push(item)
   }
@@ -208,6 +213,7 @@ async function addHidden(root, scene, hidden, release, bakeMaterial) {
       }
     } else {
       const recipe = structuredClone(first.override ?? prefab.recipe)
+      if (first.rootBake) recipe.rootSite = first.rootBake
       if (asset) recipe.shader = structuredClone(asset.graph)
       const tree = createForestModel(recipe, { ...scene.quality, meshlets: false })
       try {
@@ -219,7 +225,7 @@ async function addHidden(root, scene, hidden, release, bakeMaterial) {
   }
 }
 
-export async function sceneGLB(scene, { forest, props, terrain, camera, bakeMaterial }) {
+export async function sceneGLB(scene, { forest, props, terrain, camera, bakeMaterial, baked }) {
   const root = new T.Scene()
   root.name = 'TreeGen Scene'
   const entities = new Map(scene.entities.map((item) => [item.id, item]))
@@ -227,7 +233,9 @@ export async function sceneGLB(scene, { forest, props, terrain, camera, bakeMate
   const release = []
   try {
     addObjects(root, scene, camera)
-    root.add(terrainCopy(terrain))
+    const ground = terrainCopy(terrain)
+    if (baked) ground.userData.bakedTerrain = true
+    root.add(ground)
     addForest(root, forest, entities, placed)
     addProps(root, props, entities, placed)
     const hidden = scene.entities.filter((item) => item.hidden)

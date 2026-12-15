@@ -5,6 +5,66 @@ import { readCamera, readQuality } from '../editor/scene-play.js'
 import { playCamera } from '../editor/scene-play-settings.js'
 import { createForestModel } from '../src/forest/model.js'
 import { assembleForest } from '../src/forest/render.js'
+import { modelInstances } from '../editor/scene-models.js'
+import { createRuntime } from '../editor/scene-blueprints-runtime.js'
+import { readWind, windFields } from '../editor/scene-wind.js'
+
+test('Blueprint ticks move and reveal all instanced parts of a tree without moving its neighbour', () => {
+  const tree = new T.Group().add(new T.Mesh(), new T.Mesh())
+  const batches = modelInstances(new T.Scene())
+  const item = { id: 'oak', position: [1, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] }
+  const entities = [item, { ...item, id: 'other', hidden: true, blueprintId: 'move' }]
+  const runtime = createRuntime({
+    entities,
+    blueprints: [
+      {
+        id: 'move',
+        name: 'Move',
+        nodes: [
+          { id: 'tick', type: 'tick', x: 0, y: 0, next: { then: 'shift' } },
+          { id: 'shift', type: 'addTransform', x: 100, y: 0, next: { then: 'toggle' } },
+          { id: 'toggle', type: 'toggleVisible', x: 200, y: 0 },
+        ],
+      },
+    ],
+  })
+  batches.batch(tree, entities, true)
+  assert.equal(batches.group.children.length, 2)
+  const matrix = new T.Matrix4()
+  for (let i = 1; i <= 2; i++) {
+    runtime.tick(i, 0.1)
+    batches.sync()
+    for (const mesh of batches.group.children) {
+      mesh.getMatrixAt(0, matrix)
+      assert.equal(matrix.elements[12], 1)
+      mesh.getMatrixAt(1, matrix)
+      assert.equal(matrix.elements[12], i + 1)
+      assert.equal(matrix.determinant(), i % 2)
+    }
+  }
+  runtime.dispose()
+  batches.clear()
+})
+
+test('Wind fields respect visible order, scale, yaw and the shader limit', () => {
+  const zone = {
+    kind: 'wind',
+    position: [1, 2, 3],
+    scale: [2, 2, 2],
+    rotation: [0, Math.PI / 2, 0],
+    wind: readWind({ mode: 'sphere', radius: 3 }),
+  }
+  const fields = windFields([
+    { ...zone, hidden: true },
+    zone,
+    ...Array(9).fill({ ...zone, wind: readWind() }),
+  ])
+  assert.equal(fields.length, 8)
+  assert.deepEqual(fields[0].slice(0, 4), [1, 2, 3, 6])
+  assert.equal(fields[0][5], -0.5)
+  assert.equal(fields[1][3], 0)
+  assert.throws(() => readWind({ strength: NaN }), /wind/)
+})
 
 test('quality defaults and partial overrides are portable, with bounded forest budgets', () => {
   const medium = { preset: 'Medium', detail: 0.12, resolution: 256, nearBudget: 80, shadows: 2048 }

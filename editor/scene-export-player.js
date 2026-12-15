@@ -53,9 +53,23 @@ export function bindPlayer(root, scene) {
     if (!objects.has(id) && !instances.has(id)) throw Error('Missing geometry for ' + id)
 
   function sync() {
+    let lights = 0,
+      shadows = 0,
+      lightingChanged = false
     for (const [id, node] of objects) {
       const item = targets.get(id)
-      node.visible = !item.hidden
+      const visible = !item.hidden && (!node.isLight || ++lights <= 16)
+      if (node.isLight) {
+        if (
+          node.visible !== visible ||
+          !same(node.position, item.position) ||
+          !same(node.rotation, item.rotation)
+        )
+          lightingChanged = true
+        node.castShadow =
+          visible && !!item.light?.shadows && scene.quality?.shadows !== 0 && ++shadows <= 4
+      }
+      node.visible = visible
       node.position.fromArray(item.position)
       node.rotation.set(...item.rotation)
       if (!node.isCamera && !node.isLight) node.scale.fromArray(item.scale)
@@ -71,6 +85,7 @@ export function bindPlayer(root, scene) {
         (hidden || same(pose.scale, scale))
       )
         continue
+      if (batch.initialized) lightingChanged = true
       batch.initialized = true
       pose.visible = !hidden
       pose.position.fromArray(position)
@@ -84,6 +99,7 @@ export function bindPlayer(root, scene) {
         mesh.boundingSphere = mesh.boundingBox = null
       }
     }
+    return lightingChanged
   }
   sync()
   return { camera, sync, objects }
@@ -113,15 +129,22 @@ function environment(world, scene, objects, renderer) {
   for (const item of scene.objects ?? []) {
     const node = objects.get(item.id)
     if (!node?.isLight || !item.light?.shadows) continue
-    node.castShadow = true
     node.shadow.mapSize.setScalar(Math.min(size, item.light.shadowSize ?? 512))
     node.shadow.bias = item.light.bias ?? -0.0003
     node.shadow.normalBias = item.light.normalBias ?? 0.03
+    const span = item.light.shadowExtent ?? 40
+    Object.assign(
+      node.shadow.camera,
+      node.isDirectionalLight
+        ? { left: -span, right: span, top: span, bottom: -span, near: -span, far: span * 2 }
+        : { near: 0.05, far: item.light.range ?? 20 },
+    )
+    node.shadow.camera.updateProjectionMatrix()
   }
   renderer.shadowMap.enabled = size > 0
 }
 
-export default async function play(createRuntime, reportError) {
+export default async function play(createRuntime, reportError, effects) {
   const [gltf, response] = await Promise.all([
     new GLTFLoader().loadAsync('./scene.glb'),
     fetch('./scene.json'),
@@ -130,8 +153,16 @@ export default async function play(createRuntime, reportError) {
   const scene = await response.json()
   const { camera, sync, objects } = bindPlayer(gltf.scene, scene)
   const world = new T.Scene()
+  const wind = []
+  let lighting
   gltf.scene.traverse((node) => {
+    if (node.userData.bakedTerrain && scene.lighting.bake) {
+      lighting = effects.terrainPass(scene.lighting.bake, scene.terrain.size)
+      lighting.apply(node)
+    }
     if (!node.isMesh) return
+    if (node.userData.treeHeight && scene.objects.some((o) => o.wind))
+      wind.push(effects.attachTreeWind(node, { height: node.userData.treeHeight }))
     node.castShadow = !node.userData.terrain
     node.receiveShadow = true
   })
@@ -158,6 +189,8 @@ export default async function play(createRuntime, reportError) {
     renderer.setAnimationLoop(null)
     window.removeEventListener('resize', resize)
     runtime.dispose?.()
+    lighting?.dispose()
+    for (const controller of wind) controller.dispose()
   }
   window.addEventListener('pagehide', (event) => {
     if (!event.persisted) stop()
@@ -168,7 +201,14 @@ export default async function play(createRuntime, reportError) {
       elapsed += delta
       previous = now
       runtime.tick(elapsed, delta)
-      sync()
+      if (sync() && lighting) {
+        lighting.dispose()
+        lighting = null
+      }
+      if (wind.length) {
+        const fields = effects.windFields(scene.objects)
+        for (const controller of wind) controller.update(elapsed, fields.length ? 1 : 0, { fields })
+      }
       renderer.render(world, camera)
     } catch (error) {
       stop()

@@ -2612,11 +2612,11 @@ function effectsAvailable() {
 function render(t, delta) {
   if (designer.active) {
     const moving = controls.enabled && controls.update(delta)
-    if (dirty) {
-      designer.render()
+    if (dirty || designer.animating) {
       dirty = false
+      designer.render(delta)
     }
-    return moving
+    return moving || designer.animating
   }
   siteEditor?.draw()
   if (controls.enabled) {
