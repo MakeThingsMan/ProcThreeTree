@@ -122,7 +122,9 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const plate = type === 'plate'
   const sample = barkField(type, field, p.scars, p)
   const skin = gumSkin(type, p.species)
+  const snakebark = type === 'fibrous' && p.species === 'Red Snakebark Maple'
   const fineSkin =
+    snakebark ||
     ['smooth', 'satin', 'lenticel', 'lace', 'spotted', 'scribbly'].includes(type) ||
     (type === 'paper' &&
       ['Silver Birch', 'Paper Birch', 'Mountain Birch', 'River Birch'].includes(p.species)) ||
@@ -254,6 +256,14 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
           layerTint = [1, 0.92 + 0.75 * underLayer, 0.89 + 0.93 * underLayer]
         if (type === 'satin' && p.species === 'Striped Maple')
           layerTint = [1, 1 - 0.09 * underLayer, 1 + 0.65 * underLayer]
+        if (snakebark) {
+          const rust = smooth((chip + 0.32 * grit - 0.36) * 8)
+          layerTint = [
+            1 + 0.42 * rust,
+            1 - 0.09 * underLayer - 0.07 * rust,
+            1 + 0.65 * underLayer - 0.2 * rust,
+          ]
+        }
         if (type === 'scroll' && ['Paperbark Maple', 'Andean Polylepis'].includes(p.species))
           layerTint = [0.94 + 0.092 * underLayer, 0.81 + 0.36 * underLayer, 0.78 + 0.48 * underLayer]
       } else if (type === 'paper') {

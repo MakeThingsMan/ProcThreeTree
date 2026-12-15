@@ -31,6 +31,7 @@ const nativeBark = {
   'Japanese Maple': 'lenticel',
   'Tibetan Cherry': 'satin',
   'Striped Maple': 'satin',
+  'Red Snakebark Maple': 'fibrous',
   'Paperbark Maple': 'scroll',
   'Andean Polylepis': 'scroll',
   'Sweet Chestnut': 'reticulate',
@@ -116,10 +117,12 @@ export function structure(type, field, settings) {
           stain += 0.12 * cut(mottling - 0.68, 0.19)
         break
       }
-      case 'Striped Maple': {
+      case 'Striped Maple':
+      case 'Red Snakebark Maple': {
         // Narrow pale streaks break along the trunk and bend around scars.
         const column = s + 0.021 * drift + 0.006 * grain + 0.002 * chip
-        const stripe = cut(cells(column, y, period(19), period(2)), 0.19)
+        const columns = period(pattern === 'Striped Maple' ? 19 : 24)
+        const stripe = cut(cells(column, y, columns, period(2)), 0.19)
         const fade = clamp(0.7 + 1.6 * grain + 0.4 * chip)
         fleck = stripe * fade
         lift = 0.055 * fleck + 0.04 * grain
