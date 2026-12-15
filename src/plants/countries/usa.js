@@ -9,7 +9,7 @@ export const usa = [
     'Check the straight trunk and short forward needles between the longer lateral ranks.',
     canopy('Conifer',[27.4,.57,.084,.181,.27,52,8,.068,.142,.168],
       ['needle',.178,1.46,'#1d4736','#87ad82'],
-      ['scaly','#88877b',1.12,.84,.235],
+      ['plate','#837f76',1.12,.84,.235],
       crown(1,[.98,.95,.72,.435,.042],-.15,1.17,true,14),spray(.368,15,.19))),
   plant(994, 'Pacific Dogwood', 'Cornus nuttallii', 'Pacific Northwest',
     'moist forest riparian woodland', 'deciduous white flowering opposite',
