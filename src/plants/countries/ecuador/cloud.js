@@ -65,7 +65,7 @@ export const cloud = [
     canopy('Flowering',[7.84,.243,.354,.525,.449,16,7,.231,.516,.148],
       ['bloom',.217,1.238,'#293d2a','#b132cb'],
       ['plate','#756455',.976,1.54,.218],
-      crown(.857,[.844,1,.976,.677,.334],.057,.887),{...simple(.282,'pointed',5,0,.087),basalRibs:true,bloom:.447},{arrangement:'opposite'})),
+      crown(.857,[.844,1,.976,.677,.334],.057,.887),{...simple(.282,'pointed',5,0,.087),basalRibs:true,bloom:.447},{arrangement:'opposite',veinWidth:1.79})),
   plant(1355, 'Cavendishia bracteata', 'Cavendishia bracteata', 'Andean cloud forest',
     'cloud forest thicket', 'pink clustered bracts',
     'Short rosy tubes form compact groups between shiny oval blades on arching stems.',

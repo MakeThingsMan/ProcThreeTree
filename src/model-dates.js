@@ -1355,7 +1355,7 @@ export const modelDates = {
   "White Angel’s Trumpet": ["2026-12-14T00:18:41Z","2026-12-15T01:58:53Z","3ae7c800887a429da457"],
   "Miconia theaezans": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","6af795931e4352c782cf"],
   "Andean Coral Tree": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","bd9d4fd709bd50031bbb"],
-  "Andesanthus lepidotus": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","301ea704dd6d28d1d60f"],
+  "Andesanthus lepidotus": ["2026-12-14T00:18:41Z","2026-12-15T20:06:19Z","5f35ed8976f4456ed0b6"],
   "Cavendishia bracteata": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","e3e379e231c9d11df359"],
   "Blue Iochroma": ["2026-12-14T00:18:41Z","2026-12-14T00:18:41Z","6075507be9c72072c631"],
   "Polylepis reticulata": ["2026-12-14T00:18:41Z","2026-12-15T19:09:10Z","373fa300449c77c2d989"],
