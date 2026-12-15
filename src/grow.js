@@ -196,7 +196,10 @@ function growBase(recipe) {
     return radius * (endRatio + (1 - endRatio) * collar * taper)
   }
   const site = p.rootSite && createRootSite(p.rootSite)
-  if (site) site.extent = 0
+  if (site) {
+    site.extent = 0
+    if (!site.props.length) site.rootBuds = []
+  }
   const grounded = !!site || supportsSurfaceRoots(p.species, p.habit)
   const babul = p.species === 'Babul'
   const jujube = p.species === 'Ber Tree'
@@ -2563,6 +2566,7 @@ function growBase(recipe) {
   if (roots) trunkMesh.userData.rootFocus = [0, p.radius * 0.77, 0, site ? site.extent : parent.extent]
   if (site) {
     trunkMesh.userData.rootSite = rootInfo
+    if (site.rootBuds) trunkMesh.rootBuds = site.rootBuds
     // Carry the support constraint through LOD sampling and shader wind.
     // Upright roots can sit well above y=0 on the uphill side.
     const pins = new Float32Array(wood.count)
