@@ -231,7 +231,7 @@ export const foliageProfiles = {
   'Tasmanian Tree Fern': { width: 0.154, pairs: 17 },
   'Silver Tree Fern': { width: 0.126, pairs: 19 },
   'American Tulip Tree': { width: 0.55 },
-  'Eastern Redbud': { width: 0.52 },
+  'Eastern Redbud': { width: 0.455 },
   'Golden Chain Tree': { width: 0.51 },
   'Sea Grape': { width: 0.55 },
   Ginkgo: { width: 0.62 },

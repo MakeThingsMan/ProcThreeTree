@@ -4,7 +4,7 @@ const families = {
   smooth:
     'European Beech|European Hornbeam|African Baobab|Grandidier’s Baobab|Australian Boab|Kapok|Silk Floss Tree|Indian Banyan|Moreton Bay Fig|Rubber Tree|Fever Tree|Blue Palo Verde|Quiver Tree|Winter’s Bark|English Holly',
   lenticel:
-    'Quaking Aspen|European Aspen|White Poplar|Katsura|Red Maple|Japanese Maple|Japanese Zelkova|Eastern Redbud|Southern Magnolia|Sweetbay Magnolia|Japanese Beech',
+    'Quaking Aspen|European Aspen|White Poplar|Katsura|Red Maple|Japanese Maple|Japanese Zelkova|Southern Magnolia|Sweetbay Magnolia|Japanese Beech',
   satin: 'Cherry Bloom|Sweet Cherry Tree|Apricot Tree|Peach Tree|Wild Plum|Almond Tree',
   spotted: 'River Red Gum|Snow Gum|Sydney Red Gum|Blakely’s Red Gum|Pōhutukawa|Ghost Gum|Red Mallee',
   lace: 'American Sycamore|Oriental Plane|Sycamore Maple|Kauri|Coihue',
@@ -14,7 +14,7 @@ const families = {
   block:
     'Black Tupelo|Black Alder|Flowering Dogwood|Valley Oak|Longleaf Pine|Ponderosa Pine|Jack Pine|Maritime Pine|Italian Stone Pine',
   scroll: 'Broad-leaved Paperbark|Andean Polylepis|Strawberry Tree|Himalayan Birch',
-  shaggy: 'Shagbark Hickory|American Hophornbeam|Sugar Maple|White Oak',
+  shaggy: 'Shagbark Hickory|Eastern Redbud|American Hophornbeam|Sugar Maple|White Oak',
   diamond:
     'Golden Ash|American Basswood|Small-leaved Lime|Kentucky Coffeetree|English Yew|Eastern Cottonwood|Lombardy|Boxelder',
   reticulate:

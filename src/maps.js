@@ -487,15 +487,19 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const flower = mixed && variant >= 2
       let pollen = 0
       if (form === 'cordate' || (!flower && p.shape === 'redbud')) {
-        const a = Math.atan2(signed, (f - 0.24) * 1.27)
-        const rad = Math.hypot(signed, (f - 0.24) * 1.27)
+        const redbud = profile.blade === 'Eastern Redbud'
+        const vertical = (f - 0.24) * (redbud ? 1.46 : 1.27)
+        const a = Math.atan2(signed, vertical)
+        const rad = Math.hypot(signed, vertical)
         const margin =
           form === 'cordate'
             ? profile.blade && p.margin !== 'native'
               ? edgeOffset(p.margin, (a * teeth) / PI, p.toothDepth)
               : 0.024 * sin(a * teeth * 2)
             : 0
-        const rim = 0.68 + 0.38 * cos(a) - 0.19 * cos(3 * a) + 0.077 * exp(-x * 16) + margin
+        const rim = redbud
+          ? 0.68 + 0.32 * cos(a) - 0.121 * cos(3 * a) + 0.214 * exp(-x * 5) + margin
+          : 0.68 + 0.38 * cos(a) - 0.19 * cos(3 * a) + 0.077 * exp(-x * 16) + margin
         const sinus = 0.035 + 0.203 * exp(-x * 6)
         alpha = stem || (f > sinus && f < 1 && rad < rim) ? 1 : 0
         vein = rib + 0.68 * exp(-abs(sin(5 * a)) * rad * 30) + 0.2 * exp(-network * 9)
