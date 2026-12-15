@@ -70,6 +70,6 @@ export const dry = [
     'A short forked trunk supports arching compound sprays beneath a cap of golden flowers.',
     canopy('Flowering',[8.4,.292,.289,.619,.438,18,7,.281,.472,.239],
       ['bloom',.303,1.247,'#405b22','#ffc112'],
-      ['block','#746250',1.085,1.257,.129],
-      crown(.768,[.868,1,.978,.668,.275],.095,.717),{...pinnate(.352,7,0,false),compound:true,leafletWidth:.259,bloom:.519})),
+      ['furrowed','#806a59',1.085,1.257,.129],
+      crown(.768,[.868,1,.978,.668,.275],.095,.717),{...pinnate(.352,7,0,false),slender:.345,compound:true,leafletWidth:.259,bloom:.519})),
 ]
