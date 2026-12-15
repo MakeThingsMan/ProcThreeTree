@@ -44,6 +44,7 @@ const bladeDetails = {
   'Himalayan Maple': { palm: 'broad', tooth: 0.003, petiole: 0.22 },
   'Japanese Red Maple': { palm: 'red', tooth: 0.026, petiole: 0.212 },
   'Heart-leaved Paper Birch': { pointedHeart: true, petiole: 0.085 },
+  'Monarch Birch': { pointedHeart: true, petiole: 0.096 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
