@@ -394,7 +394,6 @@ export function succulent(b) {
     patch,
     bead,
     stem,
-    blade,
     bloom,
     phase,
     base,

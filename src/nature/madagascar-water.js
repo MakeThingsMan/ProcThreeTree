@@ -1,5 +1,5 @@
 import { pi, turn, tau, origin, up, polar, shift, mix, shade, colour } from './brush.js'
-const { sin, cos, sqrt } = Math
+const { sin, cos } = Math
 
 // Cross veins and longitudinal ribs follow the same curved surface.
 // The windows between them are empty space, including in the reduced mesh.
