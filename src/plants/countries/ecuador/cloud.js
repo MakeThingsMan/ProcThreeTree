@@ -24,7 +24,7 @@ export const cloud = [
     canopy('Broadleaf',[22.4,.792,.537,.414,.583,14,6,.182,.428,.228],
       ['compound',.342,1.164,'#334b25','#8ca453'],
       ['furrowed','#594838',1.84,.947,.317],
-      {...crown(.922,[.803,.915,1,.698,.349],.108,.73),buttress:true},pinnate(.343,8,0,false),{flare:.21})),
+      {...crown(.922,[.803,.915,1,.698,.349],.108,.73),buttress:true},{...pinnate(.343,8,0,false),slender:.325,curve:.17},{flare:.21})),
   plant(1348, 'Andean Podocarp', 'Podocarpus oleifolius', 'Andean cloud forest',
     'cloud forest ridge', 'evergreen strap leaves',
     'Dark scaly bark and narrow leathery sprays give the irregular ascending crown a fine texture.',
