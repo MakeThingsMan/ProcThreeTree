@@ -422,7 +422,8 @@ function broadleafSpray(profile, x, v, side, variant, out) {
   const t = x / reach
   const d = abs(along - i - (profile.curve ?? 0) * t * (1 - t))
   const axis = x < 0.024 && v > 0.003 && v < end + (terminal ? 0.15 : 0.023 + pitch * stagger * 0.5)
-  const apex = clamp((v - end - 0.014) / (0.975 - end - 0.014))
+  const tipBase = end + (profile.petiolule ?? 0.014)
+  const apex = clamp((v - tipBase) / (0.975 - tipBase))
   const edge = 1 - tooth * (1 - ((8 * t + 0.22 * variant) % 1))
   const terminalWidth =
     (profile.terminalWidth ?? (pairs === 1 ? 0.309 : 0.176)) *
@@ -450,9 +451,12 @@ function broadleafSpray(profile, x, v, side, variant, out) {
         (cell > -0.48 && cell < pinnae - 0.5 && fraction < 1 && distance < w)
       vein = 0.71 * exp(-d * 26) + 0.52 * exp(-distance * 19)
     } else {
+      // Start each coral-tree blade beyond its short leaflet stalk.
+      const stalk = profile.petiolule ?? 0
+      const blade = max(0, t - stalk) / (1 - stalk)
       const width =
-        (profile.slender ?? (butterfly ? 0.62 : 0.427)) * pow(sin(PI * t), butterfly ? 0.37 : 0.68)
-      lateral = d < width * edge
+        (profile.slender ?? (butterfly ? 0.62 : 0.427)) * pow(sin(PI * blade), butterfly ? 0.37 : 0.68)
+      lateral = d < width * edge || (t < stalk && d < 0.026)
       vein = 0.91 * exp(-d * 31) + 0.37 * exp(-abs(sin(22 * t - 6 * d + 0.3 * side)) * 9)
     }
   }
