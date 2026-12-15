@@ -76,7 +76,8 @@ flat varying mat3 rotation;
 flat varying vec3 eyeCenter;
 flat varying float extent;
 flat varying vec3 tint;
-#if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && NUM_DIR_LIGHT_SHADOWS > 0
+#if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && (NUM_DIR_LIGHT_SHADOWS + NUM_POINT_LIGHT_SHADOWS + NUM_SPOT_LIGHT_SHADOWS > 0)
+#define TG_SURFACE_SHADOWS
 flat varying mat3 worldRotation;
 flat varying vec3 worldCenter;
 #endif
@@ -111,7 +112,7 @@ void main(){
  float scale=length(mv[0].xyz);
  extent=scale*radius;
  rotation=mat3(mv)/scale;
- #if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && NUM_DIR_LIGHT_SHADOWS > 0
+ #ifdef TG_SURFACE_SHADOWS
  mat4 wm=modelMatrix;
  #ifdef USE_INSTANCING
  wm=wm*instanceMatrix;
@@ -145,13 +146,18 @@ export const viewFragment =
 #include <common>
 #include <lights_pars_begin>
 #include <fog_pars_fragment>
-#if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && !defined(DEPTH_ONLY) && NUM_DIR_LIGHT_SHADOWS > 0
-#ifndef PI2
-#define PI2 6.283185307179586
-#endif
+#ifdef TG_SURFACE_SHADOWS
 #include <packing>
 #include <shadowmap_pars_fragment>
+#if NUM_DIR_LIGHT_SHADOWS > 0
 uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHT_SHADOWS];
+#endif
+#if NUM_POINT_LIGHT_SHADOWS > 0
+uniform mat4 pointShadowMatrix[NUM_POINT_LIGHT_SHADOWS];
+#endif
+#if NUM_SPOT_LIGHT_SHADOWS > 0
+uniform mat4 spotLightMatrix[NUM_SPOT_LIGHT_COORDS];
+#endif
 #endif
 uniform sampler2D pigment,details;
 uniform float yaw,pitch,parallaxScale,cutoff,softness,brightness,saturation,backlight,specularScale,roughnessBias,fade;
@@ -343,44 +349,58 @@ void main(){
   light+=mix(l.groundColor,l.skyColor,.5+.5*dot(n,l.direction));
  }
  #endif
- #if NUM_DIR_LIGHTS > 0
- #if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+ #ifdef TG_SURFACE_SHADOWS
  vec3 hitW=worldCenter+extent*worldRotation*(point+ray*(depthSum/coverage));
  vec3 nW=normalize(transpose(inverse(worldRotation))*normalSum);
  #endif
+ #if NUM_DIR_LIGHTS > 0
  #pragma unroll_loop_start
  for(int i=0;i<NUM_DIR_LIGHTS;i++){
   {
   DirectionalLight l=directionalLights[i];
   float sh=1.;
-  #if defined(TG_RECEIVE_SHADOW) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-  #if UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS
-  {
+  #if defined(TG_SURFACE_SHADOWS) && UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS
    DirectionalLightShadow ds=directionalLightShadows[i];
    float nBias=max(ds.shadowNormalBias,extent*.035);
    vec4 sc=directionalShadowMatrix[i]*vec4(hitW+nW*nBias,1.);
    sh=getShadow(directionalShadowMap[i],ds.shadowMapSize,ds.shadowIntensity,ds.shadowBias,ds.shadowRadius,sc);
-  }
   #endif
-  #endif
- illuminate(l.color*sh,l.direction,n,V,rough,light,spec);
+  illuminate(l.color*sh,l.direction,n,V,rough,light,spec);
   }
  }
  #pragma unroll_loop_end
  #endif
  #if NUM_POINT_LIGHTS > 0
+ #pragma unroll_loop_start
  for(int i=0;i<NUM_POINT_LIGHTS;i++){
+  {
   IncidentLight l;
   getPointLightInfo(pointLights[i],hit,l);
+  #if defined(TG_SURFACE_SHADOWS) && UNROLLED_LOOP_INDEX < NUM_POINT_LIGHT_SHADOWS && (defined(SHADOWMAP_TYPE_PCF) || defined(SHADOWMAP_TYPE_BASIC))
+  PointLightShadow ps=pointLightShadows[i];
+  vec4 sc=pointShadowMatrix[i]*vec4(hitW+nW*max(ps.shadowNormalBias,extent*.035),1.);
+  if(l.visible)l.color*=getPointShadow(pointShadowMap[i],ps.shadowMapSize,ps.shadowIntensity,ps.shadowBias,ps.shadowRadius,sc,ps.shadowCameraNear,ps.shadowCameraFar);
+  #endif
   if(l.visible)illuminate(l.color,l.direction,n,V,rough,light,spec);
+  }
  }
+ #pragma unroll_loop_end
  #endif
  #if NUM_SPOT_LIGHTS > 0
+ #pragma unroll_loop_start
  for(int i=0;i<NUM_SPOT_LIGHTS;i++){
+  {
   IncidentLight l;
   getSpotLightInfo(spotLights[i],hit,l);
+  #if defined(TG_SURFACE_SHADOWS) && UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS
+  SpotLightShadow ss=spotLightShadows[i];
+  vec4 sc=spotLightMatrix[i]*vec4(hitW+nW*max(ss.shadowNormalBias,extent*.035),1.);
+  if(l.visible)l.color*=getShadow(spotShadowMap[i],ss.shadowMapSize,ss.shadowIntensity,ss.shadowBias,ss.shadowRadius,sc);
+  #endif
   if(l.visible)illuminate(l.color,l.direction,n,V,rough,light,spec);
+  }
  }
+ #pragma unroll_loop_end
  #endif
  #endif
  vec4 clip=projectionMatrix*vec4(hit,1.);
