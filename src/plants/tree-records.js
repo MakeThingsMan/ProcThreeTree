@@ -280,7 +280,7 @@ export const arboretum = [
   ["Msasa","Brachystegia spiciformis","africa","woodland savanna","umbrella",14,53,24,63,15,"reticulate","#82796c","even",352,4,0,31,"#557738","deciduous bronze"],
 
   // Southern temperate forests
-  ["Rimu","Dacrydium cupressinum","new-zealand oceania","rainforest temperate","weeping",26,63,47,36,18,"scaly","#84533e","scale",319,13,52,23,"#3e6342","evergreen pendant"],
+  ["Rimu","Dacrydium cupressinum","new-zealand oceania","rainforest temperate","weeping",26,63,47,36,18,"plate","#593f36","scale",319,13,52,23,"#3e6342","evergreen pendant"],
   ["Kahikatea","Dacrycarpus dacrydioides","new-zealand oceania","wetland forest","tower",30,72,53,29,19,"scaly","#746352","scale",341,11,39,21,"#356339","evergreen"],
   ["Tōtara","Podocarpus totara","new-zealand oceania","temperate forest","dome",21,71,28,48,22,"fibrous","#83583c","needle",347,12,1,18,"#375931","evergreen"],
   ["Mataī","Prumnopitys taxifolia","new-zealand oceania","temperate forest","tower",23,68,44,39,18,"scaly","#74523f","needle",386,13,1,16,"#48694a","evergreen"],

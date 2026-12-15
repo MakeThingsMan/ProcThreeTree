@@ -47,6 +47,7 @@ const designs = {
   'Alaska Yellow Cedar': ['fan', 0.41, 5.9, 1.18, 1.24, 13],
   'Siberian Fir': ['fir', 0.53, 26, 0.855, 0.9, 9],
   'African Pencil Cedar': ['cypress', 0.34, 2.9, 0.83, 1.13, 11],
+  Rimu: ['awl', 0.33, 4.9, 0.76, 1.14, 10],
   'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
 }
 
@@ -106,7 +107,7 @@ export function branchletShoot(p, profile, tile) {
     const side = axis.clone().cross(forward).normalize()
     const face = side.clone().cross(axis)
     const radius = (main ? 0.0037 : 0.0024) * (1 - 0.46 * end) * (fan ? 0.48 : 1)
-    stems.push({ a, b, radius, green: (fan || sequoia) && (!main || end > 0.46) })
+    stems.push({ a, b, radius, green: (fan || sequoia || (awl && profile.scales)) && (!main || end > 0.46) })
     if (end === 1 && (whorl || spur || fir || layout === 'yew'))
       buds.push({ b, dir: axis, radius: radius * 1.6 })
     const angle = phase + start * 19
