@@ -23,7 +23,7 @@ export const china = [
     'Check the short forking bole with pale peeling patches and glossy fine-toothed oval foliage.',
     canopy('Broadleaf',[7.451,.226,.259,.456,.728,13,6,.424,.561,.21],
       ['oval',.224,1.181,'#446728','#9ead46'],
-      ['lace','#897755',.688,1.375,.18],
+      ['mottled','#8c805e',.688,1.375,.18],
       crown(.698,[.863,.97,.897,.755,.25],.116,1.152),simple(.32,'ovate',9,20))),
   plant(1056, 'Chinese Snowball', 'Viburnum macrocephalum', 'Central mountain forests',
     'temperate forest scrub slopes', 'deciduous flowering white rounded',
