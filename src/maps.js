@@ -414,13 +414,15 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       }
       if (p.shape === 'pleated') {
         // Radiating folds split into separate tapered fingers at the rim.
-        const a = Math.atan2(signed, (v - 0.16) * 1.3)
-        const radius = Math.hypot(signed, (v - 0.16) * 1.3)
-        const phase = a * ((profile.fingers ?? 21) + variant) + 0.08 * sin(27 * radius)
+        const vertical = profile.circular ? (v - 0.436) * 1.77 : (v - 0.16) * 1.3
+        const a = Math.atan2(signed, vertical)
+        const radius = Math.hypot(signed, vertical)
+        const folds = (profile.fingers ?? 21) + variant
+        const phase = a * (profile.circular ? folds * 0.62 : folds) + 0.08 * sin(27 * radius)
         const split = abs(sin(phase))
         const rim =
           0.941 + 0.024 * sin(13 * a + variant) - (profile.split ?? 0.3) * pow(split, 13) - 0.065 * split
-        alpha = stem || (abs(a) < 1.47 && radius < rim) ? 1 : 0
+        alpha = stem || (abs(a) < (profile.circular ? 2.42 : 1.47) && radius < rim) ? 1 : 0
         if (profile.blade) {
           // Split the outer folds at the pleats, with a second short
           // notch along the midrib of each finger.
