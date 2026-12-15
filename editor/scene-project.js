@@ -186,6 +186,13 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
       notify('This scene has reached its prefab limit.')
       return
     }
+    if (prefabs.length) {
+      const next = { ...scene, prefabs: [...scene.prefabs, ...prefabs.map(([, p]) => p)] }
+      if (new Blob([JSON.stringify(packScene(next))]).size > sceneByteLimit) {
+        notify('These prefabs exceed the scene save limit.')
+        return
+      }
+    }
     return { items, prefabs }
   }
   function add() {
