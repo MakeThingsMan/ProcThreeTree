@@ -1,0 +1,103 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { newScene, packScene, readScene, sceneHistory } from '../editor/scene-document.js'
+import {
+  applySamples,
+  brushSamples,
+  erode,
+  followTerrain,
+  layers,
+  plantStroke,
+  randomStream,
+  resizeTerrain,
+  sampleTiles,
+  sculpt,
+  terrainSample,
+  treeSite,
+} from '../editor/scene-terrain.js'
+import { createRootSite } from '../src/root-site.js'
+import { landscape } from '../editor/scene-landscape.js'
+
+const terrain = () => resizeTerrain(newScene().terrain, 32, 33)
+test('A stroke updates adjacent tiles, seats trees and undoes as one command', () => {
+  const t = terrain(),
+    index = 16 * 33 + 16
+  const e = { id: 'oak', position: [0, 1, 0] }
+  let scene = { ...newScene(), terrain: t, entities: [e] }
+  const history = sceneHistory((fn) => {
+    scene = fn(scene)
+  })
+  const patch = sculpt(t, brushSamples(t, 0, 0, 1, 1), { tool: 'raise', strength: 1 })
+  assert.equal(sampleTiles(t, patch.keys()).size, 4)
+  const next = structuredClone(t)
+  applySamples(next, patch)
+  history.run({ terrain: [new Map([[index, 0]]), patch], entities: followTerrain(scene, next) })
+  assert.equal(scene.entities[0].position[1], 2)
+  const land = landscape(t)
+  land.update(scene.terrain, patch.keys())
+  for (const mesh of land.group.children) assert.equal(mesh.geometry.boundingSphere.center.y, 0.5)
+  land.dispose()
+  history.undo()
+  assert.equal(terrainSample(scene.terrain, 0, 0), 0)
+  assert.equal(scene.entities[0].position[1], 1)
+  history.redo()
+  assert.equal(terrainSample(scene.terrain, 0.25, 0.25), 0.5)
+})
+test('Terrain weights, erosion and stamps survive compressed save and resampling', () => {
+  const t = terrain()
+  for (const tool of ['stamp', 'paint', 'noise', 'thermal', 'hydraulic', 'smooth', 'lower', 'flatten']) {
+    const b = { tool, layer: 2, height: 1, strength: 0.7, stamp: () => 1 }
+    const samples = brushSamples(t, 0, 0, 6, 1)
+    applySamples(
+      t,
+      ['thermal', 'hydraulic'].includes(tool)
+        ? erode(t, samples, b)
+        : sculpt(t, samples, b, randomStream(1)),
+    )
+  }
+  const next = resizeTerrain(t, 64, 65)
+  assert.ok(terrainSample(next, 0, 0, 2) > 0.5)
+  const file = packScene({ ...newScene(), terrain: next })
+  assert.deepEqual(readScene(file).terrain, next)
+  assert.throws(() => readScene({ ...file, terrain: { ...file.terrain, resolution: 66 } }))
+  next.weights.fill(0, 0, layers.length)
+  assert.throws(() => readScene({ ...file, terrain: next }))
+})
+test('Planting honours layer filters, spacing and maximum count', () => {
+  const t = terrain()
+  const b = {
+    palette: [{ prefab: 'oak', weight: 1 }],
+    spacing: 2,
+    density: 100,
+    radius: 10,
+    minScale: 0.5,
+    maxScale: 1,
+    minHeight: 0,
+    maxHeight: 1,
+    minSlope: 0,
+    maxSlope: 10,
+    yaw: 180,
+    layer: 2,
+  }
+  const stroke = (existing) =>
+    plantStroke(t, existing, b, [{ x: 0, z: 0 }], 99, () => crypto.randomUUID())
+  assert.equal(stroke([]).length, 0)
+  b.layer = 0
+  const items = stroke([])
+  assert.ok(items.length > 10)
+  const all = items.concat(stroke(items))
+  for (const [i, a] of all.entries())
+    for (const b of all.slice(i + 1))
+      assert.ok(Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]) >= 2)
+  assert.equal(stroke(Array(19999).fill(items[0])).length, 1)
+})
+test('Root patches transform slope and prop bounds to local tree coordinates', () => {
+  const t = terrain()
+  t.heights = t.heights.map((_, i) => ((i % 33) - 16) * 0.5)
+  const e = { position: [0, 0, 0], rotation: [0, Math.PI / 2, 0], scale: [1, 2, 1] }
+  const boxes = [{ min: { x: 1, y: 1, z: -0.5 }, max: { x: 2, y: 3, z: 0.5 } }]
+  const site = createRootSite(treeSite(t, e, { radius: 0.5 }, boxes).rootSite)
+  assert.ok(Math.abs(site.floor(0, 2) - 0.5) < 0.001)
+  assert.ok(Math.abs(site.height(0, 1.5) - 1.5) < 0.001)
+  site.dispose()
+})

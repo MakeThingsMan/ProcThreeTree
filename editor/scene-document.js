@@ -1,5 +1,7 @@
 import { assetKind } from '../src/catalog.js'
 import { rules } from '../src/rules.js'
+import { rootSiteSettings } from '../src/root-site.js'
+import { applySamples, layers, packTerrain, readTerrain } from './scene-terrain.js'
 
 const object = (v) => v && typeof v === 'object' && !Array.isArray(v)
 const id = (v) => typeof v === 'string' && /^[\w-]{1,80}$/.test(v)
@@ -13,7 +15,9 @@ export const newScene = () => ({
   version: 1,
   environment: { ...daylight },
   models: [],
-  terrain: { size: 256, resolution: 65, heights: Array(65 ** 2).fill(0) },
+  terrain: readTerrain({ size: 256, resolution: 257, heights: Array(257 ** 2).fill(0) }),
+  brushes: [],
+  liveRoots: true,
   prefabs: [],
   entities: [],
 })
@@ -27,7 +31,7 @@ export function packScene(scene) {
     if (!indices.has(entity.override)) indices.set(entity.override, overrides.push(entity.override) - 1)
     return { ...entity, override: indices.get(entity.override) }
   })
-  return { ...scene, entities, overrides }
+  return { ...scene, entities, overrides, terrain: packTerrain(scene.terrain) }
 }
 
 export function readScene(input) {
@@ -38,10 +42,8 @@ export function readScene(input) {
       !number(environment.azimuth, -180, 180) || typeof environment.shadows !== 'boolean')
     throw Error('Invalid scene environment.')
   if (
-    !object(terrain) || !number(terrain.size, 16, 8192) ||
-    !Number.isInteger(terrain.resolution) || !number(terrain.resolution, 2, 257) ||
-    !Array.isArray(terrain.heights) || terrain.heights.length !== terrain.resolution ** 2 ||
-    !Array.from(terrain.heights).every((v) => number(v, -4096, 4096)) ||
+    !Array.isArray(input.brushes ?? []) || input.brushes?.length > 128 ||
+    typeof (input.liveRoots ?? true) !== 'boolean' ||
     !Array.isArray(prefabs) || prefabs.length > 512 ||
     !Array.isArray(entities) || entities.length > 20000
   ) throw Error('Invalid scene terrain or object count.')
@@ -78,7 +80,7 @@ export function readScene(input) {
   const resolved = Array.from(overrides, recipe)
   const prefabIds = new Set(p.map((v) => v.id))
   const staticIds = new Set(p.filter((v) => v.model).map((v) => v.id))
-  const e = clean(entities, ({ id, prefab, position, rotation, scale, hidden, override }) => {
+  const e = clean(entities, ({ id, prefab, position, rotation, scale, hidden, override, rootBake }) => {
     if (!prefabIds.has(prefab) || (staticIds.has(prefab) && override !== undefined) || !vector(position, -16384, 16384) ||
       !vector(rotation, -Math.PI * 2, Math.PI * 2) || !vector(scale, 0.01, 100) ||
       (hidden !== undefined && typeof hidden !== 'boolean'))
@@ -86,10 +88,25 @@ export function readScene(input) {
     const value = Number.isInteger(override) && resolved[override] ? resolved[override] :
       override === undefined ? undefined : recipe(override)
     return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale],
-      ...(hidden && { hidden }), ...(value && { override: value }) }
+      ...(hidden && { hidden }), ...(value && { override: value }),
+      ...(rootBake != null && { rootBake: rootSiteSettings(rootBake) }) }
   })
-  return { kind: input.kind, version: 1, environment: { ...environment }, terrain: { size: terrain.size, resolution: terrain.resolution,
-    heights: [...terrain.heights] }, models, prefabs: p, entities: e }
+  const brushes = clean(input.brushes ?? [], (b) => {
+    if (!Array.isArray(b.palette) || !b.palette.length || b.palette.length > 512 ||
+        typeof b.name !== 'string' || !b.name.trim() || b.name.length > 80 ||
+        !Number.isInteger(b.density) || !number(b.density, 1, 100) || !number(b.spacing,.1,100) ||
+        !number(b.radius,.5,128) || !number(b.minScale,.01,100) || !number(b.maxScale,b.minScale,100) ||
+        !number(b.minHeight,-4096,4096) || !number(b.maxHeight,b.minHeight,4096) ||
+        !number(b.minSlope,0,90) || !number(b.maxSlope,b.minSlope,90) || !number(b.yaw,0,180) ||
+        !Number.isInteger(b.layer) || !number(b.layer,-1,layers.length-1)) throw Error('Invalid planting brush.')
+    const palette = Array.from(b.palette, ({ prefab, weight }) => {
+      if (!prefabIds.has(prefab) || staticIds.has(prefab) || !number(weight,1,100)) throw Error('Invalid brush palette.')
+      return { prefab, weight }
+    })
+    return { ...b, palette }
+  })
+  return { kind: input.kind, version: 1, environment: { ...environment }, terrain: readTerrain(terrain),
+    models, prefabs: p, entities: e, brushes, liveRoots: input.liveRoots ?? true }
 }
 
 export function selectEntities(current, ids, mode = 'replace') {
@@ -107,7 +124,12 @@ export function sceneHistory(set, limit = 60) {
     set((document) => {
       const next = { ...document }
       if (command.environment) next.environment = command.environment[forward ? 1 : 0]
-      for (const key of ['models', 'prefabs', 'entities']) {
+      for (const [key, pair] of Object.entries(command.settings ?? {})) next[key] = pair[forward ? 1 : 0]
+      if (command.terrain) {
+        next.terrain = { ...document.terrain, heights: document.terrain.heights.slice(), weights: document.terrain.weights.slice() }
+        applySamples(next.terrain, command.terrain[forward ? 1 : 0])
+      }
+      for (const key of ['models', 'prefabs', 'entities', 'brushes']) {
         if (!command[key]) continue
         const rows = new Map(document[key].map((entry) => [entry.id, entry]))
         if (first) {
@@ -131,7 +153,8 @@ export function sceneHistory(set, limit = 60) {
     get canUndo() { return !!undo.length },
     get canRedo() { return !!redo.length },
     run(command) {
-      if (!command.prefabs?.length && !command.entities?.length && !command.environment) return
+      if (!command.prefabs?.length && !command.entities?.length && !command.environment &&
+          !command.brushes?.length && !command.terrain && !command.settings) return
       command = { ...command, removed: {} }
       undo.push(command)
       if (undo.length > limit) undo.shift()

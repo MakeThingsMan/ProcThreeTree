@@ -181,7 +181,48 @@
             </div>
             <div class="dockActions"><button id="sceneMakePrefab">@Box Save as prefab</button></div>
           </details>
-          <div id="sceneContext"></div>
+          <div id="sceneContext">
+            <details>
+              <summary>@Grid3x3 Terrain dimensions</summary>
+              <label>Width (m)<input id="landSize" type="number" min="16" max="8192" /></label>
+              <label>Samples<select id="landResolution"></select></label>
+              <div class="dockActions"><button id="landResize">Resample terrain</button></div>
+            </details>
+            <details open>
+              <summary>@Mountain Paint terrain</summary>
+              <div id="terrainTools" class="brushTools">
+                <button data-brush="raise">Raise</button><button data-brush="lower">Lower</button>
+                <button data-brush="smooth">Smooth</button><button data-brush="flatten">Flatten</button>
+                <button data-brush="paint">Paint</button><button data-brush="noise">Noise</button>
+                <button data-brush="stamp">Stamp</button><button data-brush="thermal">Thermal</button>
+                <button data-brush="hydraulic">Hydraulic</button>
+              </div>
+              <label>Radius (m)<input id="terrainRadius" type="number" min="1" max="128" value="8"/></label>
+              <label>Strength<input id="terrainStrength" type="range" min=".01" max="1" step=".01" value=".45"/></label>
+              <label>Falloff<input id="terrainFalloff" type="range" min=".05" max="2" step=".05" value="1"/></label>
+              <label hidden>Height (m)<input id="terrainHeight" type="number" min="-4096" max="4096" value="0"/></label>
+              <label hidden>Material<select id="terrainLayer"></select></label>
+              <label hidden>Height stamp<input id="terrainStamp" type="file" accept="image/png,image/jpeg"/></label>
+            </details>
+          </div>
+          <details id="rootFit">
+            <summary>@Sprout Root fitting</summary>
+            <label>Live terrain &amp; props<input type="checkbox" id="liveRoots"/></label>
+            <p class="sceneEmpty" id="rootStatus"></p>
+            <div class="dockActions"><button id="rootBake">Bake / refit</button><button id="rootClear">Clear bake</button></div>
+          </details>
+          <details id="planting">
+            <summary>@Sprout Plant trees</summary>
+            <div class="dockActions"><button id="newBrush">@Plus From selection</button><button data-brush="erase">Erase</button></div>
+            <label>Brush<select id="brushList"></select></label>
+            <div id="brushEditor" hidden>
+              <label>Name<input id="brushName" maxlength="80"/></label>
+              <div id="brushWeights"></div>
+              <div id="brushFields"></div>
+              <label>Ground layer<select id="brushLayer"></select></label>
+              <div class="dockActions"><button data-brush="plant">@Sprout Plant</button><button id="saveBrush">@Save Save</button><button id="deleteBrush" title="Delete brush">@Trash2</button></div>
+            </div>
+          </details>
           <details open id="sceneEnvironment">
             <summary>@Sun Environment</summary>
             <label>Sun intensity<input id="sceneSun" type="range" min="0" max="6" step=".1" value="2.9"/></label>
