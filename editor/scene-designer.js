@@ -1,13 +1,14 @@
 import * as T from 'three'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { assetCatalog } from '../src/catalog.js'
-import { assembleForest, needsForestAtlas } from '../src/forest/render.js'
-import { modelCache } from './forest/cache.js'
+import { assembleForest, forestAtlasOptions, needsForestAtlas } from '../src/forest/render.js'
+import { bakeTreeLevels, modelCache } from './forest/cache.js'
+import { levelForest } from './scene-levels.js'
 import { sceneProject, assetName } from './scene-project.js'
 import { modelInstances } from './scene-models.js'
 import { landscape } from './scene-landscape.js'
 import { brushes } from './scene-brushes.js'
-import { treeSite } from './scene-terrain.js'
+import { treeSite, plantedRecipe } from './scene-terrain.js'
 import { newScene, readScene, packScene, sceneByteLimit, sceneHistory, selectEntities } from './scene-document.js'
 import { sceneComponents } from './scene-components.js'
 import { createRuntime } from './scene-blueprints-runtime.js'
@@ -177,6 +178,9 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     },
     terrain: () => land?.group,
     forest: () => forest,
+    bakeTreeLevels(progress, signal) {
+      return bakeTreeLevels(plan(true).models, scene.quality, progress, signal)
+    },
     props: () => models.group,
     modelFor: prefab => models.forPrefab(scene, prefab),
     start,
@@ -405,17 +409,17 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     selected = new Set([entity.id])
     history.run({ entities: [delta(null, entity)], prefabs: change.prefabs })
   }
-  function plan() {
+  function plan(includeHidden = false) {
     const p = prefabMap(), indices = new Map(), models = [], instances = []
     const props = boxes(), uneven = props.length || scene.terrain.heights.some(Boolean)
     let fitted = 0
     for (const e of scene.entities) {
-      if ((e.hidden && !authoring) || p.get(e.prefab).model) continue
-      const base = materialRecipe(scene,e,e.override ?? p.get(e.prefab).recipe)
-      const fit = scene.liveRoots && (uneven || e.position[1] || e.rotation[0] || e.rotation[2])
+      if ((e.hidden && !authoring && !includeHidden) || p.get(e.prefab).model) continue
+      const base = materialRecipe(scene,e,plantedRecipe(e,p.get(e.prefab).recipe))
+      const fit = !e.hidden && scene.liveRoots && (uneven || e.position[1] || e.rotation[0] || e.rotation[2])
       const recipe = e.rootBake ? {...base,rootSite:e.rootBake} :
         fit && fitted < 32 ? treeSite(scene.terrain,e,base,props) : base
-      const key = e.override || recipe !== base ? JSON.stringify(recipe) : e.prefab + '/' + (e.materialId ?? '')
+      const key = e.override || recipe !== base ? JSON.stringify(recipe) : [e.prefab,e.materialId,e.treeSeed].join('/')
       if (!indices.has(key)) {
         if (!e.rootBake && recipe !== base) fitted++
         indices.set(key, models.length)
@@ -423,7 +427,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       }
       const [x, y, z] = e.position, [width, height, depth] = e.scale
       instances.push({ id: e.id, model: indices.get(key), x, y, z, yaw: e.rotation[1],
-        rotation: e.rotation, width, height, depth, tint: [1, 1, 1] })
+        rotation: e.rotation, width, height, depth, tint: e.tint ?? [1, 1, 1], independent: e.independent })
     }
     return { models, instances, config: { count: instances.length }, site: { radius: scene.terrain.size * 0.75 } }
   }
@@ -475,11 +479,12 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       const trees = await cache.load(next, components.play.options(), () => {})
       if (!trees || serial !== revision) return
       const lod = components.play.lodOptions()
-      const adaptive = needsForestAtlas(next) || next.instances.length > lod.nearBudget
-      const atlases = adaptive ? await cache.bake(renderer, trees, () => {}) : undefined
+      const custom = scene.quality.lod
+      const adaptive = !custom && (needsForestAtlas(next) || next.instances.length > lod.nearBudget)
+      const atlases = adaptive ? await cache.bake(renderer, trees, () => {}, { ...forestAtlasOptions, leafMask: true }) : undefined
       if (serial !== revision) return
       for (const item of next.instances) byEntity.set(item.id, trees[item.model])
-      if (authoring) {
+      if (authoring && !custom) {
         const batches = new Map()
         const items = new Map(scene.entities.map(e => [e.id, e]))
         next.instances = next.instances.filter(item => {
@@ -491,7 +496,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
         })
         for (const [index, entities] of batches) models.batch(trees[index], entities, true)
       }
-      const result = assembleForest(next, trees, atlases, lod)
+      const result = custom ? levelForest(next,trees,scene) : assembleForest(next, trees, atlases, lod)
       replaceForest(result)
       lastPlan = next
       lastModels = trees
@@ -582,7 +587,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     components.surfaces.apply()
     if (lastPlan && previews.size) {
       const rest = { ...lastPlan, instances: lastPlan.instances.filter((item) => !previews.has(item.id)) }
-      replaceForest(assembleForest(rest, lastModels, lastAtlases,components.play.lodOptions()))
+      replaceForest(scene.quality.lod ? levelForest(rest,lastModels,scene) :
+        assembleForest(rest, lastModels, lastAtlases,components.play.lodOptions()))
     }
   }
   function movePreview(matrix) {
@@ -767,7 +773,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     $('sceneEditScope').value = 'instance'
     exit(true)
     $('sceneRecipeBar').hidden = false
-    editRecipe(entity.override ?? prefab.recipe)
+    editRecipe(plantedRecipe(entity, prefab.recipe))
   }
   async function finish(recipe) {
     if (!edit) return
@@ -777,8 +783,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       const scope = $('sceneEditScope').value
       history.run(scope === 'prefab'
         ? { prefabs: [delta(prefab, { ...prefab, recipe })],
-            ...(entity.override ? { entities: [delta(entity, { ...entity, override: undefined })] } : {}) }
-        : { entities: [delta(entity, { ...entity, override: recipe })] })
+            ...(entity.override || entity.treeSeed != null ? { entities: [delta(entity, { ...entity, override: undefined, treeSeed: undefined, independent: undefined })] } : {}) }
+        : { entities: [delta(entity, { ...entity, override: recipe, treeSeed: undefined })] })
     }
     edit = null
     $('sceneRecipeBar').hidden = true
@@ -893,7 +899,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       land.grid.value = editing && $('sceneGrid').ariaPressed==='true' ? +$('sceneSpacing').value : 0
       compass()
       world.updateMatrixWorld()
-      forest?.updateLOD?.(view)
+      if (forest?.updateLOD?.(view, canvas.height) && forest.counts) renderer.shadowMap.needsUpdate = true
+      if (scene.quality.lod) components.play.showLevels(forest?.counts,forest?.ranges,forest?.baked)
       const shadows = renderer.shadowMap.enabled
       const size = components.play.shadows()
       if (authoring && !paused && size && sun.castShadow) renderer.shadowMap.needsUpdate = true

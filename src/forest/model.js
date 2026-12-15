@@ -5,7 +5,10 @@ import { buildMeshlets, expandMeshlets } from './meshlets.js'
 
 // Spend detail on the silhouette. Reducing fork count before growth avoids
 // allocating thousands of tiny shoots that will never cover a pixel.
-export function createForestModel(input, { detail = 0.12, resolution = 256, meshlets = true } = {}) {
+export function createForestModel(
+  input,
+  { detail = 0.12, resolution = 256, meshlets = true, levels, baked } = {},
+) {
   if (!Number.isFinite(detail) || detail <= 0 || detail > 1)
     throw RangeError('Expected forest detail in (0, 1]')
   const p = rules(input)
@@ -28,6 +31,12 @@ export function createForestModel(input, { detail = 0.12, resolution = 256, mesh
   }
   const tree = new ThreeJSTreeGen({ ...recipe, resolution })
   try {
+    if (levels && !p.planes) {
+      tree.reductions = []
+      const ratios = baked?.ratios ?? (Array.isArray(levels) ? levels : [0.3, 0.07])
+      for (const ratio of ratios) tree.reductions.push(createMeshLOD(tree, detail * ratio))
+      tree.orbitErrors = baked?.errors
+    }
     if (detail < 1 && !p.planes) {
       const reduced = createMeshLOD(tree, detail)
       for (const [i, mesh] of tree.children.entries()) {

@@ -10,6 +10,7 @@ import { newScene, packScene } from '../editor/scene-document.js'
 import { sceneArchive } from '../editor/scene-export.js'
 import { blueprintNodes, createRuntime } from '../editor/scene-blueprints-runtime.js'
 import { compile, emit } from '../editor/engines/compiler.js'
+import { buildMeshlets, expandMeshlets } from '../src/forest/meshlets.js'
 import { gameCode, sceneFolders } from '../editor/engines/game.js'
 import { hydrate, packGeometry } from '../editor/parts.js'
 import { createTree } from '../src/index.js'
@@ -170,6 +171,107 @@ test('all native archives contain self-contained assets, generated code and the 
   }
 })
 
+test('every native target keeps three shared models, pixel policy and placement colours', async () => {
+  const scene = fixture()
+  scene.objects = []
+  scene.cameraId = null
+  scene.blueprints = []
+  scene.quality.lod = { mode: 'pixels', high: 400, low: 120, first: 3000, second: 500, hysteresis: 15 }
+  const recipe = { species: 'English Oak', seed: 4 }
+  scene.prefabs = [{ id: 'oak', recipe }]
+  scene.entities = [0, 1].map((i) => ({
+    id: 'oak' + i,
+    prefab: 'oak',
+    treeSeed: 42,
+    tint: [0.5 + i / 4, 1, 1],
+    position: [0, 0, i],
+    rotation: [0, 0, 0],
+    scale: [1, 1, 1],
+  }))
+  function level() {
+    const mesh = new T.Mesh(new T.PlaneGeometry(), new T.MeshStandardMaterial())
+    mesh.name = 'leaf'
+    const tree = new T.Group().add(mesh)
+    tree.recipe = recipe
+    tree.bounds = new T.Box3().setFromObject(tree)
+    return tree
+  }
+  const tree = Object.assign(level(), { reductions: [level(), level()] })
+  const ctx = context(scene)
+  const instances = scene.entities.map(({ id, tint }) => ({ id, model: 0, tint }))
+  ctx.forest = () => ({ plan: { instances }, models: [tree] })
+  for (const target of ['Godot', 'Unity', 'Unreal', 'Blender']) {
+    const files = unzipSync(await sceneArchive(ctx, 'player', target))
+    const folder = sceneFolders[target] ?? ''
+    const data = JSON.parse(strFromU8(files[folder + 'manifest.json']))
+    if (target === 'Unreal') assert.ok(files['Source/TreeGenSceneEditor.Target.cs'])
+    assert.deepEqual(data.quality, scene.quality)
+    if (target === 'Godot')
+      assert.match(strFromU8(files['project.godot']), /"meshes\/generate_lods": false/)
+    for (const [i, item] of data.items.slice(-2).entries()) {
+      assert.deepEqual(item.tint, scene.entities[i].tint)
+      assert.deepEqual(item.lod, {
+        models: ['Model0', 'Model1', 'Model2'],
+        height: 1,
+        high: 400,
+        low: 120,
+        hysteresis: 15,
+      })
+      for (const name of item.lod.models) assert.ok(files[folder + 'models/' + name + '.glb'])
+    }
+  }
+})
+
+test('meshlets only keeps complete tree clusters without additional levels on all five targets', async () => {
+  const scene = fixture()
+  scene.quality.lod = { mode: 'meshlets' }
+  const recipe = { species: 'English Oak' }
+  scene.prefabs = [{ id: 'oak', recipe }]
+  scene.entities = [
+    { id: 'e', prefab: 'oak', position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
+  ]
+  const geometry = new T.PlaneGeometry(1, 1, 64, 64)
+  geometry.meshlets = buildMeshlets(geometry)
+  expandMeshlets(geometry.meshlets, geometry.index.array)
+  const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial())
+  mesh.name = 'leaf'
+  const tree = new T.Group().add(mesh)
+  tree.recipe = recipe
+  tree.bounds = new T.Box3().setFromObject(tree)
+  const ctx = context(scene)
+  ctx.sources = { wind: '', lighting: '', zones: '' }
+  ctx.forest = () => ({ plan: { instances: [{ id: 'e', model: 0 }] }, models: [tree] })
+  for (const target of ['Web', 'Godot', 'Unity', 'Unreal', 'Blender']) {
+    const files = unzipSync(await sceneArchive(ctx, 'player', target))
+    assert.match(strFromU8(files['README.txt']), /Meshlets only/)
+    const folder = sceneFolders[target] ?? ''
+    if (target !== 'Web') {
+      const data = JSON.parse(strFromU8(files[folder + 'manifest.json']))
+      assert.equal(data.quality.lod.mode, 'meshlets')
+      assert.equal(data.items.at(-1).lod, undefined)
+      assert.ok(!files[folder + 'models/Model1.glb'])
+    }
+    const bytes = files[target === 'Web' ? 'scene.glb' : folder + 'models/Model0.glb']
+    const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true)
+    const gltf = JSON.parse(strFromU8(bytes.subarray(20, 20 + length)))
+    const parts = gltf.nodes.filter((node) => node.extras?.meshletCount)
+    if (target === 'Unreal') {
+      assert.match(strFromU8(files[folder + 'import_level.py']), /set_nanite_settings/)
+      assert.equal(parts.length, 0)
+      continue
+    }
+    assert.ok(parts.length > 1 && parts.length <= 8)
+    assert.equal(
+      parts.reduce((n, p) => n + p.extras.meshletCount, 0),
+      geometry.meshlets.descriptors.length / 4,
+    )
+    assert.equal(
+      parts.reduce((n, p) => n + gltf.accessors[gltf.meshes[p.mesh].primitives[0].indices].count, 0),
+      geometry.index.count,
+    )
+  }
+})
+
 test('each target opens as its own project, and a still Unreal scene needs no compiler', async () => {
   const scene = fixture()
   const open = async (target) => unzipSync(await sceneArchive(context(scene), 'player', target))
@@ -190,6 +292,7 @@ test('each target opens as its own project, and a still Unreal scene needs no co
   assert.ok(moving['Content/Python/init_unreal.py'] && moving['Source/TreeGenSceneEditor.Target.cs'])
   scene.objects = scene.objects.slice(0, 2).map(({ blueprintId, ...item }) => item)
   const still = await open('Unreal')
+  assert.match(strFromU8(still['TreeGenScene/import_level.py']), /if needs_logic and hasattr\(ue, "TreeGroveDirector"\)/)
   assert.equal(JSON.parse(strFromU8(still['TreeGenScene.uproject'])).Modules, undefined)
   assert.ok(!Object.keys(still).some((name) => /^(Source|Plugins)\//.test(name)))
 })

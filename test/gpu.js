@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { animatedModel } from './animated-model.js'
 // Run a self-checking WebGL2 fixture with a temporary profile, no automation API.
 import { build } from 'esbuild'
+import { animatedModel } from './animated-model.js'
 import { unzipSync } from 'fflate'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'

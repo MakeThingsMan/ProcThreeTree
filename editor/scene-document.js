@@ -119,6 +119,12 @@ export function readScene(input) {
     throw Error('Unknown active camera.')
   const e = clean(entities, item => {
     const { id, prefab, position, rotation, scale, hidden, override, rootBake } = item
+    const { treeSeed, tint, independent } = item
+    if ((treeSeed !== undefined && (!Number.isInteger(treeSeed) || !number(treeSeed,0,999999) || override !== undefined)) ||
+        (tint !== undefined && !vector(tint,0,1)) ||
+        (independent !== undefined && (typeof independent !== 'boolean' || independent && override === undefined)) ||
+        (staticIds.has(prefab) && (treeSeed !== undefined || tint !== undefined || independent)))
+      throw Error('Invalid painted tree.')
     if (!prefabIds.has(prefab) || (staticIds.has(prefab) && override !== undefined) || !vector(position, -16384, 16384) ||
       !vector(rotation, -Math.PI * 2, Math.PI * 2) || !vector(scale, 0.01, 100) ||
       (hidden !== undefined && typeof hidden !== 'boolean'))
@@ -128,9 +134,16 @@ export function readScene(input) {
     return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale], ...links(item),
       ...readComponents(item, staticIds.get(prefab)),
       ...(hidden && { hidden }), ...(value && { override: value }),
+      ...(independent && { independent }), ...(treeSeed !== undefined && { treeSeed }), ...(tint && { tint: [...tint] }),
       ...(rootBake != null && { rootBake: rootSiteSettings(rootBake) }) }
   })
   const brushes = clean(input.brushes ?? [], (b) => {
+    if (!['instance','normal',undefined].includes(b.mode) ||
+        (b.seed != null && (!Number.isInteger(b.seed) || !number(b.seed,0,999999))) ||
+        (b.variants !== undefined && (!Number.isInteger(b.variants) || !number(b.variants,0,16))) ||
+        (b.mix !== undefined && !number(b.mix,0,100)) ||
+        [b.from,b.to].some(c => (c !== undefined || b.mix) && (typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c))))
+      throw Error('Invalid brush variation.')
     if (!Array.isArray(b.palette) || !b.palette.length || b.palette.length > 512 ||
         typeof b.name !== 'string' || !b.name.trim() || b.name.length > 80 ||
         !Number.isInteger(b.density) || !number(b.density, 1, 100) || !number(b.spacing,.1,100) ||

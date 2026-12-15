@@ -41,6 +41,60 @@ function matrixAt(part, i) {
 }
 const load = async (data) => (await new GLTFLoader().parseAsync(data, '')).scene
 
+test('GLB player and native models keep calibrated thresholds, compacted tints and Blueprint targets', async () => {
+  const level = () => {
+    const group = new T.Group().add(mesh(), mesh())
+    group.children[0].name = 'bark'
+    group.children[1].name = 'leaf'
+    group.recipe = { species: 'River Red Gum' }
+    group.bounds = new T.Box3().setFromObject(group)
+    return group
+  }
+  const tree = Object.assign(level(), { reductions: [level(), level()], orbitErrors: [0.04, 0.01] })
+  const scene = newScene()
+  scene.quality.lod = { mode: 'orbit', high: 600, low: 250, first: 6400, second: 100, hysteresis: 10 }
+  scene.entities = [1, 3, 10].map((depth, i) => ({
+    ...placement('tree-' + i),
+    position: [0, 0, -depth],
+    tint: [i / 4, 1, 1],
+  }))
+  const instances = scene.entities.map(({ id, tint }) => ({ id, model: 0, tint }))
+  const input = {
+    ...assets(),
+    forest: { models: [tree], plan: { instances } },
+    camera: new T.PerspectiveCamera(90),
+  }
+  const { files, levels } = await scenePrototypes(scene, input)
+  assert.equal(Object.keys(files).length, 4)
+  assert.deepEqual(levels.get('tree-1'), {
+    height: 1,
+    high: 400,
+    low: 100,
+    hysteresis: 10,
+    models: ['Model0', 'Model1', 'Model2'],
+  })
+  const root = await load(await sceneGLB(scene, input))
+  const player = bindPlayer(root, scene)
+  let invalidations = 0
+  scene.entities[0].position[0] = 0.1
+  player.updateLOD(1000, () => invalidations++)
+  assert.equal(invalidations, 1)
+  assert.deepEqual(player.updateLOD(1000), [1, 1, 1])
+  const leaves = root.children.filter((mesh) => mesh.userData.foliage)
+  assert.equal(leaves.length, 3)
+  assert.deepEqual(
+    leaves.map((mesh) => mesh.instanceColor.getX(0)),
+    [0, 0.25, 0.5],
+  )
+  scene.entities[0].hidden = true
+  scene.entities[2].position[2] = -1
+  player.sync()
+  assert.deepEqual(player.updateLOD(1000), [1, 1, 0])
+  assert.equal(leaves[0].instanceColor.getX(0), 0.5)
+  assert.equal(leaves[0].scale.x, 1)
+  assert.equal(leaves[2].visible, false)
+})
+
 test('GLB exports every tree from the plan, including culled cells, and updates all parts by ID', async () => {
   const tree = new T.Group()
   tree.recipe = { species: 'English Oak' }
