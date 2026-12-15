@@ -9,7 +9,7 @@ export const china = [
     'Check the low spreading crown with white clusters of narrow, strap-like petals against dark oval leaves.',
     canopy('Flowering',[7.91,.277,.243,.574,.619,16,7,.517,.691,.248],
       ['brush',.286,1.192,'#446128','#fffdee'],
-      ['furrowed','#756455',1.54,1.162,.321],
+      ['shaggy','#817367',1.54,1.162,.321],
       crown(.718,[.866,.97,.916,.842,.41],.156,1.167),simple(.393,'ovate',7),{arrangement:'opposite'})),
   plant(1054, 'Chinese Wingnut', 'Pterocarya stenoptera', 'Central mountain forests',
     'lowland riparian forest floodplain', 'deciduous compound pendant',
