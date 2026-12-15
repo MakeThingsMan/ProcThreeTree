@@ -69,7 +69,17 @@ export const foliageProfiles = {
   'Western Hemlock': { ...spray(0.32, 14, 0.14), blunt: true },
   Salal: simple(0.39, 'ovate', 9, 22),
   'White Oak': { width: 0.329, ribs: 5, rounded: true },
-  'Shagbark Hickory': { ...pinnate(0.44, 2), slender: 0.23, tooth: 0.096 },
+  'Shagbark Hickory': {
+    ...pinnate(0.44, 2),
+    slender: 0.22,
+    tooth: 0.096,
+    largeUpperPair: true,
+    firstPair: 0.19,
+    lastPair: 0.546,
+    petiolule: 0.093,
+    rise: 0.168,
+    terminalWidth: 0.215,
+  },
   'Mountain Laurel': simple(0.211, 'ellipse', 11),
   'European Aspen': simple(0.51, 'round', 7, 15),
   'Downy Birch': simple(0.426, 'ovate', 7, 19),
@@ -411,8 +421,8 @@ function broadleafSpray(profile, x, v, side, variant, out) {
     out.vein = tip ? exp(-x * 43) : exp(-distance * 19)
     return
   }
-  const start = pairs === 1 ? 0.334 : 0.117
-  const end = pairs === 1 ? start : terminal ? 0.671 : 0.799
+  const start = pairs === 1 ? 0.334 : (profile.firstPair ?? 0.117)
+  const end = pairs === 1 ? start : terminal ? (profile.lastPair ?? 0.671) : 0.799
   const pitch = pairs === 1 ? 0.45 : (end - start) / (pairs - 1)
   const rise = profile.rise ?? 0.145
   const along =
@@ -420,7 +430,9 @@ function broadleafSpray(profile, x, v, side, variant, out) {
     stagger * side * 0.5
   const i = min(pairs - 1, max(0, round(along)))
   const age = i / max(1, pairs - 1)
-  const reach = (0.936 - 0.257 * age * age) * (0.976 + 0.024 * sin(4.8 * i + variant + side))
+  // The upper three leaflets of shagbark hickory exceed its basal pair.
+  const span = profile.largeUpperPair ? 0.61 + 0.3 * age : 0.936 - 0.257 * age * age
+  const reach = span * (0.976 + 0.024 * sin(4.8 * i + variant + side))
   const t = x / reach
   const d = abs(along - i - (profile.curve ?? 0) * t * (1 - t))
   const axis = x < 0.024 && v > 0.003 && v < end + (terminal ? 0.15 : 0.023 + pitch * stagger * 0.5)
@@ -453,7 +465,7 @@ function broadleafSpray(profile, x, v, side, variant, out) {
         (cell > -0.48 && cell < pinnae - 0.5 && fraction < 1 && distance < w)
       vein = 0.71 * exp(-d * 26) + 0.52 * exp(-distance * 19)
     } else {
-      // Start each coral-tree blade beyond its short leaflet stalk.
+      // Start each blade beyond its short leaflet stalk.
       const stalk = profile.petiolule ?? 0
       const blade = max(0, t - stalk) / (1 - stalk)
       const width =
