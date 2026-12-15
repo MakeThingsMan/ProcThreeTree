@@ -58,6 +58,6 @@ export const baobabs = [
     'A stout grey base supports a low spreading crown with blunt paired leaflets and small cream flowers.',
     canopy('Flowering',[6.3,.382,.393,.615,.352,14,6,.432,.716,.203],
       ['raceme',.223,.814,'#466840','#f6ecd0'],
-      ['scaly','#918578',1.064,1.131,.25],
-      {...crown(.766,[.934,1,.855,.753,.492],.118,.649),bole:[1.63,1.44,1.18,.85,.48]},{...pinnate(.523,8,2,false),compound:true,leafletWidth:.19},{flare:.128})),
+      ['plate','#908779',1.064,1.131,.25],
+      {...crown(.766,[.934,1,.855,.753,.492],.118,.649),bole:[1.63,1.44,1.18,.85,.48]},{...pinnate(.523,3,14,false),divided:true,compound:true},{flare:.128})),
 ]

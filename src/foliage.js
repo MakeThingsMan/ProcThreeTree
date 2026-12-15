@@ -434,12 +434,19 @@ function broadleafSpray(profile, x, v, side, variant, out) {
   if (t < 1 && d < 0.69) {
     if (pinnae) {
       // Narrow axes and separated leaflets replace a continuous sawtooth edge.
-      const cell = t * (pinnae + 0.42) - 0.72 * d - 0.27
+      const longPinnules = pairs === 3 && pinnae >= 10
+      const sweep = longPinnules ? 1.65 + 0.42 * sin(11 * t + i + side) : 0.72
+      const cell = t * (pinnae + 0.42) - sweep * d - 0.27
       const distance = abs(cell - round(cell))
-      const fraction = d / ((pairs === 2 ? 0.21 : 0.451) * (1 - 0.37 * t * t))
+      const span = longPinnules
+        ? 0.348 + 0.045 * sin(2.7 * round(cell) + i + variant)
+        : pairs === 2
+          ? 0.21
+          : 0.451
+      const fraction = d / (span * (1 - 0.37 * t * t))
       const w = (0.35 + 0.042 * sin(4 * cell + i + variant)) * pow(sin(PI * clamp(fraction)), 0.53)
       lateral =
-        (d < 0.048 && t * pinnae < pinnae - 0.65) ||
+        (d < (longPinnules ? 0.021 : 0.048) && t * pinnae < pinnae - 0.65) ||
         (cell > -0.48 && cell < pinnae - 0.5 && fraction < 1 && distance < w)
       vein = 0.71 * exp(-d * 26) + 0.52 * exp(-distance * 19)
     } else {
