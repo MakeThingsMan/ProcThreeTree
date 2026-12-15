@@ -410,14 +410,16 @@ function broadleafSpray(profile, x, v, side, variant, out) {
   const { pairs, terminal = true, pinnae = 0, stagger = 0, tooth = 0, butterfly } = profile
   // Kōwhai bears many small, nearly equal, rounded leaflets right up to the tip.
   if (profile.equalPairs) {
-    const pitch = 0.79 / pairs
-    const row = (v - 0.115 - x * 0.048) / pitch - side * 0.046
-    const distance = abs(row - clamp(round(row) / (pairs - 1)) * (pairs - 1))
+    const start = pairs === 1 ? 0.43 : 0.115
+    const pitch = pairs === 1 ? 0.49 : 0.79 / pairs
+    const row = (v - start - x * 0.048) / pitch - side * 0.046
+    const distance = abs(row - min(pairs - 1, max(0, round(row))))
     const along = x / (0.84 + 0.06 * sin(2.3 * round(row) + side + variant))
     const blade = along < 1 && distance < 0.39 * pow(sin(PI * along), 0.48)
     const apex = clamp((v - 0.899) / 0.098)
-    const tip = x < 0.142 * pow(sin(PI * apex), 0.5)
-    out.alpha = blade || tip || (x < 0.039 && v < 0.928)
+    const tip = terminal && x < 0.142 * pow(sin(PI * apex), 0.5)
+    const stemEnd = terminal ? 0.928 : start + pitch * (pairs - 1 + 0.046)
+    out.alpha = blade || tip || (x < 0.039 && v < stemEnd)
     out.vein = tip ? exp(-x * 43) : exp(-distance * 19)
     return
   }
