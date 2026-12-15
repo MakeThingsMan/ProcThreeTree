@@ -237,7 +237,7 @@ export function brushes({
     const samples = brushSamples(t, p.x, p.z, r, stroke.falloff)
     const patch =
       tool === 'thermal' || tool === 'hydraulic'
-        ? erode(t, samples, stroke)
+        ? erode(t, samples, stroke, clamp(Math.floor(400000 / samples.length), 2, 16))
         : sculpt(t, samples, stroke, rng)
     applySamples(t, patch)
     for (const [i, v] of patch) changes.set(i, v)

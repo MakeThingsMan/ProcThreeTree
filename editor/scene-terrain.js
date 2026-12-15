@@ -185,25 +185,26 @@ export function erode(t, samples, { tool, strength }, iterations = 16) {
   const h = Float32Array.from(t.heights),
     wet = new Float32Array(h.length),
     sediment = new Float32Array(h.length)
-  const mask = new Map(samples.map(([i, w]) => [i, w]))
+  const mask = new Float32Array(h.length)
+  const indices = new Uint32Array(samples.length)
+  for (let k = 0; k < samples.length; k++) {
+    indices[k] = samples[k][0]
+    mask[indices[k]] = samples[k][1]
+  }
   const hydraulic = tool === 'hydraulic'
+  const dh = new Float32Array(h.length),
+    dw = new Float32Array(h.length),
+    ds = new Float32Array(h.length)
   for (let turn = 0; turn < iterations; turn++) {
-    const dh = new Float32Array(h.length),
-      dw = new Float32Array(h.length),
-      ds = new Float32Array(h.length)
-    for (const [i, w] of mask) {
-      const x = i % n,
-        z = Math.floor(i / n)
+    for (let k = 0; k < indices.length; k++) {
+      const i = indices[k], w = mask[i], x = i % n
       if (hydraulic) wet[i] += w * strength * 0.075
       let dest = i,
         drop = 0
-      for (const j of [
-        x > 0 ? i - 1 : -1,
-        x < n - 1 ? i + 1 : -1,
-        z > 0 ? i - n : -1,
-        z < n - 1 ? i + n : -1,
-      ]) {
-        if (!mask.has(j)) continue
+      for (let dir = 0; dir < 4; dir++) {
+        if ((dir === 0 && !x) || (dir === 1 && x === n - 1)) continue
+        const j = i + (dir === 0 ? -1 : dir === 1 ? 1 : dir === 2 ? -n : n)
+        if (!mask[j]) continue
         const d = h[i] - h[j] + (hydraulic ? wet[i] - wet[j] : 0)
         if (d > drop) {
           drop = d
@@ -227,13 +228,22 @@ export function erode(t, samples, { tool, strength }, iterations = 16) {
         ds[dest] += move
       }
     }
-    for (const [i] of mask) {
+    for (let k = 0; k < indices.length; k++) {
+      const i = indices[k]
       h[i] += dh[i]
+      dh[i] = 0
+      if (!hydraulic) continue
       wet[i] = Math.max(0, (wet[i] + dw[i]) * 0.78)
       sediment[i] = Math.max(0, sediment[i] + ds[i])
+      dw[i] = ds[i] = 0
     }
   }
-  return new Map([...mask.keys()].map((i) => [i, clamp(h[i] + sediment[i], -4096, 4096)]))
+  const changed = new Map()
+  for (const i of indices) {
+    const value = Math.fround(clamp(h[i] + sediment[i], -4096, 4096))
+    if (value !== t.heights[i]) changed.set(i, value)
+  }
+  return changed
 }
 
 export function applySamples(t, values) {
