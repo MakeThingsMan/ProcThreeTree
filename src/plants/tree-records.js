@@ -210,7 +210,7 @@ export const arboretum = [
   ["Judas Tree","Cercis siliquastrum","europe mediterranean","dry garden","low",7,22,17,61,14,"fine","#807a70","cordate",511,7,0,18,"#477037","deciduous flowering pink showy"],
 
   // Asian forests and gardens
-  ["Chinese Zelkova","Zelkova schneideriana","asia china","mountain forest","vase",21,59,26,52,19,"lace","#91816e","elm",277,12,15,19,"#466934","deciduous"],
+  ["Chinese Zelkova","Zelkova schneideriana","asia china","mountain forest","vase",21,59,26,52,19,"mottled","#928675","elm",277,12,15,19,"#466934","deciduous"],
   ["Chinese Elm","Ulmus parvifolia","asia china","garden urban","vase",14,47,18,61,19,"lace","#a68465","elm",241,11,15,15,"#30552b","deciduous"],
   ["Siberian Elm","Ulmus pumila","asia china","dry woodland","open",13,36,24,49,16,"furrowed","#756353","elm",269,9,17,16,"#526e35","deciduous"],
   ["Japanese Elm","Ulmus davidiana","asia japan","forest temperate","vase",23,68,33,51,21,"diamond","#6f6050","elm",318,15,25,21,"#4a692d","deciduous"],
