@@ -51,7 +51,7 @@ const records = [
  tree(8863,[11.5,.292,.29,.444,.72,16,8,.33,.56,.14],['oval',.291,1.21,'#568331','#c8d67b'],['reticulate','#825740',1.43,.71,.22]),
  crown(.88,[.62,.91,1,.75,.31],.12,.93),simple(.411,'mixed',8),{venation:'palmate'}],
  [['Orchid Tree','Bauhinia variegata','Flowering','asia india china','subtropical garden dry','deciduous flowering pink split'],
- tree(27342,[8.5,.278,.24,.595,.64,15,8,.56,.61,.19],['oval',.319,1.27,'#437235','#a5ca57'],['scaly','#746854',1.07,.68,.16]),
+ tree(27342,[8.5,.278,.24,.595,.64,15,8,.56,.61,.19],['oval',.319,1.27,'#437235','#a5ca57'],['smooth','#746854',1.07,.68,.16]),
  crown(.73,[.81,1,.97,.69,.22],.158,1.24),simple(.563,'bilobed',9),{splitTip:.31,venation:'palmate',organ:'flower',organColour:'#dd84b3',organDensity:.198,organSize:.92}],
  [['Sacred Fig','Ficus religiosa','Broadleaf','asia india','tropical garden urban','evergreen spreading heart-shaped'],
  tree(66312,[21,.77,.217,.664,.54,18,9,.47,.73,.34],['oval',.282,1.4,'#385c20','#bb984e'],['smooth','#958879',.64,1.15,.23]),
