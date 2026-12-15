@@ -87,7 +87,7 @@ export const amazon = [
     canopy('Broadleaf',[16.9,.453,.378,.437,.625,17,6,.199,.447,.161],
       ['compound',.209,1.167,'#254624','#8caa53'],
       ['lenticel','#987155',.762,1.162,.089],
-      crown(.883,[.614,.952,1,.829,.39],.05,.907),pinnate(.253,4),{flare:.142})),
+      crown(.883,[.614,.952,1,.829,.39],.05,.907),{...pinnate(.253,4),slender:.35,stagger:.342},{flare:.142})),
   plant(1333, 'Annatto', 'Bixa orellana', 'Amazon canopy',
     'forest edge', 'pink flowering heart leaves',
     'Pale pink rounded flowers rise just above broad heart-shaped leaves on low spreading stems.',
