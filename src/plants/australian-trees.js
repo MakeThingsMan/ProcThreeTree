@@ -70,7 +70,7 @@ export const eucalypts = {
   Marri: g(spreading, 0.13, 3.45),
   'Dwarf Apple': g(thicket, 0.1),
   'Rough-barked Apple': g(spreading, 0.12, 2.85),
-  'Yellow Tingle': g(tall, 0.11),
+  'Yellow Tingle': g(tall, 0.11, 4.2),
 }
 export function gumBlossom(p) {
   return p.organ === 'flower' && !!eucalypts[p.species]
