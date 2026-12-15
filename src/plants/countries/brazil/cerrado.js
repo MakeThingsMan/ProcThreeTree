@@ -10,7 +10,7 @@ export const cerrado = [
     canopy('Flowering',[8.21,.29,.175,.633,.416,19,7,.536,.81,.176],
       ['brush',.271,1.081,'#4a6225','#ffe694'],
       ['cork','#75604c',1.62,1.26,.213],
-      crown(.739,[.91,1,.94,.784,.449],.076,.784),{width:.478,fingers:3,fingerWidth:.798})),
+      crown(.739,[.91,1,.94,.784,.449],.076,.784),{width:.478,fingers:3,fingerWidth:1.055,petiolule:.096,serrated:true,tooth:.09})),
   plant(1142, 'Kielmeyera coriacea', 'Kielmeyera coriacea', 'Cerrado woodland',
     'rocky savanna woodland', 'deciduous white flowering',
     'Thick corky limbs bear clusters of rounded leathery leaves around open cream flowers.',
