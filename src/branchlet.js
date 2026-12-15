@@ -49,6 +49,7 @@ const designs = {
   'African Pencil Cedar': ['cypress', 0.34, 2.9, 0.83, 1.13, 11],
   Rimu: ['awl', 0.33, 4.9, 0.76, 1.14, 10],
   Kahikatea: ['awl', 0.31, 5.8, 0.79, 1.07, 9],
+  Tōtara: ['yew', 0.38, 26, 1.73, 1.13, 9],
   'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
 }
 
