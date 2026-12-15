@@ -36,6 +36,11 @@ const bundle = (
     },
   })
 ).outputFiles
+// Browsers pause animation frames in a hidden tab, so a fixture would wait until the timeout.
+const visible = `document.addEventListener('visibilitychange', () => {
+  if (document.hidden) fetch('/result', { method: 'POST',
+    body: 'FAIL The browser hid the test page, probably by opening another tab.' })
+});`
 let player
 const server = createServer(async (req, res) => {
   if (req.method === 'POST') {
@@ -78,6 +83,7 @@ const server = createServer(async (req, res) => {
         '<head>',
         () =>
           '<head><script>' +
+          visible +
           readFileSync(
             process.argv.includes('--studies')
               ? 'test/studies-editor.js'
@@ -126,6 +132,14 @@ const args = [
   '--enable-unsafe-swiftshader',
   '--use-angle=swiftshader',
   '--no-first-run',
+  // Edge signs a fresh profile into the Windows account and syncs its extensions. One of
+  // them opened a tab, which hid the fixture and stopped its animation frames.
+  '--disable-sync',
+  '--disable-extensions',
+  '--disable-background-networking',
+  '--disable-component-update',
+  '--disable-default-apps',
+  '--disable-features=msImplicitSignin',
   '--user-data-dir=' + folder,
   'http://127.0.0.1:' + server.address().port,
 ]
