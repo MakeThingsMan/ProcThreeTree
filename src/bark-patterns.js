@@ -61,6 +61,7 @@ const nativeBark = {
   'Himalayan Birch': 'scroll',
   'Quaking Aspen': 'lenticel',
   Ginkgo: 'reticulate',
+  'Blue Spruce': 'scaly',
   'European Larch': 'scaly',
   'Japanese Larch': 'scaly',
   Tamarack: 'scaly',
@@ -299,6 +300,15 @@ export function structure(type, field, settings) {
         channel = clamp(0.91 * seam + 0.33 * split)
         lift = 0.14 * cut(grooves - 0.31, 0.3) + (ginkgo ? 0.17 : 0.34) * (ribs - 0.5)
         stain = 0.18 * grain + 0.26 * (ribs - 0.5) - 0.08 * seam
+        break
+      }
+      case 'Blue Spruce': {
+        const plate = cells(x + 0.018 * chip, y + 0.012 * grain, period(17), period(13))
+        const scale = noise(x, y, period(31), period(42)) + 0.21 * chip + 0.07 * grit
+        const split = cut(scale - 0.54, 0.08)
+        channel = clamp(0.71 * cut(plate, 0.29) + 0.39 * split)
+        lift = 0.19 * cut(plate - 0.28, 0.2) + 0.24 * (scale - 0.5)
+        stain = 0.17 * grain + 0.24 * chip + 0.16 * (face - 0.5)
         break
       }
       case 'European Larch':

@@ -165,6 +165,7 @@ const local = {
   },
   'Mountain Birch': { margin: 'double', toothDepth: 0.083, bark: '#c6bfab', lichen: 0.23, scars: 0.36 },
   Ginkgo: { spots: 0.083, veins: 0.93, lichen: 0.18, bark: '#706356' },
+  'Blue Spruce': { bark: '#736c70', lichen: 0.12 },
   'European Larch': { bark: '#78513d', grooveDepth: 1.26, lichen: 0.19 },
   'Japanese Larch': { bark: '#805141', grooveDepth: 0.84, lichen: 0.14 },
   Tamarack: { bark: '#816858', lichen: 0.21, grooveDepth: 0.92 },
