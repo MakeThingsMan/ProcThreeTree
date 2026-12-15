@@ -44,7 +44,7 @@ export const amazon = [
     'Slab roots flare very widely from a grey bole that divides into heavy ascending limbs.',
     canopy('Broadleaf',[23.5,.885,.414,.644,.47,19,8,.216,.521,.119],
       ['oval',.215,1.21,'#234830','#86a64a'],
-      ['smooth','#817e70',.381,.831,.265],
+      ['smooth','#a5a394',.381,.831,.265],
       {...crown(.841,[.932,1,.86,.65,.294],.087,.855),buttress:true},simple(.244,'oblong',11,0,.107),{flare:.287})),
   plant(1327, 'Dipteryx micrantha', 'Dipteryx micrantha', 'Amazon canopy',
     'terra firme forest', 'emergent mottled compound',
