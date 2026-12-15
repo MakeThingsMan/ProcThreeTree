@@ -198,9 +198,19 @@ export async function loadModel(data) {
   })
   const loader = new GLTFLoader(manager)
   // Each loaded scene filters parser.associations. Keep mappings for the imported scene only.
-  loader.register(({ json }) => ({
+  loader.register((parser) => ({
     name: 'TreeGenDefaultScene',
+    createNodeMesh(index) {
+      // Shared groups clone the part names. Mixers bind morph tracks by those names.
+      return parser.createNodeMesh(index)?.then((node) => {
+        if (node.isGroup)
+          for (const part of node.children)
+            if (part.morphTargetInfluences) part.name = parser.createUniqueName(`Morph_${index}`)
+        return node
+      })
+    },
     beforeRoot() {
+      const { json } = parser
       json.scenes = [json.scenes[json.scene ?? 0]]
       json.scene = 0
       // Unnamed animation targets otherwise bind by UUID, which changes on clone.

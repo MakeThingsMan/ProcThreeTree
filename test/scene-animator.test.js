@@ -97,3 +97,31 @@ test('detect a rigid animated prop without assuming a humanoid or a skin', async
   assert.equal(asset.clips[0].duration, 1)
   asset.dispose()
 })
+
+test('morph clips affect only the targeted copy of a multi-part mesh', async () => {
+  const scene = fixture()
+  scene.entities.length = 1
+  const data = encodeModel(animatedModel((doc) => {
+    const part = doc.meshes[0].primitives[0]
+    part.targets = [{ POSITION: part.attributes.POSITION }]
+    doc.meshes[0].primitives.push(structuredClone(part))
+    doc.nodes = [{ mesh: 0 }, { mesh: 0 }]
+    delete doc.skins
+    doc.animations.length = 1
+    const clip = doc.animations[0]
+    clip.channels[0].target = { node: 1, path: 'weights' }
+    clip.samplers[0].output = clip.samplers[0].input
+  }))
+  scene.models[0].data = data
+  const cache = modelInstances(new Group())
+  await cache.load(data)
+  cache.draw(scene, new Map(), new Set())
+  cache.sync(0.5)
+  const weights = []
+  cache.group.traverse((node) => {
+    if (node.isMesh) weights.push(node.morphTargetInfluences[0])
+  })
+  assert.deepEqual(weights, [0, 0, 0.5, 0.5])
+  cache.clear()
+  cache.retain([])
+})
