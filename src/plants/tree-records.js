@@ -234,7 +234,7 @@ export const arboretum = [
   ["Indian Beech","Pongamia pinnata","asia india","coastal subtropical","dome",14,48,21,54,19,"fine","#786856","compound",399,3,0,27,"#315a24","evergreen glossy flowering pink"],
   ["Indian Almond","Terminalia catappa","asia southeast-asia","coastal tropical","layered",17,48,28,61,19,"fine","#857e76","obovate",332,11,0,34,"#436a27","deciduous bronze"],
   ["Teak","Tectona grandis","asia india","tropical forest","tower",24,53,41,37,17,"fibrous","#91755a","ellipse",341,12,0,39,"#547332","deciduous opposite"],
-  ["Sal","Shorea robusta","asia india","tropical forest","tower",26,64,43,33,15,"furrowed","#645242","oblong",257,14,0,28,"#45662d","semi-evergreen"],
+  ["Sal","Shorea robusta","asia india","tropical forest","tower",26,64,43,33,15,"furrowed","#645242","ovate",303,14,0,28,"#45662d","semi-evergreen"],
 
   // Tropical canopies and orchards
   ["Jackfruit","Artocarpus heterophyllus","asia india","tropical orchard","oval",14,48,19,43,21,"scaly","#826753","obovate",271,9,0,25,"#25502d","evergreen glossy edible"],
