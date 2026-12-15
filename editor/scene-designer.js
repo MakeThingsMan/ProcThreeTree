@@ -374,7 +374,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   function duplicate() {
     const items = entities()
     if (scene.entities.length + items.length > 20000) return
-    const copies = items.map((e) => ({ ...e, id: id(), position: [e.position[0] + 2, e.position[1], e.position[2] + 2] }))
+    const offset = (v) => v > 16382 ? v - 2 : v + 2
+    const copies = items.map((e) => ({ ...e, id: id(), position: [offset(e.position[0]), e.position[1], offset(e.position[2])] }))
     selected = new Set(copies.map((e) => e.id))
     history.run({ entities: copies.map((e) => delta(null, e)) })
   }
