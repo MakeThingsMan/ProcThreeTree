@@ -28,6 +28,12 @@ window.addEventListener('load', async () => {
     check(document.body.classList.contains('sceneDesigner'), 'Scene mode not active')
     check(getComputedStyle(el('inspector')).display === 'none', 'Specimen inspector is visible')
     const canvas = el('viewport').querySelector('canvas')
+    const firstCard = el('scenePrefabs').firstElementChild
+    check(firstCard.clientHeight >= firstCard.querySelector('img').clientHeight + 14, 'Project thumbnails clipped')
+    el('sceneMax').click()
+    check(!el('sceneHierarchy').clientWidth && !el('sceneInspector').clientWidth, 'Maximize did not hide panels')
+    el('sceneMax').click()
+    await ticks()
     const area = canvas.getBoundingClientRect()
     const x = area.left + area.width / 2, y = area.top + area.height / 2
     const drop = (name, dx, dy) => {
@@ -59,6 +65,11 @@ window.addEventListener('load', async () => {
     rows[0].click()
     rows[1].dispatchEvent(new MouseEvent('click', { ctrlKey: true, bubbles: true }))
     check(el('sceneEntities').querySelectorAll('[aria-pressed="true"]').length === 2, 'Multi-select failed')
+    const scale = el('sceneXYZ').querySelector('[aria-label="scale Y"]')
+    scale.value = '1.5'
+    scale.onchange()
+    check((await save()).entities.every((e) => e.scale[1] === 1.5), 'Inspector multi-edit failed')
+    el('undo').click()
     rows[0].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
     check(!el('sceneRecipeBar').hidden && getComputedStyle(el('inspector')).display !== 'none', 'Recipe editor was not opened')
     await el('sceneCancelRecipe').onclick()

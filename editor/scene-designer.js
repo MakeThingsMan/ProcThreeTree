@@ -7,6 +7,8 @@ import { modelCache } from './forest/cache.js'
 import { assetThumbnail } from './library.js'
 import { newScene, readScene, sceneHistory, selectEntities } from './scene-document.js'
 import { recoverScene, rememberScene } from './scene-recovery.js'
+import { svg } from './icons.js'
+import { sceneDocks, transformInspector, viewCompass } from './scene-workspace.js'
 import './scene-designer.css'
 
 const $ = (id) => document.getElementById(id)
@@ -26,10 +28,31 @@ const setTransform = (object, entity) => {
 export function sceneDesigner({ renderer, camera, controls, invalidate, notify, historyChanged, editRecipe, restoreRecipe }) {
   const canvas = renderer.domElement
   const world = new T.Scene()
-  world.background = new T.Color(0xc5dadd)
+  world.background = new T.Color(0xb6cfe2)
+  world.fog = new T.FogExp2(0xb6cfe2, .003)
   const ambient = new T.HemisphereLight(0xf2f7ff, 0x647755, 2.15)
   const sun = new T.DirectionalLight(0xfff3d7, 2.9)
   sun.position.set(-40, 85, 30)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.normalBias = .05
+  sun.shadow.bias = -.0003
+  const compass = viewCompass(camera, controls, invalidate)
+  sceneDocks()
+  let hand = false, local = false, folder = 'Trees'
+  const chosen = new Set()
+  const inspect = transformInspector((prop, axis, value) => {
+    history.run({ entities: entities().map((e) => delta(e, { ...e, [prop]: e[prop].with(axis, value) })) })
+  })
+  for (const key of ['sceneSun', 'sceneAzimuth', 'sceneShadow', 'sceneSky']) $(key).oninput = () => {
+    const angle = T.MathUtils.degToRad(+$('sceneAzimuth').value)
+    sun.intensity = +$('sceneSun').value
+    ambient.intensity = +$('sceneSky').value
+    sun.position.set(50 * Math.sin(angle), 85, 50 * Math.cos(angle))
+    sun.castShadow = $('sceneShadow').checked
+    renderer.shadowMap.needsUpdate = true
+    invalidate()
+  }
   const pivot = new T.Object3D()
   const gizmo = new TransformControls(camera, canvas)
   gizmo.setSize(0.95)
@@ -44,7 +67,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   world.add(markers)
   gizmo.enabled = false
   const markerGeometry = new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1))
-  const markerMaterial = new T.LineBasicMaterial({ color: 0x31e7c2, depthTest: false })
+  const markerMaterial = new T.LineBasicMaterial({ color: 0xffab4c, depthTest: false })
   const ray = new T.Raycaster()
   const pointer = new T.Vector2()
   const history = sceneHistory((update) => {
@@ -74,15 +97,27 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     for (let i = 0; i < heights.length; i++) geometry.attributes.position.setY(i, heights[i])
     geometry.computeVertexNormals()
     floor = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: 0x718d69, roughness: 1 }))
-    grid = new T.GridHelper(size, Math.min(128, size / 4), 0x536b63, 0x64846c)
+    floor.receiveShadow = true
+    const extent = size * .55
+    Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent })
+    sun.shadow.camera.updateProjectionMatrix()
+    grid = new T.GridHelper(size, Math.min(1024, size / +$('sceneSpacing').value), 0x364740, 0x505956)
+    grid.material.transparent = true
+    grid.material.opacity = .32
     grid.position.y = 0.018
-    grid.visible = heights.every((v) => v === 0)
+    grid.visible = $('sceneGrid').ariaPressed === 'true' && heights.every((v) => v === 0)
     world.add(floor, grid)
   }
   const prefabMap = () => new Map(scene.prefabs.map((p) => [p.id, p]))
   const entities = () => scene.entities.filter((e) => selected.has(e.id) && !e.hidden)
   function transformMode(mode) {
-    gizmo.setMode(mode)
+    hand = mode === 'hand'
+    if (!hand) gizmo.setMode(mode)
+    controls.mouseButtons.LEFT = hand ? T.MOUSE.PAN : null
+    canvas.style.cursor = hand ? 'grab' : ''
+    gizmo.enabled = !hand
+    if (hand) gizmo.detach()
+    else refreshSelection(false)
     for (const btn of $('sceneTools').querySelectorAll('[data-transform]'))
       btn.setAttribute('aria-pressed', String(btn.dataset.transform === mode))
     invalidate()
@@ -103,17 +138,21 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       markers.add(marker)
     }
     gizmo.detach()
-    if (items.length) {
+    if (items.length && !hand) {
       selectionBounds(items).getCenter(pivot.position)
       pivot.position.y = Math.min(...items.map((e) => e.position[1]))
       pivot.rotation.set(0, 0, 0)
+      if (local) pivot.rotation.set(...items[0].rotation)
       pivot.scale.setScalar(1)
       pivot.updateMatrixWorld()
       gizmo.attach(pivot)
     }
+    inspect(items, items[0] && (items[0].override ?? prefabMap().get(items[0].prefab).recipe).species)
+    $('sceneCount').textContent = scene.entities.length.toLocaleString()
+    $('sceneGround').ariaPressed = String(!items.length)
     $('sceneHint').textContent = items.length
       ? items.length + ' selected · Double-click a tree to edit its recipe'
-      : 'Drag in a prefab · Shift-drag to select · Right-drag to orbit'
+      : 'Drag prefabs to place  ·  Alt + drag to orbit  ·  Middle mouse to pan'
     for (const key of ['sceneFrame', 'sceneDuplicate', 'sceneDelete']) $(key).disabled = !items.length
     if (redrawHierarchy) hierarchy()
     else for (const row of $('sceneEntities').querySelectorAll('[data-entity]'))
@@ -145,6 +184,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       })
       const title = document.createElement('summary')
       title.textContent = name + ' · ' + rows.length
+      title.insertAdjacentHTML('afterbegin', svg('Trees'))
       group.append(title)
       for (const [i, e] of rows.entries()) {
         const label = (e.override?.species ?? name) + ' ' + (i + 1)
@@ -152,11 +192,15 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
         const row = document.createElement('div')
         row.className = 'sceneEntity'
         const pick = button(label)
+        pick.insertAdjacentHTML('afterbegin', svg('Box'))
+        pick.title = label
+        pick.classList.toggle('hiddenObject', !!e.hidden)
         pick.dataset.entity = e.id
         pick.setAttribute('aria-pressed', String(selected.has(e.id)))
         pick.onclick = (event) => { if (event.detail < 2) select([e.id], event) }
         pick.ondblclick = () => openRecipe(e)
-        const visibility = button(e.hidden ? 'Show' : 'Hide')
+        const visibility = button('')
+        visibility.innerHTML = svg(e.hidden ? 'EyeOff' : 'Eye')
         visibility.setAttribute('aria-label', (e.hidden ? 'Show ' : 'Hide ') + label)
         visibility.onclick = () => history.run({ entities: [delta(e, { ...e, hidden: !e.hidden })] })
         row.append(pick, visibility)
@@ -164,16 +208,36 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       }
       if (group.childElementCount > 1) host.append(group)
     }
-    if (!host.childElementCount) host.textContent = query ? 'No matching trees' : 'No trees yet'
+    if (!host.childElementCount && query) host.innerHTML = '<p class="sceneEmpty">No matching trees</p>'
     if (focused) host.querySelector('[data-entity="' + focused + '"]')?.focus({ preventScroll: true })
     host.scrollTop = scroll
+  }
+  for (const name of ['Trees', 'In scene', 'Australian', ...new Set(trees.map((t) => t.type))]) {
+    const entry = button(name)
+    entry.insertAdjacentHTML('afterbegin', svg(name === 'Trees' ? 'FolderOpen' : 'Folder'))
+    entry.onclick = () => { folder = name; assets() }
+    $('sceneFolders').append(entry)
   }
   function assets() {
     const host = $('scenePrefabs')
     host.replaceChildren()
     const query = $('sceneAssetSearch').value
-    for (const item of trees.filter((item) => matches(item.name, query))) {
+    for (const entry of $('sceneFolders').children) entry.ariaPressed = String(entry.textContent === folder)
+    $('scenePath').textContent = 'Assets / ' + folder
+    const used = new Set(scene.prefabs.map((p) => p.recipe.species))
+    for (const item of trees.filter((item) => (folder === 'Trees' || item.type === folder ||
+      (folder === 'Australian' && item.regions.includes('australia')) || (folder === 'In scene' && used.has(item.name))) &&
+      (matches(item.name, query) || matches(item.botanicalName ?? '', query)))) {
       const card = button(item.name)
+      card.title = item.name + ' · ' + item.botanicalName + ' · ' + item.height + ' m'
+      card.ariaPressed = String(chosen.has(item.name))
+      card.onclick = (event) => {
+        const add = event.ctrlKey || event.metaKey || event.shiftKey
+        if (!add) chosen.clear()
+        if (chosen.has(item.name)) chosen.delete(item.name)
+        else chosen.add(item.name)
+        for (const child of host.children) child.ariaPressed = String(chosen.has(child.dataset.species))
+      }
       const img = new Image()
       img.alt = ''
       img.loading = 'lazy'
@@ -194,6 +258,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       }
       host.append(card)
     }
+    if (!host.childElementCount) host.innerHTML = '<p class="sceneEmpty">No prefabs</p>'
   }
   function place(name, point) {
     if (!assetByName.has(name) || scene.entities.length >= 20000) return
@@ -222,6 +287,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     return { models, instances, config: { count: instances.length }, site: { radius: scene.terrain.size * 0.75 } }
   }
   function replaceForest(next) {
+    renderer.shadowMap.needsUpdate = true
     if (forest) { world.remove(forest); forest.dispose() }
     forest = next
     if (forest) world.add(forest)
@@ -256,7 +322,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     }
   }
   function refresh() {
-    if (active) { refreshSelection(); rebuild() }
+    if (active) { refreshSelection(); rebuild(); if (folder === 'In scene') assets() }
     else historyChanged()
   }
   function bounds(e) {
@@ -273,8 +339,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     for (const e of items) box.union(bounds(e))
     return box
   }
-  function frame() {
-    const items = entities()
+  function frame(all = false) {
+    const items = all ? scene.entities.filter((e) => !e.hidden) : entities()
     const box = items.length ? selectionBounds(items) : null
     const center = box?.getCenter(new T.Vector3()) ?? new T.Vector3()
     const size = box?.getSize(new T.Vector3()).length() ?? 80
@@ -363,7 +429,12 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   gizmo.addEventListener('mouseUp', () => { controls.enabled = true; endPreview(true) })
   gizmo.addEventListener('change', invalidate)
   canvas.addEventListener('pointerdown', (e) => {
-    if (!active || e.button !== 0 || gizmo.dragging || gizmo.axis) return
+    if (!active || e.button !== 0) return
+    controls.mouseButtons.LEFT = e.altKey ? T.MOUSE.ROTATE : hand ? T.MOUSE.PAN : null
+    gizmo.enabled = !e.altKey && !hand
+  }, true)
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!active || e.altKey || hand || e.button !== 0 || gizmo.dragging || gizmo.axis) return
     point(e)
     const hit = pick()
     const ground = hitGround()
@@ -377,11 +448,11 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (!gesture.moved && Math.hypot(e.clientX - x, e.clientY - y) < 5) return
     gesture.moved = true
     const rect = canvas.getBoundingClientRect()
-    if ((shift || keep) && !hit) {
+    if (!hit) {
       const frame = $('sceneMarquee')
       frame.hidden = false
       Object.assign(frame.style, { left: Math.min(x, e.clientX) - rect.left + 'px',
-        top: Math.min(y, e.clientY) - rect.top + 'px', width: Math.abs(e.clientX - x) + 'px',
+        top: Math.min(y, e.clientY) - rect.top + canvas.parentElement.offsetTop + 'px', width: Math.abs(e.clientX - x) + 'px',
         height: Math.abs(e.clientY - y) + 'px' })
     } else if (hit && ground && !shift && !keep) {
       point(e)
@@ -389,6 +460,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       if (!p) return
       if (!preview) beginPreview()
       const offset = p.clone().sub(ground)
+      if (gizmo.translationSnap) for (const axis of ['x', 'z'])
+        offset[axis] = Math.round(offset[axis] / gizmo.translationSnap) * gizmo.translationSnap
       movePreview(new T.Matrix4().makeTranslation(offset.x, offset.y, offset.z))
       pivot.position.copy(p)
     }
@@ -419,7 +492,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   canvas.addEventListener('pointerup', (e) => release(e, true))
   canvas.addEventListener('pointercancel', (e) => release(e, false))
   canvas.addEventListener('dblclick', (e) => {
-    if (!active) return
+    if (!active || e.altKey || hand) return
     point(e)
     const hit = pick()
     if (hit) openRecipe(hit)
@@ -442,7 +515,32 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   $('sceneAssetSearch').oninput = assets
   for (const btn of $('sceneTools').querySelectorAll('[data-transform]'))
     btn.onclick = () => transformMode(btn.dataset.transform)
-  $('sceneFrame').onclick = frame
+  $('sceneFrame').onclick = () => frame()
+  $('sceneAll').onclick = () => frame(true)
+  $('sceneGround').onclick = () => select([])
+  $('sceneSpace').onclick = () => {
+    local = !local
+    gizmo.setSpace(local ? 'local' : 'world')
+    $('sceneSpace').querySelector('span').textContent = local ? 'Local' : 'Global'
+    refreshSelection(false)
+  }
+  $('sceneGrid').onclick = () => {
+    $('sceneGrid').ariaPressed = String($('sceneGrid').ariaPressed !== 'true')
+    terrain()
+    invalidate()
+  }
+  $('sceneSpacing').onchange = () => { terrain(); invalidate() }
+  function snapping() {
+    const enabled = $('sceneSnap').ariaPressed === 'true'
+    gizmo.setTranslationSnap(enabled ? +$('sceneStep').value || 1 : null)
+    gizmo.setRotationSnap(enabled ? T.MathUtils.degToRad(+$('sceneAngle').value || 15) : null)
+    gizmo.setScaleSnap(enabled ? .1 : null)
+  }
+  $('sceneStep').onchange = $('sceneAngle').onchange = snapping
+  $('sceneSnap').onclick = () => {
+    $('sceneSnap').ariaPressed = String($('sceneSnap').ariaPressed !== 'true')
+    snapping()
+  }
   $('sceneDuplicate').onclick = duplicate
   $('sceneDelete').onclick = remove
   function openRecipe(entity) {
@@ -478,6 +576,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     gizmo.enabled = false
     gizmo.detach()
     controls.enabled = true
+    canvas.style.cursor = ''
     controls.mouseButtons = savedCamera.mouse
     controls.maxDistance = savedCamera.maxDistance
     controls.minDistance = savedCamera.minDistance
@@ -550,15 +649,21 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     get canRedo() { return history.canRedo },
     project: () => scene,
     render() {
+      compass()
       world.updateMatrixWorld()
       forest?.updateLOD?.(camera)
-      renderer.render(world, camera)
+      const shadows = renderer.shadowMap.enabled
+      renderer.shadowMap.enabled = sun.castShadow
+      try { renderer.render(world, camera) } finally { renderer.shadowMap.enabled = shadows }
     },
     key(event) {
       if (!active || event.target.matches('input,select,textarea,[contenteditable]')) return false
       const key = event.key.toLowerCase()
       const mod = event.ctrlKey || event.metaKey
       if (mod && key === 'd') duplicate()
+      else if (mod && key === 'a') select(scene.entities.filter((e) => !e.hidden).map((e) => e.id))
+      else if (event.shiftKey && key === ' ') $('sceneMax').click()
+      else if (!mod && key === 'q') transformMode('hand')
       else if (mod && key === 'z') event.shiftKey ? history.redo() : history.undo()
       else if (!mod && key === 'delete') remove()
       else if (!mod && key === 'f') frame()

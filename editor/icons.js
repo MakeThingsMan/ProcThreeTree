@@ -1,5 +1,6 @@
 import {
   createElement,
+  Hand, Move, Scaling, Copy, Magnet, Globe, Folder, PanelBottom, SquareDashedMousePointer,
   PencilLine,
   Spline,
   Trash2,
@@ -85,6 +86,7 @@ import {
   PersonStanding,
 } from 'lucide'
 const icons = {
+  Hand, Move, Scaling, Copy, Magnet, Globe, Folder, PanelBottom, SquareDashedMousePointer,
   PencilLine,
   Spline,
   Trash2,
