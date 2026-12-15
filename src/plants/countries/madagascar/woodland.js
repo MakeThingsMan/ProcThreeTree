@@ -49,7 +49,7 @@ export const woodland = [
     'Distinct shelves of almost horizontal branches carry small fans of blunt leaves at their ends.',
     canopy('Broadleaf',[13.1,.283,.218,.485,.136,32,6,.131,.358,.115],
       ['oval',.158,.928,'#355e22','#a0b54f'],
-      ['fine','#867768',.97,1.39,.267],
+      ['mottled','#aaa59a',.97,1.39,.267],
       crown(.967,[.973,1,.854,.642,.348],.057,.264,false,5),simple(.311,'obovate',6),{flare:.314})),
   plant(1236, 'Silver Thicket', 'Euphorbia stenoclada', 'Dry woodland',
     'dry coastal scrub', 'leafless silver succulent',
