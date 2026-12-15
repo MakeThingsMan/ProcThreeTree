@@ -128,12 +128,20 @@ export function rootMesh(positions, indices, name = 'Imported mesh') {
 
 export function rootSiteSettings(input) {
   if (input === true) input = {}
-  validObject(input, ['slope', 'heading', 'reach', 'exposure', 'branching', 'props'])
+  validObject(input, ['slope', 'heading', 'reach', 'exposure', 'branching', 'props', 'ground'])
+  const ground = input.ground
+  if (ground) {
+    validObject(ground, ['reach', 'heights'])
+    check(Number.isFinite(ground.reach) && ground.reach > 0 && ground.reach <= 8192 &&
+      Array.isArray(ground.heights) && ground.heights.length === 121 &&
+      Array.from(ground.heights).every((h) => Number.isFinite(h) && Math.abs(h) <= 819200), 'invalid ground patch')
+  }
   const props = input.props ?? []
   check(Array.isArray(props) && props.length <= siteLimits.props, 'use at most 12 props')
   let vertices = 0,
     triangles = 0
   return {
+    ...(ground && { ground: { reach: ground.reach, heights: [...ground.heights] } }),
     slope: number(input.slope, 0, 0, 60, 'slope'),
     heading: number(input.heading, 0, 0, 360, 'heading'),
     reach: number(input.reach, 1, 0.3, 2.5, 'reach'),
@@ -386,9 +394,18 @@ function sideProbe(spatial, seat) {
 export function createRootSite(input) {
   const settings = rootSiteSettings(input)
   const grade = Math.tan(settings.slope * rad)
-  const gx = grade * Math.cos(settings.heading * rad),
-    gz = grade * Math.sin(settings.heading * rad)
-  const ground = (x, z) => gx * x + gz * z
+  const patch = settings.ground
+  const gx = patch ? (patch.heights[61] - patch.heights[59]) * 2.5 / patch.reach : grade * Math.cos(settings.heading * rad)
+  const gz = patch ? (patch.heights[71] - patch.heights[49]) * 2.5 / patch.reach : grade * Math.sin(settings.heading * rad)
+  const ground = (x, z) => {
+    if (!patch) return gx * x + gz * z
+    const coord = (v) => Math.min(10, Math.max(0, 5 + v * 5 / patch.reach))
+    const u = coord(x), v = coord(z)
+    const i = Math.min(9, Math.floor(u)), j = Math.min(9, Math.floor(v)), k = j * 11 + i
+    const h = patch.heights
+    return ((1 - u + i) * h[k] + (u - i) * h[k+1]) * (1 - v + j) +
+      ((1 - u + i) * h[k+11] + (u - i) * h[k+12]) * (v - j)
+  }
   const faces = []
   const props = settings.props.map((p) => {
     const geometry = shape(p)
@@ -421,7 +438,7 @@ export function createRootSite(input) {
   })
   const spatial = split(faces)
   const elevation = (x, z) => ceiling(spatial, x, z, ground(x, z))
-  const seat = elevation(0, 0)
+  const seat = patch ? 0 : elevation(0, 0)
   const normal = new Vector3(-gx, 1, -gz).normalize()
   for (const { geometry, matrix } of props) {
     geometry.translate(0, -seat, 0)
