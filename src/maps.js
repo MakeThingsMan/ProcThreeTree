@@ -214,13 +214,22 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         0.012 * side
       let vein = 0
       if (form) {
-        const tooth =
+        let tooth =
           teeth && p.margin === 'native'
             ? 0.026 * cos(f * PI * 2 * teeth + 0.44 * side + variant) +
               0.012 * cos(f * PI * 4 * teeth + variant)
             : 0
         const arch = pow(lobes, 0.64)
         switch (form) {
+          case 'hackberry': {
+            // The broader half extends below the other side at the petiole.
+            const offset = side * (variant % 2 ? 1 : -1)
+            const base = 0.026 * (1 + offset)
+            const along = sat((f - base) / (1 - base))
+            outline = pow(sin(PI * along), 0.48) * (1.34 - 1.25 * along - 0.044 * offset)
+            tooth *= sat((along - 0.26) * 6) * sat((1 - along) * 10)
+            break
+          }
           case 'elm': {
             // Unequal basal lobes and two tooth sizes along each margin.
             const base = 0.054 * (1 + side * (variant % 2 ? 1 : -1))
@@ -351,6 +360,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const dist = abs(lateral * ribs - Math.round(lateral * ribs))
       const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
       vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
+      if (form === 'hackberry') {
+        // Two strong basal veins arch out from the foot of the midrib.
+        const basal = 0.048 + 0.22 * x + 0.65 * x * x
+        vein = Math.max(vein, 0.93 * exp(-abs(f - basal) * 86))
+      }
       if (profile.gumBlade) {
         const margin = exp(-abs(x - 0.89 * outline) * 76)
         vein =

@@ -172,6 +172,23 @@ export function structure(type, field, settings) {
   const scale = settings.grooveScale ?? 1
   const depth = settings.grooveDepth ?? 1
   const period = (n) => min(255, max(2, round(n / scale)))
+  if (type === 'cork' && settings.species === 'Hackberry') {
+    // Interrupted stacks of cork project from the smoother grey trunk.
+    const columns = period(18)
+    const rows = period(12)
+    const layers = period(74)
+    return (sample) => {
+      const { x, y, chip, face, grain, grit } = sample
+      const cork = noise(x, y, columns, rows) + 0.14 * chip + 0.09 * grit
+      const knob = clamp(6 * (cork - 0.52))
+      const folds = ridge(layers * y + 0.62 * knob + 2.35 * grain + 0.38 * chip + 0.14 * grit)
+      const crack = knob * cut(folds, 0.46)
+      sample.groove = clamp(0.67 * crack + 0.53 * cut(cork - 0.525, 0.048))
+      sample.relief = sample.scar + depth * (0.61 * knob + 0.14 * chip - 0.43 * sample.groove)
+      sample.stain = 0.18 * (face - 0.5) - 0.13 * knob + 0.11 * grain
+      sample.fleck = 0.29 * knob * folds
+    }
+  }
   // Retain the persistent tessellated bark of the two bloodwoods.
   const tessellated = settings.species === 'Red Bloodwood' || settings.species === 'Marri'
   if (fracturesByType[type] && !(type === 'block' && tessellated))
