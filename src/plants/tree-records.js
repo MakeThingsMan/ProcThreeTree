@@ -277,7 +277,7 @@ export const arboretum = [
   ["Cape Beech","Myrsine melanophloeos","africa south-africa","mountain forest","column",13,33,26,34,18,"fine","#766a5e","obovate",214,14,0,21,"#34513a","evergreen"],
   ["African Pencil Cedar","Juniperus procera","africa","mountain forest","spire",24,52,26,24,34,"fibrous","#866249","scale",317,9,42,21,"#306046","evergreen"],
   ["Tree Fuchsia","Halleria lucida","africa south-africa","forest coastal","dome",10,36,19,49,17,"furrowed","#918c84","ovate",281,11,18,21,"#376839","evergreen opposite flowering red"],
-  ["Msasa","Brachystegia spiciformis","africa","woodland savanna","umbrella",14,53,24,63,15,"scaly","#77614b","even",352,4,0,31,"#557738","deciduous bronze"],
+  ["Msasa","Brachystegia spiciformis","africa","woodland savanna","umbrella",14,53,24,63,15,"reticulate","#82796c","even",352,4,0,31,"#557738","deciduous bronze"],
 
   // Southern temperate forests
   ["Rimu","Dacrydium cupressinum","new-zealand oceania","rainforest temperate","weeping",26,63,47,36,18,"scaly","#84533e","scale",319,13,52,23,"#3e6342","evergreen pendant"],
