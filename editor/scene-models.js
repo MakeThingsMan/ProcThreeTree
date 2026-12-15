@@ -61,6 +61,30 @@ function checkGeometryBudget(json) {
   for (const node of json.nodes ?? []) spend(1024 + (node.mesh == null ? 0 : meshes?.[node.mesh]))
 }
 
+function staticGeometry(node) {
+  const weights = node.morphTargetInfluences
+  if (!weights?.length) return node.geometry
+  const geometry = node.geometry.clone()
+  for (const [name, targets] of Object.entries(geometry.morphAttributes)) {
+    const base = geometry.getAttribute(name)
+    if (!base) continue
+    const values = new Float32Array(base.count * base.itemSize)
+    for (let i = 0; i < base.count; i++)
+      for (let k = 0; k < base.itemSize; k++) {
+        let value = base.getComponent(i, k)
+        for (let j = 0; j < targets.length; j++)
+          if (weights[j] && k < targets[j].itemSize)
+            value += weights[j] * targets[j].getComponent(i, k)
+        values[i * base.itemSize + k] = value
+      }
+    geometry.setAttribute(name, new T.BufferAttribute(values, base.itemSize))
+  }
+  geometry.morphAttributes = {}
+  geometry.computeBoundingBox()
+  geometry.computeBoundingSphere()
+  return geometry
+}
+
 export async function loadModel(data) {
   const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
   const header = new DataView(bytes.buffer)
@@ -96,7 +120,7 @@ export async function loadModel(data) {
     base.y = bounds.min.y
     scene.traverse((node) => {
       if (!node.isMesh) return
-      const part = new T.Mesh(node.geometry, node.material)
+      const part = new T.Mesh(staticGeometry(node), node.material)
       part.matrix.makeTranslation(-base.x, -base.y, -base.z).multiply(node.matrixWorld)
       part.matrixAutoUpdate = false
       part.castShadow = part.receiveShadow = true
@@ -104,7 +128,7 @@ export async function loadModel(data) {
     })
     if (!group.children.length) throw Error('No mesh found in this model.')
     group.bounds = bounds.translate(base.negate())
-    group.dispose = () => dispose(scene)
+    group.dispose = () => dispose(group)
     return group
   } catch (error) {
     dispose(scene)
