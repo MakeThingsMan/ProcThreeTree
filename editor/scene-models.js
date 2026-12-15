@@ -240,6 +240,13 @@ export async function loadModel(data) {
   const { scene, parser, animations } = await loader.parseAsync(bytes.buffer, '')
   animations.forEach((clip, i) => {
     clip.sourceIndex = parser.json.animations[i].sourceIndex
+    // A channel outside this scene can still set the loop boundary for the whole clip.
+    const original = json.animations[clip.sourceIndex]
+    if (original.channels.length !== parser.json.animations[i].channels.length)
+      for (const { sampler } of original.channels) {
+        const end = json.accessors[original.samplers[sampler].input].max?.[0]
+        if (Number.isFinite(end)) clip.duration = Math.max(clip.duration, end)
+      }
   })
   const group = new T.Group()
   try {

@@ -37,7 +37,8 @@ export function animatedModel(modify = () => {}) {
     bufferViews,
     accessors,
   }
-  modify(doc)
+  modify(doc, attribute)
+  doc.buffers[0].byteLength = byteLength
   const text = JSON.stringify(doc)
   const json = Buffer.from(text.padEnd(Math.ceil(text.length / 4) * 4))
   const words = (...values) => Buffer.from(new Uint32Array(values).buffer)
