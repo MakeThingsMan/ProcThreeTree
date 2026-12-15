@@ -18,7 +18,6 @@ export function evergreenBark(type, settings, { noise, cells }) {
   const royal = name === 'Cuban Royal Palm'
   const washingtonia = name === 'California Fan Palm'
   const silver = name === 'Silver Tree Fern'
-  const fern = silver || name === 'Tasmanian Tree Fern'
   const puzzle = name === 'Monkey Puzzle'
   const kauri = name === 'Kauri'
   const quiver = name === 'Quiver Tree'
@@ -30,12 +29,19 @@ export function evergreenBark(type, settings, { noise, cells }) {
       lift = 0,
       colour = 0,
       flake = 0
-    if (phoenix || name === 'Bismarck Palm' || name === 'Doum Palm' || fern) {
+    if (name === 'Tasmanian Tree Fern') {
+      // A dense mat of adventitious roots covers the old frond bases.
+      const roots = noise(x + 0.013 * grain, y, period(97), period(19)) - 0.5
+      const tangle = noise(x + 0.018 * chip, y, period(53), period(35)) - 0.5
+      cut = 0.46 * band(roots + 0.17 * grit, 0.17) + 0.21 * band(tangle, 0.13)
+      lift = 0.31 * roots + 0.29 * tangle + 0.21 * chip
+      colour = 0.49 * roots + 0.37 * tangle + 0.12 * drift - 0.12
+    } else if (phoenix || name === 'Bismarck Palm' || name === 'Doum Palm' || silver) {
       // Staggered leaf bases. Two crossing families of diagonals give a
       // continuous spiral of sockets without a step at a texture boundary.
       const canary = name === 'Canary Island Date Palm'
-      const rows = period(fern ? 4 : canary ? 6 : 8)
-      const cols = period(fern ? 7 : canary ? 3 : 4)
+      const rows = period(silver ? 4 : canary ? 6 : 8)
+      const cols = period(silver ? 7 : canary ? 3 : 4)
       const across = cols * (u + 0.074 * grain + 0.037 * chip) + 0.06 * grit + 0.14 * drift
       const along = rows * (v + 0.034 * drift + 0.021 * grain + 0.011 * chip) + 0.05 * grit
       const bow = (canary ? 0.071 : 0.049) * cos(4 * PI * across) + 0.041 * sin(2 * PI * along)
@@ -45,11 +51,11 @@ export function evergreenBark(type, settings, { noise, cells }) {
       const bevel = max(band(a - 0.1, 0.18), band(b - 0.1, 0.18))
       const top = a - floor(a) + b - floor(b) - 1
       const fibres = noise(x + 0.015 * sin(4 * PI * y), y, period(85), period(7)) - 0.5
-      if (fern) {
+      if (silver) {
         const sheath = clamp(1.33 - abs(a - floor(a) - b + floor(b)) * 2.6)
         cut = 0.47 * outer + 0.22 * (1 - sheath)
         lift = 0.23 * bevel + 0.21 * sheath + 0.31 * fibres
-        colour = 0.66 * fibres + 0.18 * top + (silver ? 0.39 : 0.24) * bevel - 0.21 * outer
+        colour = 0.66 * fibres + 0.18 * top + 0.39 * bevel - 0.21 * outer
         flake = bevel * sheath
       } else {
         cut = (phoenix ? 0.76 : 0.46) * outer
