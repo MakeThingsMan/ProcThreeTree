@@ -137,6 +137,13 @@ test('rejects unsupported keys and invalid graph links', () => {
   assert.throws(() => compile(scene), /incompatible/)
 })
 
+test('Blender lists even non-portable controls instead of rejecting an input-free bake', async () => {
+  const scene = fixture()
+  scene.blueprints[0].nodes[9].params.key = 'ShiftLeft'
+  const files = unzipSync(await sceneArchive(context(scene), 'player', 'Blender'))
+  assert.match(strFromU8(files['README.txt']), /Unbaked keyboard controls: ShiftLeft/)
+})
+
 const allNodes = Object.entries(blueprintNodes).flatMap(([type, spec]) =>
   (spec.params.operation ?? [undefined]).map((operation, i) => ({
     id: type + i,

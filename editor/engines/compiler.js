@@ -17,7 +17,7 @@ const keys = /^(Key[A-Z]|Digit[0-9]|Space|Enter|Escape|Tab|Arrow(Left|Right|Up|D
 
 // Lower every link to an integer slot. Neither user labels nor IDs become code.
 // Value calls stay shared instead of expanding diamonds into exponential source.
-export function compile(scene) {
+export function compile(scene, { keyboard = true } = {}) {
   const graphs = readBlueprints(scene.blueprints)
   const items = [...scene.objects, ...scene.entities]
   const slots = new Map(items.map(({ id }, i) => [id, i]))
@@ -32,7 +32,7 @@ export function compile(scene) {
     const triggers = []
     const steps = nodes.map(({ type, params: p, inputs, next }, i) => {
       const target = p.target ? slots.get(p.target) : -1
-      if (p.key && !keys.test(p.key))
+      if (keyboard && p.key && !keys.test(p.key))
         throw Error(
           `Key ${p.key} is not portable. Use letters, digits, arrows, Space, Enter, Tab or Escape.`,
         )

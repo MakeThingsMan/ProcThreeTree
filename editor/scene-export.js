@@ -107,7 +107,7 @@ export async function sceneArchive(ctx, player = playerSource, platform = 'Web')
   if (platform !== 'Web') {
     if (!Object.hasOwn(engines, platform)) throw Error('Unknown export target.')
     const { files, models } = await scenePrototypes(scene, assets)
-    const manifest = makeManifest(validated, models, assets.camera)
+    const manifest = makeManifest(validated, models, assets.camera, { keyboard: platform !== 'Blender' })
     const generated = engines[platform](manifest, ctx.templates, validated)
     for (const [name, text] of Object.entries(generated)) files[name] = strToU8(text)
     files['manifest.json'] = strToU8(JSON.stringify(manifest.data))

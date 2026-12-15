@@ -1,8 +1,8 @@
 import { Euler, MathUtils, Vector3 } from 'three'
 import { compile } from './compiler.js'
 
-export function makeManifest(scene, models, view) {
-  const { programs, bindings, keyCodes } = compile(scene)
+export function makeManifest(scene, models, view, options) {
+  const { programs, bindings, keyCodes } = compile(scene, options)
   const prefabs = new Map(scene.prefabs.map((p) => [p.id, p]))
   const items = [...scene.objects, ...scene.entities].map((item, i) => {
     const prefab = prefabs.get(item.prefab)
