@@ -161,6 +161,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const profile = foliageProfile(p),
     sample = {}
   const { form, ribs = 8, teeth = 0, bend = 0 } = profile
+  const veins = profile.arcuate && p.venation === 'native' ? { ...p, venation: 'arcuate' } : p
   const ulmo = !extra && organ === 'bloom' && profile.axillary === 'ulmo'
   const organTint = extra ? new T.Color(p.organColour).convertLinearToSRGB().toArray() : null
   const gumFlowers = gumBlossom(p)
@@ -777,7 +778,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (!stem && f < p.basalNotch * exp(-x * 5)) alpha = 0
         const split = p.splitTip || (form === 'bilobed' ? 0.27 : 0)
         if (split && f > 1 - split * exp(-x * 5)) alpha = 0
-        if (p.venation !== 'native') vein = veinPattern(p, signed, f, outline, ribs, speck)
+        if (veins.venation !== 'native') vein = veinPattern(veins, signed, f, outline, ribs, speck)
         else if (p.veinWidth !== 1) vein = pow(Math.max(0, vein), 1 / p.veinWidth)
       }
       // A transparent texel at every edge keeps neighbouring atlas tiles

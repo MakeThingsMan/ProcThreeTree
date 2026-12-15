@@ -214,7 +214,7 @@ export const floraCrowns = {
 export const floraLeaves = {
   'Longleaf Pine': {...spray(.32,6,.59,3),tipSpray:true},
   'Water Oak': simple(.314,'spoon',7),
-  'Flowering Dogwood': {...simple(.34,'pointed',5),bloom:.39,bracts:4},
+  'Flowering Dogwood': {...simple(.34,'pointed',5),bloom:.39,bracts:4,arcuate:true},
   'Sweetbay Magnolia': simple(.224,'oblong',12),
   'American Beautyberry': simple(.316,'pointed',9,24),
   'Oakleaf Hydrangea': {width:.46,lobes:5,depth:.56,tooth:.039},
