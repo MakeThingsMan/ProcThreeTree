@@ -54,6 +54,7 @@
 }
 #panel summary svg:first-child,
 :is(#panel, #forestFields) .growthToggle svg {
+  color: var(--second);
   width: 16px;
   height: 16px;
 }

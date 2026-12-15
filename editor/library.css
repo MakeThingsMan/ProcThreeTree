@@ -177,6 +177,37 @@
   margin-right: 3px;
   flex: 1;
 }
+#trees:focus {
+  outline: none;
+}
+/* Space for the cards outside the viewport. See virtual-list.js. */
+#trees[data-before]::before,
+#trees[data-after]::after {
+  content: '';
+  display: block;
+  grid-column: 1/-1;
+}
+#trees[data-before]::before {
+  height: var(--before);
+}
+#trees[data-after]::after {
+  height: var(--after);
+}
+.tree b {
+  font-weight: inherit;
+}
+/* One height per view lets the list place cards it has not drawn. */
+:is(#trees.compact, #trees.details) .tree :is(b, em, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(#trees.compact, #trees.details) .tree :is(span, .classification) {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
 .tree {
   border: 1px solid var(--line);
   background: linear-gradient(155deg, var(--control), var(--well));
@@ -569,6 +600,7 @@
 #trees.details time {
   display: flex;
   flex-wrap: wrap;
+  white-space: nowrap;
   gap: 2px 5px;
 }
 #detailHead button:is([data-key='created'], [data-key='updated']) {

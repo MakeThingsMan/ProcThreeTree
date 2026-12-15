@@ -162,7 +162,7 @@ The library now has 181 bushes and shrubs. Try the six additional growth forms. 
 
 Open [Manna Gum](https://samg-coder.github.io/ProcThreeTree/?collection=specimens&species=Manna+Gum&view=bark&v=2.15.0) and choose **Material → Bark structure**. Adjust the rough base, lift the peeling ribbons and smooth the young limbs. Under **Foliage → Leaf source**, borrow a leaf from any of 686 trees or 181 shrubs. Edit the blade, arrangement and veins, then add flowers, fruit or cones.
 
-[![TreeGen Studio with the Midnight theme and eight workspace previews](docs/themes.webp)](docs/studio.md#theme-and-forests)
+[![TreeGen Studio with the Midnight theme and the theme picker open](docs/themes.webp)](docs/studio.md#theme-and-forests)
 
 ## Skeletal meshes and GPU instancing
 

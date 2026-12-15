@@ -3,6 +3,7 @@ import { setupFilters, titleCase } from './library-filters.js'
 import { svg } from './icons.js'
 import { syncPicker } from './picker.js'
 import stats from './library-stats.json'
+import { virtualList } from './virtual-list.js'
 import './library.css'
 
 const $ = (id) => document.getElementById(id)
@@ -91,6 +92,7 @@ const thumbnails = import.meta.glob('./images/*.webp', { eager: true, query: '?u
 export const assetThumbnail = (id) => thumbnails['./images/' + id + '.webp']
 function assetCards(trees, openAsset) {
   const cards = new Map()
+  const list = virtualList(trees, trees.parentElement)
   let selected = new Set(),
     forest = false
   const template = document.createElement('button')
@@ -110,9 +112,11 @@ function assetCards(trees, openAsset) {
     const button = template.cloneNode(true)
     button.firstChild.src = assetThumbnail(id)
     const text = button.querySelector('span')
-    const latin = document.createElement('em')
+    const common = document.createElement('b'),
+      latin = document.createElement('em')
+    common.textContent = label
     latin.textContent = item.botanicalName
-    text.append(label, latin)
+    text.append(common, latin)
     if (selected.has(name)) mark(button, true)
     button.onclick = () => openAsset(item)
     const card = {
@@ -146,11 +150,11 @@ function assetCards(trees, openAsset) {
         empty.textContent = filters.emptyFavourites()
           ? 'Star an asset to keep it here.'
           : 'No matching assets. Try a different name or remove a filter.'
-        trees.replaceChildren(empty)
+        list.clear(empty)
         return
       }
-      const buttons = new Set()
-      for (const item of items) {
+      // Cards are created as they scroll into view, then kept for the next time.
+      list.show(items, (item) => {
         const label = filters.speciesLabel(item)
         let card = cards.get(item.name)
         if (card?.label !== label) card = create(item, label)
@@ -159,16 +163,8 @@ function assetCards(trees, openAsset) {
         if (detailed && !button.hasAttribute('aria-label'))
           button.setAttribute('aria-label', card.description)
         else if (!detailed && button.hasAttribute('aria-label')) button.removeAttribute('aria-label')
-        buttons.add(button)
-      }
-      // Keep the DOM order identical to the keyboard and forest order. In
-      // particular, narrowing a search only removes the rows that disappeared.
-      for (const child of Array.from(trees.children)) if (!buttons.has(child)) child.remove()
-      let cursor = trees.firstElementChild
-      for (const button of buttons) {
-        if (button === cursor) cursor = cursor.nextElementSibling
-        else trees.insertBefore(button, cursor)
-      }
+        return button
+      })
     },
   }
 }
@@ -199,8 +195,8 @@ export function setupLibrary(params, openAsset, onFilter) {
     }
     $('count').textContent = items.length
     filters.activeFilters(items.length)
-    cards.render(items, filters, view === 'details')
     trees.scrollTop = 0
+    cards.render(items, filters, view === 'details')
   }
 
   for (const [key, [name]] of Object.entries(columns)) {
@@ -238,8 +234,8 @@ export function setupLibrary(params, openAsset, onFilter) {
     try {
       localStorage.setItem(storage, JSON.stringify({ view, sort: select.value }))
     } catch {}
-    refresh()
     trees.parentElement.scrollTop = 0
+    refresh()
   }
   function show(next) {
     if (view === next) return
