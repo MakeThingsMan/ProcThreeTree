@@ -475,6 +475,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           (2 / half) ** 0.65 *
           pow(sin(PI * sat(along)), 0.89) *
           (0.86 + along * 0.22)
+        if (profile.serrated) {
+          maxWidth *= 1 + edgeOffset('serrate', 15 * along + 0.24 * finger, profile.tooth)
+        }
         if (profile.obovate) {
           const phase = 14 * along + 0.16 * side + 0.19 * finger
           const tooth = edgeOffset('double', phase, profile.tooth)
