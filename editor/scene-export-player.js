@@ -6,7 +6,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 // Studio and the ZIP player use identical pixel units, switching and compaction.
 export function levelBatch(items, draws, policy) {
   const previous = new Int8Array(items.length).fill(-2)
-  const poses = items.map(() => new T.Object3D())
+  const poses = items.map(({ position, rotation, scale, hidden }) => {
+    const pose = new T.Object3D()
+    pose.position.fromArray(position)
+    pose.rotation.set(...rotation)
+    pose.scale.fromArray(scale)
+    pose.visible = !hidden
+    pose.updateMatrix()
+    return pose
+  })
   const groups = draws.map(() => [])
   const colour = new T.Color()
   const bounds = new T.Box3()
@@ -31,15 +39,15 @@ export function levelBatch(items, draws, policy) {
       const { position, rotation, scale, hidden } = items[i]
       const pose = poses[i]
       const last = previous[i]
+      if (pose.visible !== !hidden) onPoseChange?.()
+      pose.visible = !hidden
       if (hidden) {
-        if (last >= 0) onPoseChange?.()
         if (last !== -1) dirty = true
         previous[i] = -1
         continue
       }
-      if (last === -1) onPoseChange?.()
       if (!same(pose.position, position) || !same(pose.rotation, rotation) || !same(pose.scale, scale)) {
-        if (last >= 0) onPoseChange?.()
+        onPoseChange?.()
         pose.position.fromArray(position)
         pose.rotation.set(...rotation)
         pose.scale.fromArray(scale)

@@ -75,6 +75,10 @@ test('GLB player and native models keep calibrated thresholds, compacted tints a
   })
   const root = await load(await sceneGLB(scene, input))
   const player = bindPlayer(root, scene)
+  let invalidations = 0
+  scene.entities[0].position[0] = 0.1
+  player.updateLOD(1000, () => invalidations++)
+  assert.equal(invalidations, 1)
   assert.deepEqual(player.updateLOD(1000), [1, 1, 1])
   const leaves = root.children.filter((mesh) => mesh.userData.foliage)
   assert.equal(leaves.length, 3)
