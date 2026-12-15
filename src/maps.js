@@ -452,12 +452,17 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const radius = Math.hypot(signed, (f - 0.19) * 1.54)
         const along = (radius * cos(delta)) / length
         const across = radius * abs(sin(delta))
-        const maxWidth =
+        let maxWidth =
           0.18 *
           (profile.fingerWidth ?? 1) *
           (2 / half) ** 0.65 *
           pow(sin(PI * sat(along)), 0.89) *
           (0.86 + along * 0.22)
+        if (profile.obovate) {
+          const phase = 14 * along + 0.16 * side + 0.19 * finger
+          const tooth = edgeOffset('double', phase, profile.tooth)
+          maxWidth *= (0.42 + 1.26 * along) * (1 + tooth)
+        }
         // A narrow stalk leads into each leaflet. Leave air between
         // neighbouring leaflets right down to the insertion point.
         const halfWidth = profile.petiolule
