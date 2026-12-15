@@ -94,9 +94,10 @@ export function setupWorkspace(main, library) {
       el.style.setProperty('--panel-height', Math.round(h) + 'px')
       el.style.setProperty('--x', Math.round(x) + 'px')
       el.style.setProperty('--y', Math.round(y) + 'px')
-      el.querySelector('.panelBar').title = mobile.matches
+      const hint = mobile.matches
         ? 'Swipe out to close · Double-tap to reset width'
         : 'Drag to move · Double-click to dock or float'
+      if (ui[name].bar.title !== hint) ui[name].bar.title = hint
       grip.setAttribute('aria-valuenow', Math.round(w))
       grip.setAttribute('aria-valuemin', Math.min(minWidth[name], Math.round(w)))
       grip.setAttribute('aria-valuemax', Math.round(maxWidth(name)))
@@ -293,7 +294,7 @@ export function setupWorkspace(main, library) {
     }
     const toggle = $(name === 'library' ? 'toggleLibrary' : 'toggleInspector')
     toggle.onclick = () => togglePanel(name)
-    ui[name] = { grip, corner, close, reopen, float, toggle }
+    ui[name] = { bar, grip, corner, close, reopen, float, toggle }
   }
   const setMenu = (open) => {
     menu.hidden = !open
