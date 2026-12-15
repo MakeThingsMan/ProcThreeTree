@@ -269,7 +269,7 @@ export const arboretum = [
   ["African Blackwood","Dalbergia melanoxylon","africa","savanna dry","low",7,28,13,55,13,"plate","#666053","compound",313,5,0,22,"#45623a","deciduous"],
   ["Leadwood","Combretum imberbe","africa south-africa","savanna dry","twisted",13,53,27,52,16,"block","#8c8779","ellipse",295,7,0,16,"#708269","semi-evergreen opposite silver"],
   ["African Wild Fig","Ficus sycomorus","africa","riparian savanna","broad",18,89,16,73,21,"mottled","#a3916c","ovate",396,8,4,25,"#567937","semi-evergreen edible"],
-  ["Weeping Boer-bean","Schotia brachypetala","africa south-africa","woodland savanna","dome",12,48,19,54,17,"reticulate","#71614e","even",365,5,0,23,"#315e37","evergreen flowering red"],
+  ["Weeping Boer-bean","Schotia brachypetala","africa south-africa","woodland savanna","dome",12,48,19,54,17,"fine","#7b685d","even",365,5,0,23,"#315e37","evergreen flowering red"],
   ["Shea Tree","Vitellaria paradoxa","africa","savanna dry","dome",11,54,24,55,14,"cork","#5b4d3e","obovate",269,13,0,24,"#587332","deciduous"],
   ["African Locust Bean","Parkia biglobosa","africa","savanna dry","umbrella",15,65,26,65,16,"block","#725743","twice",418,8,12,38,"#557330","deciduous"],
   ["Wild Date Plum","Diospyros mespiliformis","africa","savanna riparian","oval",17,56,23,45,19,"block","#51433a","ellipse",228,12,0,19,"#375830","evergreen"],
