@@ -2632,7 +2632,7 @@ function render(t, delta) {
   if (windActive) {
     const target = woods.forest ?? tree
     target.updateWind(t * 0.001, windSettings.strength, windSettings)
-    if (!woods.active) renderer.shadowMap.needsUpdate = true
+    renderer.shadowMap.needsUpdate = true
     dirty = true
   }
   const effectsActive = effects.tick(t, effectsAvailable())
