@@ -44,7 +44,7 @@
         </div>
       </div>
       <div class="segment" id="mode">
-        <button id="mesh" class="active">@Box Mesh</button><button id="forest">@Trees Forest</button
+        <button id="mesh" class="active">@Box Mesh</button><button id="sceneDesigner">@Trees Scene Designer</button
         ><button id="trace">@Sun Path trace</button><button id="bill">@Layers2 Impostor</button>
       </div>
       <div class="actions">
@@ -151,6 +151,7 @@
           <p>Applies to GLB, glTF and engine plugins. Leaves at 100% use alpha cutout for depth and shadows. Lower values use BLEND in glTF.</p>
         </fieldset>
         <p id="preferencesStatus" role="status">Settings are saved in this browser.</p>
+        <button id="forest" type="button">@Trees Legacy Terrain</button>
         <div class="preferencesActions">
           <button id="restorePreferences" type="button">@RotateCcw Restore defaults</button>
           <button type="submit" class="primary">@Check Save settings</button>
@@ -158,6 +159,64 @@
       </form>
     </dialog>
     <main>
+      <section id="sceneHierarchy" class="scenePanel">
+        <div class="dockTitle"><h2>@GitFork Hierarchy</h2><span id="sceneCount"></span><button data-dock="left" title="Hide hierarchy">@PanelLeftClose</button></div>
+        <label class="dockSearch">@Search <input id="sceneSearch" type="search" placeholder="Search hierarchy" aria-label="Search hierarchy" /></label>
+        <div class="sceneRoot">@Boxes Scene</div>
+        <button id="sceneGround">@Mountain Terrain</button>
+        <div id="sceneEntities"></div>
+        <div class="split" data-resize="left"></div>
+      </section>
+      <section id="sceneInspector" class="scenePanel">
+        <div class="dockTitle"><h2>@SlidersHorizontal Inspector</h2><button data-dock="right" title="Hide inspector">@PanelRightClose</button></div>
+        <div class="dockScroll">
+          <div id="sceneObject">@Mountain <strong id="sceneName">Terrain</strong></div>
+          <details id="sceneTransform" open>
+            <summary>@Move Transform</summary>
+            <div id="sceneXYZ"></div>
+            <div class="dockActions">
+              <button id="sceneFrame" title="Frame selection (F)">@Focus Frame</button>
+              <button id="sceneDuplicate" title="Duplicate (Ctrl+D)">@Copy Duplicate</button>
+              <button id="sceneDelete" title="Delete selection">@Trash2</button>
+            </div>
+            <div class="dockActions"><button id="sceneMakePrefab">@Box Save as prefab</button></div>
+          </details>
+          <div id="sceneContext"></div>
+          <details open id="sceneEnvironment">
+            <summary>@Sun Environment</summary>
+            <label>Sun intensity<input id="sceneSun" type="range" min="0" max="6" step=".1" value="2.9"/></label>
+            <label>Sun azimuth<input id="sceneAzimuth" type="range" min="-180" max="180" value="-53"/></label>
+            <label>Sky light<input id="sceneSky" type="range" min="0" max="4" step=".05" value="2.15"/></label>
+            <label>Shadows<input id="sceneShadow" type="checkbox" checked /></label>
+          </details>
+          <details open id="sceneNavigation">
+            <summary>@Camera Scene view</summary>
+            <label>Grid spacing<select id="sceneSpacing"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label>
+            <label>Move snap (m)<input type="number" min=".01" max="100" step=".25" value="1" id="sceneStep"/></label>
+            <label>Rotation (°)<input type="number" min="1" max="180" value="15" id="sceneAngle"/></label>
+          </details>
+        </div>
+        <div class="split" data-resize="right"></div>
+      </section>
+      <div id="sceneAssets" class="scenePanel">
+        <div class="split" data-resize="bottom"></div>
+        <div class="dockTitle"><h2>@FolderOpen Project</h2><span id="scenePath"></span>
+          <select id="sceneFolderPicker" aria-label="Project folder"></select>
+          <button id="sceneImport" title="Import self-contained GLB models or TreeGen JSON trees">@FolderOpen Import</button>
+          <input hidden id="sceneFiles" type="file" multiple accept=".glb,.json"/>
+          <button id="sceneAddPrefab" title="Add selected assets to Prefabs" disabled>@Plus Prefab</button>
+          <label class="dockSearch">@Search <input id="sceneAssetSearch" type="search" placeholder="Search folder" aria-label="Search folder" /></label>
+          <input id="sceneZoom" title="Thumbnail size" aria-label="Thumbnail size" type="range" min="68" max="148" value="92"/>
+          <button data-dock="bottom" title="Hide project">@PanelBottom</button>
+        </div>
+        <div id="sceneBrowser"><div id="sceneFolders" aria-label="Asset folders"></div><div id="scenePrefabs" aria-label="Asset Explorer"></div></div>
+      </div>
+      <div id="sceneRecipeBar" hidden>
+        <strong>Scene Designer · Tree recipe</strong>
+        <label>Apply to <select id="sceneEditScope"><option value="instance">This instance</option><option value="prefab">Shared prefab</option></select></label>
+        <button id="sceneApplyRecipe" type="button">Apply &amp; return</button>
+        <button id="sceneCancelRecipe" type="button">Cancel</button>
+      </div>
       <aside id="library">
         <h2 class="panelBar">@GripVertical Asset library <small id="count" aria-live="polite" aria-atomic="true">…</small></h2>
         <div class="libraryBody">
@@ -317,6 +376,29 @@
       </aside>
       <section id="stage">
         <div id="viewport"><div id="effectSky" hidden></div></div>
+        <div id="sceneBar" class="scenePanel">
+          <button data-dock="left" title="Hierarchy">@PanelLeft</button>
+          <strong>@Box Scene</strong>
+          <button id="sceneSpace" title="Switch transform axes">@Globe <span>Global</span></button>
+          <button id="sceneSnap" aria-pressed="false" title="Toggle snapping">@Magnet</button>
+          <button id="sceneGrid" aria-pressed="true" title="Toggle grid">@Grid3x3</button>
+          <button id="sceneAll" title="Frame scene">@Scan</button>
+          <button data-dock="bottom" title="Project">@PanelBottom</button>
+          <button data-dock="right" title="Inspector">@PanelRight</button>
+          <button id="sceneMax" title="Maximize scene (Shift+Space)">@Maximize</button>
+        </div>
+        <div id="sceneTools" class="scenePanel" role="toolbar" aria-label="Scene tools">
+          <button data-transform="hand" title="Pan (Q)">@Hand</button>
+          <button data-transform="translate" title="Move (W)">@Move</button>
+          <button data-transform="rotate" title="Rotate (E)">@Rotate3d</button>
+          <button data-transform="scale" title="Scale (R)">@Scaling</button>
+        </div>
+        <div id="sceneCompass" class="scenePanel">
+          <button title="View along X">X</button><button title="View from above">Y</button><button title="View along Z">Z</button>
+          <button title="Reset perspective">Persp</button>
+        </div>
+        <p id="sceneHint" class="scenePanel" aria-live="polite"></p>
+        <div id="sceneMarquee" hidden></div>
         <div id="effectDivider" role="slider" aria-label="Original on the left, effects on the right" aria-valuemin="5" aria-valuemax="95" tabindex="0" hidden>
           <span>@MoveHorizontal</span>
         </div>

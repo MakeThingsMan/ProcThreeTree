@@ -29,10 +29,12 @@ function batchFor(tree, instances, atlas, options) {
   const matrices = new Float32Array(instances.length * 16)
   const colours = new Float32Array(instances.length * 4)
   const matrix = new T.Matrix4(),
-    scale = new T.Vector3()
+    scale = new T.Vector3(),
+    rotation = new T.Euler()
   for (const [i, item] of instances.entries()) {
+    if (item.rotation) matrix.makeRotationFromEuler(rotation.set(...item.rotation))
+    else matrix.makeRotationY(item.yaw)
     matrix
-      .makeRotationY(item.yaw)
       .scale(scale.set(item.width, item.height, item.depth))
       .setPosition(item.x, item.y, item.z)
       .toArray(matrices, i * 16)

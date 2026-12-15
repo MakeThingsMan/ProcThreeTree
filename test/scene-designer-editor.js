@@ -1,0 +1,121 @@
+const report = (body) => fetch('/result', { method: 'POST', body })
+const el = (id) => document.getElementById(id)
+const check = (ok, message) => { if (!ok) throw Error(message + ' · ' + el('toast').textContent) }
+const ticks = async (n = 3) => { while (n--) await new Promise(requestAnimationFrame) }
+const until = async (fn, message) => {
+  for (let i = 0; i < 240 && !fn(); i++) await ticks(1)
+  check(fn(), message)
+}
+const save = async () => {
+  let downloaded
+  const original = URL.createObjectURL
+  URL.createObjectURL = (blob) => { downloaded = blob; return original(blob) }
+  try { el('save').click() } finally { URL.createObjectURL = original }
+  check(downloaded, 'No scene download')
+  return JSON.parse(await downloaded.text())
+}
+const reopen = async (project) => {
+  const files = new DataTransfer()
+  files.items.add(new File([JSON.stringify(project)], 'scene.json', { type: 'application/json' }))
+  el('file').files = files.files
+  await el('file').onchange({ target: el('file') })
+}
+window.addEventListener('load', async () => {
+  try {
+    await until(() => el('busy').hidden, 'Initial tree not ready')
+    await el('sceneDesigner').onclick()
+    await ticks()
+    check(document.body.classList.contains('sceneDesigner'), 'Scene mode not active')
+    check(el('theme').clientWidth, 'Theme picker hidden')
+    for (const theme of ['midnight', 'light']) {
+      document.querySelector(`#themePicker [data-choice="${theme}"]`).click()
+      for (const token of ['--base', '--accent', '--ink', '--well']) {
+        check(getComputedStyle(el('sceneInspector')).getPropertyValue(token) ===
+          getComputedStyle(document.documentElement).getPropertyValue(token), 'Scene overrides ' + token)
+      }
+    }
+    check(getComputedStyle(el('inspector')).display === 'none', 'Specimen inspector is visible')
+    const canvas = el('viewport').querySelector('canvas')
+    const firstCard = el('scenePrefabs').firstElementChild
+    check(firstCard.clientHeight >= firstCard.querySelector('img').clientHeight + 14, 'Project thumbnails clipped')
+    el('sceneMax').click()
+    check(!el('sceneHierarchy').clientWidth && !el('sceneInspector').clientWidth, 'Maximize did not hide panels')
+    el('sceneMax').click()
+    await ticks()
+    const area = canvas.getBoundingClientRect()
+    const x = area.left + area.width / 2, y = area.top + area.height / 2
+    const drop = (name, dx, dy) => {
+      el('sceneAssetSearch').value = name
+      el('sceneAssetSearch').oninput()
+      const card = el('scenePrefabs').querySelector('[data-species="' + name + '"]')
+      const dataTransfer = new DataTransfer()
+      card.dispatchEvent(new DragEvent('dragstart', { dataTransfer }))
+      canvas.dispatchEvent(new DragEvent('drop', { dataTransfer, clientX: x + dx, clientY: y + dy, cancelable: true }))
+    }
+    const pointer = (type, px, py) => {
+      canvas.dispatchEvent(new PointerEvent(type, { clientX: px, clientY: py, pointerId: 1, button: 0,
+        pointerType: 'mouse', buttons: type === 'pointerup' ? 0 : 1, bubbles: true, isPrimary: true }))
+    }
+    drop('English Oak', 0, 0)
+    const placed = await save()
+    check(placed.kind === 'treegen-scene' && placed.entities.length === 1, 'Drag did not place a tree')
+    el('sceneSky').value = '1'
+    el('sceneSky').oninput()
+    el('sceneSky').onchange()
+    check((await save()).environment.sky === 1, 'Sky edit not saved')
+    el('sceneSky').focus()
+    el('sceneSky').dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
+    check(+el('sceneSky').value === placed.environment.sky && (await save()).entities.length === 1,
+      'Undo skipped lighting')
+    drop('Scots Pine', 110, 0)
+    await ticks()
+    pointer('pointerdown', x, y)
+    pointer('pointermove', x - 45, y + 22)
+    pointer('pointerup', x - 45, y + 22)
+    const moved = await save()
+    check(moved.entities[0].position[0] !== placed.entities[0].position[0], 'Ground drag did not move the oak')
+    el('undo').click()
+    const undone = await save()
+    check(JSON.stringify(undone.entities[0].position) === JSON.stringify(placed.entities[0].position), 'Undo did not restore transform')
+    const rows = [...el('sceneEntities').querySelectorAll('[data-entity]')]
+    rows[0].click()
+    rows[1].dispatchEvent(new MouseEvent('click', { ctrlKey: true, bubbles: true }))
+    check(el('sceneEntities').querySelectorAll('[aria-pressed="true"]').length === 2, 'Multi-select failed')
+    const scale = el('sceneXYZ').querySelector('[aria-label="scale Y"]')
+    scale.value = '1.5'
+    scale.onchange()
+    check((await save()).entities.every((e) => e.scale[1] === 1.5), 'Inspector multi-edit failed')
+    el('undo').click()
+    rows[0].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    check(!el('sceneRecipeBar').hidden && getComputedStyle(el('inspector')).display !== 'none', 'Recipe editor was not opened')
+    await el('sceneCancelRecipe').onclick()
+    await ticks()
+    check(document.body.classList.contains('sceneDesigner'), 'Returning from recipe editor left scene mode')
+    await reopen(moved)
+    check(JSON.stringify((await save()).entities) === JSON.stringify(moved.entities), 'Scene did not reopen intact')
+    const folder = (name) => el('sceneFolders').querySelector(`[data-folder="${name}"]`).click()
+    folder('Asset Library')
+    el('scenePrefabs').firstElementChild.click()
+    el('sceneAddPrefab').click()
+    check(el('scenePrefabs').children.length === 3, 'Did not add a standalone prefab')
+    const files = new DataTransfer()
+    files.items.add(new File([JSON.stringify({ species: 'English Oak', seed: 4321 })], 'Custom.json'))
+    el('sceneFiles').files = files.files
+    await el('sceneFiles').onchange()
+    const imported = el('scenePrefabs').firstElementChild
+    check(imported.textContent === 'Custom', 'Import folder missing recipe')
+    imported.ondblclick()
+    const withImport = await save()
+    await reopen(withImport)
+    const restored = await save()
+    check(restored.prefabs.find((p) => p.id === restored.entities.at(-1).prefab).recipe.seed === 4321,
+      'Imported tree lost its recipe')
+    el('openSettings').click()
+    check(el('preferences').open && el('forest').textContent.includes('Legacy Terrain'), 'Legacy Terrain missing under Settings')
+    await el('forest').onclick()
+    check(document.body.classList.contains('forest') && !el('preferences').open, 'Legacy Terrain did not open')
+    await report('PASS Scene Designer drag placement, selection, move, undo, recipe editor, save/reopen and Legacy Terrain')
+  } catch (error) {
+    await report('FAIL ' + error.stack)
+  }
+})

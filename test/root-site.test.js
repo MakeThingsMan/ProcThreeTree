@@ -92,11 +92,11 @@ test('Tilted and Z-up props preserve source coordinates and seat their rotated b
   assert.equal(restored.wood.attributes.rootPin.getX(0), 1)
 })
 
-function glbFixture() {
+function glbFixture(embedded = false, modify = () => {}) {
   const bin = Buffer.alloc(44)
   ;[0, 0, 0, 0, 0, 1, 2, 1, 1].forEach((v, i) => bin.writeFloatLE(v, 4 * i))
   ;[0, 1, 2].forEach((v, i) => bin.writeUInt16LE(v, 36 + 2 * i))
-  let json = JSON.stringify({
+  const doc = {
     asset: { version: '2.0' },
     buffers: [{ byteLength: bin.length }],
     bufferViews: [
@@ -104,17 +104,19 @@ function glbFixture() {
       { buffer: 0, byteOffset: 36, byteLength: 6 },
     ],
     accessors: [
-      { bufferView: 0, count: 3, type: 'VEC3', componentType: 5126 },
+      { bufferView: 0, count: 3, type: 'VEC3', componentType: 5126, min: [0,0,0], max: [2,1,1] },
       { bufferView: 1, count: 3, type: 'SCALAR', componentType: 5123 },
     ],
-    images: [{ uri: 'missing.png' }],
+    images: embedded ? [] : [{ uri: 'missing.png' }],
     meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
     nodes: [
       { children: [1], translation: [13, 8, -1] },
       { mesh: 0, scale: [-2, 1, 1] },
     ],
     scenes: [{ nodes: [0] }],
-  })
+  }
+  modify(doc)
+  let json = JSON.stringify(doc)
   json = json.padEnd(4 * Math.ceil(json.length / 4))
   const header = Buffer.alloc(20),
     chunk = Buffer.alloc(8)
@@ -125,6 +127,59 @@ function glbFixture() {
   chunk.writeUInt32LE(0x004e4942, 4)
   return Buffer.concat([header, Buffer.from(json), chunk, bin])
 }
+
+test('Scene models preserve static GLB placement and require embedded resources', async () => {
+  const { loadModel, encodeModel } = await import('../editor/scene-models.js')
+  const { readScene, packScene, newScene } = await import('../editor/scene-document.js')
+  await assert.rejects(loadModel(encodeModel(glbFixture())), /Embed buffers/)
+  const large = glbFixture(true, doc => { doc.accessors[0].count = 16_000_000 })
+  await assert.rejects(loadModel(encodeModel(large)), /geometry budget/)
+  const data = encodeModel(glbFixture(true))
+  const morphed = await loadModel(encodeModel(glbFixture(true, doc => {
+    doc.scenes.unshift({ nodes: [] })
+    doc.scene = 1
+    doc.meshes[0].primitives[0].targets = [{POSITION:0}]
+    doc.meshes[0].weights = [.5]
+  })))
+  assert.equal(morphed.children[0].geometry.attributes.position.getX(2), 3)
+  morphed.dispose()
+  const shared = await loadModel(encodeModel(glbFixture(true, doc => {
+    doc.meshes[0].primitives[0].targets = [{POSITION:0}]
+    doc.nodes.push({mesh:0, weights:[0]})
+    doc.nodes[0].children.push(2)
+  })))
+  assert.equal(shared.children[0].geometry, shared.children[1].geometry)
+  shared.dispose()
+  const partial = await loadModel(encodeModel(glbFixture(true, doc => {
+    const primitive = doc.meshes[0].primitives[0]
+    primitive.attributes.NORMAL = 0
+    primitive.targets = [{POSITION:0}, {NORMAL:0}]
+    doc.meshes[0].weights = [0,1]
+  })))
+  assert.equal(partial.children[0].geometry.attributes.position.getX(2), 2)
+  assert.equal(partial.bounds.max.x, 2)
+  partial.dispose()
+  const tree = await loadModel(data)
+  assert.deepEqual(tree.bounds.min.toArray(), [-2, 0, -.5])
+  tree.dispose()
+  const scene = { ...newScene(), models: [{ id: 'glb', data }],
+    prefabs: [{ id: 'model', name: 'Stone', imported: true, model: 'glb' }] }
+  assert.deepEqual(readScene(packScene(scene)), scene)
+  assert.throws(() => readScene({ ...scene, models: [] }))
+  const { modelInstances } = await import('../editor/scene-models.js')
+  const { Group, Matrix4 } = await import('three')
+  const world = new Group(), cache = modelInstances(world)
+  await cache.load(data)
+  const entity = { id:'a', prefab:'model', position:[3,0,1], rotation:[0,1,0], scale:[1,1,1] }
+  cache.draw({ ...scene, entities:[entity] }, new Map())
+  const [mesh] = world.children[0].children
+  const matrix = new Matrix4()
+  mesh.getMatrixAt(0,matrix)
+  world.updateMatrixWorld()
+  assert.ok(matrix.determinant() > 0 && mesh.matrixWorld.determinant() < 0)
+  cache.clear()
+  cache.retain([])
+})
 
 test('GLB scene transforms, STL and malformed mesh rejection', async () => {
   const prop = await importFile('stone.glb', glbFixture())

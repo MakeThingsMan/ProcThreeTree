@@ -207,7 +207,7 @@ export function setupPickers() {
   window.visualViewport?.addEventListener('scroll', reposition)
   function enhance(s) {
     if (s.closest('#shaderDialog')) return
-    if (s.parentElement?.classList.contains('choiceFace')) return
+    if (s.closest('.scenePanel') || s.parentElement?.classList.contains('choiceFace')) return
     const box = document.createElement('span')
     box.className = 'choiceFace'
     box.setAttribute('role', 'button')

@@ -5,6 +5,7 @@ import { forestSettings } from '../src/forest/plan.js'
 import { presetHeight, rules } from '../src/rules.js'
 import { resolveSpecies } from '../src/plants/names.js'
 import { validateLODOptions } from '../src/lod.js'
+import { readScene } from './scene-document.js'
 
 export const defaults = Object.freeze({
   profile: 'full',
@@ -47,6 +48,7 @@ function readLOD(data = {}) {
 // Check a whole file before replacing the current scene or touching the undo stack.
 export function readProject(input) {
   if (!object(input)) throw Error('Expected a TreeGen JSON recipe.')
+  if (input.kind === 'treegen-scene') return readScene(input)
   if (input.version !== undefined && input.version !== 1)
     throw Error('Unsupported recipe version. Open it in the version that saved it.')
   if (input.kind === 'treegen-forest') {
