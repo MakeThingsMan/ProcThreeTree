@@ -182,6 +182,7 @@ const local = {
   Guanacaste: { bark: '#948b7f', barkType: 'furrowed', grooveDepth: 0.73 },
   'Sitka Spruce': { bark: '#846457', grooveScale: 1.25 },
   'Yellow Ipê': { bark: '#a39a8a', grooveDepth: 0.49 },
+  'Gray Pine': { bark: '#594f48', barkType: 'furrowed' },
   Ginkgo: { spots: 0.083, veins: 0.93, lichen: 0.18, bark: '#706356' },
   'Blue Spruce': { bark: '#736c70', lichen: 0.12 },
   'European Larch': { bark: '#78513d', grooveDepth: 1.26, lichen: 0.19 },
