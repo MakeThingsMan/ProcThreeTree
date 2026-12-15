@@ -250,7 +250,7 @@ export const floraLeaves = {
   'Japanese Quince': simple(.312,'obovate',11,26),
   'Himalayan Blue Pine': spray(.303,6,.72,5),
   'West Himalayan Spruce': spray(.348,19,.31),
-  'Himalayan Horse Chestnut': {width:.63,fingers:7,fingerWidth:1.15},
+  'Himalayan Horse Chestnut': {width:.63,fingers:7,fingerWidth:.84,petiolule:.066},
   'Indian Rosewood': {...pinnate(.51,2),leafletWidth:.52},
   'Himalayan Honeysuckle': simple(.33,'cordate',7),
   'Flaky Juniper': spray(.365,11,.39,3),
