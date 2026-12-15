@@ -716,7 +716,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const dy = red || profile.palm === 'sugar' ? (f - 0.309) * 1.47 : (f - 0.386) * 1.63
         const angle = Math.atan2(signed, dy)
         const radial = Math.hypot(signed, dy)
-        const a = angle * count + 0.081 * sin(3 * angle + variant) + (red ? 0.64 * sin(angle) : 0)
+        const trident = profile.palm === 'trident'
+        const spread = trident ? 3.52 : red ? 0.64 : 0
+        const a = angle * count + 0.081 * sin(3 * angle + variant) + spread * sin(angle)
         const sector = abs(a / (2 * PI) - Math.round(a / (2 * PI))) * 2
         const wave = 1 - sector
         const style = profile.palm
@@ -754,6 +756,11 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           const sinus = broad ? depth * 1.23 : depth
           bladeEdge = reach * (1 - sinus + sinus * lobe) + 0.023 * sin(3 * a + variant) * web
           bladeEdge *= 0.994 + 0.033 * sin(3 * angle + variant) + 0.028 * sin(8 * angle)
+        }
+        if (trident) {
+          // Lateral points lean towards the central tip above a wedge-shaped base.
+          const upper = 0.56 + 0.42 * wave ** 1.4 + 0.025 * sin(6 * angle + variant)
+          bladeEdge = mix(upper, 0.604 + 0.21 * cos(angle), sat((abs(angle) - 1.03) * 3.2))
         }
         if (style === 'hawthorn') {
           const lobe = pow(0.5 + 0.5 * cos(a), 0.82)

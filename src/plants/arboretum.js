@@ -37,6 +37,7 @@ const bladeDetails = {
   'Bigtooth Maple': { palm: 'sugar', tooth: 0.002, petiole: 0.196 },
   'Fullmoon Maple': { palm: 'rounded', tooth: 0.034, petiole: 0.182 },
   'Korean Maple': { palm: 'fine', tooth: 0.039, petiole: 0.164 },
+  'Trident Maple': { palm: 'trident', tooth: 0, petiole: 0.21 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
