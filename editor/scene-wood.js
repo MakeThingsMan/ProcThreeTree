@@ -7,7 +7,7 @@ import { exportCutout } from './preferences.js'
 import { sampleStep, terrainSample } from './scene-terrain.js'
 import { piece, pickWood, harvest, saw, showAge, simulate, woodGLB } from './wood-pieces.js'
 import { woodTextures } from './wood-textures.js'
-import { restoreWood, saveWood, woodSource } from './wood-session.js'
+import { placePiece, restoreWood, saveWood, woodSource } from './wood-session.js'
 import './scene-wood.css'
 
 export function install(ctx) {
@@ -389,7 +389,7 @@ function workshop(ctx, entity, textures) {
     items.forEach((item, i) => {
       item.index = i
     })
-    pieces = items
+    pieces = saved ? items.map((item) => placePiece(item, entity)) : items
     selected = 0
     rebuild()
     mode(automatic ? 'translate' : 'saw')

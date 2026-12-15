@@ -113,6 +113,15 @@ function stretchPiece(item, stretch) {
   }
 }
 
+export function placePiece(item, entity) {
+  const rotation = new Quaternion().setFromEuler(new Euler(...entity.rotation))
+  const scale = new Vector3(...entity.scale)
+  const position = item.position.clone().multiply(scale).applyQuaternion(rotation)
+  const stretch = localScale(item.quaternion, scale, item.stretch)
+  const quaternion = item.quaternion.clone().premultiply(rotation)
+  return { ...stretchPiece(item, stretch), position, quaternion }
+}
+
 export function restoreWood(session, original, tree, material, entity) {
   const { kind, count, length } = session.base
   const pool =
@@ -127,14 +136,9 @@ export function restoreWood(session, original, tree, material, entity) {
     pool[cut.index] = null
     for (const group of halves) pool.push(piece(group, 'Cut wood'))
   }
-  const rotation = new Quaternion().setFromEuler(new Euler(...entity.rotation))
-  const scale = new Vector3(...entity.scale)
   return session.pieces.map((saved) => {
-    const { index, name, fixed } = saved
-    const position = new Vector3(...saved.position).multiply(scale).applyQuaternion(rotation)
+    const position = new Vector3(...saved.position)
     const quaternion = new Quaternion(...saved.quaternion)
-    const stretch = localScale(quaternion, scale, saved.stretch)
-    quaternion.premultiply(rotation)
-    return { ...stretchPiece(pool[index], stretch), index, name, fixed, position, quaternion }
+    return placePiece({ ...pool[saved.index], ...saved, position, quaternion }, entity)
   })
 }
