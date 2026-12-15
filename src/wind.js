@@ -77,6 +77,7 @@ export function windShader(material, state, height, attribute = '', sway = true,
     })
     shader.vertexShader =
       `
+      #define TG_TREE_WIND
       uniform float tgTime,tgStrength,tgFlutter,tgHeight,tgFlutterHz;
       uniform vec2 tgBreeze;
       uniform float tgPeriod;
@@ -95,8 +96,13 @@ export function windShader(material, state, height, attribute = '', sway = true,
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
-      #include <begin_vertex>
+      #ifdef TG_IMPOSTOR
+        vec3 transformed=vec3(0.,tgHeight,0.);
+      #else
+        #include <begin_vertex>
+      #endif
       if(tgStrength>0.){
+        vec3 tgRest=transformed;
         mat4 tgMat=modelMatrix;
         #ifdef USE_INSTANCING
           tgMat=tgMat*instanceMatrix;
@@ -130,14 +136,14 @@ export function windShader(material, state, height, attribute = '', sway = true,
           tgWind=normalize(vec2(dot(tgWind,vec2(tgZ.y,-tgZ.x)),
                                 dot(tgWind,vec2(-tgX.y,tgX.x))))*sign(tgDet);
         }
-        float tgGust=sin(tgAngle(1.72)+tgOffset+dot(position.xz,vec2(.35,.22)));
+        float tgGust=sin(tgAngle(1.72)+tgOffset+dot(tgRest.xz,vec2(.35,.22)));
         ${
           sway
             ? `
-          float tgWeight=clamp(position.y/max(.001,tgHeight),0.,1.);
+          float tgWeight=clamp(tgRest.y/max(.001,tgHeight),0.,1.);
           ${pin() ? 'tgWeight *= 1. - ' + pin() + ';' : ''}
           float tgSway=tgForce*tgWeight*tgWeight*min(1.,tgHeight*.55);
-          transformed.xz+=tgWind*tgSway*(.084+.112*tgGust+.047*sin(tgAngle(2.45)+position.y+tgOffset));
+          transformed.xz+=tgWind*tgSway*(.084+.112*tgGust+.047*sin(tgAngle(2.45)+tgRest.y+tgOffset));
         `
             : ''
         }

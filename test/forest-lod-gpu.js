@@ -86,6 +86,16 @@ for (const lamp of [new T.PointLight(), new T.SpotLight()]) {
   if (lit <= red()) throw Error(lamp.type + ' failed to illuminate far trees')
   scene.remove(lamp)
 }
+scene.add(new T.HemisphereLight())
+const still = pixels()
+const fields = [[50, 0, 0, 5, 2, 0, 1, 0]]
+forest.updateWind(0, 1, { fields })
+const leaning = pixels()
+forest.updateWind(1, 1, { fields })
+if (pixels().every((v, i) => v === leaning[i])) throw Error('Wind did not animate the far tree')
+fields[0][0] = 200
+forest.updateWind(1, 1, { fields })
+if (pixels().some((v, i) => v !== still[i])) throw Error('Wind moved an out-of-zone far tree')
 forest.dispose()
 atlas.dispose()
 tree.dispose()

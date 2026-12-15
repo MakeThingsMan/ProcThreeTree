@@ -100,6 +100,13 @@ void main(){
  #ifdef USE_INSTANCING
  mv=mv*instanceMatrix;
  #endif
+ #ifdef TG_TREE_WIND
+ // Shear the capture space by the crown displacement, keeping the base pinned.
+ #define TG_IMPOSTOR
+ #include <begin_vertex>
+ vec2 lean=transformed.xz/max(.001,tgHeight);
+ mv[1]+=mv[0]*lean.x+mv[2]*lean.y;
+ #endif
  eyeCenter=(mv*vec4(center,1)).xyz;
  float scale=length(mv[0].xyz);
  extent=scale*radius;
@@ -108,6 +115,9 @@ void main(){
  mat4 wm=modelMatrix;
  #ifdef USE_INSTANCING
  wm=wm*instanceMatrix;
+ #endif
+ #ifdef TG_TREE_WIND
+ wm[1]+=wm[0]*lean.x+wm[2]*lean.y;
  #endif
  worldCenter=(wm*vec4(center,1.)).xyz;
  float wScale=length(wm[0].xyz);

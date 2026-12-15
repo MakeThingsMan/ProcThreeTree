@@ -87,6 +87,10 @@ export class ThreeJSTreeGen extends T.Group {
         return p.height
       },
     }
+    this.bindImpostorWind = (mesh) => {
+      windShader(mesh.material, wind, height)
+      windShader(mesh.customDepthMaterial, wind, height)
+    }
     this.updateWind = (seconds, amount = 0.5, options) =>
       wind.update(
         seconds,
