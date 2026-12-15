@@ -213,11 +213,14 @@ window.addEventListener('load', async () => {
     const control = name => workshop.querySelector(`[name="${name}"]`)
     const parseGLB = bytes => JSON.parse(new TextDecoder().decode(
       bytes.subarray(20, 20 + new DataView(bytes.buffer).getUint32(12, true))))
-    const originalURL = URL.createObjectURL
-    let standing
-    URL.createObjectURL = blob => { standing = blob; return originalURL(blob) }
-    try { await control('export').onclick() } finally { URL.createObjectURL = originalURL }
-    const fresh = parseGLB(new Uint8Array(await standing.arrayBuffer()))
+    const exportWood = async () => {
+      const originalURL = URL.createObjectURL
+      let model
+      URL.createObjectURL = blob => { model = blob; return originalURL(blob) }
+      try { await control('export').onclick() } finally { URL.createObjectURL = originalURL }
+      return new Uint8Array(await model.arrayBuffer())
+    }
+    const fresh = parseGLB(await exportWood())
     const leaf = fresh.materials.find(m => m.name === 'leaf')
     check(leaf?.alphaMode === 'BLEND' && leaf.pbrMetallicRoughness.baseColorFactor[3] === 0.35,
       'Wood GLB lost leaf opacity')
@@ -246,6 +249,32 @@ window.addEventListener('load', async () => {
     check(control('condition').textContent.includes('Bushfire'), 'Harvest lost scorch')
     control('time').value = 180
     control('time').oninput()
+    const burntBytes = await exportWood()
+    const burnt = parseGLB(burntBytes)
+    const burntBark = burnt.materials[burnt.meshes[burnt.nodes.find(n=>n.name==='bark').mesh].primitives[0].material]
+    check(burntBark.extensions?.KHR_materials_specular?.specularFactor === 0, 'Dry bark reflects light')
+    const readMap = async texture => {
+      const image = burnt.images[burnt.textures[texture.index].source]
+      const view = burnt.bufferViews[image.bufferView]
+      const offset = 28 + new DataView(burntBytes.buffer).getUint32(12, true) + (view.byteOffset || 0)
+      const bytes = burntBytes.subarray(offset, offset + view.byteLength)
+      return createImageBitmap(new Blob([bytes], { type: image.mimeType }))
+    }
+    const normals = await readMap(burntBark.normalTexture)
+    check(normals.width === 1024, 'Burnt bark retained the original smooth normals')
+    normals.close()
+    const orm = await readMap(burntBark.pbrMetallicRoughness.metallicRoughnessTexture)
+    const probe = document.createElement('canvas').getContext('2d')
+    const cap = burnt.materials[burnt.meshes[burnt.nodes.find(n=>n.name==='end').mesh].primitives[0].material]
+    const rim = await readMap(cap.extensions.KHR_materials_specular.specularTexture)
+    probe.drawImage(rim, 0, 0, 64, 64)
+    rim.close()
+    check(probe.getImageData(32,32,1,1).data[3] === 255 && probe.getImageData(0,32,1,1).data[3] < 255,
+      'Charred rim lost its specular mask')
+    probe.drawImage(orm, 0, 0, 64, 64)
+    orm.close()
+    const roughness = probe.getImageData(0, 0, 64, 64).data.filter((_,i)=>i%4===1)
+    check(roughness.some(v=>v>=250) && roughness.some(v=>v<215), 'Missing selective matte scorch')
     control('fixed').click()
     check(control('time').disabled, 'Pin did not invalidate the previous bake')
     control('fixed').click()

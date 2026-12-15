@@ -244,7 +244,19 @@ export function showAge(item, years, seed) {
     group.userData.damage = item.damage
     for (const mesh of group.children) {
       if (mesh.userData.woodKind === 'leaves') continue
-      mesh.material.roughness *= 1 - 0.64 * item.damage.moisture
+      const { fire, moisture } = item.damage
+      if (fire) {
+        // Roughness spreads the reflection; only specular intensity removes it.
+        const char = new T.MeshPhysicalMaterial()
+        const { defines } = char
+        T.MeshStandardMaterial.prototype.copy.call(char, mesh.material)
+        char.defines = defines
+        char.metalness = 0
+        char.specularIntensity = moisture
+        mesh.material.dispose()
+        mesh.material = char
+      }
+      mesh.material.roughness *= 1 - 0.64 * moisture
     }
   }
   group.name = item.name

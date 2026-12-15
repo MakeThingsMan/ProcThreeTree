@@ -1,18 +1,29 @@
 import * as T from 'three'
 import endURL from './red-gum-end.webp?inline'
 import timberURL from './dry-gum-grain.webp?inline'
+import charURL from './charred-gum.webp?inline'
 import { insectMarks, stainWood } from './wood-damage.js'
 
-function treatedMap(source, damage, seed, end) {
+function surface(image, size) {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 512
+  canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d')
-  ctx.drawImage(source.image, 0, 0, 512, 512)
-  const pixels = ctx.getImageData(0, 0, 512, 512)
-  stainWood(pixels, damage, seed, end)
+  if (image) ctx.drawImage(image, 0, 0, size, size)
+  else {
+    ctx.fillStyle = '#8080ff'
+    ctx.fillRect(0, 0, size, size)
+  }
+  return { ctx, pixels: ctx.getImageData(0, 0, size, size) }
+}
+
+function treatedMap(source, damage, seed, end, charcoal) {
+  const size = damage.fire && !end ? charcoal.width : 512
+  const { ctx, pixels } = surface(source.image, size)
+  const mask = stainWood(pixels, damage, seed, end, charcoal?.data)
   ctx.putImageData(pixels, 0, 0)
+  ctx.scale(size / 512, size / 512)
   insectMarks(ctx, damage, seed)
-  return map(canvas)
+  return { color: map(ctx.canvas), mask }
 }
 
 function map(image, color = true) {
@@ -26,37 +37,81 @@ function map(image, color = true) {
   return texture
 }
 
-// Derive a shallow relief once per workshop. Canvas-backed maps work with
-// the glTF exporter's tangent-space conversion and need no custom shader.
-function relief(image) {
-  const size = 512
+// KHR_materials_specular uses alpha. Keep the fresh cut centre and unburnt
+// bark at their original intensity without changing base colour opacity.
+function specularMap(mask, size, moisture, sheen) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d')
-  ctx.drawImage(image, 0, 0, size, size)
-  const pixels = ctx.getImageData(0, 0, size, size)
+  const pixels = ctx.createImageData(size, size)
+  for (let i = 0; i < mask.length; i++) pixels.data[4 * i + 3] = 255 * moisture + (255 - mask[i]) * sheen
+  ctx.putImageData(pixels, 0, 0)
+  const texture = map(canvas, false)
+  texture.userData.mimeType = 'image/png'
+  return texture
+}
+
+// Canvas-backed normals survive the glTF exporter's tangent-space conversion.
+function relief(image, source, mask) {
+  const size = mask ? image.width : 512
+  const { ctx, pixels } = surface(mask ? source?.image : image, size)
   const data = pixels.data
+  const input = mask ? image.data : data
   const height = new Uint8Array(size * size)
-  for (let i = 0; i < height.length; i++) height[i] = data[4 * i + 1]
+  for (let i = 0; i < height.length; i++) height[i] = input[4 * i + 1]
   const normal = new T.Vector3()
+  const base = new T.Vector3()
   for (let y = 0; y < size; y++) {
+    const row = y * size
     for (let x = 0; x < size; x++) {
-      const i = y * size + x
-      const dx = height[x ? i - 1 : i] - height[x < size - 1 ? i + 1 : i]
-      const dy = height[y ? i - size : i] - height[y < size - 1 ? i + size : i]
-      normal.set(dx, dy, 180).normalize()
+      const i = row + x
+      if (mask && !mask[i]) continue
+      const dx = height[row + ((x + size - 1) % size)] - height[row + ((x + 1) % size)]
+      const dy = height[(i + height.length - size) % height.length] - height[(i + size) % height.length]
+      normal.set(dx, dy, mask ? 92 : 180).normalize()
+      if (mask) {
+        base
+          .fromArray(data, i * 4)
+          .subScalar(128)
+          .normalize()
+        normal.lerp(base, 1 - mask[i] / 255).normalize()
+      }
       data[i * 4] = 128 + 127 * normal.x
       data[i * 4 + 1] = 128 + 127 * normal.y
       data[i * 4 + 2] = 128 + 127 * normal.z
     }
   }
   ctx.putImageData(pixels, 0, 0)
-  return map(canvas, false)
+  return map(ctx.canvas, false)
+}
+
+// Raise roughness only on the carbon layer. Moisture is applied separately
+// by the material's roughness factor, so wet charcoal still catches light.
+function charMaps(material, charcoal, mask) {
+  const maps = { normalMap: relief(charcoal, material.normalMap, mask) }
+  const source = material.roughnessMap
+  if (!source) return maps
+  const size = 512
+  const { ctx, pixels } = surface(source.image, size)
+  const scale = charcoal.width / size
+  for (let y = 0; y < size; y++) {
+    const row = Math.floor(y * scale) * charcoal.width
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4 + 1
+      const burn = mask[row + Math.floor(x * scale)] / 255
+      pixels.data[i] = T.MathUtils.lerp(pixels.data[i], 255, burn)
+    }
+  }
+  ctx.putImageData(pixels, 0, 0)
+  maps.roughnessMap = map(ctx.canvas, false)
+  if (source === material.aoMap) maps.aoMap = maps.roughnessMap
+  if (source === material.metalnessMap) maps.metalnessMap = maps.roughnessMap
+  return maps
 }
 
 export async function woodTextures() {
-  const [end, timber] = await Promise.all(
-    [endURL, timberURL].map(async (url) => {
+  const [end, timber, char] = await Promise.all(
+    [endURL, timberURL, charURL].map(async (url) => {
       const image = new Image()
       image.src = url
       await image.decode()
@@ -70,8 +125,15 @@ export async function woodTextures() {
     cutNormal = relief(end)
   const dry = map(timber),
     dryNormal = relief(timber)
-  let lastAge
+  let lastAge, charcoal
   const treated = new Map()
+  function prune(used) {
+    for (const [key, maps] of treated) {
+      if (used.has(key)) continue
+      for (const texture of new Set(Object.values(maps))) texture.dispose()
+      treated.delete(key)
+    }
+  }
   return {
     apply(stage, years, seed) {
       if (years !== lastAge) {
@@ -98,19 +160,33 @@ export async function woodTextures() {
         const damage = parent?.userData.damage
         if (!damage || !material?.map || userData.woodKind === 'leaves') return
         const end = userData.woodKind === 'end'
-        const key = JSON.stringify([material.map.uuid, end && years, damage])
+        const key = JSON.stringify([material.map.uuid, end && years, seed, damage])
         used.add(key)
-        if (!treated.has(key)) treated.set(key, treatedMap(material.map, damage, seed, end))
-        material.map = treated.get(key)
+        const reliefKey = damage.fire && !end && JSON.stringify([material.map.uuid, seed, damage.fire])
+        if (reliefKey) {
+          charcoal ??= surface(char, char.width).pixels
+          used.add(reliefKey)
+        }
+        if (!treated.has(key)) {
+          const { color, mask } = treatedMap(material.map, damage, seed, end, charcoal)
+          const maps = { map: color }
+          if (reliefKey && !treated.has(reliefKey))
+            treated.set(reliefKey, charMaps(material, charcoal, mask))
+          // As the bark dries out, fade to a constant and skip the extra texture.
+          const sheen =
+            (1 - damage.moisture) * (end ? 1 : 1 - T.MathUtils.smoothstep(damage.fire, 0.4, 0.6))
+          if (mask && sheen)
+            maps.specularIntensityMap = specularMap(mask, color.image.width, damage.moisture, sheen)
+          treated.set(key, maps)
+        }
+        Object.assign(material, treated.get(key), treated.get(reliefKey))
+        if (material.specularIntensityMap) material.specularIntensity = 1
       })
-      for (const [key, texture] of treated) {
-        if (used.has(key)) continue
-        texture.dispose()
-        treated.delete(key)
-      }
+      prune(used)
     },
     dispose() {
-      for (const texture of [cut, cutNormal, dry, dryNormal, ...treated.values()]) texture.dispose()
+      for (const texture of [cut, cutNormal, dry, dryNormal]) texture.dispose()
+      prune(new Set())
     },
   }
 }

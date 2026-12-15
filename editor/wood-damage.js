@@ -90,9 +90,10 @@ export function breakPlane(item, originalCenter, { seed, height }, rotation, sca
 }
 
 // Tile in the source UVs so neighbouring sections keep the same scars after cutting.
-export function stainWood({ data, width, height }, d, seed, end) {
+export function stainWood({ data, width, height }, d, seed, end, charcoal) {
   const { noise } = noiseSource(seed)
   const rng = random(seed ^ 0x457c)
+  const mask = d.fire ? new Uint8ClampedArray(width * height) : null
   const scar = 0.2 + rng() * 0.6
   for (let y = 0; y < height; y++) {
     const v = y / height
@@ -125,26 +126,28 @@ export function stainWood({ data, width, height }, d, seed, end) {
       }
       if (d.fire) {
         const dust = noise(u, v, 248, 244)
-        const grain = u + 0.024 * noise(u, v, 9, 4) + 0.004 * noise(u, v, 53, 32)
-        const fibre = noise(grain, v, 188, 13)
-        const fissure = Math.abs(noise(grain, v, 34, 5) - 0.5)
-        const split = MathUtils.smoothstep(fissure + 0.04 * fibre, 0.018, 0.082)
+        const fibre = noise(u, v, 188, 13)
         const deposit = 0.48 * patch + 0.26 * fibre + 0.26 * dust
+        const flake = end ? 0 : charcoal[i]
         const depth = end
           ? d.fire * (0.17 + 0.2 * deposit) + (Math.hypot(u - 0.5, v - 0.5) - 0.49) * 2
-          : d.fire - 0.72 * deposit
+          : d.fire - 0.64 * deposit - 0.001 * flake
         const heat = MathUtils.smoothstep(depth, 0, 0.16)
         const burn = MathUtils.smoothstep(depth, 0.065, 0.24)
-        const ash = (6 + g * 0.13 + 95 * deposit ** 3 + rng() * 11) * (end ? 0.8 : 0.2 + 0.8 * split)
-        r = MathUtils.lerp(r * (1 - 0.42 * heat), ash * 1.06, burn)
+        mask[i / 4] = 255 * burn
+        const ash = end
+          ? (6 + g * 0.13 + 95 * deposit ** 3 + rng() * 11) * 0.8
+          : (2 + Math.min(135, flake) * (0.32 + 0.32 * patch + 0.0006 * g)) * (1 - damp)
+        r = MathUtils.lerp(r * (1 - 0.42 * heat), ash * (end ? 1.06 : 0.98), burn)
         g = MathUtils.lerp(g * (1 - 0.67 * heat), ash, burn)
-        b = MathUtils.lerp(b * (1 - 0.78 * heat), ash * 0.96, burn)
+        b = MathUtils.lerp(b * (1 - 0.78 * heat), ash * (end ? 0.96 : 1.04), burn)
       }
       data[i] = r
       data[i + 1] = g
       data[i + 2] = b
     }
   }
+  return mask
 }
 
 export function insectMarks(ctx, d, seed) {

@@ -12,7 +12,7 @@ import {
   readDamage,
   stainWood,
 } from '../editor/wood-damage.js'
-import { piece, saw, separate, simulate } from '../editor/wood-pieces.js'
+import { piece, saw, separate, showAge, simulate } from '../editor/wood-pieces.js'
 import { readWood, restoreWood, saveWood } from '../editor/wood-session.js'
 
 test('infestation compounds over time, damp accelerates it and impacts can cause immediate failure', () => {
@@ -33,7 +33,7 @@ test('bushfire chars the rim but leaves fresh grain in the centre of a new cut',
   const base = new Uint8ClampedArray(64 * 64 * 4).fill(160)
   function surface(pass, seed, end = false) {
     const data = base.slice()
-    stainWood({ data, width: 64, height: 64 }, applyDamage(null, pass, 0.8), seed, end)
+    stainWood({ data, width: 64, height: 64 }, applyDamage(null, pass, 0.8), seed, end, base)
     return data
   }
   for (const pass of ['fire', 'lightning']) {
@@ -52,6 +52,43 @@ test('bushfire chars the rim but leaves fresh grain in the centre of a new cut',
     }
   }
   assert.notDeepEqual(surface('moisture', 42, true), base)
+})
+
+test('char relief follows burn intensity and stays put during follow-up treatments', () => {
+  const charcoal = new Uint8ClampedArray(64 * 64 * 4).fill(96)
+  function mask(damage, end = false) {
+    const pixels = { data: charcoal.slice(), width: 64, height: 64 }
+    return stainWood(pixels, damage, 42, end, charcoal)
+  }
+  const fire = applyDamage(null, 'fire', 0.55)
+  const partial = mask(fire)
+  const full = mask(applyDamage(null, 'fire', 1))
+  assert.ok(partial.includes(0) && partial.includes(255))
+  assert.ok(full.every((value, i) => value >= partial[i]))
+  assert.deepEqual(mask(applyDamage(fire, 'moisture', 0.8)), partial)
+  const rim = mask(fire, true)
+  assert.equal(rim[32 * 64 + 32], 0)
+  assert.ok(rim[32 * 64] > 0)
+  assert.equal(mask(applyDamage(null, 'moisture', 1)), null)
+})
+
+test('dry char removes specular reflections and moisture restores sheen without changing the source', () => {
+  const mesh = new Mesh(undefined, new MeshStandardMaterial({ vertexColors: true }))
+  mesh.userData.woodKind = 'bark'
+  const group = new Group().add(mesh)
+  const fire = applyDamage(null, 'fire', 0.8)
+  function bark(damage) {
+    return showAge({ group, position: group.position, quaternion: group.quaternion, damage }, 0, 42)
+      .children[0].material
+  }
+  const dry = bark(fire)
+  const wet = bark(applyDamage(fire, 'moisture', 0.6))
+  assert.equal(dry.specularIntensity, 0)
+  assert.equal(dry.metalness, 0)
+  assert.ok(dry.vertexColors && dry.isMeshPhysicalMaterial && 'PHYSICAL' in dry.defines)
+  assert.equal(wet.specularIntensity, 0.6)
+  assert.ok(wet.roughness < dry.roughness)
+  assert.equal(bark().specularIntensity, undefined)
 })
 
 test('burnt caps of different widths align their outer vertices to the scorch without changing fresh cuts', () => {
