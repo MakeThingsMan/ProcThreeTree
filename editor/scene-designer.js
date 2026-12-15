@@ -232,7 +232,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     const query = $('sceneAssetSearch').value
     for (const entry of $('sceneFolders').children) entry.ariaPressed = String(entry.textContent === folder)
     $('scenePath').textContent = 'Assets / ' + folder
-    const used = new Set(scene.prefabs.map((p) => p.recipe.species))
+    const byId = prefabMap()
+    const used = new Set(scene.entities.map((e) => (e.override ?? byId.get(e.prefab).recipe).species))
     for (const item of trees.filter((item) => (folder === 'Trees' || item.type === folder ||
       (folder === 'Australian' && item.regions.includes('australia')) || (folder === 'In scene' && used.has(item.name))) &&
       (matches(item.name, query) || matches(item.botanicalName ?? '', query)))) {
