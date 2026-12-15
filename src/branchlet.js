@@ -18,6 +18,7 @@ const designs = {
   'Western Hemlock': ['fir', 0.372, 18, 0.87, 1.14, 9],
   'European Silver Fir': ['fir', 0.515, 27, 1.04, 1.03, 8],
   'Eastern Hemlock': ['fir', 0.348, 15, 0.83, 1.16, 10],
+  'Subalpine Fir': ['fir', 0.504, 32, 0.96, 0.92, 9],
   'Balsam Fir': ['fir', 0.545, 24, 1.03, 0.95, 8],
   'Grand Fir': ['fir', 0.57, 44, 1.22, 0.98, 7],
   'Noble Fir': ['fir', 0.53, 31, 1.04, 1.02, 8],
