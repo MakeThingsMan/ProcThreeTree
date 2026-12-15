@@ -140,7 +140,7 @@ export function branchletShoot(p, profile, tile) {
     if (feather) {
       // Flat sprays. Dawn Redwood has opposite short shoots and opposite
       // leaves. The blades of Bald Cypress and Coast Redwood alternate.
-      const spacing = width * (opposite ? 3.26 : layout === 'coastal' ? 1.68 : 2.5)
+      const spacing = width * (opposite ? 3.62 : layout === 'coastal' ? 1.68 : 2.5)
       const n = max(1, round((run * min(1.4, density)) / spacing))
       for (let i = 0; i < n; i++) {
         const t = (i + 0.46 + jitter() * 0.1) / n
@@ -148,11 +148,11 @@ export function branchletShoot(p, profile, tile) {
         if (age < 0.054) continue
         const root = a.clone().lerp(b, t)
         const reach = size * (0.59 + 0.42 * sin(PI * age) ** 0.72) * (1 + 0.09 * jitter())
-        const pitch = rise + 0.51 * age ** 6 + 0.07 * jitter()
+        const pitch = rise + 0.51 * age ** 6 + (opposite ? 0.15 : 0.07) * jitter()
         const roll = (layout === 'coastal' ? 0.29 : layout === 'yew' ? 0.185 : 0.13) * jitter()
         const sign = i % 2 ? PI : 0
         blade(root, sign + roll, pitch, reach, age)
-        if (opposite) blade(root, PI - sign - roll, pitch, reach * (0.98 + 0.055 * jitter()), age)
+        if (opposite) blade(root, PI - sign - roll, pitch, reach * (0.95 + 0.13 * jitter()), age)
       }
       return
     }
@@ -309,6 +309,8 @@ export function branchletShoot(p, profile, tile) {
     const t = i === count ? 1 : 0.1 + (0.72 * (i + 0.42 + 0.17 * jitter())) / count
     const node = leader(t)
     twig(a, node, true, start, t)
+    a = node
+    start = t
     if (i < count) {
       const sign = (i + tile) % 2 ? -1 : 1
       const sideways = max(span * 0.12, span * 0.93 - size * (whorl ? 0.88 : 0.75))
@@ -320,33 +322,44 @@ export function branchletShoot(p, profile, tile) {
       // The scale pairs wrap a rounded cypress spray. Alternate the side
       // shoots out of plane, keeping the flattened redcedar fan unchanged.
       if (cypress) tip.z += ((i % 3) - 1) * 0.56 * span
+      if (opposite) {
+        // Paired deciduous shoots share a node but arch and droop independently.
+        for (const side of [-1, 1]) {
+          const end = tip.clone().sub(node)
+          end.x *= side * (0.91 + 0.15 * jitter())
+          end.y *= 0.78 + 0.37 * jitter()
+          end.z *= side
+          const arch = span * (0.06 + 0.106 * rand())
+          let last = node
+          for (let k = 1; k <= 4; k++) {
+            const at = k / 4
+            const point = node.clone().addScaledVector(end, at)
+            point.y += arch * sin(PI * at)
+            twig(last, point, false, (k - 1) / 4, at)
+            last = point
+          }
+        }
+        continue
+      }
       // Short secondaries grow from actual points on the lateral. Split
       // the parent there so their origins remain attached at every scale.
-      if (opposite) {
-        const twin = tip.clone()
-        twin.x = 2 * node.x - tip.x
-        twin.y += (tip.y - node.y) * 0.11 * jitter()
-        twin.z = 2 * node.z - tip.z
-        twig(node, twin, false, 0, 1)
-      }
-      const twigs =
-        whorl || opposite
-          ? 0
-          : feather
-            ? layout === 'coastal'
-              ? 2
-              : 1
-            : fan
-              ? 6
-              : awl
-                ? 4
-                : fir
-                  ? 2
-                  : spur
-                    ? size < 0.03
-                      ? 3
-                      : 2
-                    : 3
+      const twigs = whorl
+        ? 0
+        : feather
+          ? layout === 'coastal'
+            ? 2
+            : 1
+          : fan
+            ? 6
+            : awl
+              ? 4
+              : fir
+                ? 2
+                : spur
+                  ? size < 0.03
+                    ? 3
+                    : 2
+                  : 3
       let last = node,
         from = 0
       for (let k = 0; k <= twigs; k++) {
@@ -398,8 +411,6 @@ export function branchletShoot(p, profile, tile) {
         from = at
       }
     }
-    a = node
-    start = t
   }
   // Fit all four seeded variants to their UV tiles without disconnecting
   // a branch node shared by several stems or a common whorl socket.
