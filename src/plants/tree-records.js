@@ -196,7 +196,7 @@ export const arboretum = [
   ["Almond-leaved Pear","Pyrus spinosa","europe mediterranean","woodland dry","oval",9,33,23,39,17,"block","#55483c","lance",188,8,5,15,"#43672d","deciduous flowering"],
   ["European White Elm","Ulmus laevis","europe","floodplain forest","vase",22,65,31,54,18,"shaggy","#847e74","elm",329,13,23,21,"#507633","deciduous"],
   ["Wych Elm","Ulmus glabra","europe uk","mountain woodland","broad",22,68,23,57,17,"furrowed","#766f66","elm",373,17,29,25,"#44642d","deciduous"],
-  ["Field Elm","Ulmus minor","europe","dry woodland","oval",19,52,28,41,19,"cork","#736254","elm",267,12,23,16,"#496a30","deciduous"],
+  ["Field Elm","Ulmus minor","europe","dry woodland","oval",19,52,28,41,19,"shaggy","#796e63","elm",267,12,23,16,"#496a30","deciduous"],
   ["Large-leaved Lime","Tilia platyphyllos","europe","temperate forest","dome",25,76,22,51,22,"furrowed","#7a6d5a","cordate",437,9,29,24,"#497436","deciduous"],
   ["Silver Lime","Tilia tomentosa","europe","urban woodland","oval",21,54,24,46,20,"smooth","#827d70","cordate",461,8,26,20,"#507b43","deciduous silver"],
   ["Oriental Hackberry","Celtis tournefortii","europe mediterranean","dry mountain","twisted",8,29,17,51,14,"smooth","#998776","elm",298,8,12,16,"#536c3e","deciduous"],
