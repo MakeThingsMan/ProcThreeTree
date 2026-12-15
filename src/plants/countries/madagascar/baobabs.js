@@ -52,7 +52,7 @@ export const baobabs = [
     canopy('Broadleaf',[4.37,.142,.59,.299,.647,8,3,.11,.403,.16],
       ['compound',.293,.632,'#518039','#b2c758'],
       ['smooth','#c7bca4',.521,1.259,.039],
-      {...crown(.856,[.628,.816,1,.811,.417],-.033,1.03),bole:[1.21,1.15,.92,.6,.27]},pinnate(.547,5,4),{flare:.113})),
+      {...crown(.856,[.628,.816,1,.811,.417],-.033,1.03),bole:[1.21,1.15,.92,.6,.27]},{...pinnate(.547,5,4),divided:true,terminalWidth:.081},{flare:.113})),
   plant(1228, 'Decary’s Delonix', 'Delonix decaryi', 'Baobabs and bottle trees',
     'dry woodland rocky', 'deciduous white bipinnate',
     'A stout grey base supports a low spreading crown with blunt paired leaflets and small cream flowers.',
