@@ -212,7 +212,7 @@ export const arboretum = [
   // Asian forests and gardens
   ["Chinese Zelkova","Zelkova schneideriana","asia china","mountain forest","vase",21,59,26,52,19,"mottled","#928675","elm",277,12,15,19,"#466934","deciduous"],
   ["Chinese Elm","Ulmus parvifolia","asia china","garden urban","vase",14,47,18,61,19,"mottled","#887462","elm",241,11,15,15,"#30552b","deciduous"],
-  ["Siberian Elm","Ulmus pumila","asia china","dry woodland","open",13,36,24,49,16,"furrowed","#756353","elm",269,9,17,16,"#526e35","deciduous"],
+  ["Siberian Elm","Ulmus pumila","asia china","dry woodland","open",13,36,24,49,16,"furrowed","#79746c","elm",269,9,17,16,"#526e35","deciduous"],
   ["Japanese Elm","Ulmus davidiana","asia japan","forest temperate","vase",23,68,33,51,21,"diamond","#6f6050","elm",318,15,25,21,"#4a692d","deciduous"],
   ["Japanese Hornbeam","Carpinus japonica","asia japan","woodland mountain","oval",13,36,22,43,19,"smooth","#847d70","elm",262,19,28,19,"#4f7437","deciduous"],
   ["Japanese Hop Hornbeam","Ostrya japonica","asia japan","mountain forest","tower",18,43,32,41,17,"shaggy","#806b5b","ovate",318,15,23,19,"#516d2c","deciduous peeling"],
