@@ -457,13 +457,14 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       }
       if (
         p.shape === 'palmate' ||
-        ((p.shape === 'floss' || (p.shape === 'bloom' && profile.fingers)) && variant < 2)
+        ((p.shape === 'floss' || (profile.fingers && (p.shape === 'bloom' || profile.petiolule))) &&
+          variant < 2)
       ) {
         // Leaflets spring from a single point near the base.
         const angle = Math.atan2(signed, (f - 0.19) * 1.54)
         const half = ((profile.fingers ?? 5) - 1) / 2
         const interval = 1.26 / half
-        const finger = Math.max(-half, Math.min(half, Math.round(angle / interval)))
+        const finger = Math.max(0, Math.min(2 * half, Math.round(angle / interval + half))) - half
         const delta = angle - finger * interval
         const length = 1.18 - (0.288 * abs(finger)) / half
         const radius = Math.hypot(signed, (f - 0.19) * 1.54)

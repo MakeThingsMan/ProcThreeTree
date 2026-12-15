@@ -73,7 +73,7 @@ export const amazon = [
     canopy('Flowering',[9.74,.365,.208,.443,.614,19,6,.254,.67,.221],
       ['brush',.345,1.17,'#2c642d','#fff1bb'],
       ['smooth','#838370',.489,.869,.244],
-      crown(.799,[.748,.979,1,.835,.367],.039,.928),{width:.474,fingers:6,fingerWidth:.408,bloom:.36})),
+      crown(.799,[.748,.979,1,.835,.367],.039,.928),{width:.474,fingers:6,fingerWidth:.89,petiolule:.12,bloom:.36})),
   plant(1103, 'Sandbox Tree', 'Hura crepitans', 'Amazon riverbanks',
     'rainforest floodplain lowland', 'deciduous heart-shaped buttress',
     'A rough grey trunk splits high under a broad dome of heart-shaped blades with small teeth.',
