@@ -17,7 +17,18 @@ var held := {}
 var down := {}
 var up := {}
 
+# SDFGI reflects the sky, which would turn the leaves grey. Studio has no such sheen.
+func soften_leaves(node: Node) -> void:
+	if node is MeshInstance3D:
+		for i in node.mesh.get_surface_count():
+			var material = node.mesh.surface_get_material(i)
+			if material is BaseMaterial3D and material.resource_name == "leaf":
+				material.metallic_specular = 0.1
+	for child in node.get_children():
+		soften_leaves(child)
+
 func _ready():
+	soften_leaves(self)
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://manifest.json"))
 	items = data.items
 	for i in items.size():
