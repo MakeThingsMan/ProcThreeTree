@@ -72,7 +72,7 @@ export const arboretum = [
   ["Shumard Oak","Quercus shumardii","north-america usa","riparian woodland","tower",27,77,32,49,21,"plate","#796959","pointedOak",373,4,65,26,"#446a2c","deciduous"],
   ["Willow Oak","Quercus phellos","north-america usa","floodplain wetland","oval",22,59,23,46,23,"furrowed","#5e554f","lance",108,13,0,19,"#476535","deciduous"],
   ["Cherrybark Oak","Quercus pagoda","north-america usa","floodplain forest","tower",29,71,38,42,18,"shaggy","#5e534b","pointedOak",379,5,53,28,"#3b642e","deciduous"],
-  ["Southern Red Oak","Quercus falcata","north-america usa","woodland dry","broad",21,58,23,56,17,"furrowed","#55433a","pointedOak",318,3,68,25,"#4b642c","deciduous"],
+  ["Southern Red Oak","Quercus falcata","north-america usa","woodland dry","broad",21,58,23,56,17,"furrowed","#55433a","pointedOak",318,3,61,25,"#4b642c","deciduous"],
   ["Coast Live Oak","Quercus agrifolia","north-america usa california","coastal dry","low",12,74,17,73,18,"block","#575147","ovate",296,8,8,16,"#34552b","evergreen glossy"],
   ["Blue Oak","Quercus douglasii","north-america usa california","dry woodland","twisted",11,43,18,62,13,"plate","#82796b","rounded",307,4,23,18,"#607865","deciduous silver"],
   ["California Black Oak","Quercus kelloggii","north-america usa california","mountain forest","open",20,67,26,54,16,"cork","#4c433b","pointedOak",387,5,65,23,"#4d6e2f","deciduous"],

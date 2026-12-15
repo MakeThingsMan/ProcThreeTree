@@ -92,6 +92,8 @@ for (const [index, row] of arboretum.entries()) {
   if (name === 'Pin Oak') Object.assign(profile, { deepSinus: true, sweep: 0.084, petiole: 0.209 })
   if (name === 'Scarlet Oak') Object.assign(profile, { deepSinus: true, sweep: 0.12, petiole: 0.201 })
   if (name === 'Shumard Oak') Object.assign(profile, { deepSinus: true, sweep: 0.13, petiole: 0.173 })
+  if (name === 'Southern Red Oak')
+    Object.assign(profile, { deepSinus: true, sweep: 0.193, petiole: 0.132 })
   const conifer = conifers.has(form)
   const spire = ['cone', 'spire', 'plume'].includes(habit)
   const flowering = features.split(' ').includes('flowering')
