@@ -438,7 +438,7 @@ export function createRootSite(input) {
   })
   const spatial = split(faces)
   const elevation = (x, z) => ceiling(spatial, x, z, ground(x, z))
-  const seat = elevation(0, 0)
+  const seat = patch ? 0 : elevation(0, 0)
   const normal = new Vector3(-gx, 1, -gz).normalize()
   for (const { geometry, matrix } of props) {
     geometry.translate(0, -seat, 0)
