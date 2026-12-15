@@ -245,7 +245,7 @@ export const floraLeaves = {
   'Katsura': {...simple(.456,'cordate',7,19),pointedHeart:true},
   'Hinoki Cypress': {width:.433,scales:true,rows:7,rise:.3},
   'Chinese Pistache': pinnate(.335,6,0,false),
-  'Kousa Dogwood': {...simple(.279,'ovate',5),bloom:.31,bracts:4},
+  'Kousa Dogwood': {...simple(.279,'ovate',5),bloom:.31,bracts:4,arcuate:true},
   'Japanese Beautyberry': simple(.2,'pointed',8,14),
   'Japanese Quince': simple(.312,'obovate',11,26),
   'Himalayan Blue Pine': spray(.303,6,.72,5),
