@@ -62,8 +62,7 @@ function resolveNames(text) {
       for (const key of [name, botanicalName, alias].filter(Boolean)) {
         const id = tokenize(key).join(' ')
         if (!isTree && key !== name) continue
-        // Shared Latin names select the original tree; regional names remain explicit.
-        if (!names.has(id) || (isTree && !names.get(id))) names.set(id, isTree ? name : null)
+        if (isTree || !names.has(id)) names.set(id, isTree ? name : null)
       }
     }
   }

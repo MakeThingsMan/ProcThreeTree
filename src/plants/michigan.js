@@ -80,12 +80,14 @@ const native = new Set([
 ])
 export const withMichigan = (latin, regions) => (native.has(latin) ? regions + ' michigan' : regions)
 
+// Strings reference existing assets. Keep the original survey order for
+// deterministic sibling seeds and migration of draft bed placements.
 // prettier-ignore
 const garden = [
   ['Common Milkweed', 'Asclepias syriaca', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie meadow roadside', 'pink fragrant umbels perennial'],
   ['Butterfly Milkweed', 'Asclepias tuberosa', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie dry sand', 'orange umbels perennial'],
   ['Swamp Milkweed', 'Asclepias incarnata', 'Flower', 'north-america usa canada great-lakes michigan', 'wetland marsh riparian', 'pink umbels perennial'],
-  ['New England Aster', 'Symphyotrichum novae-angliae', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie meadow moist', 'purple yellow autumn perennial'],
+  'New England Aster',
   ['Stiff Goldenrod', 'Solidago rigida', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie dry woodland', 'yellow autumn perennial'],
   ['Marsh Blazing Star', 'Liatris spicata', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie wetland moist', 'purple spikes perennial'],
   ['Spotted Joe Pye Weed', 'Eutrochium maculatum', 'Flower', 'north-america usa canada great-lakes michigan', 'marsh wetland meadow', 'pink whorled perennial'],
@@ -94,19 +96,19 @@ const garden = [
   ['Wild Geranium', 'Geranium maculatum', 'Flower', 'north-america usa canada great-lakes michigan', 'woodland shade', 'pink spring lobed perennial'],
   ['Virginia Mountain Mint', 'Pycnanthemum virginianum', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie meadow wetland', 'white aromatic perennial'],
   ['Great Blue Lobelia', 'Lobelia siphilitica', 'Flower', 'north-america usa canada great-lakes michigan', 'wetland riparian woodland', 'blue spikes perennial'],
-  ['Little Bluestem', 'Schizachyrium scoparium', 'Grass', 'north-america usa canada great-lakes michigan', 'prairie dry sand', 'blue upright perennial'],
+  'Little Bluestem',
   ['Prairie Dropseed', 'Sporobolus heterolepis', 'Grass', 'north-america usa canada great-lakes michigan', 'prairie dry', 'fine arching perennial'],
   ['Pennsylvania Sedge', 'Carex pensylvanica', 'Grass', 'north-america usa canada great-lakes michigan', 'woodland shade dry', 'sedge arching perennial'],
   ['Serviceberry', 'Amelanchier laevis', 'Broadleaf', 'north-america usa canada great-lakes michigan', 'woodland edge', 'deciduous white flowering vase'],
-  ['Common Ninebark', 'Physocarpus opulifolius', 'Shrub', 'north-america usa canada great-lakes michigan', 'riparian rocky', 'deciduous arching lobed exfoliating'],
+  'Common Ninebark',
   ['American Elderberry', 'Sambucus canadensis', 'Shrub', 'north-america usa canada great-lakes michigan', 'wetland meadow', 'deciduous white cymes compound'],
-  ['Northern Spicebush', 'Lindera benzoin', 'Shrub', 'north-america usa canada great-lakes michigan', 'woodland shade', 'deciduous aromatic rounded'],
+  'Northern Spicebush',
   ['Black Chokeberry', 'Aronia melanocarpa', 'Shrub', 'north-america usa canada great-lakes michigan', 'bog wetland', 'deciduous black berries'],
   ['Winterberry', 'Ilex verticillata', 'Shrub', 'north-america usa canada great-lakes michigan', 'swamp wetland', 'deciduous red berries'],
   ['Staghorn Sumac', 'Rhus typhina', 'Broadleaf', 'north-america usa canada great-lakes michigan', 'roadside dry', 'deciduous compound spreading'],
-  ['American Beech', 'Fagus grandifolia', 'Broadleaf', 'north-america usa canada great-lakes michigan', 'forest shade', 'deciduous smooth grey shade'],
+  'American Beech',
   ['Black Cherry', 'Prunus serotina', 'Broadleaf', 'north-america usa canada great-lakes michigan', 'forest edge', 'deciduous scaly pyramidal'],
-  ['Sassafras', 'Sassafras albidum', 'Broadleaf', 'north-america usa canada great-lakes michigan', 'woodland dry', 'deciduous lobed aromatic'],
+  'Sassafras',
   ["Showy Goldenrod", 'Solidago speciosa', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie dry', 'yellow fall perennial'],
   ["Canada Goldenrod", 'Solidago canadensis', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie meadow', 'yellow fall perennial'],
   ["Smooth Aster", 'Symphyotrichum laeve', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie grassland', 'lavender fall perennial'],
@@ -114,13 +116,13 @@ const garden = [
   ["Gray-headed Coneflower", 'Ratibida pinnata', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie grassland', 'yellow summer perennial'],
   ["Missouri Ironweed", 'Vernonia missurica', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie wetland', 'purple summer perennial'],
   ["Boneset", 'Eupatorium perfoliatum', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie wetland', 'white summer perennial'],
-  ["Lanceleaf Coreopsis", 'Coreopsis lanceolata', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie dry', 'yellow summer perennial'],
+  'Lanceleaf Coreopsis',
   ["Ohio Spiderwort", 'Tradescantia ohiensis', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie meadow', 'violet summer perennial'],
   ["Culver's Root", 'Veronicastrum virginicum', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie meadow', 'white summer perennial'],
   ["Foxglove Beardtongue", 'Penstemon digitalis', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie meadow', 'white spring perennial'],
   ["Rattlesnake Master", 'Eryngium yuccifolium', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie grassland', 'white summer perennial'],
   ["Compass Plant", 'Silphium laciniatum', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie grassland', 'yellow summer perennial'],
-  ["Prairie Smoke", 'Geum triflorum', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie dry', 'pink spring perennial'],
+  'Prairie Smoke',
   ["Sweet Black-eyed Susan", 'Rudbeckia subtomentosa', 'Flower', 'north-america usa canada great-lakes michigan', 'prairie meadow', 'yellow summer perennial'],
   ['Blue Flag Iris', 'Iris versicolor', 'Flower', 'north-america usa canada great-lakes michigan', 'wetland marsh shore', 'violet sword summer perennial'],
   ['Blue Vervain', 'Verbena hastata', 'Flower', 'north-america usa canada great-lakes michigan', 'wetland meadow', 'blue spikes summer perennial'],
@@ -184,9 +186,8 @@ const garden = [
   ['Fragrant White Water Lily', 'Nymphaea odorata', 'Flower', 'north-america usa canada mexico great-lakes michigan', 'wetland aquatic', 'summer pad perennial'],
 ]
 
-// prettier-ignore
-export const michiganIndex = new Map(garden.map(([name], i) => [name, i]))
-export const michiganRows = garden.filter(([, latin]) => !native.has(latin))
+export const michiganIndex = new Map(garden.map((row, i) => [Array.isArray(row) ? row[0] : row, i]))
+export const michiganRows = garden.filter(Array.isArray)
 
 // prettier-ignore
 export const michiganCover = {

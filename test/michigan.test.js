@@ -6,15 +6,44 @@ import { findSpecies } from '../src/catalog.js'
 import { grow } from '../src/grow.js'
 import { foliageProfile } from '../src/foliage.js'
 import { partKey } from '../editor/parts.js'
+import { readProject } from '../editor/projects.js'
+import { phenologyId } from '../src/phenology.js'
+import { createHash } from 'node:crypto'
 
 const woodyIds = [1457, 958, 1458, 954, 1459, 1460, 1461, 653, 1462, 654]
 
-test('Common Ninebark renders peeling bark at its original library ID', () => {
-  const species = assetCatalog[958].name
-  assert.equal(species, 'Common Ninebark')
-  assert.equal(rules({ species }).barkType, 'paper')
-  const { albedo } = generateMaps({ species, resolution: 128 }, 'bark')
-  assert.ok(new Set(albedo.image.data.filter((_, i) => i % 4 === 0)).size > 16)
+test('draft names reopen at the original library IDs and seeds vary geometry deterministically', () => {
+  function signature(species, seed) {
+    const { wood, foliage } = grow({ species, seed, detail: 'closeup' })
+    const hash = createHash('sha256').update(foliage.attributes.position.array).digest('hex')
+    wood.dispose()
+    foliage.dispose()
+    return hash
+  }
+  for (const [alias, id] of [
+    ['American Beech (Michigan)', 653], ['Sassafras (Michigan)', 654],
+    ['Spicebush', 954], ['Ninebark', 958], ['New England Aster (Michigan)', 1004],
+    ['Lance-leaved Coreopsis', 1006], ['Little Bluestem (Michigan)', 1007], ['Prairie Smoke (Michigan)', 1008],
+  ]) {
+    const { name } = assetCatalog[id]
+    const project = readProject({ species: alias, seed: 137, phenology: { day: 191 } })
+    assert.equal(project.species, name)
+    assert.equal(project.seed, 137)
+    assert.equal(phenologyId(alias), id)
+    assert.equal(project.phenology.day, 191)
+    const original = signature(name, 137)
+    assert.equal(signature(alias, 137), original, alias)
+    assert.notEqual(signature(name, 431), original, name)
+  }
+})
+
+test('Michigan bark uses the audited plate and peeling fields at the correct IDs', () => {
+  for (const [id, species, type] of [[958, 'Common Ninebark', 'paper'], [1462, 'Black Cherry', 'plate']]) {
+    assert.equal(assetCatalog[id].name, species)
+    assert.equal(rules({ species }).barkType, type)
+    const { albedo } = generateMaps({ species, resolution: 128 }, 'bark')
+    assert.ok(new Set(albedo.image.data.filter((_, i) => i % 4 === 0)).size > 16, species)
+  }
 })
 
 test('image blades and calendar edits invalidate Studio geometry and leaf maps', () => {

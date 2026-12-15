@@ -110,7 +110,6 @@ export function herb(p, s, batch, rng) {
       core.set(season.dry)
       tips.set(s.head === 'brush' ? '#d8be94' : season.dry)
     }
-    if (spent && s.tuft === 'upright') tips.set('#eee2c9')
     if (spent && season.meadow === 'spray' && !season.resting) tips.set('#d6be98')
     if (s.tuft === 'panicle' && showing) tips.set('#cf913e')
     if (s.tuft === 'fountain' && showing) tips.set('#dbbc83')
@@ -1543,31 +1542,6 @@ export function herb(p, s, batch, rng) {
           const v = off(q, ray(j * turn), (.023 + .058 * rng()) * Math.sqrt(1 - u)).addScaledVector(up, .08 * (1 - u))
           twig(q, v, .0008, tips)
           for (let k = 0; k < 4; k++) bead(v.clone().lerp(q, k / 6), up, .0027, .008, tips, 5, 3)
-        }
-      }
-      continue
-    }
-    if (s.tuft === 'upright') {
-      blade(
-        base,
-        up,
-        d,
-        spread * (p.arching ? .25 + .24 * rng() : .15 + .17 * rng()),
-        s.width * (p.arching ? .41 : .5) * (1 - .58 * lodge),
-        H * (1 - bend * .65) * (p.arching ? .82 - .42 * f + .14 * rng() : .83 - .68 * f * rng()),
-        H * (p.arching ? .055 + .085 * f : .24),
-        shade(i % 17 ? leaf : tips, 0.72 + 0.6 * rng()),
-        { rows: 8, cols: 1, shape: 0.26, flare: -0.76 },
-      )
-      if (showing && i % (spent ? 24 : 26) === 0) {
-        twig(base, end, 0.0013)
-        for (let j = 0; j < 6; j++) {
-          const q = base.clone().lerp(end, 0.79 + j * 0.038)
-          if (spent && p.species === 'Little Bluestem' && (season.day >= 274 || season.day <= 31)) {
-            for (let k = 0; k < 3; k++)
-              blade(q, up, ray(a + k * turn), .019, .0035, .026 + .004 * k, 0, new Color('#faf6ed'), {rows: 3, cols: 1})
-          }
-          blade(q, up, ray(a + j * turn), 0.017, 0.0024, 0.041, 0, tips, { rows: 4, cols: 1 })
         }
       }
       continue

@@ -363,3 +363,7 @@ export const kutchPresets = Object.fromEntries(
 export const michiganPresets = Object.fromEntries(
   michiganRows.map((row) => plantPreset(row, 307 + michiganIndex.get(row[0]))),
 )
+
+export const gardenCard = (species) =>
+  Object.hasOwn(michiganPresets, species) || Object.hasOwn(michiganCover, species) ||
+  species === 'Common Ninebark'

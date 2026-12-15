@@ -73,15 +73,24 @@ export function forestSettings(input) {
       if (!Array.isArray(points) || points.length !== (home ? 911 : lurie ? 2870 : 1156) || config.count !== points.length ||
           config.variants !== 1 || config.speciesLimit !== palette.length || config.relief || config.trail)
         throw RangeError('Expected the fixed Michigan prairie layout')
+      // Compare complete palettes: a single draft ID can now mean a different species.
+      const ids = new Set(points.map(p => p?.id))
+      if (ids.size !== palette.length) throw RangeError('Incomplete prairie palette')
+      let legacy
+      if (!palette.every(id => ids.has(id))) {
+        legacy = new Map(palette.map(id => {
+          const index = michiganIndex.get(assetCatalog[id].name)
+          return [index === undefined ? id : 1444 + index, id]
+        }))
+        if (![...ids].every(id => legacy.has(id))) throw RangeError('Invalid Michigan prairie placement')
+      }
       config.placements = points.map(({ id, x, z }) => {
-        if (!Number.isInteger(id) || !palette.includes(id) ||
-          // The supplied Lurie survey includes edge jitter up to 6 cm north and west.
-          !Number.isFinite(x) || !Number.isFinite(z) || Math.min(x, z) < (lurie ? -.06 : 0) ||
+        // The supplied Lurie survey includes edge jitter up to 6 cm north and west.
+        if (!Number.isFinite(x) || !Number.isFinite(z) || Math.min(x, z) < (lurie ? -.06 : 0) ||
           x > (home ? 20 : lurie ? 36 : 25) || z > (home ? 14 : lurie ? 24 : 15))
           throw RangeError('Invalid Michigan prairie placement')
-        return { id, x, z }
+        return { id: legacy ? legacy.get(id) : id, x, z }
       })
-      if (new Set(points.map(p => p.id)).size !== palette.length) throw RangeError('Incomplete prairie palette')
     }
   }
   if (input.epiphytes != null && input.epiphytes !== false)

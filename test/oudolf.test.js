@@ -5,6 +5,20 @@ import { readProject } from '../editor/projects.js'
 import { assetCatalog, grow, planForest } from '../src/index.js'
 
 const project = JSON.parse(readFileSync(new URL('../docs/beds/oudolf-prairie.json', import.meta.url)))
+test('draft prairie placement IDs migrate together without moving plants or remapping twice', () => {
+  const draft = structuredClone(project)
+  const old = new Map([[1004, 1447], [1453, 1454], [1007, 1456], [1455, 1457],
+    [1466, 1472], [1467, 1473], [1468, 1474], [1471, 1478], [1473, 1480],
+    [1480, 1488], [1492, 1500], [1494, 1502], [1495, 1503], [1502, 1510]])
+  for (const p of draft.config.placements) p.id = old.get(p.id) ?? p.id
+  draft.species = draft.species.map(name =>
+    ['Little Bluestem', 'New England Aster'].includes(name) ? name + ' (Michigan)' : name)
+  const migrated = readProject(draft)
+  assert.deepEqual(migrated, readProject(project))
+  assert.deepEqual(readProject(migrated), migrated)
+  for (const p of draft.config.placements) if (p.id === 1447) p.id = 1004
+  assert.throws(() => readProject(draft))
+})
 test('fixed Michigan prairie preserves survey order, species and positions through focus promotion', () => {
   const { config, species } = readProject(project)
   const { models, instances } = planForest({}, { ...config, species })

@@ -2,7 +2,7 @@
 
 For garden beds, pan to the planting you want to inspect in Forest and select **Near plants → Full detail · 24**. This replaces nearby cards with specimen geometry without moving the plants. In Studio the detail follows the camera across the bed. The [Forest guide](forest.md#garden-detail) explains the limits and `planForest` / `createForest` option `nearDetail: { x: 0, z: 0, cap: 24 }` (off by default).
 
-The 168 Michigan taxa use 76 existing library IDs and 92 new ones (1444–1535). American Beech, Sassafras, Northern Spicebush, Common Ninebark, New England Aster, Lanceleaf Coreopsis, Little Bluestem and Prairie Smoke have a single entry each. Use the seed for variation. The supplied beds and calendar use the same IDs as the library; draft bed IDs are not interchangeable.
+The 168 Michigan taxa use 76 existing library IDs and 92 new ones (1444–1535). American Beech, Sassafras, Northern Spicebush, Common Ninebark, New England Aster, Lanceleaf Coreopsis, Little Bluestem and Prairie Smoke have a single entry each. Use the seed for variation. Studio converts draft recipe names and fixed bed layouts when you open them. Use current library IDs for individual API calls.
 
 ### Forest garden beds
 
@@ -20,7 +20,7 @@ Use `groundSettings({ ...communityGround(site), size: 3 })` with `generateGround
 
 In Forest, choose **Near plants → Full detail** and a number. That number caps how many nearby plants can use full 3D models. More distant plants use flat views baked from the models. Thin stems and small flowers can disappear at the switch. Choose a lower number or Off if moving the camera feels slow.
 
-These are the 55 local recipes. Season describes the preset, not a calendar simulation. Close-up leaves are illustrative.
+The table lists the 100 survey plants. Season describes the undated preset. Close-up leaves are illustrative.
 
 | Species | ID | Season | Known limit |
 |---|---:|---|---|
@@ -42,7 +42,7 @@ These are the 55 local recipes. Season describes the preset, not a calendar simu
 | Serviceberry | 1457 | Spring | Flowering view omits mature berries. |
 | Common Ninebark | 958 | Early summer | Peeling bark is suggested by shading. |
 | American Elderberry | 1458 | Early summer | Flowering view omits ripe fruit. |
-| Northern Spicebush | 954 | Early spring | Bare flowering twigs, not summer foliage. |
+| Northern Spicebush | 954 | Late summer | Use the calendar for early spring flowers. |
 | Black Chokeberry | 1459 | Late summer | Dark fruit can blend into shade. |
 | Winterberry | 1460 | Winter | Leafless fruiting female only. |
 | Staghorn Sumac | 1461 | Late summer | Cones become red dots at distance. |
@@ -353,7 +353,7 @@ Excluded: [Agastache foeniculum](https://michiganflora.net/record/1532) A, [Liat
 | [Phlox pilosa](https://michiganflora.net/record/2260) N | [Phlox pilosa](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:193620-2) | .25–.6 | 0.26 | 6 × 0.8, opposite | #da66c3 | spring |
 | [Senna hebecarpa](https://michiganflora.net/record/1345) N | [Senna hebecarpa](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:234488-2) | 1–2 | 1.12 | 26 × 3.2, alternate | #ffca18 | summer |
 
-## Woodland floor (1514–1528)
+## Woodland floor (1506–1520)
 
 Michigan Flora N (state names retained); POWO accepted records and native regions from Kew WCVP. Polygonatum pubescens represents the wider Michigan distribution rather than [P. biflorum](https://michiganflora.net/record/834). Measurements below are model targets in cm, spread is a planting envelope, and hex values are illustrative flower colours, not measured spectra.
 
@@ -375,7 +375,7 @@ Michigan Flora N (state names retained); POWO accepted records and native region
 | [Polemonium reptans](https://michiganflora.net/record/2263) N | [Polemonium reptans](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:690014-1) | 36 × 36 | 15 × 5 / pinnate | #8491ef | spring |
 | [Hydrophyllum virginianum](https://michiganflora.net/record/575) N | [Hydrophyllum virginianum](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:432277-1) | 47 × 45 | 15 × 11 / alternate | #c8b6eb | spring |
 
-## Woodland edges and open water (1529–1543)
+## Woodland edges and open water (1521–1535)
 
 Michigan Flora N only. Kew WCVP accepted records with native US distributions. Dimensions in cm are design targets for one adult, not population limits; colours are illustrative. Habit links point to species profiles for comparison. Water lily height measures emergence above the water, not rooting depth. Michigan Flora's Viburnum trilobum excludes introduced V. opulus; Cornus foemina follows the state treatment.
 

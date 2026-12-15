@@ -1,9 +1,10 @@
 import { Color } from 'three'
 import calendar from '../docs/phenology/michigan-phenology.json' with { type: 'json' }
 import { supportsAutumn } from './autumn.js'
+import { resolveSpecies } from './plants/names.js'
 
 const ids = new Map(Object.entries(calendar).map(([id, row]) => [row.name, Number(id)]))
-export const phenologyId = name => ids.get(name)
+export const phenologyId = name => ids.get(resolveSpecies(name))
 const ramp = (x, a, b) => Math.max(0, Math.min(1, (x - a) / Math.max(1, b - a)))
 const mix = (a, b, t) => '#' + new Color(a).lerp(new Color(b), t).getHexString()
 

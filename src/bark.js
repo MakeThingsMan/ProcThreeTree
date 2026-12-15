@@ -117,6 +117,8 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const sample = barkField(type, field, p.scars, p)
   const skin = gumSkin(type, p.species)
   const snakebark = type === 'fibrous' && p.species === 'Red Snakebark Maple'
+  const cherry = type === 'plate' && p.species === 'Black Cherry'
+  const ninebark = type === 'paper' && p.species === 'Common Ninebark'
   const fineSkin =
     snakebark ||
     ['smooth', 'satin', 'lenticel', 'lace', 'spotted', 'scribbly'].includes(type) ||
@@ -142,6 +144,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
       const {
         x,
         y,
+        edge,
         face,
         drift,
         grain,
@@ -352,19 +355,18 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         weather * smooth(0.56 + 1.4 * drift + 0.85 * mottling + 0.66 * thread - 0.61 * cavity)
       const tone = (value + texture + 0.21 * ash + 0.17 * faded) * (1 - cavity * 0.58)
       const warmth = 0.19 * exposed - 0.115 * ash - 0.21 * faded
+      let contrast = cherry ? 0.44 + 0.83 * smooth(edge * 5) : 1
+      if (ninebark) {
+        const peel = field.cells(x + 0.008 * thread, y, 13, 1)
+        contrast = 0.57 + 0.45 * smooth(peel * 9) + 0.49 * Math.exp(-abs(peel - 0.105) * 52)
+      }
       const index = i * 4
       for (let c = 0; c < 3; c++) {
         const base = tint[c] * (1 + (1 - c) * warmth) * (layerTint ? layerTint[c] : 1)
         const lichen = (c === 0 ? 0.28 : c === 1 ? 0.34 : 0.18) + 0.43 * chalk
         const crust = (c === 2 ? 0.625 : 0.71) + 0.13 * fine
         const colour = tone * base * (1 - 0.89 * colony) + 0.89 * colony * (lichen + texture)
-        let surface = colour + (crust - colour) * margin * 0.76
-        if (p.species === 'Black Cherry' && plate) surface *= 0.44 + 0.83 * smooth(edge * 5)
-        if (p.species === 'Common Ninebark' && type === 'paper') {
-          const peel = field.cells(x + 0.008 * thread, y, 13, 1)
-          surface *= 0.57 + 0.45 * smooth(peel * 9) + 0.49 * Math.exp(-abs(peel - 0.105) * 52)
-        }
-        albedo[index + c] = 255 * surface
+        albedo[index + c] = 255 * (colour + (crust - colour) * margin * 0.76) * contrast
       }
       albedo[index + 3] = 255
       const elevation = h + 0.14 * texture + 0.084 * margin + 0.138 * colony

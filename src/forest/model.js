@@ -1,4 +1,4 @@
-import { michiganIndex } from '../plants/michigan.js'
+import { gardenCard } from '../plants/catalog.js'
 import { ThreeJSTreeGen } from '../tree.js'
 import { slicedModel } from './slices.js'
 import { rules } from '../rules.js'
@@ -34,7 +34,7 @@ export function createForestModel(
   }
   // Volume cutouts have no growth grids for Scene Designer's mesh reductions.
   const sliced = !levels && !recipe.shader && !p.phenology && !prairieMesh &&
-    detail < 1 && michiganIndex.has(p.species)
+    detail < 1 && gardenCard(p.species)
   const tree = sliced ? slicedModel({ ...p, resolution }) : new ThreeJSTreeGen({ ...recipe, resolution })
   try {
     if (levels && !p.planes) {

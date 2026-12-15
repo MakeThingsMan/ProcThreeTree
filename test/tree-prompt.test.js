@@ -21,10 +21,7 @@ test('the shipped, quantized English encoder is bounded and recognises the entir
   assert.throws(() => loadEncoder(bytes.subarray(0, 100)))
   for (const a of assetCatalog.filter((a) => a.isTree)) {
     for (const name of [a.name, a.botanicalName, a.alias].filter(Boolean)) {
-      const first = name === a.botanicalName
-        ? assetCatalog.find((item) => item.isTree && item.botanicalName === name)
-        : a
-      assert.deepEqual(prompt(name).recipe, { species: first.name }, name)
+      assert.deepEqual(prompt(name).recipe, { species: a.name }, name)
     }
   }
 })

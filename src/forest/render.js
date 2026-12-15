@@ -1,5 +1,4 @@
-import { michiganIndex } from '../plants/michigan.js'
-import { isCard } from '../plants/catalog.js'
+import { gardenCard, isCard } from '../plants/catalog.js'
 import * as T from 'three'
 import { distanceBatch, distanceUpdates } from './distance.js'
 import { bakeImpostor, createImpostor } from '../impostor.js'
@@ -163,7 +162,7 @@ export const forestMeshLimit = 240
 export const needsForestAtlas = (plan) => plan.config.count > forestMeshLimit && !groundCoverOnly(plan)
 // A card and its promoted sibling share a seed and the same source mesh.
 export const plantCard = (input, options) =>
-  options.detail !== 1 && input.detail !== 'closeup' && michiganIndex.has(input.species)
+  options.detail !== 1 && input.detail !== 'closeup' && gardenCard(input.species)
 export function bakePlant(renderer, tree) {
   const milkweed = tree.recipe.species === 'Butterfly Milkweed'
   // Preserve gaps between fine stems and the pale terminal flower clusters.

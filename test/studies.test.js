@@ -25,13 +25,7 @@ test('each asset belongs to one evidence collection, with no orphan or fabricate
     for (const [, url] of Object.values(r.sources)) assert.equal(new URL(url).protocol, 'https:')
     if (r.tallo) {
       if (eucalypts[a.name]) assert.ok(Number.isFinite(r.tallo.heightM) && r.tallo.heightM > 0)
-      else {
-        // The observation cohort was selected for the first model of each taxon.
-        // Local variants share the evidence, not necessarily the reference height.
-        const original = assetCatalog.find((item) => item.botanicalName === a.botanicalName)
-        assert.equal(r.tallo.heightM, original.height)
-        if (original !== a) assert.deepEqual(r.tallo, studyReference(original.name).tallo)
-      }
+      else assert.equal(r.tallo.heightM, a.height)
       for (const s of [r.tallo.height, r.tallo.diameter, r.tallo.crown].filter(Boolean)) {
         const [q1, m, q3] = s.quartiles
         assert.ok(q1 > 0 && q1 <= m && m <= q3 && s.n >= s.sites && s.sites >= 1)

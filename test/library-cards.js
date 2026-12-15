@@ -11,7 +11,10 @@ globalThis.libraryCards = async (read) => {
   for (;;) {
     for (const card of trees.querySelectorAll('.tree')) if (!seen.has(card)) seen.set(card, read(card))
     const before = trees.scrollTop
-    scrollTo(before + Math.max(60, trees.clientHeight * 0.8))
+    // Include the virtual list's overscan instead of repeatedly laying out
+    // the same cards while checking every row in the expanded catalogue.
+    const last = trees.lastElementChild?.getBoundingClientRect()
+    scrollTo(before + Math.max(60, last ? last.top - trees.getBoundingClientRect().top : 0))
     if (trees.scrollTop === before) break
   }
   scrollTo(0)
