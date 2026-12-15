@@ -214,6 +214,20 @@ export function drawMeadow(batch, p, s, rng) {
     const at = (t) => offset(base, axis, length * t)
     const radius = form === 'cloud' || form === 'silk' ? 0.0011 : 0.0023
     tube(foot, base, radius * 1.2, radius, stem, 4)
+    if (s.habit === 'pennant' && (p.season || p.prairieMesh)) {
+      // Sideoats Grama bears pendulous spikelets on one side of the stem.
+      let previous = base
+      for (let j = 1; j <= 12; j++) {
+        const t = j / 12
+        const node = at(t).addScaledVector(side, 0.12 * t ** 2)
+        node.y -= 0.08 * t ** 3
+        tube(previous, node, 0.002, 0.0018, stem, 4)
+        const end = offset(node, side, 0.029).addScaledVector(up, -0.051)
+        tube(node, end, 0.007, 0.002, c, 5)
+        previous = node
+      }
+      continue
+    }
     if (form === 'digits' || form === 'comb') {
       const rays = { tumble: 16, spokes: 7, pennant: 1, comb: 1 }[s.habit] ?? 3
       for (let j = 0; j < rays; j++) {
