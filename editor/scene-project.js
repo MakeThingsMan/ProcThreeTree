@@ -218,9 +218,7 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
           if (file.size > 12 * 1024 ** 2) throw Error('Choose a static GLB up to 12 MiB.')
           const data = encodeModel(new Uint8Array(await file.arrayBuffer()))
           await models.load(data)
-          let model = [...current().models, ...assets].find((m) => m.data === data)
-          if (!model) assets.push((model = { id: id(), data }))
-          p.model = model.id
+          p.model = data
         } else {
           if (!/\.json$/i.test(file.name) || file.size > maxProjectFileSize)
             throw Error('Choose a GLB or a TreeGen JSON tree up to 3 MiB.')
@@ -232,6 +230,17 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
         prefabs.push(p)
       }
       const scene = current()
+      // Resolve references only after the last await: Undo may have removed a reused model.
+      const byData = new Map(scene.models.map((m) => [m.data, m.id]))
+      for (const p of prefabs) {
+        if (!p.model) continue
+        if (!byData.has(p.model)) {
+          const model = { id: id(), data: p.model }
+          byData.set(model.data, model.id)
+          assets.push(model)
+        }
+        p.model = byData.get(p.model)
+      }
       const next = {
         ...scene,
         prefabs: [...scene.prefabs, ...prefabs],
