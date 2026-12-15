@@ -153,7 +153,7 @@ export const arboretum = [
   ["Siberian Larch","Larix sibirica","asia","boreal mountain","cone",23,48,18,22,33,"furrowed","#735841","cedar",374,9,5,17,"#7c9532","deciduous autumn"],
 
   // North American hardwoods
-  ["Florida Maple","Acer floridanum","north-america usa","woodland forest","oval",14,36,27,43,18,"scaly","#81715e","maple",496,5,46,19,"#4b6729","deciduous opposite"],
+  ["Florida Maple","Acer floridanum","north-america usa","woodland forest","oval",14,36,27,43,18,"plate","#948979","maple",496,5,36,19,"#4b6729","deciduous opposite"],
   ["Red Alder","Alnus rubra","north-america canada usa","coastal riparian","tower",23,41,29,38,19,"smooth","#988e79","ovate",332,13,21,22,"#47763d","deciduous serrated"],
   ["White Alder","Alnus rhombifolia","north-america usa california","riparian woodland","oval",20,46,24,46,21,"smooth","#9c9883","diamond",323,11,23,19,"#48703a","deciduous serrated"],
   ["Balsam Poplar","Populus balsamifera","north-america canada usa","riparian forest","tower",30,84,37,37,20,"furrowed","#726956","ovate",314,10,21,24,"#375f31","deciduous glossy"],

@@ -52,6 +52,7 @@ const bladeDetails = {
   'White Fir': { blunt: true, rise: 0.119 },
   'Nordmann Fir': { blunt: true, rise: 0.27 },
   'Korean Fir': { blunt: true, rise: 0.198 },
+  'Florida Maple': { palm: 'rounded', tooth: 0.002, petiole: 0.191 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
