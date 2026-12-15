@@ -10,7 +10,7 @@ export const amazon = [
     canopy('Broadleaf',[30,.88,.589,.42,.41,26,8,.102,.32,.143],
       ['compound',.229,1.27,'#304f26','#88aa52'],
       ['plate','#ad9b89',1.37,2.1,.26],
-      {...crown(.92,[.82,1,.963,.78,.51],.068,.69),buttress:true},{...pinnate(.353,5,6,false),divided:true})),
+      {...crown(.92,[.82,1,.963,.78,.51],.068,.69),buttress:true},{...pinnate(.353,5,8,false),divided:true,stagger:.33,alternatePinnules:true})),
   plant(1094, 'Tonka Bean Tree', 'Dipteryx odorata', 'Amazon canopy',
     'rainforest lowland canopy', 'emergent pinnate spreading',
     'Thick high forks carry an irregular spreading crown with widely spaced oval leaflets.',

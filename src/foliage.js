@@ -434,7 +434,8 @@ function broadleafSpray(profile, x, v, side, variant, out) {
   const span = profile.largeUpperPair ? 0.61 + 0.3 * age : 0.936 - 0.257 * age * age
   const reach = span * (0.976 + 0.024 * sin(4.8 * i + variant + side))
   const t = x / reach
-  const d = abs(along - i - (profile.curve ?? 0) * t * (1 - t))
+  const row = along - i - (profile.curve ?? 0) * t * (1 - t)
+  const d = abs(row)
   const axis = x < 0.024 && v > 0.003 && v < end + (terminal ? 0.15 : 0.023 + pitch * stagger * 0.5)
   const tipBase = end + (profile.petiolule ?? 0.014)
   const apex = clamp((v - tipBase) / (0.975 - tipBase))
@@ -461,7 +462,8 @@ function broadleafSpray(profile, x, v, side, variant, out) {
       // Narrow axes and separated leaflets replace a continuous sawtooth edge.
       const longPinnules = (pairs === 3 && pinnae >= 10) || profile.finePinnules
       const sweep = longPinnules ? 1.65 + 0.42 * sin(11 * t + i + side) : 0.72
-      const cell = t * (pinnae + 0.42) - sweep * d - 0.27
+      const offset = profile.alternatePinnules && row > 0 ? 0.4 : 0
+      const cell = t * (pinnae + 0.42) - sweep * d - 0.27 - offset
       const distance = abs(cell - round(cell))
       const span = profile.finePinnules
         ? 0.33 + 0.053 * sin(7 * cell + side + variant)
@@ -474,7 +476,7 @@ function broadleafSpray(profile, x, v, side, variant, out) {
       const w = (0.35 + 0.042 * sin(4 * cell + i + variant)) * pow(sin(PI * clamp(fraction)), 0.53)
       lateral =
         (d < (longPinnules ? 0.021 : 0.048) &&
-          t * pinnae < pinnae - 0.65) ||
+          t * pinnae < pinnae - (profile.alternatePinnules ? 0.43 : 0.65)) ||
         (cell > -0.48 && cell < pinnae - 0.5 && fraction < 1 && distance < w)
       vein = 0.71 * exp(-d * 26) + 0.52 * exp(-distance * 19)
     } else {
