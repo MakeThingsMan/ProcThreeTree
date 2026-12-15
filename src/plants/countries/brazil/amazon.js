@@ -65,7 +65,7 @@ export const amazon = [
     'Thin tiers spread from a straight pale bole with narrow drooping blades along the branchlets.',
     canopy('Broadleaf',[20.2,.433,.399,.33,.371,26,7,.137,.313,.237],
       ['lance',.224,1.15,'#355433','#90ab56'],
-      ['fine','#968573',.713,1.35,.45],
+      ['furrowed','#855b4a',.713,1.35,.45],
       {...crown(.973,[.951,1,.922,.69,.32],.022,.793),buttress:true},simple(.169,'oblong',14,0,.059))),
   plant(1102, 'Guiana Chestnut', 'Pachira aquatica', 'Amazon riverbanks',
     'wetland riverbank swamp', 'palmate flowering cream',
