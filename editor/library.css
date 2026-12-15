@@ -170,6 +170,7 @@
   display: grid;
   min-height: 108px;
   overflow: auto;
+  overflow-anchor: none;
   overscroll-behavior: contain;
   align-content: start;
   grid-auto-rows: max-content;

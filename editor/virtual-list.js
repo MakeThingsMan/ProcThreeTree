@@ -9,13 +9,16 @@ export function virtualList(root, body) {
     first = 0,
     last = 0,
     row = 0,
+    gap = 0,
     columns = 1
   function measure() {
     const card = root.firstElementChild
     if (!card?.offsetHeight) return false
     const style = getComputedStyle(root)
     columns = style.display === 'grid' ? style.gridTemplateColumns.split(' ').length : 1
-    row = card.getBoundingClientRect().height + (parseFloat(style.rowGap) || 0)
+    // Measure before replacing cards so neither spacer forces a partial layout.
+    gap = parseFloat(style.rowGap) || 0
+    row = card.getBoundingClientRect().height + gap
     return row > 0
   }
   // A short window scrolls the whole panel body instead of the list.
@@ -29,7 +32,6 @@ export function virtualList(root, body) {
   }
   function spacer(side, rows) {
     // The spacer is a grid row, so the grid adds one gap of its own.
-    const gap = parseFloat(getComputedStyle(root).rowGap) || 0
     if (rows > 0) {
       root.style.setProperty('--' + side, rows * row - gap + 'px')
       root.dataset[side] = ''
