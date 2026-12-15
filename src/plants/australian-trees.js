@@ -39,7 +39,7 @@ export const eucalypts = {
   'Spotted Gum': g(tall, 0.17, 3.6),
   'Manna Gum': g(forest, 0.17, 3.2),
   'Alpine Ash': g(tall, 0.17, 3.95),
-  Karri: g(tall, 0.13),
+  Karri: g(tall, 0.13, 4.35),
   Messmate: g(woodland, 0.16),
   Blackbutt: g(tall, 0.15),
   Tallowwood: g(forest, 0.12),
