@@ -205,7 +205,7 @@ export const arboretum = [
   ["Crack Willow","Salix euxina","europe","wetland riparian","weeping",16,49,17,55,18,"furrowed","#68543e","lance",104,19,34,23,"#497343","deciduous"],
   ["Manna Ash","Fraxinus ornus","europe mediterranean","dry woodland","dome",12,36,23,48,17,"smooth","#7a746c","compound",384,3,0,25,"#527a36","deciduous flowering opposite"],
   ["Narrow-leaved Ash","Fraxinus angustifolia","europe mediterranean","riparian forest","oval",18,52,29,42,18,"furrowed","#7c7160","compound",351,5,0,27,"#3e642f","deciduous opposite"],
-  ["Bay Laurel","Laurus nobilis","europe mediterranean","coastal woodland","column",9,26,15,35,22,"fine","#857660","lance",191,10,0,21,"#234725","evergreen aromatic glossy"],
+  ["Bay Laurel","Laurus nobilis","europe mediterranean","coastal woodland","column",9,26,15,35,22,"fine","#50483e","lance",191,10,0,21,"#234725","evergreen aromatic glossy"],
   ["European Hop Hornbeam","Ostrya carpinifolia","europe mediterranean","mountain woodland","oval",13,36,25,46,18,"shaggy","#85725b","elm",279,13,22,18,"#516e33","deciduous peeling"],
   ["Judas Tree","Cercis siliquastrum","europe mediterranean","dry garden","low",7,22,17,61,14,"scaly","#735a4b","cordate",511,7,0,18,"#477037","deciduous flowering pink showy"],
 
