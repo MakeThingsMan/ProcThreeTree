@@ -141,7 +141,7 @@ test('Large sheared prop proxies fit the site limits even with a full imported m
 })
 test('Tilted ground columns intersect ridges even when the first samples are parallel', () => {
   const t = terrain()
-  t.heights = t.heights.map((_, i) => i % 33 === 16 ? 1 : i % 33 === 15 ? 2 : 0)
+  t.heights = t.heights.map((_, i) => i % 33 === 16 ? 1 : i % 33 === 15 ? 2 : i % 33 < 14 ? 100 : 0)
   const e = { position: [0, 0, 0], rotation: [0, 0, Math.PI / 4], scale: [1, 1, 1] }
   const { ground } = treeSite(t, e, { radius: 0.5 }, [], true).rootSite
   assert.ok(Math.abs(ground.heights[60] - 4 * Math.SQRT2 / 3) < 0.005)
