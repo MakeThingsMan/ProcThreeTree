@@ -252,7 +252,6 @@ window.addEventListener('load', async () => {
     const burntBytes = await exportWood()
     const burnt = parseGLB(burntBytes)
     const burntBark = burnt.materials[burnt.meshes[burnt.nodes.find(n=>n.name==='bark').mesh].primitives[0].material]
-    check(burntBark.extensions?.KHR_materials_specular?.specularFactor === 0, 'Dry bark reflects light')
     const readMap = async texture => {
       const image = burnt.images[burnt.textures[texture.index].source]
       const view = burnt.bufferViews[image.bufferView]
@@ -265,6 +264,15 @@ window.addEventListener('load', async () => {
     normals.close()
     const orm = await readMap(burntBark.pbrMetallicRoughness.metallicRoughnessTexture)
     const probe = document.createElement('canvas').getContext('2d')
+    const sheen = await readMap(burntBark.extensions.KHR_materials_specular.specularTexture)
+    probe.canvas.width = sheen.width
+    probe.canvas.height = sheen.height
+    probe.drawImage(sheen, 0, 0)
+    const alpha = probe.getImageData(0, 0, sheen.width, sheen.height).data.filter((_,i)=>i%4===3)
+    sheen.close()
+    check(alpha.includes(0) && alpha.includes(255), 'Partial fire must dull only the charred patches')
+    probe.canvas.width = 64
+    probe.canvas.height = 64
     const cap = burnt.materials[burnt.meshes[burnt.nodes.find(n=>n.name==='end').mesh].primitives[0].material]
     const rim = await readMap(cap.extensions.KHR_materials_specular.specularTexture)
     probe.drawImage(rim, 0, 0, 64, 64)

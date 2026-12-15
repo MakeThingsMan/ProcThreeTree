@@ -39,12 +39,12 @@ function map(image, color = true) {
 
 // KHR_materials_specular uses alpha. Keep the fresh cut centre and unburnt
 // bark at their original intensity without changing base colour opacity.
-function specularMap(mask, size, moisture, sheen) {
+function specularMap(mask, size, moisture) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d')
   const pixels = ctx.createImageData(size, size)
-  for (let i = 0; i < mask.length; i++) pixels.data[4 * i + 3] = 255 * moisture + (255 - mask[i]) * sheen
+  for (let i = 0; i < mask.length; i++) pixels.data[4 * i + 3] = 255 - mask[i] * (1 - moisture)
   ctx.putImageData(pixels, 0, 0)
   const texture = map(canvas, false)
   texture.userData.mimeType = 'image/png'
@@ -172,11 +172,8 @@ export async function woodTextures() {
           const maps = { map: color }
           if (reliefKey && !treated.has(reliefKey))
             treated.set(reliefKey, charMaps(material, charcoal, mask))
-          // As the bark dries out, fade to a constant and skip the extra texture.
-          const sheen =
-            (1 - damage.moisture) * (end ? 1 : 1 - T.MathUtils.smoothstep(damage.fire, 0.4, 0.6))
-          if (mask && sheen)
-            maps.specularIntensityMap = specularMap(mask, color.image.width, damage.moisture, sheen)
+          if (mask && damage.moisture < 1 && mask.some((v) => v < 255))
+            maps.specularIntensityMap = specularMap(mask, color.image.width, damage.moisture)
           treated.set(key, maps)
         }
         Object.assign(material, treated.get(key), treated.get(reliefKey))
