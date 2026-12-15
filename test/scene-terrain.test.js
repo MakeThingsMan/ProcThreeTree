@@ -101,3 +101,23 @@ test('Root patches transform slope and prop bounds to local tree coordinates', (
   assert.ok(Math.abs(site.height(0, 1.5) - 1.5) < 0.001)
   site.dispose()
 })
+test('Raised and tilted trunks keep their origin even with a prop directly below', () => {
+  const e = { position: [0, 2, 0], rotation: [0, 0, 0], scale: [1, 2, 1] }
+  const boxes = [{ min: { x: -1, y: 0, z: -1 }, max: { x: 1, y: 1, z: 1 } }]
+  const site = createRootSite(treeSite(terrain(), e, { radius: 0.5 }, boxes).rootSite)
+  assert.equal(site.floor(0, 0), -1)
+  assert.equal(site.height(0, 0), -0.5)
+  site.dispose()
+  e.rotation[2] = Math.PI / 6
+  const tilted = createRootSite(treeSite(terrain(), e, { radius: 0.5 }).rootSite)
+  assert.ok(Math.abs(tilted.floor(1.2, 0) + 2.6 / Math.sqrt(3)) < 0.005)
+  tilted.dispose()
+})
+test('Rotated nonuniform roots find and scale distant props in local coordinates', () => {
+  const e = { position: [0, 0, 0], rotation: [0, Math.PI / 2, 0], scale: [4, 1, 1] }
+  const boxes = [{ min: { x: -1, y: 0, z: -18 }, max: { x: 1, y: 1, z: -14 } }]
+  const [prop] = treeSite(terrain(), e, { radius: 0.5 }, boxes).rootSite.props
+  assert.equal(prop.x, 4)
+  assert.equal(prop.width, 1)
+  assert.ok(Math.abs(prop.depth - 2) < 1e-6)
+})

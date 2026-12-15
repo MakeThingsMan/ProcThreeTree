@@ -1,4 +1,5 @@
 import { deflateSync, inflateSync } from 'fflate'
+import { Box3, Euler, Matrix4, Vector3 } from 'three'
 
 export const tileSize = 16
 export const layers = ['Grass', 'Dirt', 'Rock', 'Sand', 'Leaf litter']
@@ -352,40 +353,51 @@ export function followTerrain(scene, next) {
 }
 
 export function treeSite(t, e, recipe, boxes = [], bake = false) {
-  const [x, , z] = e.position,
-    [sx, sy, sz] = e.scale,
-    yaw = e.rotation[1]
-  const c = Math.cos(yaw),
-    s = Math.sin(yaw)
+  const world = new Matrix4().makeRotationFromEuler(new Euler(...e.rotation))
+    .scale(new Vector3(...e.scale)).setPosition(...e.position)
+  const inverse = world.clone().invert()
+  const up = new Vector3().setFromMatrixColumn(world, 1)
+  const p = new Vector3()
   const reach = clamp(recipe.radius * 12 * (recipe.rootSite?.reach ?? 1), 0.5, 8192)
-  const base = terrainSample(t, x, z)
+  // Intersect a local Y column with the world height field, including tree tilt.
+  function sample(u, v) {
+    p.set(u, 0, v).applyMatrix4(world)
+    const gap = (y) => terrainSample(t, p.x + up.x * y, p.z + up.z * y) - p.y - up.y * y
+    let a = 0, fa = gap(a)
+    if (Math.abs(fa) < 1e-6) return 0
+    let b = Math.abs(up.y) > 1e-6 ? fa / up.y : 1
+    for (let k = 0; k < 8; k++) {
+      const fb = gap(b)
+      if (Math.abs(fb) < 1e-5) return b
+      if (Math.abs(fb - fa) < 1e-8) break
+      const next = b - fb * (b - a) / (fb - fa)
+      a = b
+      fa = fb
+      b = next
+    }
+    return 0
+  }
   const heights = []
   for (let j = -5; j <= 5; j++)
     for (let i = -5; i <= 5; i++) {
-      const u = (i * sx * reach) / 5,
-        v = (j * sz * reach) / 5
-      const h = terrainSample(t, x + u * c + v * s, z - u * s + v * c)
-      heights.push(clamp(Math.round(((h - base) / sy) * 100) / 100, -819200, 819200))
+      const h = sample(i * reach / 5, j * reach / 5)
+      heights.push(clamp(Math.round(h * 100) / 100, -819200, 819200))
     }
   const props = []
-  for (const { min, max } of boxes) {
-    const cx = (min.x + max.x) / 2 - x,
-      cz = (min.z + max.z) / 2 - z
-    const w = max.x - min.x,
-      d = max.z - min.z
-    if (Math.abs(cx) > w / 2 + reach * sx || Math.abs(cz) > d / 2 + reach * sz) continue
-    const px = (cx * c - cz * s) / sx,
-      pz = (cx * s + cz * c) / sz
+  const local = new Box3()
+  for (const box of boxes) {
+    const { min, max } = local.copy(box).applyMatrix4(inverse)
+    if (min.x > reach || min.z > reach || max.x < -reach || max.z < -reach) continue
+    const px = (min.x + max.x) / 2, pz = (min.z + max.z) / 2
     if (Math.max(Math.abs(px), Math.abs(pz)) > 200) continue
     props.push({
       kind: 'box',
       x: px,
       z: pz,
-      width: clamp(w / sx, 0.001, 200),
-      depth: clamp(d / sz, 0.001, 200),
-      yaw: (-yaw * 180) / Math.PI,
-      height: clamp((max.y - min.y) / sy, 0.001, 200),
-      lift: clamp((min.y - terrainSample(t, x + cx, z + cz)) / sy, -200, 200),
+      width: clamp(max.x - min.x, 0.001, 200),
+      depth: clamp(max.z - min.z, 0.001, 200),
+      height: clamp(max.y - min.y, 0.001, 200),
+      lift: clamp(min.y - sample(px, pz), -200, 200),
     })
     if (props.length === 12) break
   }
