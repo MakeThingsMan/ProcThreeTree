@@ -265,7 +265,7 @@ export const arboretum = [
   // Savanna and African forests
   ["Sausage Tree","Kigelia africana","africa","savanna riparian","broad",15,58,26,59,18,"plate","#847d72","compound",434,4,0,36,"#476b31","deciduous opposite"],
   ["African Tulip Tree","Spathodea campanulata","africa","tropical forest","vase",19,51,27,47,18,"fine","#756859","compound",395,6,0,35,"#31572a","evergreen opposite flowering orange showy"],
-  ["Natal Mahogany","Trichilia emetica","africa south-africa","coastal forest","dome",16,49,22,52,19,"reticulate","#6c5b4a","compound",387,4,0,31,"#24512b","evergreen glossy"],
+  ["Natal Mahogany","Trichilia emetica","africa south-africa","coastal forest","dome",16,49,22,52,19,"fine","#816858","compound",387,4,0,31,"#24512b","evergreen glossy"],
   ["African Blackwood","Dalbergia melanoxylon","africa","savanna dry","low",7,28,13,55,13,"plate","#666053","compound",313,5,0,22,"#45623a","deciduous"],
   ["Leadwood","Combretum imberbe","africa south-africa","savanna dry","twisted",13,53,27,52,16,"block","#8c8779","ellipse",295,7,0,16,"#708269","semi-evergreen opposite silver"],
   ["African Wild Fig","Ficus sycomorus","africa","riparian savanna","broad",18,89,16,73,21,"smooth","#c4a477","ovate",396,8,4,25,"#567937","semi-evergreen edible"],
