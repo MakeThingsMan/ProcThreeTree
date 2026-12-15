@@ -132,7 +132,7 @@ export const broadleaves = {
   'Paperbark Maple': species(
     oval,
     wood('#a35636', 1.28, 1.04, 0.032, 0.18),
-    leaflet(0.23, { tooth: 0.18 }),
+    leaflet(0.23, { tooth: 0.16, petiolule: 0.142, slender: 0.309, terminalWidth: 0.212 }),
     { peelLift: 1.13, peelAmount: 0.95, leafCurl: 0.09, spots: 0.17 },
   ),
   'American Sycamore': species(
