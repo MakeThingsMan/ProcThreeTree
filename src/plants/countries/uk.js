@@ -9,7 +9,7 @@ export const uk = [
     'Look for a broad crown of upright branches with glossy pointed leaves and a strongly ridged mature trunk.',
     canopy('Broadleaf',[8.964,.312,.194,.538,.817,16,7,.496,.585,.244],
       ['lance',.249,1.392,'#3a6026','#9eaf42'],
-      ['reticulate','#73644f',1.428,.771,.446],
+      ['fine','#827c73',1.428,.771,.446],
       crown(.74,[.747,.963,.994,.726,.357],.145,1.153),simple(.189,'pointed',11,17))),
   plant(1086, 'Guelder Rose', 'Viburnum opulus', 'Woodland floor',
     'woodland hedge damp streambank', 'deciduous white flowering lobed',
