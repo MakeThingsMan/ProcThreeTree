@@ -9,7 +9,7 @@ export const japan = [
     'Compare the broad, irregularly tiered crown and the short unequal rows of dark needles on drooping tips.',
     canopy('Conifer',[21.497,.548,.153,.262,.351,51,8,.193,.254,.422],
       ['needle',.287,1.64,'#234632','#789963'],
-      ['scaly','#5f4c3c',1.41,.794,.326],
+      ['plate','#635449',1.41,.794,.326],
       crown(.995,[.91,1,.875,.528,.129],-.114,1.092,true,11),spray(.386,15,.239))),
   plant(1046, 'Japanese Fir', 'Abies firma', 'Mountain forest',
     'montane evergreen cool forest', 'evergreen conifer spire',

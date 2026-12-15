@@ -2,27 +2,28 @@
 // Fine stems retain more of the smoother young surface than mature leaders.
 const families = {
   smooth:
-    'European Beech|European Hornbeam|African Baobab|Grandidier’s Baobab|Australian Boab|Kapok|Silk Floss Tree|Indian Banyan|Moreton Bay Fig|Rubber Tree|Fever Tree|Blue Palo Verde|Quiver Tree|Winter’s Bark|English Holly',
+    'European Beech|Japanese Beech|European Hornbeam|African Baobab|Grandidier’s Baobab|Australian Boab|Kapok|Silk Floss Tree|Indian Banyan|Moreton Bay Fig|Rubber Tree|Fever Tree|Blue Palo Verde|Quiver Tree|Winter’s Bark|English Holly',
   lenticel:
-    'Quaking Aspen|European Aspen|White Poplar|Katsura|Red Maple|Japanese Maple|Japanese Zelkova|Eastern Redbud|Southern Magnolia|Sweetbay Magnolia|Japanese Beech',
+    'Quaking Aspen|European Aspen|White Poplar|Katsura|Red Maple|Japanese Maple|Japanese Zelkova|Southern Magnolia|Sweetbay Magnolia',
   satin: 'Cherry Bloom|Sweet Cherry Tree|Apricot Tree|Peach Tree|Wild Plum|Almond Tree',
   spotted: 'River Red Gum|Snow Gum|Sydney Red Gum|Blakely’s Red Gum|Pōhutukawa|Ghost Gum|Red Mallee',
   lace: 'American Sycamore|Oriental Plane|Sycamore Maple|Kauri|Coihue',
   ribbon: 'Tasmanian Blue Gum|Mountain Ash Eucalypt',
-  box: 'Yellow Box|Jarrah|Ghaf Tree|Mulga|Desert Oak|Red Mangrove|Loop-root Mangrove',
-  cork: 'Cork Oak|Coast Banksia|Pau-terra|Holm Oak|Bur Oak',
+  furrowed: 'Ghaf Tree',
+  plate: 'Mulga',
+  box: 'Yellow Box|Jarrah|Red Mangrove|Loop-root Mangrove',
+  cork: 'Desert Oak|Cork Oak|Coast Banksia|Pau-terra|Holm Oak|Bur Oak',
   block:
     'Black Tupelo|Black Alder|Flowering Dogwood|Valley Oak|Longleaf Pine|Ponderosa Pine|Jack Pine|Maritime Pine|Italian Stone Pine',
   scroll: 'Broad-leaved Paperbark|Andean Polylepis|Strawberry Tree|Himalayan Birch',
-  shaggy: 'Shagbark Hickory|American Hophornbeam|Sugar Maple|White Oak',
-  diamond:
-    'Golden Ash|American Basswood|Small-leaved Lime|Kentucky Coffeetree|English Yew|Eastern Cottonwood|Lombardy|Boxelder',
+  shaggy: 'Shagbark Hickory|Eastern Redbud|American Hophornbeam|Sugar Maple|White Oak',
+  diamond: 'Golden Ash|Small-leaved Lime|English Yew|Eastern Cottonwood|Lombardy',
   reticulate:
     'American Elm|Black Walnut|Northern Red Oak|Sweet Chestnut|White Willow|Humboldt Willow|Weeping Willow|Water Oak|Ginkgo|Sweetgum',
   fibrous:
     'Windmill Palm|Tasmanian Tree Fern|Silver Tree Fern|Joshua Tree|Giant Sequoia|Coast Redwood|Dawn Redwood|Bald Cypress|Japanese Cedar|Hinoki Cypress|Western Redcedar|Chilean Cedar|Patagonian Cypress|Rocky Mountain Juniper|Italian Cypress',
   scaly:
-    'Blue Spruce|Norway Spruce|Sitka Spruce|Black Spruce|Western Hemlock|Eastern Hemlock|European Larch|Japanese Larch|Tamarack|Deodar Cedar|Atlas Cedar|West Himalayan Spruce|Bunya Pine|Wollemi Pine|Japanese Black Pine|Norfolk Island Pine|Monkey Puzzle|Paraná Pine',
+    'Blue Spruce|Norway Spruce|Sitka Spruce|Black Spruce|European Larch|Japanese Larch|Tamarack|Deodar Cedar|Atlas Cedar|West Himalayan Spruce|Bunya Pine|Wollemi Pine|Japanese Black Pine|Norfolk Island Pine|Monkey Puzzle|Paraná Pine',
 }
 const shrubGroups = [
   [
@@ -164,14 +165,43 @@ const local = {
     spots: 0.14,
   },
   'Mountain Birch': { margin: 'double', toothDepth: 0.083, bark: '#c6bfab', lichen: 0.23, scars: 0.36 },
+  Lombardy: { bark: '#615d57', barkType: 'furrowed' },
+  'Atlas Cedar': { bark: '#796f61', barkType: 'block' },
+  Jacaranda: { bark: '#686665' },
+  'Red Mangrove': {
+    bark: '#71675e',
+    barkType: 'furrowed',
+    underside: '#73905d',
+    undersideMix: 0.38,
+    youngBark: '#9d6452',
+  },
+  'Norway Spruce': { bark: '#806d63', grooveScale: 0.81 },
+  'Black Spruce': { bark: '#60514a', grooveScale: 0.66 },
+  'Japanese Black Pine': { bark: '#514949', barkType: 'furrowed' },
+  'Deodar Cedar': { bark: '#645e55', barkType: 'plate' },
+  'Norfolk Island Pine': { bark: '#69594e', grooveScale: 0.84, grooveDepth: 0.64 },
+  Guanacaste: { bark: '#948b7f', barkType: 'furrowed', grooveDepth: 0.73 },
+  'Sitka Spruce': { bark: '#846457', grooveScale: 1.25 },
+  'Yellow Ipê': { bark: '#a39a8a', grooveDepth: 0.49 },
+  'Gray Pine': { bark: '#594f48', barkType: 'furrowed' },
+  Katsura: { bark: '#81796d', barkType: 'shaggy' },
+  'West Himalayan Spruce': { bark: '#71675e', grooveScale: 1.19 },
+  'Indian Rosewood': { bark: '#81755c', grooveDepth: 0.79 },
+  'Wild Plum': { bark: '#594d42', barkType: 'furrowed' },
+  Coihue: { bark: '#77726a', barkType: 'plate' },
+  'Peach Tree': { bark: '#5f5651', barkType: 'satin' },
+  'Wollemi Pine': { bark: '#654334', grooveScale: 0.89, lichen: 0.092 },
+  'Bunya Pine': { bark: '#504438', grooveScale: 0.8, grooveDepth: 0.77 },
+  'Horse Chestnut': { bark: '#766e63', barkType: 'plate' },
   Ginkgo: { spots: 0.083, veins: 0.93, lichen: 0.18, bark: '#706356' },
+  'Blue Spruce': { bark: '#736c70', lichen: 0.12 },
   'European Larch': { bark: '#78513d', grooveDepth: 1.26, lichen: 0.19 },
   'Japanese Larch': { bark: '#805141', grooveDepth: 0.84, lichen: 0.14 },
   Tamarack: { bark: '#816858', lichen: 0.21, grooveDepth: 0.92 },
-  'Dawn Redwood': { branches: 48, bark: '#915641', lichen: 0.11, grooveDepth: 1.09 },
-  'Bald Cypress': { bark: '#8c705b', lichen: 0.23, peelAmount: 0.59 },
+  'Dawn Redwood': { branches: 48, bark: '#98694e', lichen: 0.11, grooveDepth: 1.09 },
+  'Bald Cypress': { bark: '#897662', grooveDepth: 0.76, lichen: 0.23, peelAmount: 0.59 },
   'Coast Redwood': { bark: '#8c4f3a', lichen: 0.13, grooveDepth: 1.32 },
-  'Giant Sequoia': { bark: '#a25d3c', lichen: 0.08, grooveDepth: 1.47 },
+  'Giant Sequoia': { bark: '#895640', lichen: 0.08, grooveDepth: 1.47 },
   'Japanese Maple': { arrangement: 'opposite', leafTwist: 0.19, leafCup: 0.09 },
 }
 const glossy = new Set(

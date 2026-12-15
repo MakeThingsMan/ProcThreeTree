@@ -2,7 +2,7 @@ import { cover } from '../src/plants/catalog.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { generateMaps, rules, speciesCatalog } from '../src/index.js'
-import { foliageProfiles, foliageProfile } from '../src/foliage.js'
+import { foliageProfiles, foliageProfile, leaflet } from '../src/foliage.js'
 import { partKey } from '../editor/parts.js'
 
 test('all four atlas tiles stay populated and separated for every species at 128px', () => {
@@ -28,6 +28,18 @@ test('all four atlas tiles stay populated and separated for every species at 128
       name + ': ' + area,
     )
     for (const texture of Object.values(maps)) texture.dispose()
+  }
+})
+test('Kōwhai keeps both lateral leaflets with one pair and honours the terminal control', () => {
+  for (const terminalLeaf of ['present', 'absent']) {
+    const profile = foliageProfile(rules({ species: 'Kōwhai', leafPairs: 1, terminalLeaf }))
+    const sample = {}
+    for (const side of [-1, 1]) {
+      leaflet(profile, 0.4, 0.45, side, 0, sample)
+      assert.ok(sample.alpha && Number.isFinite(sample.vein))
+    }
+    leaflet(profile, 0.07, 0.949, 1, 0, sample)
+    assert.equal(sample.alpha, terminalLeaf === 'present')
   }
 })
 test('flowering canopies keep independently coloured foliage and blossoms', () => {

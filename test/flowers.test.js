@@ -67,6 +67,40 @@ test('mip filtering ignores transparent colour, including across quadrant border
   assert.equal(levels[0][15], 0)
 })
 
+test('sparse tree crowns stay visible through every mip level', () => {
+  for (const species of ['White Karee', 'Rimu', 'Kahikatea']) {
+    const maps = generateMaps({ species, detail: 'balanced', resolution: 256 }, 'leaf')
+    for (const { data, width } of maps.albedo.mipmaps)
+      assert.ok(data.some((v, i) => i % 4 === 3 && v >= 110), species + ' at ' + width)
+    for (const texture of Object.values(maps)) texture.dispose()
+  }
+})
+
+test('fine tree crowns survive the last mip without changing close leaf detail', () => {
+  for (const species of ['Silver Birch', 'Ginkgo', 'Red Maple', 'Coast Redwood', 'Australian Boab']) {
+    const recipe = rules({ species, resolution: 256 })
+    const { data, buffers } = prepare('leaf', recipe)
+    const worker = hydrate('leaf', recipe, structuredClone(data, { transfer: buffers }))
+    const direct = generateMaps(recipe, 'leaf')
+    const { image, mipmaps } = direct.albedo
+    assert.deepEqual(worker.albedo.mipmaps, mipmaps)
+    const original = foliageMips(image.data, image.width)
+    if (species === 'Silver Birch') {
+      assert.ok(original.at(-1)[3] >= 110)
+      assert.deepEqual(
+        mipmaps.slice(1).map((m) => m.data),
+        original,
+      )
+    } else assert.ok(original.at(-1)[3] < 110, species)
+    assert.deepEqual(
+      mipmaps.slice(1, -3).map((m) => m.data),
+      original.slice(0, -3),
+    )
+    assert.ok(mipmaps.at(-1).data[3] >= 110, species)
+    for (const maps of [worker, direct]) for (const texture of Object.values(maps)) texture.dispose()
+  }
+})
+
 test('fine cutout coverage survives minification through the worker and direct APIs', () => {
   const recipe = rules({ species: 'Fireweed', resolution: 512 })
   const { data, buffers } = prepare('leaf', recipe)
@@ -74,6 +108,10 @@ test('fine cutout coverage survives minification through the worker and direct A
   const direct = generateMaps(recipe, 'leaf')
   assert.deepEqual(worker.albedo.mipmaps, direct.albedo.mipmaps)
   assert.equal(worker.albedo.mipmaps.length, 10)
+  assert.deepEqual(
+    direct.albedo.mipmaps.slice(1).map((m) => m.data),
+    foliageMips(direct.albedo.image.data, direct.albedo.image.width),
+  )
   const area = ({ data }) => (data.filter((x, i) => i % 4 === 3 && x >= 110).length * 4) / data.length
   const target = area(worker.albedo.image)
   for (const level of worker.albedo.mipmaps.slice(1, 7))
