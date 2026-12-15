@@ -27,7 +27,7 @@ export const eucalypts = {
   'Snow Gum': g(form(3, 0.69, 0.46, 0.14, 1.26, { basal: true }), 0.12, 1.45),
   Jarrah: g(forest, 0.13, 3.6),
   'Yellow Box': g(woodland, 0.11, 3.15),
-  'Blakely’s Red Gum': g(woodland, 0.15),
+  'Blakely’s Red Gum': g(woodland, 0.15, 2.7),
   'Sydney Red Gum': g(crooked, 0.15),
   'Mountain Ash Eucalypt': g(tall, 0.17),
   'Ghost Gum': g(form(3, 0.79, 0.51, 0.21, 0.66), 0.12),
