@@ -188,7 +188,12 @@ export function install(ctx) {
       const bytes = new Uint8Array(await glb(current.model))
       if (current !== rock || !panel.open || !ctx.editable()) return
       if (scene !== ctx.current()) throw Error('Scene changed. Try placing rocks again.')
-      await ctx.placeRocks({ name: current.model.name, bytes, placements })
+      await ctx.placeRocks({
+        name: current.model.name,
+        bytes,
+        placements,
+        cancelled: () => current !== rock || !panel.open,
+      })
       exit()
     } catch (error) {
       ctx.notify(error.message)

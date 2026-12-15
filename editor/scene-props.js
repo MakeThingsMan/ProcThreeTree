@@ -2,7 +2,7 @@ import { Euler, Vector3 } from 'three'
 import { packScene, readScene, sceneByteLimit } from './scene-document.js'
 import { encodeModel } from './scene-models.js'
 
-export async function placeGenerated(ctx, { name, bytes, placements, replace }) {
+export async function placeGenerated(ctx, { name, bytes, placements, replace, cancelled }) {
   const scene = ctx.current()
   if (!placements.length) throw Error('Nothing to place.')
   if (scene.entities.length + placements.length - Number(!!replace) > 20000)
@@ -16,6 +16,7 @@ export async function placeGenerated(ctx, { name, bytes, placements, replace }) 
   const prefab = saved ?? { id: ctx.id(), name: name.slice(0, 100), model: model.id }
   try {
     const source = await ctx.models.load(data)
+    if (cancelled?.()) return
     if (ctx.current() !== scene || !ctx.editable()) throw Error('Scene changed. Try placing again.')
     const entities = placements.map(({ position, rotation, scale }, i) => {
       // Imported props use a centered, bottom-aligned pivot.

@@ -198,3 +198,30 @@ test('menu preview matches the shared embedded GLB batch and is discarded on exi
   assert.equal(calls.length, 1)
   assert.equal(world.children.length, 0)
 })
+
+test('cancelling while a generated model loads discards it before committing', async () => {
+  const { placeGenerated } = await import('../editor/scene-props.js')
+  const data = { ...scene(), models: [], prefabs: [] }
+  let cancelled = false,
+    released = false
+  const ctx = {
+    current: () => data,
+    id: () => 'new',
+    run: assert.fail,
+    models: {
+      async load() {
+        cancelled = true
+      },
+      retain() {
+        released = true
+      },
+    },
+  }
+  await placeGenerated(ctx, {
+    name: 'Rock',
+    bytes: new Uint8Array(1),
+    placements: [{}],
+    cancelled: () => cancelled,
+  })
+  assert.ok(released)
+})
