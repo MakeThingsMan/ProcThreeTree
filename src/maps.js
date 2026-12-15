@@ -7,9 +7,9 @@ import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
 import { paintStone } from './rocks/material.js'
 import { growthParameters } from './growth.js'
-import { foliageMips } from './foliage-mips.js'
+import { foliageMips, retainCrown } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
-import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs } from './plants/catalog.js'
+import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs, plantKind } from './plants/catalog.js'
 import { paintCover } from './plants/paint.js'
 import * as T from 'three'
 import { noiseSource } from './noise.js'
@@ -89,7 +89,9 @@ export function generateMaps(input = {}, kind = 'bark') {
     }
   }
   if (p.shader) shadeMaps(p.shader, wood ? 'bark' : 'leaf', { albedo, normal, orm, n })
-  return createMaps({ albedo, normal, orm }, n, p.asset === 'rock' ? 'stone' : kind)
+  const maps = createMaps({ albedo, normal, orm }, n, p.asset === 'rock' ? 'stone' : kind)
+  if (!wood && !p.asset && !plantKind[p.species]) retainCrown(maps.albedo.mipmaps)
+  return maps
 }
 // Compare the height with the surrounding surface at three physical scales.
 // The toroidal addressing matches texture wrapping, including the four corners.

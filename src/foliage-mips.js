@@ -83,3 +83,30 @@ export function foliageMips(data, size) {
   }
   return result
 }
+
+// Once a quadrant has only one sample, rounding its target area to zero
+// can erase the whole crown. Leave headroom for bilinear filtering at
+// 4x4, then lift the final samples just above the cutout threshold.
+export function retainCrown(mips) {
+  if (mips.at(-1).data[3] >= cutoff) return
+  const targetPeak = Math.round(cutoff / 0.7)
+  for (const { width, data } of mips) {
+    if (width > 4) continue
+    if (width === 4) {
+      for (const start of [3, 11, 35, 43]) {
+        const tile = [start, start + 4, start + 16, start + 20]
+        const peak = Math.max(...tile.map((i) => data[i]))
+        if (peak === 0 || peak >= targetPeak) continue
+        const gain = Math.min(1.6, targetPeak / peak)
+        for (const i of tile) data[i] = Math.round(data[i] * gain)
+      }
+    } else {
+      // A single sample mixes all four tiles, including the gaps between
+      // palmate leaflets. Allow more gain there than on individual tiles.
+      const limit = width === 1 ? 5.2 : 2.6
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] < cutoff) data[i] = Math.min(cutoff + 12, Math.round(limit * data[i]))
+      }
+    }
+  }
+}
