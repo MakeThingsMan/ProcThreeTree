@@ -236,7 +236,7 @@ export const floraLeaves = {
   'White Willow': simple(.091,'lance',23,36,.075),
   'Blackthorn': simple(.268,'obovate',9,19),
   'Dog Rose': pinnate(.428,3),
-  'Oriental Plane': {width:.613,lobes:5,depth:.655,tooth:.032},
+  'Oriental Plane': {width:.532,lobes:5,depth:.535,tooth:.032,palm:'broad',petiole:.201},
   'Carob': {...pinnate(.465,4,0,false),leafletWidth:.475},
   'European Nettle Tree': simple(.237,'pointed',4,25,.055),
   'Strawberry Tree': simple(.191,'obovate',10,24),
