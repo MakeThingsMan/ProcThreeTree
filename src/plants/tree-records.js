@@ -160,7 +160,7 @@ export const arboretum = [
   ["Fremont Cottonwood","Populus fremontii","north-america usa","riparian desert","broad",21,79,21,64,17,"furrowed","#817563","triangle",451,8,15,22,"#517631","deciduous"],
   ["Bigtooth Aspen","Populus grandidentata","north-america canada usa","forest pioneer","column",21,35,35,29,17,"lenticel","#9e987d","round",391,8,11,19,"#567a35","deciduous serrated"],
   ["Black Willow","Salix nigra","north-america usa","wetland riparian","weeping",16,53,19,58,18,"furrowed","#4d463c","lance",87,17,31,21,"#4e6a32","deciduous pendant"],
-  ["Peachleaf Willow","Salix amygdaloides","north-america canada usa","riparian floodplain","open",13,33,23,55,19,"reticulate","#755f4c","lance",132,16,24,22,"#547439","deciduous"],
+  ["Peachleaf Willow","Salix amygdaloides","north-america canada usa","riparian floodplain","open",13,33,23,55,19,"shaggy","#765444","lance",132,16,24,22,"#547439","deciduous"],
   ["American Hornbeam","Carpinus caroliniana","north-america usa","woodland shade","low",9,31,23,54,15,"smooth","#877e6e","elm",289,13,22,17,"#417337","deciduous"],
   ["Slippery Elm","Ulmus rubra","north-america canada usa","woodland riparian","vase",19,45,31,52,19,"reticulate","#805c48","elm",327,13,27,23,"#4d6c2b","deciduous serrated"],
   ["Rock Elm","Ulmus thomasii","north-america canada usa","woodland dry","column",21,52,29,33,18,"cork","#726450","elm",304,15,23,19,"#38612c","deciduous"],
