@@ -197,7 +197,7 @@ export const foliageProfiles = {
   'Persian Silk Tree': pinnate(0.43, 7, 12, false),
   'Cherry Bloom': { ...simple(0.31, 'pointed', 9, 25), bloom: 0.72 },
   Jacaranda: { ...pinnate(0.42, 8, 13, false), bloom: 0.65 },
-  'Golden Trumpet Tree': { fingers: 5, width: 0.54, bloom: 0.72 },
+  'Golden Trumpet Tree': { fingers: 5, width: 0.54, bloom: 0.72, petiolule: 0.104 },
   'Blue Spruce': spray(0.39, 15, 0.22),
   'Black Spruce': spray(0.36, 17, 0.24),
   'Norway Spruce': spray(0.38, 16, 0.27),
