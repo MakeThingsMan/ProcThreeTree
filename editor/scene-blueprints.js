@@ -1,24 +1,55 @@
-import { blueprintNodes, readBlueprints } from './scene-blueprints-runtime.js'
+import { studioNodes as blueprintNodes, blueprintNodes as portableNodes, readStudioBlueprints } from './scene-blueprints-runtime.js'
 import { blueprintCanvas, button, element, pathLabel } from './scene-blueprints-canvas.js'
-export { readBlueprints, createRuntime } from './scene-blueprints-runtime.js'
+export { readBlueprints, readStudioBlueprints, createRuntime } from './scene-blueprints-runtime.js'
 
 // Eager CSS stays in the Studio stylesheet (including the standalone HTML build).
 // Node can also import this entry point to validate saved projects.
 if (import.meta.env) import.meta.glob('./scene-blueprints.css', { eager: true })
 
-export function starterBlueprint(id, name) {
-  return readBlueprints([{ id, name, nodes: [
+const templates = {
+  Blank: [],
+  Spin: [
     { id: 'tick', type: 'tick', x: 0, y: 0, next: { then: 'spin' } },
     { id: 'delta', type: 'delta', x: 0, y: 108 },
     { id: 'spin', type: 'addTransform', x: 280, y: 0, params: { field: 'rotation', axis: 'y' }, inputs: { value: 'delta' } },
-  ] }])[0]
+  ],
+  'Blink light': [
+    { id: 'start', type: 'start', next: { then: 'timer' } },
+    { id: 'timer', type: 'startTimer', x: 280, params: { mode: 'repeat', seconds: .5 } },
+    { id: 'pulse', type: 'onTimer', y: 148, next: { then: 'blink' } },
+    { id: 'blink', type: 'toggleVisible', x: 280, y: 148 },
+  ],
+  'Timed switch': [
+    { id: 'start', type: 'start', next: { then: 'off' } },
+    { id: 'timeout', type: 'onTimer', y: 104, next: { then: 'off' } },
+    { id: 'off', type: 'setState', x: 280, params: { state: 'Off' } },
+    { id: 'hide', type: 'onEnter', y: 208, params: { state: 'Off' }, next: { then: 'hidden' } },
+    { id: 'hidden', type: 'setVisible', x: 280, y: 208, params: { visible: 0 } },
+    { id: 'space', type: 'keyDown', y: 352, next: { then: 'on' } },
+    { id: 'on', type: 'setState', x: 280, y: 352, params: { state: 'On' }, next: { then: 'timer' } },
+    { id: 'timer', type: 'startTimer', x: 560, y: 352, params: { seconds: 3 } },
+    { id: 'show', type: 'onEnter', y: 464, params: { state: 'On' }, next: { then: 'visible' } },
+    { id: 'visible', type: 'setVisible', x: 280, y: 464 },
+  ],
+  'Random turn': [
+    { id: 'press', type: 'keyDown', next: { then: 'send' } },
+    { id: 'angle', type: 'random', y: 108, params: { min: -Math.PI, max: Math.PI } },
+    { id: 'send', type: 'sendEvent', x: 280, inputs: { value: 'angle' } },
+    { id: 'receive', type: 'onEvent', y: 296, next: { then: 'turn' } },
+    { id: 'angleValue', type: 'eventValue', y: 404 },
+    { id: 'turn', type: 'setTransform', x: 280, y: 296, params: { field: 'rotation', axis: 'y' }, inputs: { value: 'angleValue' } },
+  ],
+}
+
+export function starterBlueprint(id, name, template = 'Spin') {
+  return readStudioBlueprints([{ id, name, nodes: templates[template] }])[0]
 }
 
 // One scene history command for both the shared asset and any component changes.
 export function blueprintCommand(scene, graphs, selection, id) {
   const command = {}
   if (graphs !== scene.blueprints) {
-    command.settings = { blueprints: [scene.blueprints ?? [], readBlueprints(graphs)] }
+    command.settings = { blueprints: [scene.blueprints ?? [], readStudioBlueprints(graphs)] }
   }
   const ids = new Set(selection.map((item) => item.id))
   for (const key of ['objects', 'entities']) {
@@ -84,6 +115,8 @@ function graphEditor(ctx) {
   const bar = element('div', 'bp-status')
   const status = element('span')
   status.setAttribute('role', 'status')
+  const scope = element('strong', '', 'Studio runtime only')
+  scope.title = 'This graph uses nodes not supported by the native game engine compilers.'
   const message = (text) => { status.textContent = text || 'Drag to pan · Scroll to zoom · Link matching ports · Right-click a connection port to unlink' }
   const undo = button('Undo', () => travel(past, future))
   const redo = button('Redo', () => travel(future, past))
@@ -94,8 +127,14 @@ function graphEditor(ctx) {
   const zoomIn = button('+', () => canvas.zoom(1.25))
   zoomOut.setAttribute('aria-label', 'Zoom out')
   zoomIn.setAttribute('aria-label', 'Zoom in')
-  bar.append(undo, redo, status, zoomOut, zoomLabel, zoomIn, button('Frame all', () => canvas.frame()))
-  toolbar.append(element('strong', '', 'Blueprints'), choose, button('New', () => switchGraph()),
+  bar.append(undo, redo, status, scope, zoomOut, zoomLabel, zoomIn, button('Frame all', () => canvas.frame()))
+  const create = dropdown('New blueprint from template', [
+    ['', 'New from…'], ...Object.keys(templates).map((key) => [key, key]),
+  ], '', (key) => {
+    create.value = ''
+    if (key && discard()) open(undefined, true, starterBlueprint(ctx.id(), key + ' ' + (library().length + 1), key))
+  })
+  toolbar.append(element('strong', '', 'Blueprints'), choose, create,
     button('Duplicate', duplicate), remove, name, attachLabel,
     button('Cancel', () => { if (discard()) dialog.close() }), button('Apply', apply, 'bp-apply'))
   dialog.append(toolbar, body, bar)
@@ -110,7 +149,7 @@ function graphEditor(ctx) {
     if (ctx.playing()) return
     original = library().find((g) => g.id === id)
     selection = ctx.selected()
-    graph = original ? readBlueprints([original])[0] : copy ?? starterBlueprint(ctx.id(), 'Spin ' + (library().length + 1))
+    graph = original ? readStudioBlueprints([original])[0] : copy ?? starterBlueprint(ctx.id(), 'Spin ' + (library().length + 1))
     const items = library().map((g) => [g.id, g.name])
     if (!original) items.push([graph.id, 'New blueprint'])
     options(choose, items, graph.id)
@@ -174,6 +213,7 @@ function graphEditor(ctx) {
   }
   search.oninput = fillPalette
   function paint(fit = false, keepFields = false) {
+    scope.hidden = graph.nodes.every(({ type }) => Object.hasOwn(portableNodes, type))
     undo.disabled = !past.length
     redo.disabled = !future.length
     message('')
@@ -183,7 +223,7 @@ function graphEditor(ctx) {
   function edit(nodes, id, keepFields = false) {
     let next
     try {
-      next = readBlueprints([{ ...graph, nodes }])[0]
+      next = readStudioBlueprints([{ ...graph, nodes }])[0]
     } catch (error) {
       message(error.message)
       return false
@@ -257,7 +297,7 @@ function graphEditor(ctx) {
       input.value = value
       if (typeof def === 'number') {
         input.type = 'number'
-        input.step = 'any'
+        input.step = key === 'seed' ? '1' : 'any'
       }
       input.onchange = () => {
         const v = input.type === 'number' ? input.valueAsNumber : input.value.trim()
@@ -299,6 +339,10 @@ function graphEditor(ctx) {
     if (['branch', 'setVisible', 'compare', 'visible', 'pressed'].includes(node.type)) help.push('Zero is false. Any other number is true.')
     if (node.type === 'start') help.push('Runs once on the first frame of Play.')
     if (node.type === 'tick') help.push('Runs once per frame in Play.')
+    if (node.params.timer) help.push('Timer names are local to this object. Start replaces an existing timer. Repeat fires at most once per frame. Pause freezes timers.')
+    if (node.params.machine) help.push('Each machine starts unset. Set state changes it immediately and queues Exit then Enter after this chain. Setting the same state does nothing.')
+    if (node.params.event || node.type === 'eventValue') help.push('Send event runs matching Custom event handlers on the target after this chain. Event value reads the sent number, or 0 outside a handler.')
+    if (node.type === 'random') help.push('Draws once per action. Play restarts the sequence. Shared seed matches draws across objects; per object varies them by object ID.')
     if (help.length) inspector.append(element('p', '', help.join(' ')))
     inspector.append(button('Frame node', () => canvas.frame([node])), button('Delete node', removeNode))
   }

@@ -160,12 +160,17 @@ window.addEventListener('load', async () => {
     create('Point light')
     create('Spherical wind')
     create('Empty with Blueprint')
+    const palette = [...document.querySelectorAll('dialog[open] .bp-list button')]
+    for (const label of ['Start timer', 'Enter state', 'Custom event', 'Seeded random'])
+      palette.find(button => button.textContent === label).click()
     document.querySelector('dialog[open] .bp-apply').click()
     const runtime = await save()
     check(runtime.objects.length === 4 && runtime.objects.at(-1).blueprintId === runtime.blueprints[0].id, 'Missing script')
     await reopen(runtime)
     const authored = await save()
     check(authored.objects.length === 4 && authored.blueprints.length === 1, 'Lost components on reopen')
+    check(['startTimer', 'onEnter', 'onEvent', 'random'].every(type =>
+      authored.blueprints[0].nodes.some(n => n.type === type)), 'Lost Studio nodes on reopen')
     const playback = name => el('toolbar-play').querySelector(`[aria-label="${name}"]`).click()
     playback('Play')
     await ticks(5)
