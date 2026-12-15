@@ -23,7 +23,7 @@ export const cerrado = [
     'A short scaly grey trunk supports a compact rounded crown of broad, blunt, wavy leaves.',
     canopy('Broadleaf',[6.26,.263,.297,.471,.553,21,7,.338,.665,.196],
       ['oval',.252,1.36,'#3d5a21','#9ba949'],
-      ['scaly','#928571',1.313,.824,.253],
+      ['plate','#948267',1.313,.824,.253],
       crown(.765,[.799,.946,1,.877,.474],.051,.823),simple(.308,'obovate',9,8,.092))),
   plant(1144, 'Annona crassiflora', 'Annona crassiflora', 'Cerrado woodland',
     'savanna grassland dry', 'deciduous fruiting rounded',
