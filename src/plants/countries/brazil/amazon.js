@@ -17,7 +17,7 @@ export const amazon = [
     canopy('Broadleaf',[26.6,.672,.562,.379,.423,21,7,.19,.446,.199],
       ['compound',.274,1.14,'#33572a','#a7b870'],
       ['plate','#908879',.96,1.64,.39],
-      {...crown(.86,[.847,1,.9,.815,.441],.065,.82),buttress:true},pinnate(.354,4,0,false))),
+      {...crown(.86,[.847,1,.9,.815,.441],.065,.82),buttress:true},{...pinnate(.354,4,0,false),slender:.321,stagger:.317})),
   plant(1095, 'West Indian Locust', 'Hymenaea courbaril', 'Amazon canopy',
     'seasonal forest upland woodland', 'semi-evergreen paired umbrella',
     'Each compound leaf ends in two broad blades on a short stalk above stout spreading limbs.',
