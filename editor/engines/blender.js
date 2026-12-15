@@ -8,7 +8,10 @@ export function blender({ data, programs }, templates, scene) {
   for (const [who, item] of data.items.entries()) {
     if (item.graph < 0) continue
     for (const { type, target } of programs[item.graph].steps) {
-      if (['setTransform', 'addTransform', 'setVisible', 'toggleVisible'].includes(type))
+      if (
+        target !== undefined &&
+        ['setTransform', 'addTransform', 'setVisible', 'toggleVisible'].includes(type)
+      )
         targets.add(target < 0 ? who : target)
     }
   }

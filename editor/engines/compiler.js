@@ -32,7 +32,6 @@ export function compile(scene) {
     const triggers = []
     const steps = nodes.map(({ type, params: p, inputs, next }, i) => {
       const target = p.target ? slots.get(p.target) : -1
-      if (target === undefined) throw Error(`Blueprint refers to deleted object ${p.target}.`)
       if (p.key && !keys.test(p.key))
         throw Error(
           `Key ${p.key} is not portable. Use letters, digits, arrows, Space, Enter, Tab or Escape.`,
@@ -86,6 +85,8 @@ export function emit(programs, platform) {
   const math = (name, args) =>
     `${gd ? name : cpp ? 'std::' + name : 'System.Math.' + name[0].toUpperCase() + name.slice(1)}(${args})`
   function expression({ type, target, variable, index, key, then, otherwise, args, p }) {
+    // Studio treats deleted object references as zero reads or no-op writes.
+    if (target === undefined) return blueprintNodes[type].kind === 'Value' ? '0.0' : String(then)
     const who = target < 0 ? 'who' : target
     const { a, b, value } = args
     const op = p.operation

@@ -117,12 +117,20 @@ test('all native archives contain self-contained assets, generated code and the 
   }
 })
 
-test('rejects unbound targets, unsupported keys and invalid graph links', () => {
+test('missing targets read as zero and skip writes without ending the action chain', () => {
   const scene = fixture()
   const nodes = scene.blueprints[0].nodes
   nodes[10].params.target = 'deleted'
-  assert.throws(() => compile(scene), /deleted object/)
-  nodes[10].params.target = ''
+  nodes[10].next = { then: 'move' }
+  nodes.push({ id: 'gone', type: 'visible', params: { target: 'deleted' } })
+  const source = emit(compile(scene).programs, 'unity')
+  assert.match(source, /case 10: return 6;/)
+  assert.match(source, /case 11: return 0\.0;/)
+})
+
+test('rejects unsupported keys and invalid graph links', () => {
+  const scene = fixture()
+  const nodes = scene.blueprints[0].nodes
   nodes[9].params.key = 'MetaLeft'
   assert.throws(() => compile(scene), /not portable/)
   nodes[9].next.then = 'dt'
