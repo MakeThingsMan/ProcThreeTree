@@ -198,7 +198,7 @@ function growBase(recipe) {
   const site = p.rootSite && createRootSite(p.rootSite)
   if (site) {
     site.extent = 0
-    if (!site.props.length) site.rootBuds = []
+    if (!site.props.length && !p.rootSite.ground) site.rootBuds = []
   }
   const grounded = !!site || supportsSurfaceRoots(p.species, p.habit)
   const babul = p.species === 'Babul'

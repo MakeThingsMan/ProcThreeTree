@@ -106,7 +106,8 @@ test('Studio worker transfer preserves the lowest mobile root LOD', () => {
   }
 })
 
-test('props and higher detail keep every station along the root path', () => {
+test('sculpted ground, props and higher detail keep every station along the root path', () => {
+  const ground = { reach: 4, heights: Array.from({ length: 121 }, (_, i) => i % 11 === 6 ? 0.65 : 0) }
   const rock = {
     kind: 'rock',
     width: 1.34,
@@ -119,6 +120,7 @@ test('props and higher detail keep every station along the root path', () => {
   }
   for (const [rootSite, factor] of [
     [{ ...bank, props: [rock] }, 0.003],
+    [{ ...bank, ground }, 0.003],
     [bank, 0.25],
   ]) {
     const tree = createTree(config('Weeping Willow', rootSite))
