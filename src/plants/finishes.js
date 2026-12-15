@@ -174,6 +174,7 @@ const local = {
     undersideMix: 0.38,
     youngBark: '#9d6452',
   },
+  'Norway Spruce': { bark: '#806d63', grooveScale: 0.81 },
   Ginkgo: { spots: 0.083, veins: 0.93, lichen: 0.18, bark: '#706356' },
   'Blue Spruce': { bark: '#736c70', lichen: 0.12 },
   'European Larch': { bark: '#78513d', grooveDepth: 1.26, lichen: 0.19 },
