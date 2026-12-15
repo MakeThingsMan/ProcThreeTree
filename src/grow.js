@@ -231,6 +231,9 @@ function growBase(recipe) {
   const skin = []
   const grids = [],
     tipCaps = [],
+    tipPending = [],
+    tipRims = [],
+    tipSources = [],
     joints = []
   let parent, forkFocus
   let stubStart = Infinity
@@ -615,12 +618,33 @@ function growBase(recipe) {
         }
       }
     }
-    // Reuse the last ring. Extra vertices between grids would shift the
-    // offsets used by branch picking, skeleton weights and mesh LODs.
+    // Reuse the last ring for the side strip. Tip caps are duplicated after
+    // every grid so planar UVs do not stretch the final bark band.
     if (level && (knee || tipFloor > 0.027 || id >= stubStart)) {
       tipCaps[id] = 1
       const rim = start + (extra + segments) * (sides + 1)
-      for (let s = 1; s < sides - 1; s++) wood.tri(rim, rim + s, rim + s + 1)
+      const tipDir = points[segments].clone().sub(points[max(0, segments - 1)])
+      if (tipDir.lengthSq() < 1e-12) tipDir.set(0, 1, 0)
+      else tipDir.normalize()
+      let tipU = axis.clone().addScaledVector(tipDir, -axis.dot(tipDir))
+      if (tipU.lengthSq() < 1e-12) {
+        tipU.set(1, 0, 0).addScaledVector(tipDir, -tipDir.x)
+        if (tipU.lengthSq() < 1e-12) tipU.set(0, 0, 1)
+      }
+      tipU.normalize()
+      const tipV = tipDir.clone().cross(tipU)
+      if (tipV.lengthSq() < 1e-12) tipV.set(0, 1, 0)
+      else tipV.normalize()
+      tipPending.push({
+        rim,
+        sides,
+        tipDir,
+        tipU,
+        tipV,
+        center: points[segments],
+        phase,
+        tileHeight,
+      })
     }
     if (join) fitJunction(join, start, sides, points, tileHeight, joints)
     return axisPoints
@@ -2555,15 +2579,50 @@ function growBase(recipe) {
   const detailData =
     detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch, regions) : null
   const strips = peelBark(p, wood, grids, branches)
+  // Tip faces after every grid: planar UV / tip normals, side ring untouched.
+  const tipFaceColor = new T.Color()
+  for (const tip of tipPending) {
+    const tipStart = wood.count
+    for (let s = 0; s <= tip.sides; s++) {
+      const src = tip.rim + s
+      const px = wood.pos[src * 3],
+        py = wood.pos[src * 3 + 1],
+        pz = wood.pos[src * 3 + 2]
+      const ox = px - tip.center.x,
+        oy = py - tip.center.y,
+        oz = pz - tip.center.z
+      const uLocal = ox * tip.tipU.x + oy * tip.tipU.y + oz * tip.tipU.z
+      const vLocal = ox * tip.tipV.x + oy * tip.tipV.y + oz * tip.tipV.z
+      tipFaceColor.fromArray(wood.tint, src * 3)
+      wood.vertex(
+        new V(px, py, pz),
+        tip.tipDir,
+        tip.phase + uLocal / tip.tileHeight,
+        tip.phase + vLocal / tip.tileHeight,
+        tipFaceColor,
+      )
+      tipRims.push(wood.count - 1)
+      tipSources.push(src)
+      skin[wood.count - 1] = skin[src]
+    }
+    for (let s = 1; s < tip.sides - 1; s++) wood.tri(tipStart, tipStart + s, tipStart + s + 1)
+  }
   for (const batch of [wood, foliage])
     for (let i = 0; i < batch.count * 3; i += 3) {
       const ao = 0.18 + 0.82 * Math.exp(-vox[index(batch.pos, i)] * 1.28)
       for (let k = 0; k < 3; k++) batch.tint[i + k] *= ao
     }
+  // Heartwood after AO so canopy shading does not crush the broken-wood tip.
+  const heart = [1.35, 1.05, 0.72]
+  const woodBlend = 0.58
+  for (const i of tipRims)
+    for (let k = 0; k < 3; k++)
+      wood.tint[i * 3 + k] = wood.tint[i * 3 + k] * (1 - woodBlend) + heart[k] * woodBlend
   const trunkMesh = wood.geometry()
   trunkMesh.branchLayout = branchLayout
   trunkMesh.lodGrids = Uint16Array.from(grids)
   if (tipCaps.length) trunkMesh.tipCaps = Uint8Array.from(tipCaps)
+  if (tipSources.length) trunkMesh.userData.tipSources = Uint32Array.from(tipSources)
   trunkMesh.rigLinks = Float32Array.from(branches)
   const joint = new T.BufferAttribute(new Float32Array(wood.count * 3), 3)
   for (let i = 0; i < joints.length; i += 4)

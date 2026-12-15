@@ -170,6 +170,21 @@ function bindCrown(tree, paths, wood, crown) {
       write(wood, offset, offset + sides + 1, weights)
     }
   }
+  // Broken-wood tip verts sit after every growth grid; inherit the rim weights.
+  const tipSources = tree.children[0].geometry.userData?.tipSources
+  if (tipSources?.length) {
+    const index = wood.attributes.skinIndex.array,
+      values = wood.attributes.skinWeight.array
+    const tipStart = wood.attributes.position.count - tipSources.length
+    for (let i = 0; i < tipSources.length; i++) {
+      const from = tipSources[i] * 4,
+        to = (tipStart + i) * 4
+      for (let j = 0; j < 4; j++) {
+        index[to + j] = index[from + j]
+        values[to + j] = values[from + j]
+      }
+    }
+  }
   const src = tree.children[1].geometry
   const { rigLinks: links, rigDetails: details } = src
   const vertices = src.attributes.position.count

@@ -75,15 +75,64 @@ test('tip caps stay in their grids through worker transfer, mesh reduction and s
   assert.ok(wood.tipCaps.some(Boolean))
   const grids = wood.lodGrids
   let vertices = 0,
-    triangles = 0
+    triangles = 0,
+    tipVerts = 0
   for (let i = 0; i < grids.length; i += 3) {
     const rows = grids[i],
       sides = grids[i + 1]
     vertices += (rows + 1) * (sides + 1)
-    triangles += 2 * rows * sides + (wood.tipCaps[i / 3] ? sides - 2 : 0)
+    if (wood.tipCaps[i / 3]) {
+      tipVerts += sides + 1
+      triangles += 2 * rows * sides + (sides - 2)
+    } else triangles += 2 * rows * sides
   }
-  assert.equal(vertices, wood.attributes.position.count)
+  assert.equal(vertices + tipVerts, wood.attributes.position.count)
   assert.equal(triangles * 3, wood.index.count)
+  // Broken-wood tips: duplicated rim after grids gets planar UVs / flat normals.
+  const tipSources = wood.userData.tipSources
+  assert.ok(tipSources?.length)
+  assert.equal(tipSources.length, tipVerts)
+  const tipStart = wood.attributes.position.count - tipSources.length
+  let cappedTips = 0
+  let tipCursor = tipStart
+  let cursor = 0
+  for (let i = 0; i < grids.length; i += 3) {
+    const rows = grids[i],
+      sides = grids[i + 1]
+    const ring = sides + 1
+    const start = cursor
+    cursor += (rows + 1) * ring
+    if (!wood.tipCaps[i / 3]) continue
+    cappedTips++
+    const rim = start + rows * ring
+    const tipN = new Vector3().fromBufferAttribute(wood.attributes.normal, tipCursor)
+    assert.ok(tipN.length() > 0.9)
+    let uMin = Infinity,
+      uMax = -Infinity,
+      vMin = Infinity,
+      vMax = -Infinity
+    for (let s = 0; s <= sides; s++) {
+      assert.equal(tipSources[tipCursor - tipStart + s], rim + s)
+      const n = new Vector3().fromBufferAttribute(wood.attributes.normal, tipCursor + s)
+      assert.ok(tipN.dot(n) > 0.98, 'tip normals stay flat across the duplicated rim')
+      const u = wood.attributes.uv.getX(tipCursor + s)
+      const v = wood.attributes.uv.getY(tipCursor + s)
+      uMin = Math.min(uMin, u)
+      uMax = Math.max(uMax, u)
+      vMin = Math.min(vMin, v)
+      vMax = Math.max(vMax, v)
+      const color = new Vector3().fromBufferAttribute(wood.attributes.color, tipCursor + s)
+      assert.ok(color.x > color.z, 'tip tint stays warmer than cool bark')
+      assert.ok(color.x > 0.7, 'tip tint stays light like broken heartwood')
+    }
+    // Side ring keeps radial normals / cylindrical UVs — no stretch band.
+    const sideN = new Vector3().fromBufferAttribute(wood.attributes.normal, rim)
+    assert.ok(Math.abs(tipN.dot(sideN)) < 0.9, 'side rim stays separate from the tip face')
+    assert.ok(uMax - uMin < 2.5, 'tip U stays planar, not a cylindrical unwrap sweep')
+    assert.ok(vMax - vMin < 2.5, 'tip V stays planar, not a cylindrical unwrap sweep')
+    tipCursor += ring
+  }
+  assert.ok(cappedTips > 0)
   const game = createMeshLOD(tree, 0.12)
   const bark = game.children[0].geometry
   const index = bark.index.array
