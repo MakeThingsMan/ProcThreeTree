@@ -425,14 +425,14 @@ export function boleRadius(form, start, t) {
   return (0.99 - 0.26 * t) * (1 - 0.965 * crown ** 0.87)
 }
 
-function gumScaffold(p, form, trunk, { at, limb, radial, crownRand }) {
+function gumScaffold(p, form, trunk, { at, limb, radial, gumRadius, crownRand }) {
   const h = p.height,
     span = p.spread * h,
     split = Math.min(0.85, p.start / form.height),
     phase = crownRand() * 2 * Math.PI,
     gap = (0.17 + 0.17 * crownRand()) * 2 * Math.PI
   const r = () => 2 * crownRand() - 1
-  const leaders = [{ path: trunk, angle: phase, radius: 0.24, weight: form.basal ? 0.36 : 0.9 }]
+  const leaders = [{ path: trunk, angle: phase, weight: form.basal ? 0.36 : 0.9 }]
   const count = Math.min(form.arms + Math.floor(3 * crownRand()) - 1, p.branches - 1)
   for (let k = 0; k < count; k++) {
     const rank = k / count
@@ -450,9 +450,10 @@ function gumScaffold(p, form, trunk, { at, limb, radial, crownRand }) {
     delta.x += p.lean * delta.y
     const radius = form.basal
       ? 0.41 + 0.25 * strength
-      : Math.min(0.49 * strength, boleRadius(form, p.start, t) * 0.68)
-    const path = limb(base, delta, p.radius * radius, 18, 16, 1, -0.076 * form.bend, 0.073)
-    leaders.push({ path, angle, radius: radius * 0.55, weight: strength })
+      : Math.min(0.69 * strength, boleRadius(form, p.start, t) * 0.73)
+    const endRatio = 0.073
+    const path = limb(base, delta, p.radius * radius, 18, 16, 1, -0.076 * form.bend, endRatio)
+    leaders.push({ path, angle, radius, endRatio, weight: strength })
   }
 
   // An offset fork takes over the crown while the old leader's tip tapers out.
@@ -463,10 +464,11 @@ function gumScaffold(p, form, trunk, { at, limb, radial, crownRand }) {
     const delta = radial(angle).multiplyScalar(span * (0.092 + 0.088 * crownRand()))
     delta.y = h * (0.89 + 0.058 * crownRand()) - base.y
     delta.x += p.lean * delta.y
-    const radius = Math.min(0.38, boleRadius(form, p.start, t) * 0.73)
-    const path = limb(base, delta, p.radius * radius, 13, 16, 1, -0.096 * form.bend, 0.044)
+    const radius = Math.min(0.47, boleRadius(form, p.start, t) * 0.73)
+    const endRatio = 0.044
+    const path = limb(base, delta, p.radius * radius, 13, 16, 1, -0.096 * form.bend, endRatio)
     leaders[0].weight = 0.5
-    leaders.push({ path, angle, radius: radius * 0.51, weight: 0.9 + 0.66 * crownRand() })
+    leaders.push({ path, angle, radius, endRatio, weight: 0.9 + 0.66 * crownRand() })
   }
 
   const counts = leaders.map(() => 0)
@@ -480,7 +482,7 @@ function gumScaffold(p, form, trunk, { at, limb, radial, crownRand }) {
   }
   return (i) => {
     const { slot, order } = slots[i]
-    const { path, angle, weight, radius } = leaders[slot]
+    const { path, angle, weight, radius, endRatio } = leaders[slot]
     const u = (order + 0.56 + 0.26 * r()) / counts[slot]
     const start = slot ? (form.fill ? 0.29 : 0.43) : split + 0.31 * (1 - split)
     const t = start + (1 - start) * u
@@ -495,7 +497,9 @@ function gumScaffold(p, form, trunk, { at, limb, radial, crownRand }) {
     const edge = Math.min(1, Math.hypot(base.x - p.lean * base.y, base.z) / span)
     const available = Math.max(h * 0.026, h * (0.96 - 0.22 * edge) - base.y)
     const rise = Math.min(available, reach * (0.36 + 0.68 * p.lift + 0.33 * r()))
-    return { base, direction, reach, rise, edge, radius: radius * (1.29 - 0.77 * t), gum: true }
+    const parent = slot ? gumRadius(radius, t, 1, endRatio) : boleRadius(form, p.start, t)
+    const collar = (parent * (0.38 + 0.1 * weight)) / 1.28
+    return { base, direction, reach, rise, edge, radius: collar, gum: true }
   }
 }
 

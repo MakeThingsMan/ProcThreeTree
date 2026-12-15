@@ -158,6 +158,65 @@ test('gum leaves hang and flower heads face upwards on the seeded shoots', () =>
   assert.equal(foliageProfile({ ...recipe, leafForm: 'oval' }).blade, undefined)
 })
 
+test('gum branch collars step down from thick leaders to wiry terminal shoots', () => {
+  const { wood, foliage } = grow({ species: 'River Red Gum', seed: 42 })
+  try {
+    const { lodGrids: grids, rigLinks: links } = wood
+    const points = wood.attributes.position
+    const first = []
+    const center = new Float64Array(3)
+    function ringRadius(id, row) {
+      const i = id * 3
+      const sides = grids[i + 1]
+      const start = first[id] + (links[i + 2] + row) * (sides + 1)
+      center.fill(0)
+      for (let j = start; j < start + sides; j++) {
+        center[0] += points.getX(j) / sides
+        center[1] += points.getY(j) / sides
+        center[2] += points.getZ(j) / sides
+      }
+      let radius = 0
+      for (let j = start; j < start + sides; j++)
+        radius += Math.hypot(
+          points.getX(j) - center[0],
+          points.getY(j) - center[1],
+          points.getZ(j) - center[2],
+        )
+      return radius / sides
+    }
+    let offset = 0
+    let largest = 0
+    let shoots = 0
+    for (let i = 0; i < grids.length; i += 3) {
+      const id = i / 3
+      first.push(offset)
+      offset += (grids[i] + 1) * (grids[i + 1] + 1)
+      const level = grids[i + 2]
+      if (!level || links[i] < 0) continue
+      const segments = grids[i] - links[i + 2]
+      const base = ringRadius(id, 0)
+      assert.ok(ringRadius(id, Math.ceil(segments * 0.75)) < base * 0.43, `limb ${id} taper`)
+      if (level === 1) largest = Math.max(largest, base)
+      if (level === 2) {
+        const parentId = links[i]
+        const row = links[i + 1] * (grids[parentId * 3] - links[parentId * 3 + 2])
+        const lower = ringRadius(parentId, Math.floor(row))
+        const upper = ringRadius(parentId, Math.ceil(row))
+        assert.ok(base < (lower + (upper - lower) * (row % 1)) * 0.81, `fork ${id} collar`)
+      }
+      if (level === 3) {
+        assert.ok(base < 0.009)
+        shoots++
+      }
+    }
+    assert.ok(largest > 0.42)
+    assert.ok(shoots > 100)
+  } finally {
+    wood.dispose()
+    foliage.dispose()
+  }
+})
+
 test('shedding bark is periodic, follows the bark source and yields to a manual finish', () => {
   const noise = noiseSource(34)
   for (const species of Object.keys(eucalypts)) {

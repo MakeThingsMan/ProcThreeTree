@@ -188,6 +188,13 @@ function growBase(recipe) {
   if (drawnTrunk) p.radius *= drawnTrunk.width
   const sketchAxes = p.branchSketch ? [] : null
   const form = p.habit === 'pollarded' ? null : australianCrowns[p.species]
+  const gumCrown = !drawnTrunk && !!form?.adultLength
+  const gumRadius = (radius, t, level, endRatio = 0) => {
+    const collar = level < 3 ? 1 + 0.28 * Math.exp(-t * 15) : 1
+    const floor = max(0.01, min(0.5, p.tipRadius ?? 0.027))
+    const taper = floor + (1 - floor) * pow(1 - t, level === 1 ? 1.12 : level === 2 ? 1.28 : 1.45)
+    return radius * (endRatio + (1 - endRatio) * collar * taper)
+  }
   const site = p.rootSite && createRootSite(p.rootSite)
   if (site) site.extent = 0
   const grounded = !!site || supportsSurfaceRoots(p.species, p.habit)
@@ -448,6 +455,8 @@ function growBase(recipe) {
           : tipFloor + (1 - tipFloor) * pow(1 - t, level ? 0.86 : oak ? 0.89 : 0.76))
       if (form && !level) rad = radius * boleRadius(form, p.start, t)
       if (endRatio) rad = radius * endRatio + rad * (1 - endRatio)
+      if (gumCrown && level && level <= 3 && !guide && !landing)
+        rad = gumRadius(radius, t, level, endRatio)
       if (knee) {
         // A flared base and irregular shoulder round off a cypress knee
         // independently of the tip radius chosen for canopy branches.
@@ -1685,7 +1694,7 @@ function growBase(recipe) {
   const bough =
     !drawnTrunk &&
     form &&
-    scaffold(p, form, trunk, { at, limb, radial, r, crownRand: random(p.seed + 31543) })
+    scaffold(p, form, trunk, { at, limb, radial, r, gumRadius, crownRand: random(p.seed + 31543) })
   const offset = r() * PI
   for (let i = 0; !drawnTrunk && i < p.branches; i++) {
     // A different sequence from the whorl angle avoids removing a whole
@@ -2209,10 +2218,9 @@ function growBase(recipe) {
       if (swept) forkDir.x += extension * 0.64
       // Limit the collar without drawing an extra random number per fork.
       const forkWant = radius * (0.46 - 0.26 * v)
-      const forkRad = Math.min(
-        forkWant,
-        childOriginCap(taperRadius(radius, tAttach, 1, p.tipRadius ?? 0.027)),
-      )
+      const forkRad = fork?.gum
+        ? childOriginCap(gumRadius(radius, tAttach, 1), f === forks - 1 ? 0.66 : 0.42)
+        : Math.min(forkWant, childOriginCap(taperRadius(radius, tAttach, 1, p.tipRadius ?? 0.027)))
       const branch = limb(anchor, forkDir, forkRad, 6, 7, 2, willow ? 0.23 : -0.047 + r() * 0.13)
       if (babul || hingot || jujube) {
         // Babul has two pale stipular spines at each node. Hingot bears
@@ -2330,10 +2338,9 @@ function growBase(recipe) {
         // A branching shoot carries foliage right to its end.
         // Leave a woody tip instead of tapering this support to a point.
         const shootWant = max(conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale, radius * 0.061)
-        const shootRad = Math.min(
-          shootWant,
-          childOriginCap(taperRadius(forkRad, q, 2, p.tipRadius ?? 0.027)),
-        )
+        const shootRad = fork?.gum
+          ? min(0.002 + 0.005 * len, gumRadius(forkRad, q, 2) * (added ? 0.24 : 0.36))
+          : min(shootWant, childOriginCap(taperRadius(forkRad, q, 2, p.tipRadius ?? 0.027)))
         const shoot = limb(
           origin,
           step,
