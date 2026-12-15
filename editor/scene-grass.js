@@ -2,6 +2,7 @@ import * as T from 'three'
 import { foliageMips } from '../src/foliage-mips.js'
 import { grassPresets } from '../src/ground.js'
 import { plantKind } from '../src/plants/catalog.js'
+import { resolveSpecies } from '../src/plants/names.js'
 import { paintGrassPatch } from '../src/plants/paint.js'
 import { random, rules } from '../src/rules.js'
 import { tones } from './scene-landscape.js'
@@ -28,7 +29,8 @@ export function readGrass(grass = [], terrain) {
   const assets = new Set()
   return Array.from(grass, (row) => {
     if (!Array.isArray(row) || row.length !== 5) throw Error('Invalid grass patch.')
-    const [x, z, asset, seed, scale] = row
+    const [x, z, name, seed, scale] = row
+    const asset = resolveSpecies(name)
     if (
       !containsGround(terrain, x, z) ||
       !grassAssets.has(asset) ||
@@ -40,7 +42,7 @@ export function readGrass(grass = [], terrain) {
       assets.add(asset).size > maxAssets
     )
       throw Error('Invalid grass placement.')
-    return [...row]
+    return [x, z, asset, seed, scale]
   })
 }
 

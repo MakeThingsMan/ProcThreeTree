@@ -39,6 +39,14 @@ test('grass strokes are seed-stable, idempotent and undoable, with a validated r
   delete file.grass
   assert.deepEqual(readScene(file).grass, [])
 })
+test('draft Michigan grass patches reopen with canonical names and unchanged placements', () => {
+  const file = packScene(newScene())
+  file.grass = [[1, -2, 'Little Bluestem (Michigan)', 137, 1.2], [0, 0, 'Little Bluestem', 431, 1]]
+  const scene = readScene(file)
+  assert.deepEqual(scene.grass, [[1, -2, 'Little Bluestem', 137, 1.2], file.grass[1]])
+  assert.deepEqual(readScene(packScene(scene)).grass, scene.grass)
+  assert.ok(!grassAssets.has('Little Bluestem (Michigan)'))
+})
 test('all grass profiles produce four populated cutouts with distance mips', () => {
   for (const id of grassAssets.keys()) {
     const map = patchAtlas(grassPresets[id] ?? rules({ species: id, detail: 'closeup' }), 256)
