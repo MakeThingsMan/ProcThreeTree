@@ -221,7 +221,7 @@ export const arboretum = [
   ["Japanese Stewartia","Stewartia pseudocamellia","asia japan","garden forest","oval",11,27,29,37,17,"mottled","#a97f60","ovate",308,8,12,18,"#40602b","deciduous flowering"],
   ["Japanese Pagoda Tree","Styphnolobium japonicum","asia china","urban garden","broad",19,52,23,61,17,"furrowed","#6d5e52","compound",336,6,0,26,"#345c2d","deciduous flowering"],
   ["Golden Rain Tree","Koelreuteria paniculata","asia china","urban dry","dome",10,33,22,57,16,"furrowed","#92826f","compound",388,6,0,34,"#557535","deciduous flowering yellow"],
-  ["Empress Tree","Paulownia tomentosa","asia china","woodland garden","open",14,48,26,55,14,"fine","#84745f","cordate",479,9,0,39,"#5a7f38","deciduous opposite flowering purple"],
+  ["Empress Tree","Paulownia tomentosa","asia china","woodland garden","open",14,48,26,55,14,"reticulate","#82786b","cordate",479,9,0,39,"#5a7f38","deciduous opposite flowering purple"],
   ["Dove Tree","Davidia involucrata","asia china","mountain forest","dome",14,38,26,46,17,"scaly","#806e5e","cordate",404,11,24,23,"#496d36","deciduous flowering showy"],
   ["Chinese Tulip Tree","Liriodendron chinense","asia china","mountain forest","tower",23,53,35,39,21,"reticulate","#786b5b","tulip",537,7,0,27,"#487433","deciduous"],
   ["Chinese Sweetgum","Liquidambar formosana","asia china","forest subtropical","tower",24,59,34,41,19,"cork","#6b5c4e","star",519,3,54,22,"#42632e","deciduous autumn"],
