@@ -11,8 +11,8 @@ const families = {
   ribbon: 'Tasmanian Blue Gum|Mountain Ash Eucalypt',
   furrowed: 'Ghaf Tree',
   plate: 'Mulga',
-  box: 'Yellow Box|Jarrah|Desert Oak|Red Mangrove|Loop-root Mangrove',
-  cork: 'Cork Oak|Coast Banksia|Pau-terra|Holm Oak|Bur Oak',
+  box: 'Yellow Box|Jarrah|Red Mangrove|Loop-root Mangrove',
+  cork: 'Desert Oak|Cork Oak|Coast Banksia|Pau-terra|Holm Oak|Bur Oak',
   block:
     'Black Tupelo|Black Alder|Flowering Dogwood|Valley Oak|Longleaf Pine|Ponderosa Pine|Jack Pine|Maritime Pine|Italian Stone Pine',
   scroll: 'Broad-leaved Paperbark|Andean Polylepis|Strawberry Tree|Himalayan Birch',
