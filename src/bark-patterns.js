@@ -230,7 +230,7 @@ export function structure(type, field, settings) {
         }
         if (pattern === 'Red Maple') {
           // Older trunks break into long grey plates with scattered horizontal lenticels.
-          const seam = cells(x + 0.008 * chip, y, period(19), period(4))
+          const seam = ridge(x * period(19) + 0.82 * grain + 0.27 * chip + 0.09 * grit)
           const crack = cut(seam, 0.22) * clamp(0.57 - 0.91 * drift + 0.59 * grain + 0.46 * chip)
           channel = 0.094 * dash + crack
           lift = 0.12 * cut(seam - 0.24, 0.24) + 0.17 * grain
