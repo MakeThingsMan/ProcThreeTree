@@ -72,7 +72,7 @@ export const atlantic = [
     'Dark red fruit hangs below glossy pairs of pointed leaves on a loosely branched small tree.',
     canopy('Broadleaf',[6.45,.162,.214,.399,.593,16,6,.245,.539,.254],
       ['citrus',.203,1.05,'#275932','#991931'],
-      ['lace','#9d7454',.598,.82,.215],
+      ['mottled','#996344',.598,.82,.215],
       crown(.825,[.812,.958,1,.728,.416],.044,.874),simple(.238,'pointed',8,0,.075),{arrangement:'opposite'})),
   plant(1127, 'Purple Glory Tree', 'Pleroma granulosum', 'Atlantic Forest edge',
     'rainforest gap edge', 'evergreen purple flowering',
