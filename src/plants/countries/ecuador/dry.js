@@ -52,7 +52,7 @@ export const dry = [
     canopy('Broadleaf',[12.55,.452,.264,.589,.447,15,7,.357,.658,.236],
       ['compound',.287,.952,'#48542a','#b4ba70'],
       ['plate','#746355',1.303,1.183,.174],
-      crown(.79,[.834,.976,1,.689,.249],.089,.762),pinnate(.32,4))),
+      crown(.79,[.834,.976,1,.689,.249],.089,.762),{...pinnate(.32,4),slender:.346,terminalWidth:.209})),
   plant(1382, 'Yellow Cordia', 'Cordia lutea', 'Pacific dry forest',
     'dry coastal scrub', 'yellow flowers rounded leaves',
     'Clusters of yellow fluted blooms sit just above thick round leaves on a wide spreading bush.',
