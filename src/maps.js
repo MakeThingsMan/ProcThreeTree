@@ -488,7 +488,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const flower = mixed && variant >= 2
       let pollen = 0
       if (form === 'cordate' || (!flower && p.shape === 'redbud')) {
-        const pointedHeart = profile.blade === 'Eastern Redbud' || profile.blade === 'Small-leaved Lime'
+        const pointedHeart =
+          profile.blade === 'Eastern Redbud' ||
+          profile.blade === 'Small-leaved Lime' ||
+          profile.pointedHeart
         const vertical = (f - 0.24) * (pointedHeart ? 1.46 : 1.27)
         const a = Math.atan2(signed, vertical)
         const rad = Math.hypot(signed, vertical)
