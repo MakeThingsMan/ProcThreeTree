@@ -180,6 +180,8 @@ test('menu and inspector commands, bake history, stale fallback, Play changes an
   const world = new T.Scene()
   const shadowMap = { enabled: false }
   Object.assign(ctx, {
+    pack: () => scene,
+    sceneByteLimit: Infinity,
     inspector: element(),
     world,
     renderer: { shadowMap },
@@ -219,6 +221,15 @@ test('menu and inspector commands, bake history, stale fallback, Play changes an
   await api.bake()
   const baked = scene.lighting
   assert.ok(baked.bake.data.length)
+  ctx.sceneByteLimit = new Blob([JSON.stringify(scene)]).size - 1
+  const command = lastCommand
+  await api.bake()
+  assert.equal(lastCommand, command)
+  assert.equal(scene.lighting, baked)
+  ctx.sceneByteLimit++
+  await api.bake()
+  assert.notEqual(lastCommand, command)
+  ctx.sceneByteLimit = Infinity
   function draw(expectBake) {
     api.beforeRender()
     assert.equal(shadowMap.enabled, true)

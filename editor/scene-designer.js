@@ -8,7 +8,7 @@ import { modelInstances } from './scene-models.js'
 import { landscape } from './scene-landscape.js'
 import { brushes } from './scene-brushes.js'
 import { treeSite } from './scene-terrain.js'
-import { newScene, readScene, packScene, sceneHistory, selectEntities } from './scene-document.js'
+import { newScene, readScene, packScene, sceneByteLimit, sceneHistory, selectEntities } from './scene-document.js'
 import { sceneComponents } from './scene-components.js'
 import { createRuntime } from './scene-blueprints-runtime.js'
 import { materialRecipe } from './scene-materials.js'
@@ -186,6 +186,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       invalidate()
     },
     pack: () => packScene(scene),
+    sceneByteLimit,
     async ready() {
       let task
       do {

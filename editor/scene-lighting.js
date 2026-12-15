@@ -450,6 +450,9 @@ export function install(ctx) {
         ctx.notify('Lighting inputs changed during the bake. Bake again to update the terrain.')
         return
       }
+      const packed = { ...ctx.pack(), lighting: { ...lighting(), bake: result } }
+      if (new Blob([JSON.stringify(packed)]).size > ctx.sceneByteLimit)
+        throw Error('The lightmap would exceed the scene save limit. Remove assets and try again.')
       change({ bake: result })
       ctx.notify('Baked terrain lighting at ' + result.resolution + ' × ' + result.resolution)
     } catch (error) {
