@@ -45,7 +45,7 @@ export const caatinga = [
     canopy('Flowering',[6.18,.167,.095,.371,.779,16,6,.398,.613,.123],
       ['bloom',.203,1.043,'#536631','#ffc62c'],
       ['fine','#8b7961',1.15,.812,.182],
-      crown(.846,[.709,.939,1,.787,.377],-.052,.975),{...pinnate(.347,3,4,false),compound:true,bloom:.327})),
+      crown(.846,[.709,.939,1,.787,.377],-.052,.975),{...pinnate(.347,3,4,false),divided:true,compound:true,bloom:.327})),
   plant(1171, 'Leopard Tree', 'Libidibia ferrea', 'Caatinga dry forest',
     'seasonal woodland dry', 'semi-evergreen mottled yellow',
     'Large pale and dark bark patches run up a smooth branching trunk below fine foliage and yellow flowers.',
