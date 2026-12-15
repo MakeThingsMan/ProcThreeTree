@@ -185,7 +185,7 @@ export const arboretum = [
   // European woodland
   ["Turkish Hazel","Corylus colurna","europe","woodland urban","cone",17,47,21,37,23,"cork","#827866","cordate",413,9,28,19,"#4b7029","deciduous serrated"],
   ["Grey Alder","Alnus incana","europe","riparian mountain","oval",16,31,26,39,21,"smooth","#918d83","ovate",352,11,26,17,"#51713e","deciduous silver"],
-  ["Italian Alder","Alnus cordata","europe mediterranean","mountain urban","column",19,42,27,34,21,"lenticel","#7a6857","cordate",379,8,24,18,"#335a24","deciduous glossy"],
+  ["Italian Alder","Alnus cordata","europe mediterranean","mountain urban","column",19,42,27,34,21,"lenticel","#777769","cordate",379,8,24,18,"#335a24","deciduous glossy"],
   ["White Beam","Sorbus aria","europe uk","woodland mountain","oval",11,31,24,41,17,"smooth","#877967","ellipse",333,12,21,18,"#507438","deciduous silver"],
   ["Wild Service Tree","Sorbus torminalis","europe","woodland dry","dome",16,48,29,47,18,"scaly","#6a594c","maple",411,5,33,21,"#47632e","deciduous"],
   ["Service Tree","Sorbus domestica","europe mediterranean","dry woodland","broad",14,46,24,55,16,"block","#786858","compound",287,7,0,28,"#506e32","deciduous"],
