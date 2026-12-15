@@ -326,6 +326,15 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       alpha = (f > 0 && f < 1 && x < outline) || stem ? 1 : 0
       if (profile.blade === 'English Oak' && !stem && f < 0.042 * exp(-x * 7)) alpha = 0
       if (form === 'notched' && f > 0.965 - 0.093 * exp(-x * 11)) alpha = 0
+      if (profile.wedge) {
+        // Wedge-shaped pinnae end in a ragged, oblique edge.
+        const tip =
+          0.855 +
+          0.097 * signed +
+          0.028 * sin(29 * signed + variant) +
+          0.024 * sin(53 * signed + 2 * variant)
+        alpha = stem || (f > 0 && f < tip && x < 0.15 + 0.86 * f) ? 1 : 0
+      }
       const rib = exp(-x * 66)
       if (profile.blade === 'English Oak')
         lateral = f - 0.12 * x + (0.17 * side + 0.083 * variant + 0.074 * sin(16 * f + variant)) / ribs

@@ -321,6 +321,8 @@ export function foliageProfile(p) {
     profile.blade = donor
     if (shape === 'frond' || shape === 'lance') profile.petiole = 0.027
   }
+  if (native && donor === 'Iriartea deltoidea' && (!p.leafForm || p.leafForm === 'native'))
+    profile.wedge = true
   if (native && petioles[donor] && (!p.leafForm || p.leafForm === 'native')) {
     profile.blade = donor
     profile.petiole = petioles[donor]
