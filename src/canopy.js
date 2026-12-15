@@ -18,7 +18,7 @@ const offset = (p, axis, distance) => p.clone().addScaledVector(axis, distance)
 // The original grid stays at the front of the vertex buffer for LOD sampling.
 // Only the index buffer changes for the selected sprays. This also avoids a
 // second material, a second draw, or advancing either of the growth RNGs.
-export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
+export function detailCanopy(p, crown, count, stride, Batch, regions = [], bladeTriangles = crown.triangles) {
   const data = { bladeStride: stride }
   // Score the exposed face from the elevated foliage inspection angle.
   const inspection = p.leafImages && p.species === 'Sassafras (Michigan)'
@@ -47,7 +47,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
     s = new V(),
     normal = new V()
   const edge = new V()
-  const originalTris = crown.triangles / count
+  const originalTris = bladeTriangles / count
   for (let i = 0; i < count; i++) {
     const k = i * stride
     const tile = tileAt(k)
@@ -216,6 +216,11 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
       if (dst < i * step) crown.idx.copyWithin(dst, i * step, (i + 1) * step)
       dst += step
     }
+  // Dogwood fruit follows the uniform cards and must not enter their stride.
+  if (bladeTriangles < crown.triangles) {
+    crown.idx.copyWithin(dst, bladeTriangles * 3, crown.triangles * 3)
+    dst += (crown.triangles - bladeTriangles) * 3
+  }
   for (const key of ['leafRange', 'organRange']) if (data[key]) data[key][0] += dst
   const g = detail.geometry()
   g.computeVertexNormals()

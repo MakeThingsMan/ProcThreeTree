@@ -2570,6 +2570,7 @@ function growBase(recipe) {
     }
   }
   // Append after all blades so their frame offsets and RNG stay unchanged.
+  const bladeTriangles = foliage.triangles
   if (cymes) {
     const first = foliage.count
     const { tube, bead } = surfaces(foliage, { height: 1 })
@@ -2606,7 +2607,7 @@ function growBase(recipe) {
         vox[i] += 0.86 * (vox[j] * 0.4 + 0.15 * (vox[j - 1] + vox[j + 1] + vox[j - N] + vox[j + N]))
       }
   const detailData =
-    detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch, regions) : null
+    detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch, regions, bladeTriangles) : null
   const strips = peelBark(p, wood, grids, branches)
   for (const batch of [wood, foliage])
     for (let i = 0; i < batch.count * 3; i += 3) {

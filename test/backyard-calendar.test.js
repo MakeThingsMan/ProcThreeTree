@@ -4,7 +4,20 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readProject } from '../editor/projects.js'
-import { grow, planForest } from '../src/index.js'
+import { createForestModel, grow, planForest } from '../src/index.js'
+
+test('July dogwood fruit keeps complete triangles in the backyard close-up atlas', () => {
+  const tree = createForestModel({
+    species: 'Pagoda Dogwood', seed: 636310, detail: 'closeup', phenology: { day: 196 },
+  })
+  try {
+    const crown = tree.children[1].geometry
+    assert.equal(crown.index.count % 3, 0)
+    assert.ok(crown.meshlets)
+  } finally {
+    tree.dispose()
+  }
+})
 
 const project = JSON.parse(readFileSync(new URL('../docs/beds/oudolf-backyard.json', import.meta.url)))
 test('backyard calendar keeps the survey and dates every active model', () => {
