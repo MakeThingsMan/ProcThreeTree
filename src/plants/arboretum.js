@@ -58,6 +58,7 @@ const bladeDetails = {
   'White Ash': { slender: 0.277, tooth: 0.036 },
   'Green Ash': { slender: 0.322, tooth: 0.092 },
   'Black Ash': { slender: 0.327, tooth: 0.108 },
+  'Pumpkin Ash': { slender: 0.32, tooth: 0.049 },
 }
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
