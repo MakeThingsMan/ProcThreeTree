@@ -62,7 +62,7 @@ export const eucalypts = {
   'Red Tingle': g(forest, 0.11, 4.5),
   Wandoo: g(crooked, 0.12, 2.8),
   'Coral Gum': g(dense, 0.12),
-  'Salmon Gum': g(form(4, 0.8, 0.52, 0.13, 0.61), 0.1),
+  'Salmon Gum': g(form(4, 0.8, 0.52, 0.13, 0.61), 0.1, 2.55),
   'Sugar Gum': g(forest, 0.12),
   'Red Flowering Gum': g(form(5, 0.78, 0.41, 0.35, 0.76, { fill: true }), 0.14),
   'Lemon-scented Gum': g(tall, 0.17),
