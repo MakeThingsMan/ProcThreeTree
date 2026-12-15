@@ -27,7 +27,7 @@ const records = [
  tree(28507,[12,.312,.176,.388,.62,23,8,.215,.41,.16],['oval',.211,1.63,'#1e5128','#ba743e'],['fine','#836a55',.77,.68,.31]),
  crown(.91,[.63,.86,1,.74,.21],.09,.94),simple(.283,'pointed',11),{venation:'marginal',undersideMix:.32}],
  [['Silver Wattle','Acacia dealbata','Broadleaf','australia oceania','temperate woodland mountain','evergreen silver bipinnate'],
- tree(95984,[13,.272,.253,.526,.61,16,7,.58,.7,.21],['compound',.391,1.22,'#618678','#c8d69a'],['lenticel','#796f63',.85,.79,.23]),
+ tree(95984,[13,.272,.253,.526,.61,16,7,.58,.7,.21],['compound',.391,1.22,'#618678','#c8d69a'],['smooth','#796f63',.85,.79,.23]),
  crown(.78,[.87,1,.88,.71,.35],.12,.81),pinnate(.355,9,11,false),{leafTwist:.16,organ:'flower',organColour:'#ffdc49',organDensity:.092,organSize:.36}],
  [['Paperbark Maple','Acer griseum','Broadleaf','asia china','mountain woodland garden','deciduous autumn peeling copper'],
  tree(75739,[8.8,.226,.21,.48,.72,17,8,.535,.79,.14],['compound',.249,1.24,'#426732','#b9b452'],['scroll','#a45332',.97,.75,.064]),
