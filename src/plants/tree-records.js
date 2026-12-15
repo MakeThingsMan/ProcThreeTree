@@ -267,7 +267,7 @@ export const arboretum = [
   ["African Tulip Tree","Spathodea campanulata","africa","tropical forest","vase",19,51,27,47,18,"fine","#756859","compound",395,6,0,35,"#31572a","evergreen opposite flowering orange showy"],
   ["Natal Mahogany","Trichilia emetica","africa south-africa","coastal forest","dome",16,49,22,52,19,"fine","#816858","compound",387,4,0,31,"#24512b","evergreen glossy"],
   ["African Blackwood","Dalbergia melanoxylon","africa","savanna dry","low",7,28,13,55,13,"plate","#666053","compound",313,5,0,22,"#45623a","deciduous"],
-  ["Leadwood","Combretum imberbe","africa south-africa","savanna dry","twisted",13,53,27,52,16,"block","#8c8779","ellipse",295,7,0,16,"#708269","semi-evergreen opposite silver"],
+  ["Leadwood","Combretum imberbe","africa south-africa","savanna dry","twisted",13,53,27,52,16,"block","#8c8779","oblong",230,7,0,16,"#708269","semi-evergreen opposite silver"],
   ["African Wild Fig","Ficus sycomorus","africa","riparian savanna","broad",18,89,16,73,21,"mottled","#a3916c","ovate",396,8,4,25,"#567937","semi-evergreen edible"],
   ["Weeping Boer-bean","Schotia brachypetala","africa south-africa","woodland savanna","dome",12,48,19,54,17,"fine","#7b685d","even",365,5,0,23,"#315e37","evergreen flowering red"],
   ["Shea Tree","Vitellaria paradoxa","africa","savanna dry","dome",11,54,24,55,14,"block","#52493e","obovate",269,13,0,24,"#587332","deciduous"],
