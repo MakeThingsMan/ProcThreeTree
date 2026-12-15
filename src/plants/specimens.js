@@ -39,7 +39,7 @@ const records = [
  tree(67154,[8,.262,.21,.619,.7,14,8,.424,.67,.33],['lance',.225,1.38,'#426622','#b9cd64'],['satin','#9d422d',.49,.72,.048]),
  crown(.74,[.86,1,.96,.76,.4],.15,1.22),simple(.185,'lance',16,29,.075),{roughness:.29,scars:.09,margin:'serrate'}],
  [['Lacebark Pine','Pinus bungeana','Conifer','asia china','mountain woodland','evergreen needles white-bark patches'],
- tree(43056,[16,.446,.26,.453,.41,26,7,.38,.58,.15],['pine',.227,1.27,'#245136','#87ad56'],['lace','#c3bda6',.64,.87,.085]),
+ tree(43056,[16,.446,.26,.453,.41,26,7,.38,.58,.15],['pine',.227,1.27,'#245136','#87ad56'],['mottled','#a3a398',.5,1.34,.085]),
  crown(.93,[.75,1,.91,.76,.34],.072,.64,false,7),spray(.41,7,.52,3),{weathering:.27}],
  [['American Persimmon','Diospyros virginiana','Broadleaf','north-america usa','woodland floodplain temperate','deciduous edible orange'],
  tree(23850,[14,.374,.295,.426,.63,18,8,.31,.65,.28],['oval',.269,1.22,'#406329','#a5c254'],['block','#524b42',1.84,.72,.19]),
