@@ -11,7 +11,7 @@ levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
 tools = ue.AssetToolsHelpers.get_asset_tools()
 base = "/Game/TreeGrove"
-if ue.EditorAssetLibrary.does_directory_exist(base):
+if ue.get_editor_subsystem(ue.EditorAssetSubsystem).does_directory_exist(base):
     raise RuntimeError("Move the existing TreeGrove folder before importing another level.")
 
 
