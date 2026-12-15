@@ -220,6 +220,11 @@ dialog .list > p { padding: 14px }
   .button { margin-left: 4px; padding: 7px 11px; font-size: 13px }
   .near { flex-direction: column }
 }
+/* Keep the logo alone. Font widths vary too much for the name to fit everywhere. */
+@media (max-width: 375px) {
+  .brand { font-size: 0 }
+  .brand b { display: none }
+}
 @media print {
   header, nav, .toc, .near, .edit, .code button { display: none }
   .layout { display: block }
