@@ -88,7 +88,7 @@ export const arboretum = [
   ["Mountain Maple","Acer spicatum","north-america canada usa","mountain forest","low",6,15,19,58,15,"fine","#78654c","maple",554,3,43,21,"#5e8438","deciduous opposite"],
   ["Black Maple","Acer nigrum","north-america canada usa","woodland riparian","tower",25,69,31,49,20,"furrowed","#484642","maple",526,3,34,26,"#456535","deciduous opposite pendant"],
   ["Chalk Maple","Acer leucoderme","north-america usa","dry woodland","oval",10,26,24,42,18,"smooth","#b8b3a8","maple",517,5,56,16,"#517632","deciduous opposite"],
-  ["Bigtooth Maple","Acer grandidentatum","north-america usa","mountain dry","twisted",11,36,23,55,16,"scaly","#7d7260","maple",562,5,52,18,"#536f2b","deciduous autumn opposite"],
+  ["Bigtooth Maple","Acer grandidentatum","north-america usa","mountain dry","twisted",11,36,23,55,16,"furrowed","#7e7267","maple",562,5,52,18,"#536f2b","deciduous autumn opposite"],
   ["Fullmoon Maple","Acer japonicum","asia japan","woodland mountain","broad",9,29,22,63,16,"smooth","#84705e","maple",582,9,51,19,"#658535","deciduous opposite"],
   ["Korean Maple","Acer pseudosieboldianum","asia korea","forest mountain","vase",9,26,24,57,18,"fine","#726154","maple",561,9,62,17,"#517728","deciduous opposite"],
   ["Trident Maple","Acer buergerianum","asia china","woodland urban","dome",12,34,26,47,19,"scaly","#927058","maple",493,3,45,17,"#466c2a","deciduous opposite"],
