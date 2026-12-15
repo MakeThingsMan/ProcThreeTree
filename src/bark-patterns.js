@@ -63,6 +63,7 @@ const nativeBark = {
   Ginkgo: 'reticulate',
   'Norway Spruce': 'scaly',
   'Black Spruce': 'scaly',
+  'Norfolk Island Pine': 'scaly',
   'Blue Spruce': 'scaly',
   'European Larch': 'scaly',
   'Japanese Larch': 'scaly',
@@ -312,6 +313,7 @@ export function structure(type, field, settings) {
       }
       case 'Norway Spruce':
       case 'Black Spruce':
+      case 'Norfolk Island Pine':
       case 'Blue Spruce': {
         const plate = cells(x + 0.018 * chip, y + 0.012 * grain, period(17), period(13))
         const scale = noise(x, y, period(31), period(42)) + 0.21 * chip + 0.07 * grit
