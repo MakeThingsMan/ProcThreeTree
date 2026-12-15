@@ -62,7 +62,11 @@ body.sceneDesigner main:is(.hide-bottom,.maximized) #sceneAssets { display: none
 .dockSearch input { width: 100%; color: var(--ink); outline: 0 }
 .dockSearch input::placeholder { color: var(--muted) }
 #sceneAssets .dockSearch { width: min(33%, 300px); margin: 0 }
-.sceneRoot { background: var(--well); padding: 5px 9px; font-weight: 600 }
+.sceneRoot { background: var(--well); padding: 4px; font-weight: 600; flex-shrink: 0 }
+body.sceneDesigner #sceneRoot { flex: 1; min-width: 0; justify-content: start }
+#sceneTitle, #sceneName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#sceneRoot svg { flex-shrink: 0; color: var(--accent) }
+#sceneInspector [hidden] { display: none !important }
 #sceneEntities,.dockScroll,#sceneFolders,#scenePrefabs { min-height: 0; overflow: auto; overscroll-behavior: contain }
 #sceneEntities { padding-bottom: 10px }
 .scenePanel summary { padding: 0 9px; height: 25px; gap: 6px; font-size: 12px; font-weight: 490; letter-spacing: normal; background: none; margin: 0; border: none }
@@ -150,12 +154,12 @@ body.sceneDesigner #sceneTools { top: 45px; flex-direction: column; padding: 2px
 body.sceneDesigner #sceneTools button { width: 30px; height: 30px; padding: 0 }
 body.sceneDesigner #sceneTools svg { width: 17px; height: 17px }
 #sceneHint { bottom: 10px; margin: 0; font-size: 11px; padding: 4px 8px; pointer-events: none; max-width: calc(100% - 24px) }
-body.sceneDesigner #sceneCompass { position: absolute; top: 42px; right: 9px; width: 90px; height: 100px; background: none; pointer-events: none }
-body.sceneDesigner #sceneCompass button { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; min-height: 19px; width: 19px; font-weight: 670; font-size: 11px; background: #b64142; color: white; pointer-events: auto; box-shadow: 0 1px 3px #0003 }
-body.sceneDesigner #sceneCompass button:nth-child(2) { background: #458744 }
-body.sceneDesigner #sceneCompass button:nth-child(3) { background: #326ece }
-body.sceneDesigner #sceneCompass button:last-child { left: 50%; top: 92%; width: auto; border-radius: 3px; background: var(--float); color: var(--ink); font-weight: 500 }
-#sceneCompass::before { position: absolute; content:''; inset: 34px 36px auto; height: 18px; background: #eee; transform: rotate(30deg) skew(-10deg); box-shadow: 3px 3px #8c9299 }
+body.sceneDesigner #sceneCompass { position: absolute; top: 42px; right: 12px; width: 74px; aspect-ratio: 1; background: none; pointer-events: none; isolation: isolate }
+body.sceneDesigner #sceneCompass :is(span,svg) { width: 100%; height: 100% }
+body.sceneDesigner #sceneCompass button { position: absolute; transform: translate(-50%, -50%); pointer-events: auto }
+body.sceneDesigner #sceneCompass button:not(:last-child) { width: 24px; height: 24px; min-height: 0; border-radius: 50%; color: transparent; background: none; box-shadow: none; border: none }
+body.sceneDesigner #sceneCompass button:not(:last-child):hover { outline: 1px solid var(--ink) }
+body.sceneDesigner #sceneCompass button:last-child { left: 50%; top: calc(100% + 16px); background: var(--float); color: var(--ink); box-shadow: 0 1px 3px #0003 }
 #sceneMarquee { position: absolute; z-index: 5; pointer-events: none; border: 1px solid var(--accent); background: color-mix(in srgb,var(--accent) 18%,transparent) }
 #sceneRecipeBar:not([hidden]) { position: absolute; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; z-index: 12; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); background: var(--base); border: 1px solid var(--line); border-radius: 6px; padding: 10px }
 @media (max-width: 940px) {

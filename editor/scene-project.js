@@ -1,7 +1,9 @@
+import { plantedRecipe } from './scene-terrain.js'
 import { assetThumbnail } from './library.js'
 import { readProject, maxProjectFileSize } from './projects.js'
 import { savedTrees } from './scene-recovery.js'
 import { encodeModel } from './scene-models.js'
+import { defaultAnimator } from './scene-animator.js'
 import { packScene, sceneByteLimit } from './scene-document.js'
 import { rules } from '../src/rules.js'
 import { svg } from './icons.js'
@@ -11,7 +13,37 @@ const library = 'Asset Library'
 const mime = 'application/x-treegen-prefab'
 export const assetName = (p) => p.name ?? p.recipe.species
 
-export function sceneProject({ trees, current, history, notify, id, models, place, selection }) {
+function placedSources(scene, entities, copySettings = false) {
+  const prefabs = new Map(scene.prefabs.map((p) => [p.id, p]))
+  const items = new Map()
+  for (const e of entities) {
+    const p = prefabs.get(e.prefab)
+    if (e.override) items.set(e.override, { key: 'override-' + e.id, recipe: e.override })
+    else if (e.treeSeed != null) {
+      const key = `${p.id}/${e.treeSeed}`
+      if (!items.has(key))
+        items.set(key, {
+          key,
+          name: `${assetName(p)} · ${e.treeSeed}`,
+          recipe: plantedRecipe(e, p.recipe),
+        })
+    } else items.set(p.id, copySettings && p.model ? { ...p, components: e.components } : p)
+  }
+  return [...items.values()]
+}
+
+export function sceneProject({
+  trees,
+  current,
+  history,
+  notify,
+  id,
+  models,
+  place,
+  selection,
+  select,
+  editable,
+}) {
   const byName = new Map(trees.map((t) => [t.name, t]))
   const cards = $('scenePrefabs'),
     folders = $('sceneFolders'),
@@ -61,17 +93,8 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
   function sources(scene) {
     if (folder === 'Saved Trees') return saved
     if (folder === 'Prefabs' || folder === 'Imports')
-      return scene.prefabs.filter((p) => !!p.imported === (folder === 'Imports'))
-    if (folder === 'In scene') {
-      const prefabs = new Map(scene.prefabs.map((p) => [p.id, p]))
-      const items = new Map()
-      for (const e of scene.entities) {
-        const p = prefabs.get(e.prefab)
-        if (e.override) items.set(e.override, { key: 'override-' + e.id, recipe: e.override })
-        else items.set(p.id, p)
-      }
-      return [...items.values()]
-    }
+      return scene.prefabs.filter((p) => (folder === 'Imports' ? p.imported : !p.imported || p.model))
+    if (folder === 'In scene') return placedSources(scene, scene.entities)
     return trees
       .filter(
         (t) =>
@@ -149,12 +172,7 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
   }
   function selected() {
     if (chosen.size) return [...chosen.values()]
-    const scene = current(),
-      byId = new Map(scene.prefabs.map((p) => [p.id, p]))
-    const distinct = new Map()
-    for (const e of selection())
-      distinct.set(e.override ?? e.prefab, e.override ? { recipe: e.override } : byId.get(e.prefab))
-    return [...distinct.values()]
+    return placedSources(current(), selection(), true)
   }
   function resolve(sources, copy = false) {
     const scene = current(),
@@ -178,7 +196,13 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
         suffix = 1
       while (names.has(name)) name = base + ' ' + ++suffix
       names.add(name)
-      const p = { id: id(), name, ...(recipe ? { recipe } : { model: source.model }) }
+      const p = {
+        id: id(),
+        name,
+        ...(recipe ? { recipe } : { model: source.model }),
+        ...(source.wood && { wood: source.wood }),
+      }
+      if (source.components) p.components = structuredClone(source.components)
       prefabs.push([null, p])
       return p
     })
@@ -206,7 +230,18 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
     clear()
     add()
   }
-  async function importFiles(files) {
+  function placement(prefab, point) {
+    return {
+      id: id(),
+      prefab: prefab.id,
+      position: point.toArray(),
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+      ...(prefab.components && { components: structuredClone(prefab.components) }),
+    }
+  }
+  async function importFiles(files, point) {
+    if (!editable()) return
     const serial = generation,
       prefabs = [],
       assets = []
@@ -222,9 +257,10 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
         const p = { id: id(), imported: true, name }
         if ((budget -= file.size) < 0) throw Error('Choose fewer files.')
         if (/\.glb$/i.test(file.name)) {
-          if (file.size > 12 * 1024 ** 2) throw Error('Choose a static GLB up to 12 MiB.')
+          if (file.size > 12 * 1024 ** 2) throw Error('Choose an embedded GLB up to 12 MiB.')
           const data = encodeModel(new Uint8Array(await file.arrayBuffer()))
-          await models.load(data)
+          const model = await models.load(data)
+          if (model.clips.length) p.components = { animator: defaultAnimator() }
           p.model = data
         } else {
           if (!/\.json$/i.test(file.name) || file.size > maxProjectFileSize)
@@ -233,7 +269,7 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
           if (!byName.has(project.species)) throw Error('Choose a tree recipe.')
           p.recipe = rules(project)
         }
-        if (generation !== serial) return
+        if (generation !== serial || !editable()) return
         prefabs.push(p)
       }
       const scene = current()
@@ -248,15 +284,27 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
         }
         p.model = byData.get(p.model)
       }
+      const placed = point ? prefabs.map((p) => placement(p, point)) : []
       const next = {
         ...scene,
+        entities: [...scene.entities, ...placed],
         prefabs: [...scene.prefabs, ...prefabs],
         models: [...scene.models, ...assets],
       }
-      if (next.prefabs.length > 512 || new Blob([JSON.stringify(packScene(next))]).size > sceneByteLimit)
+      if (
+        next.entities.length > 20000 ||
+        next.models.length > 512 ||
+        next.prefabs.length > 512 ||
+        new Blob([JSON.stringify(packScene(next))]).size > sceneByteLimit
+      )
         throw Error('These imports exceed the scene save limit.')
-      history.run({ models: assets.map((m) => [null, m]), prefabs: prefabs.map((p) => [null, p]) })
-      browse('Imports')
+      history.run({
+        models: assets.map((m) => [null, m]),
+        prefabs: prefabs.map((p) => [null, p]),
+        entities: placed.map((e) => [null, e]),
+      })
+      browse(prefabs.every((p) => p.model) ? 'Prefabs' : 'Imports')
+      if (placed.length) select(placed.map((e) => e.id))
     } catch (error) {
       notify('Import failed: ' + error.message)
     } finally {
@@ -300,9 +348,12 @@ export function sceneProject({ trees, current, history, notify, id, models, plac
   }
   return {
     open,
+    placement,
+    importFiles,
     refresh,
     changed(command) {
-      if (folder === 'In scene' || (command.prefabs?.length && ['Prefabs', 'Imports'].includes(folder))) refresh()
+      if (folder === 'In scene' || (command.prefabs?.length && ['Prefabs', 'Imports'].includes(folder)))
+        refresh()
     },
     clear,
     resolve,

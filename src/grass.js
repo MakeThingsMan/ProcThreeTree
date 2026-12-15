@@ -12,13 +12,18 @@ export function grassGeometry(input = {}, single = false) {
   const p = groundSettings(input)
   const [budget, blades, steps] = budgets[p.quality]
   const n = single ? 1 : Math.floor(Math.sqrt(Math.min(budget, p.size * p.size * p.density)))
-  const max = n * n * blades,
-    capacity = max * (2 * steps + 1)
+  const max = n * n * blades
+  const triangleLimit = budget * blades * (2 * steps - 1)
+  // Spend spare triangles on folded midribs and longer arcs, not extra overdraw.
+  const folded = p.quality !== 'mobile' && max * (4 * (steps + 2) - 2) <= triangleLimit
+  const rows = folded ? steps + 2 : steps
+  const stride = folded ? 3 : 2
+  const capacity = max * (stride * rows + 1)
   const pos = new Float32Array(capacity * 3),
     nor = new Float32Array(capacity * 3),
     color = new Float32Array(capacity * 3)
   const uv = new Float32Array(capacity * 2),
-    index = new (capacity > 65534 ? Uint32Array : Uint16Array)(max * (2 * steps - 1) * 3)
+    index = new (capacity > 65534 ? Uint32Array : Uint16Array)(max * (stride - 1) * (2 * rows - 1) * 3)
   const green = new T.Color(p.green),
     tips = new T.Color(p.tips),
     straw = new T.Color('#cfaa60'),
@@ -49,14 +54,17 @@ export function grassGeometry(input = {}, single = false) {
       const a = angle + j * 2.399963 + rand() * 0.39,
         dx = Math.cos(a),
         dz = Math.sin(a)
-      const length = patchHeight * (0.66 + rand() * 0.6) * (1 - (0.21 * j) / blades)
+      const outer = j / blades
+      const length = patchHeight * (0.68 + rand() * 0.64) * (1 - outer ** 2 * 0.52)
       const width = p.width * (0.33 + rand() * 0.35)
       const bend = p.bend * (0.28 + 0.81 * rand() + (0.29 * j) / blades)
       const twist = (rand() - 0.5) * 1.74,
         slant = rand() * 0.16
       const x0 = x + spread * dx * rand(),
         z0 = z + spread * dz * rand()
-      const dry = single ? p.dryness : clamp(sample.dry + (rand() - 0.5) * p.variation * 0.61)
+      const dry = clamp(
+        (single ? p.dryness : sample.dry) + ((rand() - 0.5) * 0.61 + outer ** 4 * 0.58) * p.variation,
+      )
       const shade = 1 + p.variation * (rand() - 0.5) * 0.57
       root
         .copy(green)
@@ -64,28 +72,34 @@ export function grassGeometry(input = {}, single = false) {
         .multiplyScalar(shade)
       tip.copy(tips).lerp(dryTips, dry).multiplyScalar(shade)
       const start = v
-      for (let row = 0; row <= steps; row++) {
-        const f = row / steps
+      for (let row = 0; row <= rows; row++) {
+        const f = row / rows
         const along = length * f * (slant + bend * f * 0.74),
           y = length * f * (1 - bend * bend * f * f * 0.33)
-        const half = width * (1 - f ** 1.28),
+        const half = width * (1 - f ** 1.62) * (0.68 + 0.38 * Math.sin(Math.PI * f)),
           side = a + twist * f
         const sx = -Math.sin(side),
           sz = Math.cos(side)
-        const slope = 0.38 + bend * f
-        const inv = 1 / Math.sqrt(1 + slope * slope)
+        const slope = 0.24 + slant + 1.48 * bend * f
+        const rise = 1 - 0.9 * bend * bend * f * f
         c.copy(root)
           .lerp(tip, f * f * 0.9)
           .multiplyScalar(0.19 + 0.84 * Math.sqrt(f))
-        for (let h = -1; h <= (row === steps ? -1 : 1); h += 2) {
+        for (let col = 0; col < (row === rows ? 1 : stride); col++) {
+          const h = row === rows ? 0 : (2 * col) / (stride - 1) - 1
+          const fold = folded ? 0.41 : 0.21
+          const ridge = folded ? Math.abs(h) * fold * half : 0
           const q = v * 3
-          pos[q] = x0 + dx * along + sx * half * h
+          pos[q] = x0 + dx * along + sx * half * h - Math.cos(side) * ridge
           pos[q + 1] = y
-          pos[q + 2] = z0 + dz * along + sz * half * h
-          nor[q] = -dx * inv
+          pos[q + 2] = z0 + dz * along + sz * half * h - Math.sin(side) * ridge
+          const nx = -Math.cos(side) * rise - sx * h * fold
+          const nz = -Math.sin(side) * rise - sz * h * fold
+          const inv = 1 / Math.hypot(nx, slope, nz)
+          nor[q] = nx * inv
           nor[q + 1] = slope * inv
-          nor[q + 2] = -dz * inv
-          const tint = h === 1 ? 1.08 : 0.92
+          nor[q + 2] = nz * inv
+          const tint = h === 0 ? 1.19 : 0.94 + h * 0.085
           color[q] = c.r * tint
           color[q + 1] = c.g * tint
           color[q + 2] = c.b * tint
@@ -93,17 +107,18 @@ export function grassGeometry(input = {}, single = false) {
           uv[v * 2 + 1] = f
           v++
         }
-        if (row) {
-          const b = start + 2 * (row - 1)
-          index[k++] = b
-          index[k++] = b + 1
-          index[k++] = b + 2
-          if (row < steps) {
+        if (row)
+          for (let col = 0; col < stride - 1; col++) {
+            const b = start + stride * (row - 1) + col
+            index[k++] = b
             index[k++] = b + 1
-            index[k++] = b + 3
-            index[k++] = b + 2
+            index[k++] = row === rows ? v - 1 : b + stride
+            if (row < rows) {
+              index[k++] = b + 1
+              index[k++] = b + stride + 1
+              index[k++] = b + stride
+            }
           }
-        }
       }
       count++
     }

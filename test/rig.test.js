@@ -116,14 +116,21 @@ test('winter, shrubs, stem patches, rigid assets and invalid budgets', () => {
     assert.throws(() => createTreeRig(bare, { maxBones }), RangeError)
   rig.dispose()
   bare.dispose()
-  for (const species of ['Common Hazel', 'Wood Millet', 'Yellow Flag Iris', 'Moso Bamboo']) {
-    const tree = createTree({ species, resolution: 128, detail: 'closeup' })
+  for (const [species, detail = 'closeup'] of [
+    ['Common Hazel'],
+    ['Wood Millet', 'balanced'],
+    ['Wood Millet'],
+    ['Yellow Flag Iris'],
+    ['Moso Bamboo'],
+  ]) {
+    const tree = createTree({ species, resolution: 128, detail })
     const rig = createTreeRig(tree, { maxBones: 32 })
     validate(rig)
     assert.equal(rig.skeleton.bones.length, species === 'Common Hazel' ? 32 : 6, species)
     if (species === 'Wood Millet') {
       const { geometry } = rig.getObjectByName('leaf')
-      assert.equal(rig.stats.triangles, tree.stats.triangles * 5)
+      // Only the flat cards need extra cross-sections to bend at the stem joints.
+      assert.equal(rig.stats.triangles, tree.stats.triangles * (detail === 'balanced' ? 5 : 1))
       assert.equal(new Set(geometry.attributes.skinIndex.array).size, 6)
     }
     assert.ok(rig.children.at(-1).geometry.attributes.skinIndex.array.some((i) => i > 0))

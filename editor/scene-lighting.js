@@ -419,6 +419,7 @@ export function install(ctx) {
     const selected = ctx.selected()
     const object = selected.length === 1 && Object.hasOwn(types, selected[0].kind) ? selected[0] : null
     inspectLight(component, object, ctx)
+    environment.details.hidden = !ctx.sceneSelected()
     fields.replaceChildren()
     field(fields, 'Fog', 'fog', lighting(), change)
     if (fog) {

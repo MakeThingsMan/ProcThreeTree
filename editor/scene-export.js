@@ -6,7 +6,7 @@ import { sceneGLB, scenePrototypes } from './scene-export-glb.js'
 import { makeManifest } from './engines/manifest.js'
 import { godot } from './engines/godot.js'
 import { blender } from './engines/blender.js'
-import { unity, unreal } from './engines/game.js'
+import { sceneFolders, unity, unreal } from './engines/game.js'
 import { readTargets } from './scene-export-player.js'
 import playerSource from './scene-export-player.js?raw'
 
@@ -77,6 +77,42 @@ through runtime.js and use the keyboard bindings configured in the project.
 // Only Studio's trusted bundle goes into the module. User data stays in JSON.
 const engines = { Godot: godot, Unity: unity, Unreal: unreal, Blender: blender }
 
+function componentFiles(scene, platform, modelFor) {
+  const files = {}
+  if (!scene.models.length) return { files, note: '' }
+  const prefabs = scene.prefabs.filter((p) => p.model)
+  const ids = new Set(prefabs.map((p) => p.id))
+  const sources = scene.models.map(({ id, data }, i) => {
+    const path = `sources/Model${i}.glb`
+    files[path] = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+    const prefab = prefabs.find((p) => p.model === id)
+    const model = prefab && modelFor?.(prefab.id)
+    return {
+      id, path,
+      pivot: model?.pivot.toArray(),
+      clips: model?.clips.map(({ name, duration, sourceIndex }) => ({ name, duration, sourceIndex })),
+    }
+  })
+  const placements = scene.entities
+    .filter((e) => ids.has(e.prefab))
+    .map(({ id, prefab, components }) => ({ id, prefab, components }))
+  const animator = platform === 'Blender' ? 'manual-action' : 'manual-binding'
+  files['components.json'] = strToU8(
+    JSON.stringify({ version: 1, platform, animator, sources, prefabs, placements }),
+  )
+  const note = `
+Imported model components
+${platform} uses static poses. Original GLBs, including rigs and clips, are in sources/.
+Use components.json to match placement IDs to prefab defaults and source model IDs.
+Placement components are complete, not overrides. No animator means static.
+Replace the static model under its placement, offset the GLB by minus its pivot
+in glTF space, and bind clips[animator.clip].sourceIndex in the original GLB
+at the given speed and loop setting. Clip indices are zero-based.
+${platform === 'Blender' ? 'Import the source GLB and select its Action manually. Animator playback is not baked.' : 'The generated runtime does not bind Animator automatically.'}
+`
+  return { files, note }
+}
+
 export async function sceneArchive(ctx, player = playerSource, platform = 'Web') {
   if (typeof ctx.runtimeSource !== 'string' || !ctx.runtimeSource.trim())
     throw Error('The blueprint runtime is missing from this Studio build.')
@@ -87,6 +123,7 @@ export async function sceneArchive(ctx, player = playerSource, platform = 'Web')
   const json = strToU8(JSON.stringify(packed))
   if (json.byteLength > sceneByteLimit) throw Error('Project exceeds the scene save limit.')
   const validated = readScene(packed)
+  const components = componentFiles(validated, platform, ctx.modelFor)
   const scene = ctx.current()
   const targets = readTargets(packed)
   for (const item of [...scene.entities, ...(scene.objects ?? [])]) {
@@ -97,6 +134,7 @@ export async function sceneArchive(ctx, player = playerSource, platform = 'Web')
   if (scene.blueprints?.length && scene.blueprints.length !== packed.blueprints?.length)
     throw Error('The packed project is missing blueprints.')
   const assets = {
+    platform,
     forest: ctx.forest(),
     props: ctx.props(),
     terrain: ctx.terrain(),
@@ -104,25 +142,35 @@ export async function sceneArchive(ctx, player = playerSource, platform = 'Web')
     baked: ctx.baked?.(),
     bakeMaterial: ctx.bakeMaterial,
   }
+  const clusters = validated.quality.lod?.mode === 'meshlets'
+  const conversion = !clusters ? '' : platform === 'Unreal'
+    ? '\nMeshlets only: the importer requests Nanite for tree static meshes. Use a Nanite-capable project and opaque or masked materials. Unreal rebuilds its own clusters.\n'
+    : `\nMeshlets only: procedural trees use indexed groups of adjacent meshlets in ${platform}, not hardware mesh shaders. No TreeGen LOD swaps or billboards. Props and terrain are unchanged.\n`
   if (platform !== 'Web') {
     if (!Object.hasOwn(engines, platform)) throw Error('Unknown export target.')
-    const { files, models } = await scenePrototypes(scene, assets)
-    const manifest = makeManifest(validated, models, assets.camera, { keyboard: platform !== 'Blender' })
+    const { files: prototypes, models, levels } = await scenePrototypes(scene, assets)
+    const folder = sceneFolders[platform] ?? ''
+    const files = Object.fromEntries(
+      Object.entries(prototypes).map(([name, data]) => [folder + name, data]),
+    )
+    const manifest = makeManifest(validated, models, assets.camera, { levels, keyboard: platform !== 'Blender' })
     const generated = engines[platform](manifest, ctx.templates, validated)
-    for (const [name, text] of Object.entries(generated)) files[name] = strToU8(text)
-    files['manifest.json'] = strToU8(JSON.stringify(manifest.data))
-    files['scene.json'] = json
+    for (const [name, text] of Object.entries(generated)) files[name] = typeof text === 'string' ? strToU8(text) : text
+    files[folder + 'manifest.json'] = strToU8(JSON.stringify(manifest.data))
+    files[folder + 'scene.json'] = json
     files['README.txt'] = strToU8(
-      generated['README.txt'] +
+      generated['README.txt'] + conversion +
         `
 
-Extract to a fresh folder. Reopen scene.json in TreeGen Studio to edit the project.
+Reopen ${folder}scene.json in TreeGen Studio to edit the project.
 GLB prototypes use the exported quality, static fitted roots and baked material maps.
-Terrain is a coloured mesh. Rebuild lighting in the destination editor; Studio
-lightmaps, per-instance tints, LOD switching and shader graphs are not converted.
-`,
+Terrain is a coloured mesh. Studio light levels are converted to this engine. Baked
+lightmaps and shader graphs are not converted. Linear leaf tints are in manifest.json.
+Pixel and 360° modes include three mesh levels per tree with calibrated pixel thresholds.
+Default mode exports one mesh per tree prototype, not Studio's billboard cache.
+` + components.note,
     )
-    return zipSync(files, { level: 1 })
+    return zipSync({ ...files, ...components.files }, { level: 1 })
   }
   const glb = await sceneGLB(scene, assets)
   return zipSync(
@@ -135,7 +183,8 @@ lightmaps, per-instance tints, LOD switching and shader graphs are not converted
       'lighting.js': strToU8(ctx.sources.lighting),
       'runtime.js': strToU8('const factory =\n' + ctx.runtimeSource + '\nexport default factory\n'),
       'index.html': strToU8(page),
-      'README.txt': strToU8(instructions),
+      'README.txt': strToU8(instructions + conversion + components.note),
+      ...components.files,
     },
     { level: 0 },
   )
@@ -178,7 +227,9 @@ export function install(ctx) {
       ctx.notify('Preparing scene export…')
       const zip = await sceneArchive(ctx, playerSource, platform)
       download(zip, platform === 'Web' ? 'TreeGen-Scene.zip' : `TreeGen-${platform}.zip`)
-      ctx.notify(`${platform} scene exported. Unzip and follow README.txt.`)
+      const manual = ctx.current().entities.some((item) => item.components?.animator?.enabled)
+      ctx.notify(manual ? `${platform} exported with static poses. See README.txt to bind animations.` :
+        `${platform} scene exported. Unzip and follow README.txt.`)
     } catch (error) {
       ctx.notify('Scene export failed: ' + error.message)
     } finally {

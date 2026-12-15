@@ -2,10 +2,155 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { blueprintCommand, createRuntime, readBlueprints, starterBlueprint } from '../editor/scene-blueprints.js'
 import * as standalone from '../editor/scene-blueprints-runtime.js'
+import { newScene, packScene, readScene } from '../editor/scene-document.js'
 
 const graph = (nodes) => ({ id: 'graph', name: 'Example', nodes })
 const object = (id) => ({ id, blueprintId: 'graph', position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] })
 const event = (type, then) => ({ id: type, type, next: { then } })
+
+test('editable example graphs run from Start and Space, and a second press extends the switch', () => {
+  const keys = new EventTarget()
+  const press = () => {
+    for (const type of ['keydown', 'keyup']) keys.dispatchEvent(Object.assign(new Event(type), { code: 'Space' }))
+  }
+  const names = ['Timed switch', 'Blink light', 'Random turn', 'Blank']
+  const blueprints = names.map((name, i) => starterBlueprint('g' + i, name, name))
+  const objects = blueprints.map(({ id }) => ({ ...object(id), blueprintId: id }))
+  const [lamp, blink, turn] = objects
+  const runtime = createRuntime({ objects, blueprints }, keys)
+  runtime.tick(0, 0)
+  assert.equal(lamp.hidden, true)
+  press()
+  runtime.tick(.5, .5)
+  assert.equal(blink.hidden, true)
+  assert.equal(lamp.hidden, false)
+  assert.notEqual(turn.rotation[1], 0)
+  press()
+  runtime.tick(2, 1.5)
+  runtime.tick(4, 2)
+  assert.equal(lamp.hidden, false)
+  runtime.tick(5, 1)
+  assert.equal(lamp.hidden, true)
+})
+
+test('named timers coalesce long frames, retain phase, stop and restart without wall clocks', () => {
+  const owner = object('a'), keys = new EventTarget()
+  const nodes = [
+    event('start', 'repeat'), event('keyUp', 'repeat'), event('keyDown', 'stop'),
+    { id: 'repeat', type: 'startTimer', params: { mode: 'repeat', seconds: .1 } },
+    { id: 'stop', type: 'stopTimer' },
+    event('onTimer', 'move'), { id: 'move', type: 'addTransform' },
+    event('tick', 'track'), { id: 'active', type: 'timerActive' },
+    { id: 'track', type: 'setTransform', params: { axis: 'z' }, inputs: { value: 'active' } },
+  ]
+  const runtime = createRuntime({ objects: [owner], blueprints: [graph(nodes)] }, keys)
+  runtime.tick(.35, .35)
+  assert.deepEqual(owner.position, [1, 0, 1])
+  runtime.tick(.4, .05)
+  runtime.tick(100, 0)
+  assert.equal(owner.position[0], 2)
+  keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Space' }))
+  runtime.tick(100, 0)
+  runtime.tick(101, 1)
+  assert.deepEqual(owner.position, [2, 0, 0])
+  keys.dispatchEvent(Object.assign(new Event('keyup'), { code: 'Space' }))
+  runtime.tick(102, 1)
+  runtime.tick(102.1, .1)
+  assert.deepEqual(owner.position, [3, 0, 1])
+})
+
+test('one-shot timer and named state machines survive scene reload, not Stop', () => {
+  const scene = newScene()
+  scene.objects = [{ ...object('lamp'), name: 'Lamp', kind: 'empty' }]
+  scene.blueprints = [graph([
+    event('start', 'idle'), { id: 'idle', type: 'setState', next: { then: 'timer' } },
+    { id: 'timer', type: 'startTimer' }, event('onTimer', 'active'),
+    { id: 'active', type: 'setState', params: { state: 'Active' }, next: { then: 'again' } },
+    { id: 'again', type: 'setState', params: { state: 'Active' } },
+    event('onExit', 'reset'), { id: 'reset', type: 'setTransform', params: { value: 8 } },
+    { ...event('onEnter', 'add'), params: { state: 'Active' } },
+    { id: 'add', type: 'addTransform', inputs: { value: 'check' } },
+    { id: 'check', type: 'isState', params: { state: 'Active' } },
+    { ...event('onTimer', 'count'), id: 'second' }, { id: 'count', type: 'addTransform', params: { axis: 'y' } },
+  ])]
+  const saved = readScene(JSON.parse(JSON.stringify(packScene(scene))))
+  for (let i = 0; i < 2; i++) {
+    const clone = structuredClone(saved)
+    const runtime = createRuntime(clone)
+    runtime.tick(.9, .9)
+    assert.deepEqual(clone.objects[0].position, [0, 0, 0])
+    runtime.tick(1, .1)
+    runtime.tick(2, 1)
+    assert.deepEqual(clone.objects[0].position, [9, 1, 0])
+    runtime.dispose()
+  }
+  assert.deepEqual(saved.objects[0].position, [0, 0, 0])
+})
+
+test('directed events carry their own payload through nested sends and ignore missing targets', () => {
+  const a = object('a'), b = { ...object('b'), blueprintId: 'listener' }
+  const sender = graph([
+    event('start', 'send'),
+    { id: 'send', type: 'sendEvent', params: { target: 'b', value: 12 }, next: { then: 'missing' } },
+    { id: 'missing', type: 'sendEvent', params: { target: 'gone' } },
+  ])
+  const receiver = { ...graph([
+    event('onEvent', 'forward'),
+    { id: 'forward', type: 'sendEvent', params: { event: 'copy' }, inputs: { value: 'payload' }, next: { then: 'move' } },
+    { id: 'move', type: 'setTransform', params: { value: 5 } },
+    { id: 'payload', type: 'eventValue' },
+    { ...event('onEvent', 'add'), id: 'copy', params: { event: 'copy' } },
+    { id: 'add', type: 'addTransform', inputs: { value: 'payload' } },
+  ]), id: 'listener' }
+  createRuntime({ objects: [a], entities: [b], blueprints: [sender, receiver] }).tick(0, 0)
+  assert.equal(a.position[0], 0)
+  assert.equal(b.position[0], 17)
+})
+
+test('recursive custom events are bounded per frame and do not leak into the next frame', () => {
+  const owner = object('a')
+  const nodes = [
+    event('start', 'send'), event('onEvent', 'send'), { id: 'send', type: 'sendEvent' },
+    event('tick', 'toggle'), { id: 'toggle', type: 'toggleVisible' },
+  ]
+  const runtime = createRuntime({ objects: [owner], blueprints: [graph(nodes)] })
+  runtime.tick(0, 0)
+  runtime.tick(1, 1)
+  assert.equal(owner.hidden, true)
+})
+
+test('seeded random streams replay per instance, reuse shared inputs and support matched sequences', () => {
+  function run(stream, seed = 43) {
+    const a = object('a'), b = object('b')
+    const nodes = [
+      event('tick', 'set'),
+      { id: 'set', type: 'setTransform', inputs: { value: 'sample' }, next: { then: 'test' } },
+      { id: 'sample', type: 'random', params: { seed, stream, min: 20, max: 30 } },
+      { id: 'test', type: 'setTransform', params: { axis: 'y' }, inputs: { value: 'diff' } },
+      { id: 'diff', type: 'math', params: { operation: 'subtract' }, inputs: { a: 'sample', b: 'sample' } },
+    ]
+    const runtime = createRuntime({ objects: [a, b], blueprints: [graph(nodes)] })
+    return Array.from({ length: 3 }, (_, i) => {
+      runtime.tick(i, .1)
+      assert.equal(a.position[1], 0)
+      assert.ok(a.position[0] >= 20 && a.position[0] < 30)
+      return [a.position[0], b.position[0]]
+    })
+  }
+  const samples = run('per object')
+  assert.deepEqual(run('per object'), samples)
+  assert.notDeepEqual(run('per object', 44), samples)
+  assert.notDeepEqual(samples[0], samples[1])
+  assert.notEqual(samples[0][0], samples[0][1])
+  for (const [a, b] of run('shared seed')) assert.equal(a, b)
+})
+
+test('graph validation rejects invalid timer, state, event and random parameters', () => {
+  for (const [type, params] of [
+    ['startTimer', { seconds: 0 }], ['random', { seed: .5 }], ['setState', { machine: '' }],
+    ['sendEvent', { target: 'not an id' }], ['onEvent', { event: 'bad.name' }],
+  ]) assert.throws(() => standalone.readBlueprints([graph([{ id: 'n', type, params }])]), /Blueprint/)
+})
 
 test('Blueprint entry imports without DOM, normalizes missing fields and round-trips disconnected drafts', () => {
   assert.equal(createRuntime, standalone.createRuntime)

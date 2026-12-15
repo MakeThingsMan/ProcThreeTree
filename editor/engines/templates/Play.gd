@@ -11,13 +11,69 @@ var nodes: Array[Node3D] = []
 var actors: Array[int] = []
 var winds: Array[int] = []
 var trees: Array[int] = []
+var levels := {}
 var variables := {}
 var memo := {}
+var grass := {}
+var timers := {}
+var modes := {}
+var streams := {}
+var queue := []
+var Payload := 0.0
 var held := {}
 var down := {}
 var up := {}
 
+# SDFGI reflects the sky, which would turn the leaves grey. Studio has no such sheen.
+func soften_leaves(node: Node) -> void:
+	if node is MeshInstance3D:
+		for i in node.mesh.get_surface_count():
+			var material = node.mesh.surface_get_material(i)
+			if material is BaseMaterial3D and material.resource_name == "leaf":
+				material.metallic_specular = 0.1
+	for child in node.get_children():
+		soften_leaves(child)
+
+# The imported cutouts work without this. The shader adds Studio's wind and soil blend.
+func plant_grass(node: Node) -> void:
+	if node is MeshInstance3D and node.name.begins_with("Grass"):
+		var source = node.mesh.surface_get_material(0)
+		var texture: Texture2D = source.albedo_texture if source is BaseMaterial3D else null
+		if texture:
+			if not grass.has(texture):
+				var material := ShaderMaterial.new()
+				material.shader = load("res://Grass.gdshader")
+				material.set_shader_parameter("albedo_map", texture)
+				grass[texture] = material
+			node.material_override = grass[texture]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Import LODs would merge the separate cards.
+		node.lod_bias = 128.0
+	for child in node.get_children():
+		plant_grass(child)
+
+func blow_grass() -> void:
+	var zones: Array[Vector4] = []
+	var gusts: Array[Vector4] = []
+	for i in winds:
+		if zones.size() == 8 or not nodes[i].visible:
+			continue
+		var zone: Dictionary = items[i].wind
+		var yaw := Read(i, 4)
+		zones.append(Vector4(Read(i, 0), Read(i, 1), Read(i, 2), zone.radius * Read(i, 6) if zone.mode == "sphere" else 0.0))
+		gusts.append(Vector4(cos(yaw) * zone.strength, -sin(yaw) * zone.strength, zone.flutter, zone.pulse))
+	var count := zones.size()
+	zones.resize(8)
+	gusts.resize(8)
+	for material in grass.values():
+		material.set_shader_parameter("tree_grass_time", Clock)
+		material.set_shader_parameter("zone_count", count)
+		material.set_shader_parameter("zones", zones)
+		material.set_shader_parameter("gusts", gusts)
+
 func _ready():
+	soften_leaves(self)
+	plant_grass($Ground)
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://manifest.json"))
 	items = data.items
 	for i in items.size():
@@ -25,10 +81,48 @@ func _ready():
 		if Graph(i) >= 0:
 			actors.append(i)
 			variables[i] = {}
+			timers[i] = {}
+			modes[i] = {}
+			streams[i] = {}
 		if items[i].kind == "wind":
 			winds.append(i)
 		if items[i].kind == "tree":
 			trees.append(i)
+			if items[i].has("lod"):
+				levels[i] = -1
+			if items[i].has("tint"):
+				var tint: Array = items[i].tint
+				for mesh in nodes[i].find_children("*", "MeshInstance3D", true, false):
+					if not str(mesh.name).ends_with(" leaf"):
+						continue
+					var mat = mesh.get_active_material(0)
+					if mat is BaseMaterial3D:
+						var copy = mat.duplicate()
+						copy.albedo_color *= Color(tint[0], tint[1], tint[2]).linear_to_srgb()
+						mesh.material_override = copy
+
+func update_levels(camera: Camera3D):
+	var pixels := get_viewport().get_visible_rect().size.y
+	for i in levels:
+		var node := nodes[int(i)]
+		if not node.visible:
+			continue
+		var lod: Dictionary = items[i].lod
+		var span := camera.size
+		if camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
+			var depth := -camera.to_local(node.global_position).z
+			span = 2.0 * maxf(camera.near, depth) * tan(deg_to_rad(camera.fov) * 0.5)
+		var h: float = pixels * lod.height * node.scale.y / span
+		var old: int = levels[i]
+		var band: float = 1.0 + lod.hysteresis / 100.0
+		var level := 0
+		if h < lod.high * (band if old > 0 else 1.0):
+			level = 2 if h < lod.low * (band if old > 1 else 1.0) else 1
+		if old != level:
+			levels[i] = level
+			var model := node.get_node("Model")
+			for j in 3:
+				model.get_child(j).visible = j == level
 
 func _input(event):
 	if event is InputEventKey and not event.echo:
@@ -92,28 +186,116 @@ func V(who: int, pc: int) -> float:
 		memo[pc] = result if is_finite(result) and absf(result) <= 1e9 else 0.0
 	return memo[pc]
 
+# Timers, states and events follow Studio's runtime step for step: the same order,
+# work limit and random sequence. Signals wait in a queue until the sending chain ends.
+func Armed(who: int, timer: int) -> bool:
+	return timers[who].has(timer)
+
+func Disarm(who: int, timer: int, next: int) -> int:
+	timers[who].erase(timer)
+	return next
+
+func Arm(who: int, timer: int, seconds: float, repeat: int, next: int) -> int:
+	if budget < 0:
+		return -1
+	if not seconds > 0.0:
+		return Disarm(who, timer, next)
+	timers[who][timer] = [seconds, seconds, repeat != 0]
+	return next
+
+func post(who: int, kind: int, signal_id: int, value: float) -> void:
+	if budget > 0 and Graph(who) >= 0:
+		queue.append([who, kind, signal_id, value])
+
+func Send(who: int, signal_id: int, value: float, next: int) -> int:
+	post(who, 8, signal_id, value)
+	return next
+
+func InState(who: int, machine: int, state: int) -> bool:
+	return modes[who].get(machine, -1) == state
+
+func Shift(who: int, machine: int, state: int, next: int) -> int:
+	var previous: int = modes[who].get(machine, -1)
+	if previous != state:
+		modes[who][machine] = state
+		if previous >= 0:
+			post(who, 7, previous, 0.0)
+		post(who, 6, state, 0.0)
+	return next
+
+# Mulberry32 in unsigned 32-bit arithmetic.
+func Draw(who: int, node: int, seed_value: int, shared: int, low: float, high: float) -> float:
+	const MASK := 0xffffffff
+	var n: int = seed_value & MASK
+	if streams[who].has(node):
+		n = streams[who][node]
+	elif not shared:
+		for c in String(items[who].id).to_utf8_buffer():
+			n = ((n ^ c) * 16777619) & MASK
+	n = (n + 0x6d2b79f5) & MASK
+	streams[who][node] = n
+	n = ((n ^ (n >> 15)) * (n | 1)) & MASK
+	n ^= (n + (((n ^ (n >> 7)) * (n | 61)) & MASK)) & MASK
+	return low + (n ^ (n >> 14)) / 4294967296.0 * (high - low)
+
+func run(who: int, pc: int) -> void:
+	while pc >= 0:
+		budget -= 1
+		if budget < 0:
+			return
+		memo.clear()
+		pc = int(Step(who, pc))
+
+func flush() -> void:
+	var i := 0
+	while i < queue.size() and budget > 0:
+		var message: Array = queue[i]
+		Payload = message[3]
+		for trigger in data.programs[Graph(message[0])].triggers:
+			if int(trigger.event) == message[1] and int(trigger.signal) == message[2] and budget > 0:
+				run(message[0], int(trigger.pc))
+		i += 1
+	queue.clear()
+	Payload = 0.0
+
+func advance_timers() -> void:
+	for who in actors:
+		for timer in timers[who].keys():
+			budget -= 1
+			if budget < 0:
+				return
+			var t: Array = timers[who][timer]
+			t[1] -= Delta
+			if t[1] > 1e-12 or Delta <= 0.0:
+				continue
+			# One trigger per frame, keeping the phase of the next deadline.
+			if t[2]:
+				t[1] = t[0] + fmod(minf(0.0, t[1]), t[0])
+				if t[1] < 1e-12:
+					t[1] = t[0]
+			else:
+				timers[who].erase(timer)
+			post(who, 5, timer, 0.0)
+	flush()
+
 func dispatch(starting: bool):
 	for who in actors:
 		for trigger in data.programs[Graph(who)].triggers:
 			var code := int(trigger.event)
-			if (code == 0) != starting:
+			if code >= 5 or (code == 0) != starting:
 				continue
 			budget -= 1
 			if budget < 0:
 				return
 			if code >= 2 and not [down, up, held][code - 2].has(int(trigger.key)):
 				continue
-			var pc := int(trigger.pc)
-			while pc >= 0:
-				budget -= 1
-				if budget < 0:
-					return
-				memo.clear()
-				pc = int(Step(who, pc))
+			run(who, int(trigger.pc))
+			flush()
 
 func sway():
 	if winds.is_empty():
 		return
+	blow_grass()
 	var zones := []
 	for i in winds:
 		if nodes[i].visible and zones.size() < 8:
@@ -140,6 +322,7 @@ func _process(dt: float):
 	if first:
 		dispatch(true)
 		first = false
+	advance_timers()
 	dispatch(false)
 	down.clear()
 	up.clear()
@@ -147,4 +330,5 @@ func _process(dt: float):
 	var camera: Camera3D = nodes[active] if active >= 0 and nodes[active].visible else $EditorView
 	if not camera.current:
 		camera.make_current()
+	update_levels(camera)
 	sway()

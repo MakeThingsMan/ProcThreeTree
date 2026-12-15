@@ -210,7 +210,7 @@ export function terrainPass(bake, size) {
   const mapped = new WeakSet()
 
   function prepare(mesh) {
-    if (!mesh.isMesh || originals.has(mesh)) return
+    if (!mesh.isMesh || mesh.userData.grass || originals.has(mesh)) return
     const { geometry, material } = mesh
     const { position, color } = geometry.attributes
     if (!color || !position || !material.isMaterial) return

@@ -1,6 +1,7 @@
 import { deflateSync, inflateSync } from 'fflate'
-import { Box3, BoxGeometry, Euler, Matrix4, Vector3 } from 'three'
+import { Box3, BoxGeometry, Color, Euler, Matrix4, Vector3 } from 'three'
 import { rootMesh, siteLimits } from '../src/root-site.js'
+import { containsGround, layout, span } from './scene-chunks.js'
 
 export const tileSize = 16
 export const layers = ['Grass', 'Dirt', 'Rock', 'Sand', 'Leaf litter']
@@ -11,14 +12,15 @@ export const randomStream = (seed) => () => {
 }
 
 export function readTerrain(data) {
-  const { size, resolution } = data ?? {}
+  const { size, resolution, chunks } = data ?? {}
+  const grid = chunks === undefined ? {} : layout(size, resolution, chunks)
   if (
     !Number.isFinite(size) ||
     size < 16 ||
-    size > 8192 ||
+    size > (grid.chunks ? 32768 : 8192) ||
     !Number.isInteger(resolution) ||
     resolution < 2 ||
-    resolution > 513
+    resolution > (grid.chunks ? 1537 : 513)
   )
     throw Error('Invalid scene terrain dimensions.')
   const count = resolution ** 2
@@ -43,17 +45,17 @@ export function readTerrain(data) {
   } else {
     if (
       data.encoding ||
-      !Array.isArray(data.heights) ||
+      !(Array.isArray(data.heights) || data.heights instanceof Float32Array) ||
       data.heights.length !== count ||
-      !Array.from(data.heights).every((h) => Number.isFinite(h) && Math.abs(h) <= 4096)
+      !data.heights.every((h) => Number.isFinite(h) && Math.abs(h) <= 4096)
     )
       throw Error('Invalid scene terrain heights.')
     heights.set(data.heights)
     if (data.weights != null) {
       if (
-        !Array.isArray(data.weights) ||
+        !(Array.isArray(data.weights) || data.weights instanceof Uint8Array) ||
         data.weights.length !== weights.length ||
-        !Array.from(data.weights).every((v) => Number.isInteger(v) && v >= 0 && v <= 255)
+        !data.weights.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)
       )
         throw Error('Invalid terrain weights.')
       weights.set(data.weights)
@@ -65,10 +67,11 @@ export function readTerrain(data) {
     if (!Number.isFinite(heights[i]) || Math.abs(heights[i]) > 4096 || total !== 255)
       throw Error('Invalid terrain sample.')
   }
+  if (grid.chunks) return { size, resolution, heights, weights, ...grid }
   return { size, resolution, heights: Array.from(heights), weights: Array.from(weights) }
 }
 
-export function packTerrain({ size, resolution, heights, weights }) {
+export function packTerrain({ size, resolution, heights, weights, chunks }) {
   const bytes = new Uint8Array(heights.length * 4 + weights.length)
   const view = new DataView(bytes.buffer)
   heights.forEach((h, i) => view.setFloat32(i * 4, h, true))
@@ -77,16 +80,45 @@ export function packTerrain({ size, resolution, heights, weights }) {
   let binary = ''
   for (let i = 0; i < packed.length; i += 8192)
     binary += String.fromCharCode(...packed.subarray(i, i + 8192))
-  return { size, resolution, encoding: 'deflate-v1', data: btoa(binary) }
+  return { size, resolution, ...(chunks && {chunks}), encoding: 'deflate-v1', data: btoa(binary) }
 }
 
 export const sampleStep = (t) => t.size / (t.resolution - 1)
 export const sampleIndex = (t, v) => clamp((v + t.size / 2) / sampleStep(t), 0, t.resolution - 1)
+
+// Footprint and slope probes can fall beyond an exposed chunk edge. Extend
+// that edge as on a single terrain, without making the padding plantable.
+function closestSample(t, x, z) {
+  const center = (t.resolution - 1) / 2
+  const steps = Math.round(t.chunkSize / sampleStep(t))
+  let distance = Infinity, closest
+  for (const [a, b] of t.chunks) {
+    const left = center + (a - 0.5) * steps
+    const top = center + (b - 0.5) * steps
+    const u = clamp(x, left, left + steps)
+    const v = clamp(z, top, top + steps)
+    const d = (u - x) ** 2 + (v - z) ** 2
+    if (d < distance) {
+      distance = d
+      closest = [u, v]
+    }
+  }
+  return closest
+}
+
 export function terrainSample(t, x, z, layer = -1) {
   x = sampleIndex(t, x)
   z = sampleIndex(t, z)
-  const n = t.resolution,
-    a = Math.floor(x),
+  const n = t.resolution
+  if (t.mask) {
+    const left = Math.floor(x), right = Math.ceil(x)
+    const top = Math.floor(z) * n, bottom = Math.ceil(z) * n
+    if (!t.mask[top + left] || !t.mask[top + right] ||
+        !t.mask[bottom + left] || !t.mask[bottom + right]) {
+      [x, z] = closestSample(t, x, z)
+    }
+  }
+  const a = Math.floor(x),
     b = Math.floor(z)
   const u = x - a,
     v = z - b
@@ -135,7 +167,7 @@ export function brushSamples(t, x, z, radius, falloff) {
       const u = (i - cx) / r,
         v = (j - cz) / r,
         d = Math.hypot(u, v)
-      if (d < 1)
+      if (d < 1 && t.mask?.[j*n+i] !== 0)
         result.push([j * n + i, 1 - (d * d * (3 - 2 * d)) ** (1 / Math.max(0.05, falloff)), u, v])
     }
   return result
@@ -158,11 +190,12 @@ export function sculpt(t, samples, brush, rng) {
     else if (tool === 'smooth') {
       const x = i % n,
         z = Math.floor(i / n)
+      const at = j => t.mask?.[j] === 0 ? h : t.heights[j]
       const average =
-        (t.heights[z * n + Math.max(0, x - 1)] +
-          t.heights[z * n + Math.min(n - 1, x + 1)] +
-          t.heights[Math.max(0, z - 1) * n + x] +
-          t.heights[Math.min(n - 1, z + 1) * n + x]) /
+        (at(z * n + Math.max(0, x - 1)) +
+          at(z * n + Math.min(n - 1, x + 1)) +
+          at(Math.max(0, z - 1) * n + x) +
+          at(Math.min(n - 1, z + 1) * n + x)) /
         4
       next = mix(h, average, amount)
     } else if (tool === 'paint') {
@@ -199,7 +232,9 @@ export function erode(t, samples, { tool, strength }, iterations = 16) {
     ds = new Float32Array(h.length)
   for (let turn = 0; turn < iterations; turn++) {
     for (let k = 0; k < indices.length; k++) {
-      const i = indices[k], w = mask[i], x = i % n
+      const i = indices[k],
+        w = mask[i],
+        x = i % n
       if (hydraulic) wet[i] += w * strength * 0.075
       let dest = i,
         drop = 0
@@ -255,7 +290,19 @@ export function applySamples(t, values) {
   }
 }
 
-export function plantStroke(t, existing, brush, points, seed, id) {
+export function plantedRecipe(entity, prefab) {
+  return entity.override ?? (entity.treeSeed == null ? prefab : { ...prefab, seed: entity.treeSeed })
+}
+
+export function plantStroke(t, existing, brush, points, seed, id, prefabs = []) {
+  // Keep appearance independent of the placement stream and reuse a bounded
+  // seed pool across strokes, even when the stroke pattern is random.
+  const variants = randomStream(seed ^ 0x723a45),
+    colours = randomStream(seed ^ 0xde9bf1),
+    recipes = new Map(prefabs.map((p) => [p.id, p.recipe])),
+    snapshots = new Map()
+  const from = new Color(brush.from),
+    to = new Color(brush.to)
   const rng = randomStream(seed),
     cells = new Map(),
     added = []
@@ -287,7 +334,7 @@ export function plantStroke(t, existing, brush, points, seed, id) {
         theta = rng() * 2 * Math.PI
       const x = point.x + r * Math.cos(theta),
         z = point.z + r * Math.sin(theta)
-      if (Math.max(Math.abs(x), Math.abs(z)) > t.size / 2) continue
+      if (!containsGround(t,x,z)) continue
       const h = terrainSample(t, x, z)
       if (
         h < brush.minHeight ||
@@ -309,23 +356,51 @@ export function plantStroke(t, existing, brush, points, seed, id) {
       let pick = rng() * total
       const choice = brush.palette.find((item) => (pick -= item.weight) < 0)
       const scale = mix(brush.minScale, brush.maxScale, rng())
-      added.push({
+      const tree = {
         id: id(),
         prefab: choice.prefab,
         position: [x, h, z],
         scale: [scale, scale, scale],
         rotation: [0, ((rng() * 2 - 1) * brush.yaw * Math.PI) / 180, 0],
-      })
+      }
+      const source = recipes.get(tree.prefab)
+      if (!source && (brush.variants || brush.mode === 'normal')) throw Error('Missing planting recipe.')
+      if (brush.variants) {
+        const variant = Math.floor(variants() * brush.variants)
+        tree.treeSeed = ((brush.seed ?? source.seed ?? 0) + 104729 * (variant + 1)) % 1000000
+      }
+      if (brush.mode === 'normal') {
+        const key = tree.prefab + '/' + tree.treeSeed
+        if (!snapshots.has(key)) snapshots.set(key, structuredClone(plantedRecipe(tree, source)))
+        tree.override = snapshots.get(key)
+        delete tree.treeSeed
+        tree.independent = true
+      }
+      if (brush.mix)
+        tree.tint = new Color().lerp(from.clone().lerp(to, colours()), brush.mix / 100).toArray()
+      added.push(tree)
     }
   }
   return added
 }
 
 export function resizeTerrain(t, size, resolution) {
+  let grid = {}
+  if (t.chunks) {
+    const width = span(t.chunks)
+    size *= width
+    resolution = (resolution - 1) * width + 1
+    grid = layout(size, resolution, t.chunks)
+  }
   const heights = [],
     weights = []
   for (let j = 0; j < resolution; j++)
     for (let i = 0; i < resolution; i++) {
+      if(grid.mask?.[j*resolution+i]===0){
+        heights.push(0)
+        weights.push(255,0,0,0,0)
+        continue
+      }
       const x = t.size * (i / (resolution - 1) - 0.5),
         z = t.size * (j / (resolution - 1) - 0.5)
       heights.push(Math.fround(terrainSample(t, x, z)))
@@ -339,6 +414,7 @@ export function resizeTerrain(t, size, resolution) {
       }
       weights[biggest] += 255 - sum
     }
+  if (t.chunks) return { size, resolution, heights: Float32Array.from(heights), weights: Uint8Array.from(weights), ...grid }
   return { size, resolution, heights, weights }
 }
 
@@ -346,7 +422,7 @@ export function followTerrain(scene, next) {
   const changes = []
   for (const e of scene.entities) {
     const [x, y, z] = e.position
-    if (Math.max(Math.abs(x), Math.abs(z)) > Math.min(scene.terrain.size, next.size) / 2) continue
+    if (!containsGround(scene.terrain,x,z) || !containsGround(next,x,z)) continue
     const dy = terrainSample(next, x, z) - terrainSample(scene.terrain, x, z)
     if (dy) changes.push([e, { ...e, position: [x, clamp(y + dy, -16384, 16384), z] }])
   }
@@ -354,8 +430,10 @@ export function followTerrain(scene, next) {
 }
 
 export function treeSite(t, e, recipe, boxes = [], bake = false) {
-  const world = new Matrix4().makeRotationFromEuler(new Euler(...e.rotation))
-    .scale(new Vector3(...e.scale)).setPosition(...e.position)
+  const world = new Matrix4()
+    .makeRotationFromEuler(new Euler(...e.rotation))
+    .scale(new Vector3(...e.scale))
+    .setPosition(...e.position)
   const inverse = world.clone().invert()
   const up = new Vector3().setFromMatrixColumn(world, 1)
   const p = new Vector3()
@@ -365,56 +443,68 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
     p.set(u, 0, v).applyMatrix4(world)
     const gap = (y) => terrainSample(t, p.x + up.x * y, p.z + up.z * y) - p.y - up.y * y
     const half = t.size / 2
-    if (!up.x && !up.z) return Math.max(Math.abs(p.x), Math.abs(p.z)) <= half ? gap(0) / up.y : 0
-    let lo = -819200, hi = 819200
+    if (!up.x && !up.z) return containsGround(t,p.x,p.z) ? gap(0) / up.y : 0
+    let lo = -819200,
+      hi = 819200
     for (const axis of ['x', 'z']) {
       if (Math.abs(up[axis]) < 1e-12) {
         if (Math.abs(p[axis]) > half) return 0
         continue
       }
-      const a = (-half - p[axis]) / up[axis], b = (half - p[axis]) / up[axis]
+      const a = (-half - p[axis]) / up[axis],
+        b = (half - p[axis]) / up[axis]
       lo = Math.max(lo, Math.min(a, b))
       hi = Math.min(hi, Math.max(a, b))
     }
     if (lo > hi) return 0
-    const start = clamp(0, lo, hi), error = gap(start)
+    const start = clamp(0, lo, hi),
+      error = gap(start)
     if (Math.abs(error) < 1e-6) return start
     const step = sampleStep(t)
     // The surface is linear between crossings of the X, Z and X+Z grid
     // lines. Walk from the planting plane to find the nearest real triangle.
     function walk(sign, limit) {
-      let a = start, fa = error
+      let a = start,
+        fa = error
       const crossing = (x, dx) => {
         if (Math.abs(dx) < 1e-12) return Infinity
         const cell = (x + dx * a) / step
         const next = dx * sign > 0 ? Math.floor(cell + 1e-9) + 1 : Math.ceil(cell - 1e-9) - 1
-        return (next - cell) * step / (dx * sign)
+        return ((next - cell) * step) / (dx * sign)
       }
       for (let i = 0; i < 4 * t.resolution && (limit - a) * sign > 1e-9; i++) {
-        const distance = Math.min((limit - a) * sign, crossing(p.x + half, up.x),
-          crossing(p.z + half, up.z), crossing(p.x + p.z + t.size, up.x + up.z))
-        const b = a + sign * distance, fb = gap(b)
+        const distance = Math.min(
+          (limit - a) * sign,
+          crossing(p.x + half, up.x),
+          crossing(p.z + half, up.z),
+          crossing(p.x + p.z + t.size, up.x + up.z),
+        )
+        const b = a + sign * distance,
+          fb = gap(b)
         if (Math.abs(fb) < 1e-6) return b
-        if (fa * fb < 0) return a - fa * (b - a) / (fb - fa)
+        if (fa * fb < 0) return a - (fa * (b - a)) / (fb - fa)
         a = b
         fa = fb
       }
       return Infinity
     }
     const first = error * up.y >= 0 ? walk(1, hi) : walk(-1, lo)
-    const other = error * up.y >= 0 ? walk(-1, Math.max(lo, -Math.abs(first))) :
-      walk(1, Math.min(hi, Math.abs(first)))
+    const other =
+      error * up.y >= 0
+        ? walk(-1, Math.max(lo, -Math.abs(first)))
+        : walk(1, Math.min(hi, Math.abs(first)))
     return Number.isFinite(other) ? other : Number.isFinite(first) ? first : 0
   }
   const heights = []
   for (let j = -5; j <= 5; j++)
     for (let i = -5; i <= 5; i++) {
-      const h = sample(i * reach / 5, j * reach / 5)
+      const h = sample((i * reach) / 5, (j * reach) / 5)
       heights.push(clamp(Math.round(h * 100) / 100, -819200, 819200))
     }
   const props = []
   const local = new Box3()
-  let vertices = 0, triangles = 0
+  let vertices = 0,
+    triangles = 0
   for (const prop of recipe.rootSite?.props ?? []) {
     if (!prop.source) continue
     vertices += prop.source.xyz.length / 16
@@ -423,7 +513,8 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
   for (const box of boxes) {
     const { min, max } = local.copy(box).applyMatrix4(inverse)
     if (min.x > reach || min.z > reach || max.x < -reach || max.z < -reach) continue
-    const px = (min.x + max.x) / 2, pz = (min.z + max.z) / 2
+    const px = (min.x + max.x) / 2,
+      pz = (min.z + max.z) / 2
     if (Math.max(Math.abs(px), Math.abs(pz)) > 200) continue
     const size = new Box3().copy(box).getSize(new Vector3())
     if (size.lengthSq() < 1e-12) continue
@@ -431,13 +522,16 @@ export function treeSite(t, e, recipe, boxes = [], bake = false) {
     const [pitch, yaw, roll] = e.rotation
     let shape = { kind: 'box' }
     if (!pitch && !roll && e.scale[0] === e.scale[2]) {
-      shape.yaw = -yaw * 180 / Math.PI
+      shape.yaw = (-yaw * 180) / Math.PI
       dimensions.copy(size).divide(new Vector3(...e.scale))
-    } else if (e.rotation.some(Boolean) && vertices + 24 <= siteLimits.vertices &&
-               triangles + 12 <= siteLimits.triangles) {
+    } else if (
+      e.rotation.some(Boolean) &&
+      vertices + 24 <= siteLimits.vertices &&
+      triangles + 12 <= siteLimits.triangles
+    ) {
       // Inverse scale can shear the proxy. Store unit-size faces, since the
       // site applies dimensions separately. At the mesh cap retain the AABB.
-      const geometry = new BoxGeometry(...size.toArray().map(v => Math.max(v, 0.001)))
+      const geometry = new BoxGeometry(...size.toArray().map((v) => Math.max(v, 0.001)))
       geometry.applyMatrix4(inverse.clone().setPosition(0, 0, 0))
       geometry.computeBoundingBox()
       const span = geometry.boundingBox.getSize(new Vector3())

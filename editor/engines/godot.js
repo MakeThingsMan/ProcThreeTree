@@ -6,7 +6,16 @@ const project = `config_version=5
 config/name="TreeGen Scene"
 run/main_scene="res://Grove.tscn"
 [rendering]
-renderer/rendering_method="gl_compatibility"
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/screen_space_aa=1
+lights_and_shadows/directional_shadow/size=8192
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
+lights_and_shadows/positional_shadow/atlas_size=8192
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=4
+environment/ssao/quality=3
+environment/ssil/quality=3
+global_illumination/sdfgi/probe_ray_count=3
 `
 
 function transform(pose) {
@@ -24,7 +33,10 @@ far = ${c.far}`
 }
 
 function sceneText({ items, fallback, environment, sun, camera, shadows }) {
-  const models = new Set(['Ground', ...items.map((item) => item.model).filter(Boolean)])
+  const models = new Set([
+    'Ground',
+    ...items.flatMap((item) => item.lod?.models ?? [item.model]).filter(Boolean),
+  ])
   const lines = ['[gd_scene format=3]', '[ext_resource type="Script" path="res://Play.gd" id="Play"]']
   for (const name of models)
     lines.push(`[ext_resource type="PackedScene" path="res://models/${name}.glb" id="${name}"]`)
@@ -38,6 +50,12 @@ background_color = Color(0.71, 0.81, 0.89, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.95, 0.97, 1, 1)
 ambient_light_energy = ${environment.sky / Math.PI}
+reflected_light_source = 1
+ssao_enabled = true
+ssil_enabled = true
+sdfgi_enabled = true
+sdfgi_use_occlusion = true
+sdfgi_energy = 0.45
 
 [node name="Grove" type="Node3D"]
 script = ExtResource("Play")
@@ -47,7 +65,7 @@ environment = SubResource("Sky")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = ${transform([0, 0, 0, angle.x, angle.y, angle.z, 1, 1, 1])}
-light_energy = ${environment.sun}
+light_energy = ${environment.sun / Math.PI}
 shadow_enabled = ${environment.shadows && !!shadows}
 
 [node name="Ground" parent="." instance=ExtResource("Ground")]
@@ -62,6 +80,8 @@ current = ${active < 0}`)
     directional: 'DirectionalLight3D',
     camera: 'Camera3D',
   }
+  // Godot's light energy already includes the factor of pi in Studio's diffuse shading.
+  // An attenuation of 2 is the inverse square falloff.
   for (const [i, item] of items.entries()) {
     const { kind, pose, light, model } = item
     lines.push(`[node name="Item${i}" type="${types[kind] ?? 'Node3D'}" parent="."]
@@ -73,13 +93,26 @@ metadata/treegen_id = ${JSON.stringify(item.id)}`)
       const rgb = new Color(light.color).convertLinearToSRGB().toArray()
       lines.push(
         `light_color = Color(${rgb.join(', ')}, 1)`,
-        `light_energy = ${light.intensity}`,
+        `light_energy = ${light.intensity / Math.PI}`,
         `shadow_enabled = ${!!shadows && light.shadows}`,
       )
-      if (kind === 'spot') lines.push(`spot_angle = ${light.angle / 2}`, `spot_range = ${light.range}`)
-      if (kind === 'point') lines.push(`omni_range = ${light.range}`)
+      if (kind === 'spot')
+        lines.push(
+          `spot_angle = ${light.angle / 2}`,
+          `spot_range = ${light.range}`,
+          'spot_attenuation = 2',
+        )
+      if (kind === 'point') lines.push(`omni_range = ${light.range}`, 'omni_attenuation = 2')
     }
-    if (model) lines.push(`[node name="Model" parent="Item${i}" instance=ExtResource("${model}")]`)
+    if (item.lod) {
+      lines.push(`[node name="Model" type="Node3D" parent="Item${i}"]`)
+      item.lod.models.forEach((name, index) =>
+        lines.push(
+          `[node name="LOD${index}" parent="Item${i}/Model" instance=ExtResource("${name}")]\nvisible = ${index === 0}`,
+        ),
+      )
+    } else if (model)
+      lines.push(`[node name="Model" parent="Item${i}" instance=ExtResource("${model}")]`)
   }
   return lines.join('\n\n') + '\n'
 }
@@ -87,8 +120,18 @@ metadata/treegen_id = ${JSON.stringify(item.id)}`)
 export function godot({ data, programs }, templates) {
   const codes = data.keys.map((code) => 'KEY_' + code.replace(/^(Key|Digit|Arrow)/, '').toUpperCase())
   return {
-    'project.godot': project,
+    'project.godot':
+      project +
+      (data.quality?.lod
+        ? `
+[importer_defaults]
+scene={
+"meshes/generate_lods": false
+}
+`
+        : ''),
     'Grove.tscn': sceneText(data),
+    'Grass.gdshader': templates['Grass.gdshader'],
     'Play.gd':
       templates['Play.gd'].replace('KEY_CODES', `[${codes.join(', ')}]`) +
       '\n' +

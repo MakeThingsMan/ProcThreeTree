@@ -46,6 +46,10 @@ void main(){
  #endif
  baseOut=vec4(sqrt(c.rgb*tint*mix(1.,prop.r,occlusion)),1.);
  dataOut=vec4(oct(n),capDepth,prop.g);
+ #ifdef TG_LEAF_MASK
+ // Trade distant roughness detail for filterable leaf coverage without another atlas.
+ dataOut.a=leaf?1.:0.;
+ #endif
 }`
 export const resolveFragment = `
 ${encodeNormal}
@@ -250,7 +254,13 @@ void tap(vec2 id,float weight,vec3 ray){
  depthSum+=clamp((1.-2.*s.b-q.z)/denom,-1.,1.)*w;
  #endif
  vec3 albedo=c.rgb/c.a;
- colorSum+=albedo*albedo*w;
+ #ifdef TG_LEAF_MASK
+ float leaves=clamp(s.a,0.,1.);
+ colorSum+=albedo*albedo*w*mix(vec3(1.),tint,leaves);
+ s.a=mix(.88,.62,leaves);
+ #else
+ colorSum+=albedo*albedo*w*tint;
+ #endif
  roughSum+=s.a*w;coverage+=w;
  if(diagnostic!=0){
   rawDepth+=s.b*w;
@@ -414,7 +424,7 @@ void main(){
  #ifdef DEPTH_ONLY
  gl_FragColor=vec4(vec3(gl_FragDepth),1.);
  #else
- vec3 base=tint*colorSum/coverage;
+ vec3 base=colorSum/coverage;
  float grey=dot(base,vec3(.2126,.7152,.0722));
  base=max(vec3(0.),mix(vec3(grey),base,saturation))*brightness;
  if(diagnostic!=0){

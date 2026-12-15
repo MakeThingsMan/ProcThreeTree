@@ -5,6 +5,10 @@ import { canvasFrom, exportGroup } from './export.js'
 import { tangentSpace } from './model-export.js'
 import { exportCutout } from './preferences.js'
 import { loadModel } from './scene-models.js'
+import { plantedRecipe } from './scene-terrain.js'
+import { levelPolicy } from './scene-levels.js'
+import { modelOptions } from './scene-lod-bake.js'
+import { clusterParts } from './scene-clusters.js'
 
 function transform(node, entity) {
   node.position.fromArray(entity.position)
@@ -63,9 +67,28 @@ function addObjects(root, scene, view) {
 
 // The tile transform may be on an ancestor. Keep the hierarchy but drop editor
 // overlays and shader callbacks. The baked positions and vertex colours are portable.
-function terrainCopy(source) {
+function terrainCopy(source, shaded) {
   let node
-  if (source.isMesh) {
+  if (source.isMesh && source.userData.grass) {
+    // Keep the shared cutout material. The Studio wind and soil channels are not GLB semantics.
+    const geometry = source.geometry.clone()
+    if (shaded) {
+      // Native grass shaders read them from spare UV sets, which every importer keeps.
+      const { soil, rise } = geometry.attributes
+      const bend = new Float32Array(rise.count * 2),
+        earth = new Float32Array(rise.count * 2)
+      for (let i = 0; i < rise.count; i++) {
+        bend.set([rise.getY(i), soil.getX(i)], i * 2)
+        earth.set([soil.getY(i), soil.getZ(i)], i * 2)
+      }
+      geometry.setAttribute('uv1', new T.BufferAttribute(bend, 2))
+      geometry.setAttribute('uv2', new T.BufferAttribute(earth, 2))
+    }
+    geometry.deleteAttribute('soil')
+    geometry.deleteAttribute('rise')
+    node = new T.Mesh(geometry, source.material)
+    node.userData = { terrain: true, grass: source.userData.grass }
+  } else if (source.isMesh) {
     const geometry = source.geometry.clone()
     const material = new T.MeshStandardMaterial({
       color: source.material.color ?? 0xffffff,
@@ -74,14 +97,17 @@ function terrainCopy(source) {
     })
     node = new T.Mesh(geometry, material)
     node.userData.terrain = true
-  } else node = new T.Group()
+  } else {
+    node = new T.Group()
+    if (source.userData.chunk) node.userData.chunk = { ...source.userData.chunk }
+  }
   node.name = source.name || 'Terrain'
   if (source.matrixAutoUpdate) {
     node.position.copy(source.position)
     node.quaternion.copy(source.quaternion)
     node.scale.copy(source.scale)
   } else node.applyMatrix4(source.matrix)
-  for (const child of source.children) if (child.isMesh || child.isGroup) node.add(terrainCopy(child))
+  for (const child of source.children) if (child.isMesh || child.isGroup) node.add(terrainCopy(child, shaded))
   return node
 }
 
@@ -97,20 +123,42 @@ function instances(root, part, entities) {
   return mesh
 }
 
-function addTree(root, tree, entities, tints) {
-  const converted = exportGroup(tree, null, true, exportCutout())
+function addTree(root, tree, entities, tints, lod) {
+  if (lod?.mode === 'meshlets' && !root.userData.nanite)
+    tree = { name: tree.name, recipe: tree.recipe, bounds: tree.bounds, children: clusterParts(tree) }
+  const policy = lod && tree.reductions && levelPolicy(tree, lod)
+  const materials = new Map()
+  const levels = policy ? [tree, ...tree.reductions] : [tree]
+  for (const [index, level] of levels.entries())
+    addLevel(root, level, entities, tints, materials, policy, index)
+}
+
+function addLevel(root, tree, entities, tints, materials, policy, index) {
+  const converted = exportGroup(tree, null, true, exportCutout(), materials)
   if (!converted.children.length) throw Error('Tree has no exportable geometry.')
-  for (const part of converted.children) {
+  for (const [partIndex, part] of converted.children.entries()) {
     const { geometry } = part
     // gltfGeometry may share attributes with the live tree.
     geometry.setAttribute('normal', geometry.attributes.normal.clone())
     geometry.deleteAttribute('tangent')
     if (geometry.attributes.uv) tangentSpace(geometry)
     const mesh = instances(root, part, entities)
+    if (policy) {
+      mesh.userData.lod = policy
+      mesh.userData.level = index
+      mesh.userData.foliage = part.name === 'leaf' || tree.recipe.asset === 'rock'
+      if (index) mesh.scale.setScalar(0)
+    }
     mesh.userData.treeHeight = (tree.bounds ?? new T.Box3().setFromObject(tree)).getSize(
       new T.Vector3(),
     ).y
-    mesh.name = tree.recipe.species + ' ' + part.name
+    const cluster = tree.children[partIndex].userData
+    if (cluster.meshletCount) {
+      mesh.userData.firstMeshlet = cluster.firstMeshlet
+      mesh.userData.meshletCount = cluster.meshletCount
+    }
+    mesh.name =
+      tree.recipe.species + (cluster.meshletCount ? ` Cluster${partIndex}` : '') + ' ' + part.name
     if (tints && (part.name === 'leaf' || tree.recipe.asset === 'rock')) {
       const color = new T.Color()
       for (const [i, tint] of tints.entries()) mesh.setColorAt(i, color.fromArray(tint))
@@ -120,7 +168,7 @@ function addTree(root, tree, entities, tints) {
 
 // Cell partitioning reorders batches, and updateLOD compacts the draw buffers.
 // Rebatch by model from the complete placement plan, retaining its ID/tint pairing.
-function addForest(root, forest, entities, placed) {
+function addForest(root, forest, entities, placed, lod) {
   if (!forest) return
   const models = new Map()
   for (const { id, model, tint = [1, 1, 1] } of forest.plan.instances) {
@@ -133,7 +181,8 @@ function addForest(root, forest, entities, placed) {
     batch.entities.push(entity)
     batch.tints.push(tint)
   }
-  for (const [index, batch] of models) addTree(root, forest.models[index], batch.entities, batch.tints)
+  for (const [index, batch] of models)
+    addTree(root, forest.models[index], batch.entities, batch.tints, lod)
 }
 
 function addProp(root, part, local, entities) {
@@ -212,7 +261,12 @@ async function addHidden(root, scene, hidden, release, bakeMaterial) {
   const materials = new Map(scene.materials?.map((m) => [m.id, m]))
   const batches = new Map()
   for (const item of hidden) {
-    const key = JSON.stringify([item.override ?? item.prefab, item.materialId, item.rootBake])
+    const key = JSON.stringify([
+      item.override ?? item.prefab,
+      item.treeSeed,
+      item.materialId,
+      item.rootBake,
+    ])
     if (!batches.has(key)) batches.set(key, [])
     batches.get(key).push(item)
   }
@@ -230,12 +284,18 @@ async function addHidden(root, scene, hidden, release, bakeMaterial) {
         } else addProp(root, part, part.matrix, items)
       }
     } else {
-      const recipe = structuredClone(first.override ?? prefab.recipe)
+      const recipe = structuredClone(plantedRecipe(first, prefab.recipe))
       if (first.rootBake) recipe.rootSite = first.rootBake
       if (asset) recipe.shader = structuredClone(asset.graph)
-      const tree = createForestModel(recipe, { ...scene.quality, meshlets: false })
+      const tree = createForestModel(recipe, modelOptions(recipe, scene.quality ?? {}))
       try {
-        addTree(root, tree, items)
+        addTree(
+          root,
+          tree,
+          items,
+          items.map((e) => e.tint ?? [1, 1, 1]),
+          scene.quality?.lod,
+        )
       } finally {
         tree.dispose()
       }
@@ -243,18 +303,24 @@ async function addHidden(root, scene, hidden, release, bakeMaterial) {
   }
 }
 
-async function withGeometry(scene, { forest, props, terrain, camera, bakeMaterial, baked }, encode) {
+async function withGeometry(
+  scene,
+  { forest, props, terrain, camera, bakeMaterial, baked, platform },
+  encode,
+) {
   const root = new T.Scene()
+  if (platform === 'Unreal') root.userData.nanite = true
   root.name = 'TreeGen Scene'
   const entities = new Map(scene.entities.map((item) => [item.id, item]))
   const placed = new Set()
   const release = []
   try {
     addObjects(root, scene, camera)
-    const ground = terrainCopy(terrain)
+    const shaded = ['Unity', 'Unreal', 'Godot'].includes(platform)
+    const ground = terrainCopy(terrain, shaded)
     if (baked) ground.userData.bakedTerrain = true
     root.add(ground)
-    addForest(root, forest, entities, placed)
+    addForest(root, forest, entities, placed, scene.quality?.lod)
     addProps(root, props, entities, placed)
     const hidden = scene.entities.filter((item) => item.hidden)
     if (placed.size + hidden.length !== entities.size)
@@ -287,6 +353,7 @@ export function sceneGLB(scene, assets) {
 export function scenePrototypes(scene, assets) {
   return withGeometry(scene, assets, async (root, ground) => {
     const models = new Map()
+    const levels = new Map()
     const files = {}
     async function save(name, node) {
       const bytes = await new GLTFExporter().parseAsync(node, { binary: true, trs: true })
@@ -297,18 +364,29 @@ export function scenePrototypes(scene, assets) {
     for (const part of root.children) {
       if (!part.isInstancedMesh) continue
       const ids = part.userData.entityIds
-      const key = JSON.stringify(ids)
+      const { lod, level = 0 } = part.userData
+      const key = JSON.stringify([ids, level])
       if (!batches.has(key)) {
         const group = new T.Group()
         group.name = 'Model' + batches.size
         batches.set(key, group)
-        for (const id of ids) models.set(id, group.name)
+        for (const id of ids) {
+          if (!level) models.set(id, group.name)
+          if (lod) {
+            if (!levels.has(id)) levels.set(id, { ...lod, models: [] })
+            levels.get(id).models[level] = group.name
+          }
+        }
       }
       const mesh = new T.Mesh(part.geometry, part.material)
       mesh.name = part.name
+      if (part.userData.meshletCount) {
+        const { firstMeshlet, meshletCount } = part.userData
+        mesh.userData = { firstMeshlet, meshletCount }
+      }
       batches.get(key).add(mesh)
     }
     for (const group of batches.values()) await save(group.name, group)
-    return { files, models }
+    return { files, models, levels }
   })
 }

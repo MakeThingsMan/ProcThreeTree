@@ -10,6 +10,10 @@ const event = (label, params = {}) => ({ label, kind: 'Event', params, paths: ['
 const value = (label, params = {}, inputs = {}) => ({ label, kind: 'Value', params, inputs })
 const action = (label, params, inputs = {}, paths = ['then']) => ({ label, kind: 'Action', params, inputs, paths })
 
+const timer = { timer: 'pulse' }
+const state = { machine: 'mode', state: 'Idle' }
+const signal = { event: 'activate' }
+
 export const blueprintNodes = {
   start: event('Start'),
   tick: event('Tick'),
@@ -32,6 +36,18 @@ export const blueprintNodes = {
   addTransform: action('Add to transform', channel, { value: 1 }),
   setVisible: action('Set visible', target, { visible: 1 }),
   toggleVisible: action('Toggle visibility', target),
+  onTimer: event('On timer', timer),
+  onEnter: event('Enter state', state),
+  onExit: event('Exit state', state),
+  onEvent: event('Custom event', signal),
+  startTimer: action('Start timer', { ...timer, mode: ['once', 'repeat'] }, { seconds: 1 }),
+  stopTimer: action('Stop timer', timer),
+  setState: action('Set state', state),
+  sendEvent: action('Send event', { ...signal, ...target }, { value: 0 }),
+  timerActive: value('Timer active', timer),
+  isState: value('Is in state', state),
+  eventValue: value('Event value'),
+  random: value('Seeded random', { seed: 1, stream: ['per object', 'shared seed'] }, { min: 0, max: 1 }),
 }
 
 const record = (v) => v && typeof v === 'object' && !Array.isArray(v)
@@ -52,10 +68,12 @@ function readParams(spec, params = {}) {
   for (const [name, def] of Object.entries(defaults)) {
     const v = Object.hasOwn(params, name) ? params[name] : Array.isArray(def) ? def[0] : def
     if (Array.isArray(def)) check(def.includes(v), 'unknown ' + name + '.')
+    else if (name === 'seed') check(Number.isInteger(v) && bounded(v, 1e9), 'use an integer seed within ±1 billion.')
+    else if (name === 'seconds') check(bounded(v, 1e9) && v > 0, 'timer duration must be positive.')
     else if (typeof def === 'number') check(bounded(v, 1e9), 'invalid number.')
     else if (name === 'target') check(v === '' || validId(v), 'invalid object reference.')
     else if (name === 'key') check(typeof v === 'string' && /^[a-zA-Z][a-zA-Z0-9]{0,31}$/.test(v), 'use a key code such as KeyW or Space.')
-    else check(typeof v === 'string' && /^[a-zA-Z_]\w{0,39}$/.test(v), 'use a variable name like counter or step_2.')
+    else check(typeof v === 'string' && /^[a-zA-Z_]\w{0,39}$/.test(v), `use a ${name} name like counter or step_2.`)
     clean[name] = v
   }
   return clean
@@ -105,7 +123,7 @@ export function readBlueprints(value = []) {
     ids.add(id)
     check(typeof name === 'string' && name.trim() && name.length <= 100, 'enter a name of up to 100 characters.')
     check(Array.isArray(nodes) && nodes.length <= 128, 'expected up to 128 nodes per graph.')
-    const clean = Array.from(nodes, readNode)
+    const clean = Array.from(nodes, (node) => readNode(node))
     validateLinks(clean)
     return { id, name: name.trim(), nodes: clean }
   })
@@ -143,24 +161,50 @@ function transform(field, v) {
   return Math.max(-16384, Math.min(16384, v))
 }
 
+// Independent streams: other instances and unrelated nodes cannot alter the sequence.
+function sample(instance, node) {
+  const streams = instance.streams ??= new Map()
+  let seed = streams.get(node.id)
+  if (seed === undefined) {
+    seed = node.params.seed
+    if (node.params.stream === 'per object') {
+      for (const char of instance.self.id) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619)
+    }
+  }
+  // Mulberry32
+  let n = (seed + 0x6d2b79f5) | 0
+  streams.set(node.id, n)
+  n = Math.imul(n ^ (n >>> 15), n | 1)
+  n ^= n + Math.imul(n ^ (n >>> 7), n | 61)
+  return ((n ^ (n >>> 14)) >>> 0) / 4294967296
+}
+
 // The caller owns the Play clone. Only its transforms and hidden flags are writable.
 export function createRuntime(scene, inputTarget = globalThis.window) {
   const programs = new Map()
   const keys = new Set()
   for (const graph of readBlueprints(scene.blueprints)) {
     const events = graph.nodes.filter((node) => blueprintNodes[node.type].kind === 'Event' && node.next.then)
+    const handlers = new Map()
+    for (const { type, params: p, next } of events) {
+      if (!type.startsWith('on')) continue
+      const name = type + ':' + (p.timer ?? p.event ?? `${p.machine}:${p.state}`)
+      if (!handlers.has(name)) handlers.set(name, [])
+      handlers.get(name).push(next.then)
+    }
     for (const node of graph.nodes) if (node.params.key) keys.add(node.params.key)
     if (events.length) programs.set(graph.id, {
       start: events.filter((node) => node.type === 'start'),
-      update: events.filter((node) => node.type !== 'start'),
+      update: events.filter((node) => node.type !== 'start' && !node.type.startsWith('on')),
+      handlers,
       nodes: new Map(graph.nodes.map((node) => [node.id, node])),
     })
   }
-  const objects = new Map(), instances = [], writable = new WeakSet()
+  const objects = new Map(), instances = new Map(), writable = new WeakSet()
   for (const object of [...(scene.objects ?? []), ...(scene.entities ?? [])]) {
     objects.set(object.id, object)
     const program = programs.get(object.blueprintId)
-    if (program) instances.push({ ...program, self: object, variables: new Map() })
+    if (program) instances.set(object.id, { ...program, self: object, variables: new Map() })
   }
 
   const held = new Set(), pressed = new Set(), released = new Set()
@@ -183,6 +227,26 @@ export function createRuntime(scene, inputTarget = globalThis.window) {
   let first = true, disposed = false, budget, time, delta
   const keyEvents = { keyDown: pressed, keyUp: released, keyHeld: held }
   const cache = new Map()
+  const queue = []
+  let payload = 0
+  function enqueue(instance, name, value = 0) {
+    const handlers = instance?.handlers.get(name)
+    if (handlers && budget > 0) queue.push({ instance, handlers, value })
+  }
+  // Finish the sending chain before running handlers. Cyclic sends spend the
+  // same frame budget as ordinary actions, without growing the JS call stack.
+  function flush() {
+    for (let i = 0; i < queue.length && budget > 0; i++) {
+      const { instance, handlers, value } = queue[i]
+      payload = value
+      for (const id of handlers) {
+        if (budget <= 0) break
+        execute(instance, id)
+      }
+    }
+    queue.length = 0
+    payload = 0
+  }
   const resolve = (self, params) => params.target ? objects.get(params.target) : self
   function input(instance, node, name) {
     const id = node.inputs[name]
@@ -197,6 +261,14 @@ export function createRuntime(scene, inputTarget = globalThis.window) {
       case 'time': result = time; break
       case 'delta': result = delta; break
       case 'pressed': result = +held.has(p.key); break
+      case 'timerActive': result = instance.timers?.has(p.timer) ? 1 : 0; break
+      case 'isState': result = +(instance.states?.get(p.machine) === p.state); break
+      case 'eventValue': result = payload; break
+      case 'random': {
+        const lo = input(instance, source, 'min'), hi = input(instance, source, 'max')
+        result = lo + sample(instance, source) * (hi - lo)
+        break
+      }
       case 'getVariable': result = instance.variables.get(p.variable) ?? 0; break
       case 'getTransform': result = resolve(instance.self, p)?.[p.field]['xyz'.indexOf(p.axis)] ?? 0; break
       case 'visible': {
@@ -224,7 +296,26 @@ export function createRuntime(scene, inputTarget = globalThis.window) {
         id = input(instance, node, 'condition') ? node.next.then : node.next.else
         continue
       }
-      if (node.type === 'toggleVisible') {
+      if (node.type === 'startTimer') {
+        const duration = input(instance, node, 'seconds')
+        if (budget < 0) return
+        if (duration > 0) {
+          instance.timers ??= new Map()
+          instance.timers.set(p.timer, { duration, remaining: duration, repeat: p.mode === 'repeat' })
+        } else instance.timers?.delete(p.timer)
+      } else if (node.type === 'stopTimer') {
+        instance.timers?.delete(p.timer)
+      } else if (node.type === 'setState') {
+        instance.states ??= new Map()
+        const previous = instance.states.get(p.machine)
+        if (previous !== p.state) {
+          instance.states.set(p.machine, p.state)
+          if (previous) enqueue(instance, `onExit:${p.machine}:${previous}`)
+          enqueue(instance, `onEnter:${p.machine}:${p.state}`)
+        }
+      } else if (node.type === 'sendEvent') {
+        if (target) enqueue(instances.get(target.id), 'onEvent:' + p.event, input(instance, node, 'value'))
+      } else if (node.type === 'toggleVisible') {
         if (target) target.hidden = !target.hidden
       } else {
         const v = input(instance, node, node.type === 'setVisible' ? 'visible' : 'value')
@@ -247,12 +338,32 @@ export function createRuntime(scene, inputTarget = globalThis.window) {
     }
   }
 
+  function advanceTimers() {
+    for (const instance of instances.values()) {
+      if (!instance.timers) continue
+      for (const [name, timer] of instance.timers) {
+        if (--budget < 0) return
+        timer.remaining -= delta
+        if (timer.remaining > 1e-12 || delta <= 0) continue
+        // Coalesce missed intervals into one trigger, retaining the next deadline.
+        if (timer.repeat) {
+          timer.remaining = timer.duration + Math.min(0, timer.remaining) % timer.duration
+          if (timer.remaining < 1e-12) timer.remaining = timer.duration
+        } else instance.timers.delete(name)
+        enqueue(instance, 'onTimer:' + name)
+      }
+    }
+    flush()
+  }
+
   function dispatch(phase) {
-    for (const instance of instances) {
+    for (const instance of instances.values()) {
       for (const event of instance[phase]) {
         if (--budget < 0) return
-        if (event.type === 'start' || event.type === 'tick' || keyEvents[event.type].has(event.params.key))
+        if (event.type === 'start' || event.type === 'tick' || keyEvents[event.type].has(event.params.key)) {
           execute(instance, event.next.then)
+          if (queue.length) flush()
+        }
       }
     }
   }
@@ -265,6 +376,7 @@ export function createRuntime(scene, inputTarget = globalThis.window) {
       // One shared work limit, including event dispatch and expression evaluation.
       budget = 200000
       if (first) dispatch('start')
+      advanceTimers()
       dispatch('update')
       first = false
       pressed.clear()

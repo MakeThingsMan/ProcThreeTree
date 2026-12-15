@@ -14,11 +14,15 @@ public:
     UTreeGroveLogic();
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<TObjectPtr<AActor>> Parts;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<int32> Slots;
+    UPROPERTY(EditAnywhere, Category="TreeGen") TArray<int32> Detail;
+    UPROPERTY(EditAnywhere, Category="TreeGen") TArray<FVector4> Thresholds;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<int32> Programs;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<double> Poses;
+    UPROPERTY(EditAnywhere, Category="TreeGen") TArray<FString> Ids;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<int32> TreeSlots;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<int32> WindSlots;
     UPROPERTY(EditAnywhere, Category="TreeGen") TArray<FVector4> WindFields;
+    UPROPERTY(EditAnywhere, Category="TreeGen") TObjectPtr<class UMaterialParameterCollection> GrassWind;
     UPROPERTY(EditAnywhere, Category="TreeGen") int32 ActiveLens = -1;
     UPROPERTY(EditAnywhere, Category="TreeGen") TObjectPtr<AActor> EditorView;
     UFUNCTION(BlueprintCallable, Category="TreeGen") void Advance(float Seconds);
@@ -28,6 +32,7 @@ public:
 private:
     FTreeProgram Game;
     TSet<int32> Trees;
+    TArray<int32> CurrentLevels;
     void Sync(bool All);
 };
 

@@ -1,7 +1,9 @@
 import * as T from 'three'
+import { modelOptions } from './scene-lod-bake.js'
 import { createElement, Play, Pause, Square, EyeOff } from 'lucide'
 import {
   playCamera,
+  defaultLevels,
   presets,
   readCamera,
   readQuality,
@@ -58,7 +60,7 @@ function button(parent, name, click, icon) {
 
 export function install(ctx) {
   const { toolbar, inspector } = ctx
-  const quality = () => readQuality(ctx.current().quality)
+  const quality = () => ctx.current().quality ?? readQuality()
   const selectedCamera = () => {
     const items = ctx.selected()
     return items.length === 1 && visibleCamera(items[0]) ? items[0] : null
@@ -123,6 +125,7 @@ export function install(ctx) {
     () => {
       ctx.pause(!ctx.paused())
       refresh()
+      if (!ctx.paused()) pause.blur()
     },
     Pause,
   )
@@ -188,8 +191,8 @@ export function install(ctx) {
     let next
     try {
       next = readQuality(value)
-    } catch {
-      ctx.notify('Choose tree detail from 1 to 100% and a whole near mesh budget from 0 to 512.')
+    } catch (error) {
+      ctx.notify(error.message)
       refresh()
       return
     }
@@ -198,7 +201,9 @@ export function install(ctx) {
   const settings = panel(inspector, 'Play & quality', false)
   const gameCamera = choice(settings, 'Active camera', [], (v) => activate(v || null))
   const profiles = Object.keys(presets).map((name) => [name, name])
-  const preset = choice(settings, 'Quality', profiles, (v) => changeQuality({ preset: v }))
+  const preset = choice(settings, 'Quality', profiles, (v) =>
+    changeQuality({ preset: v, lod: quality().lod }),
+  )
   const custom = new Option('Custom', '')
   custom.disabled = true
   preset.append(custom)
@@ -226,6 +231,68 @@ export function install(ctx) {
     shadowSizes.map((v) => [v, v ? v + ' px' : 'Off']),
     (v) => changeQuality({ ...quality(), shadows: Number(v) }),
   )
+  const levels = panel(inspector, 'Tree LOD', false)
+  const mode = choice(
+    levels,
+    'Transitions',
+    [
+      ['default', 'Default · budget'],
+      ['pixels', 'Screen pixels'],
+      ['orbit', '360° silhouette bake'],
+      ['meshlets', 'Meshlets only'],
+    ],
+    (v) =>
+      changeQuality({
+        ...quality(),
+        lod: v === 'default' ? undefined : { ...defaultLevels, ...quality().lod, mode: v },
+      }),
+  )
+  const tuning = element('div')
+  levels.append(tuning)
+  const thresholds = {}
+  for (const [key, name, min, max] of [
+    ['high', 'LOD 0 → 1 (px)', 2, 8192],
+    ['low', 'LOD 1 → 2 (px)', 1, 8191],
+    ['first', '0 → 1 changed px', 1, 1000000],
+    ['second', '1 → 2 changed px', 1, 1000000],
+    ['hysteresis', 'Hysteresis (%)', 0, 30],
+  ])
+    thresholds[key] = numeric(tuning, name, min, max, (v) =>
+      changeQuality({ ...quality(), lod: { ...quality().lod, [key]: v } }),
+    )
+  const note = element('p'),
+    stats = element('p')
+  note.className = stats.className = 'sceneEmpty'
+  levels.append(note, stats)
+  let controller
+  const bake = button(levels, 'Bake LODs', async () => {
+    if (controller) return controller.abort()
+    const scene = ctx.current()
+    controller = new AbortController()
+    const { signal } = controller
+    try {
+      await ctx.ready()
+      if (scene !== ctx.current() || ctx.playing()) throw Error('Scene changed. Bake again.')
+      const bakes = await ctx.bakeTreeLevels((i, count) => {
+        bake.textContent = `Cancel bake · ${i}/${count}`
+      }, signal)
+      signal.throwIfAborted()
+      if (scene !== ctx.current() || ctx.playing()) throw Error('Scene changed. Bake again.')
+      const count = Object.keys(bakes).length
+      if (!count) throw Error('No trees with two distinct reductions to bake.')
+      const next = { ...quality(), lod: { ...quality().lod, bakes } }
+      if (new Blob([JSON.stringify({ ...ctx.pack(), quality: next })]).size > ctx.sceneByteLimit)
+        throw Error('LOD bake would exceed the scene save limit.')
+      changeQuality(next)
+      ctx.notify(`Baked LODs for ${count} tree models.`)
+    } catch (error) {
+      ctx.notify(signal.aborted ? 'LOD bake cancelled.' : error.message)
+    } finally {
+      controller = null
+      bake.textContent = 'Bake LODs'
+    }
+  })
+  button(levels, 'Reset LOD', () => changeQuality({ ...quality(), lod: undefined }))
 
   function clearHelper() {
     if (!helper) return
@@ -265,6 +332,7 @@ export function install(ctx) {
     pause.title = paused ? 'Resume' : 'Pause'
     pause.setAttribute('aria-label', pause.title)
     camera.hidden = !object
+    settings.hidden = levels.hidden = !ctx.sceneSelected()
     if (object) {
       const lens = readCamera(object.camera)
       projection.value = lens.projection
@@ -292,12 +360,40 @@ export function install(ctx) {
     resolution.value = q.resolution
     budget.value = q.nearBudget
     shadows.value = q.shadows
+    mode.value = q.lod?.mode ?? 'default'
+    const clustered = mode.value === 'meshlets'
+    tuning.hidden = !q.lod || clustered
+    bake.hidden = mode.value !== 'orbit'
+    if (bake.hidden || playing) controller?.abort()
+    budget.parentElement.hidden = !!q.lod
+    for (const [key, input] of Object.entries(thresholds)) input.value = (q.lod ?? defaultLevels)[key]
+    thresholds.first.parentElement.hidden = thresholds.second.parentElement.hidden =
+      mode.value !== 'orbit'
+    note.textContent = !q.lod
+      ? 'Near mesh budget, then billboards in large scenes.'
+      : clustered
+        ? 'Tree clusters only. No billboards or level switches. WebGL uses indexed cluster groups.'
+        : mode.value === 'orbit'
+          ? 'Bake 16 views per tree to match branch and leaf coverage. New or changed models use screen pixels until baked.'
+          : 'Three mesh levels by projected tree height. Replaces the near budget and billboards.'
+    stats.hidden = !q.lod
   }
 
   refresh()
   return {
     refresh,
+    showLevels(counts, ranges, baked) {
+      if (!levels.open) return
+      const text = counts
+        ? mode.value === 'meshlets'
+          ? `Trees: ${counts[0]} · ${ranges}`
+          : `LOD 0 / 1 / 2: ${counts.join(' / ')} · Switches: ${ranges} px` +
+            (mode.value === 'orbit' ? ` · Baked models: ${baked}` : '')
+        : 'No tree levels'
+      if (stats.textContent !== text) stats.textContent = text
+    },
     exit() {
+      controller?.abort()
       if (previewId) setPreview(null)
       clearHelper()
     },
@@ -312,8 +408,8 @@ export function install(ctx) {
       return view
     },
     options() {
-      const { detail, resolution } = quality()
-      return { detail, resolution, meshlets: false }
+      const settings = quality()
+      return (recipe) => modelOptions(recipe, settings)
     },
     lodOptions() {
       const { nearBudget, shadows } = quality()

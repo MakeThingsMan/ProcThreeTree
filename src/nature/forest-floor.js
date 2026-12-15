@@ -5,7 +5,6 @@ export function fungi(b) {
     sweep,
     patch,
     bead,
-    stem,
     base,
     accent,
     rng,
@@ -354,7 +353,6 @@ export function moss(b) {
     random,
     base,
     accent,
-    close,
     varied,
     m: { form: f, count, width: w },
   } = b

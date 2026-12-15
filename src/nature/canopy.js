@@ -1,4 +1,4 @@
-import { v, up, polar, shift, shade, mix, colour, turn, pi, tau, origin, clamp } from './brush.js'
+import { v, up, polar, shift, shade, mix, colour, turn, pi, origin, clamp } from './brush.js'
 const { sin, cos, abs, sqrt, max, round } = Math
 export function bamboo(b) {
   const {
@@ -95,7 +95,6 @@ export function bamboo(b) {
 }
 export function tropical(b) {
   const {
-    bead,
     blade,
     bloom,
     stem,
@@ -280,7 +279,6 @@ export function climbers(b) {
     base,
     accent,
     rng,
-    random,
     varied,
     m: { form: f, width: w, count },
   } = b

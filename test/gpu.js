@@ -1,13 +1,29 @@
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 // Run a self-checking WebGL2 fixture with a temporary profile, no automation API.
 import { build } from 'esbuild'
+import { animatedModel } from './animated-model.js'
 import { unzipSync } from 'fflate'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
+// More specific fixtures take precedence over a shared viewport flag such as --mobile.
+const editorFixtures = [
+  ['--studies', 'studies'],
+  ['--tools', 'tools'],
+  ['--rig', 'rig'],
+  ['--roblox', 'roblox'],
+  ['--effects', 'effects'],
+  ['--impostors', 'impostor'],
+  ['--mobile', 'mobile'],
+  ['--scene-designer', 'scene-designer'],
+  ['--forest', 'forest'],
+  ['--growth', 'growth'],
+  ['--preview', 'path'],
+]
+const fixture = editorFixtures.find(([flag]) => process.argv.includes(flag))
+const editorEntry = fixture ? `test/${fixture[1]}-editor.js` : 'test/editor.js'
 const entry =
   process.env.ENTRY ||
   (process.argv.includes('--bc3') && 'test/bc3-gpu.js') ||
@@ -36,6 +52,11 @@ const bundle = (
     },
   })
 ).outputFiles
+// Browsers pause animation frames in a hidden tab, so a fixture would wait until the timeout.
+const visible = `document.addEventListener('visibilitychange', () => {
+  if (document.hidden) fetch('/result', { method: 'POST',
+    body: 'FAIL The browser hid the test page, probably by opening another tab.' })
+});`
 let player
 const server = createServer(async (req, res) => {
   if (req.method === 'POST') {
@@ -58,6 +79,8 @@ const server = createServer(async (req, res) => {
       writeFileSync('dist/test' + req.url + '.png', Buffer.from(msg.split(',')[1], 'base64'))
       res.end('ok')
     } else res.end()
+  } else if (req.url === '/hinge.glb') {
+    res.end(animatedModel())
   } else if (player && req.url.startsWith('/player/')) {
     const name = req.url.slice('/player/'.length)
     if (name.endsWith('.js')) res.setHeader('Content-Type', 'text/javascript')
@@ -78,32 +101,8 @@ const server = createServer(async (req, res) => {
         '<head>',
         () =>
           '<head><script>' +
-          readFileSync(
-            process.argv.includes('--studies')
-              ? 'test/studies-editor.js'
-              : process.argv.includes('--tools')
-                ? 'test/tools-editor.js'
-                : process.argv.includes('--rig')
-                  ? 'test/rig-editor.js'
-                  : process.argv.includes('--roblox')
-                    ? 'test/roblox-editor.js'
-                    : process.argv.includes('--effects')
-                      ? 'test/effects-editor.js'
-                      : process.argv.includes('--impostors')
-                        ? 'test/impostor-editor.js'
-                        : process.argv.includes('--mobile')
-                          ? 'test/mobile-editor.js'
-                          : process.argv.includes('--scene-designer')
-                            ? 'test/scene-designer-editor.js'
-                          : process.argv.includes('--forest')
-                            ? 'test/forest-editor.js'
-                            : process.argv.includes('--growth')
-                              ? 'test/growth-editor.js'
-                              : process.argv.includes('--preview')
-                                ? 'test/path-editor.js'
-                                : 'test/editor.js',
-            'utf8',
-          ) +
+          visible +
+          readFileSync(editorEntry, 'utf8') +
           '</script>',
       ),
     )
@@ -126,6 +125,14 @@ const args = [
   '--enable-unsafe-swiftshader',
   '--use-angle=swiftshader',
   '--no-first-run',
+  // Edge signs a fresh profile into the Windows account and syncs its extensions. One of
+  // them opened a tab, which hid the fixture and stopped its animation frames.
+  '--disable-sync',
+  '--disable-extensions',
+  '--disable-background-networking',
+  '--disable-component-update',
+  '--disable-default-apps',
+  '--disable-features=msImplicitSignin',
   '--user-data-dir=' + folder,
   'http://127.0.0.1:' + server.address().port,
 ]
@@ -142,6 +149,7 @@ const timeoutMs =
   process.argv.includes('--whole-plants') || process.argv.includes('--studies')
     ? 480000
     : desktopEditor ||
+        process.argv.includes('--scene-designer') ||
         process.argv.includes('--forest') ||
         process.argv.includes('--forest-export') ||
         process.argv.includes('--effects')

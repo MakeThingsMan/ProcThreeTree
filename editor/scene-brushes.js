@@ -6,6 +6,7 @@ import {
   randomStream,
   layers,
   plantStroke,
+  plantedRecipe,
   resizeTerrain,
   followTerrain,
   treeSite,
@@ -13,6 +14,8 @@ import {
   clamp,
 } from './scene-terrain.js'
 import { rootSiteSettings } from '../src/root-site.js'
+import { grassAssets, grassStroke } from './scene-grass.js'
+import { chunks, chunkDimensions, containsGround, joinTerrain } from './scene-chunks.js'
 import { packScene, sceneByteLimit } from './scene-document.js'
 
 const $ = (id) => document.getElementById(id)
@@ -49,9 +52,21 @@ export function brushes({
   invalidate,
   activate,
   boxes,
+  previewGrass,
 }) {
   let tool, stroke, stamp, chosen, displayed
   const list = $('brushList')
+  for (const [id, label] of grassAssets) $('grassAsset').add(new Option(label, id))
+  $('grassRandom').onclick = () => { $('grassSeed').value = seed() % 1000000 }
+  function hints() {
+    $('brushSeed').disabled = $('brushRandom').value === 'random'
+    $('brushHint').textContent =
+      ($('brushMode').value === 'normal'
+        ? 'Independent recipes and draws. Use for hero trees.'
+        : 'Shared prefab and batched draws.') +
+      ' Variants: 0 keeps the prefab seed, 1–16 grow a reusable pool.'
+  }
+  $('brushRandom').onchange = $('brushMode').onchange = hints
   const inputs = Object.fromEntries(
     Object.entries(fields).map(([key, args]) => [key, field($('brushFields'), ...args)]),
   )
@@ -68,6 +83,14 @@ export function brushes({
     if (!displayed) return
     $('brushName').value = displayed.name
     $('brushLayer').value = displayed.layer
+    $('brushMode').value = displayed.mode ?? 'instance'
+    $('brushRandom').value = displayed.seed == null ? 'random' : 'fixed'
+    $('brushSeed').value = displayed.seed ?? 42
+    $('brushVariants').value = displayed.variants ?? 0
+    $('brushFrom').value = displayed.from ?? '#ffe493'
+    $('brushTo').value = displayed.to ?? '#96dfea'
+    $('brushMix').value = displayed.mix ?? 0
+    hints()
     for (const [key, input] of Object.entries(inputs)) input.value = displayed[key]
     $('brushWeights').replaceChildren()
     for (const { prefab, weight } of displayed.palette) {
@@ -81,6 +104,12 @@ export function brushes({
       ...displayed,
       name: $('brushName').value.trim() || displayed.name,
       layer: +$('brushLayer').value,
+      mode: $('brushMode').value,
+      seed: $('brushRandom').value === 'fixed' ? Math.round(read($('brushSeed'))) : null,
+      variants: Math.round(read($('brushVariants'))),
+      from: $('brushFrom').value,
+      to: $('brushTo').value,
+      mix: read($('brushMix')),
     }
     for (const [key, input] of Object.entries(inputs)) b[key] = read(input)
     b.density = Math.round(b.density)
@@ -112,11 +141,43 @@ export function brushes({
     run({ prefabs: change.prefabs, brushes: [[null, b]] })
     choose('plant')
   }
-  $('landResize').onclick = () => {
-    const scene = current(),
-      next = resizeTerrain(scene.terrain, read($('landSize')), +$('landResolution').value)
-    run({ settings: { terrain: [scene.terrain, next] }, entities: followTerrain(scene, next) })
+  const chunk = $('landChunk')
+  chunk.onchange = () => { $('landRemove').disabled = chunk.value === '0,0' }
+  function changeTerrain(action) {
+    const scene = current(), t = scene.terrain
+    const size = read($('landSize')), resolution = +$('landResolution').value
+    const dimensions = chunkDimensions(t)
+    try {
+      let next, focus
+      if (action === 'resize') next = resizeTerrain(t, size, resolution)
+      else if (action === 'join') {
+        if (size !== dimensions.size || resolution !== dimensions.resolution)
+          return notify('Resample terrain first to apply the new dimensions.')
+        const edge = $('landEdge').value.split(',').map(Number)
+        focus = chunk.value.split(',').map((v,i) => +v + edge[i])
+        if (chunks(t).some(c => c.join() === focus.join())) return notify('That edge is already joined.')
+        next = joinTerrain(t, [...chunks(t),focus])
+      } else {
+        next = joinTerrain(t, chunks(t).filter(c => c.join() !== chunk.value))
+        if ([...scene.entities, ...scene.objects].some(
+          ({ position: [x, , z] }) => containsGround(t, x, z) && !containsGround(next, x, z),
+        ))
+          return notify('Move or remove objects on that chunk first.')
+      }
+      if (scene.grass.some(([x,z])=>!containsGround(next,x,z)))
+        return notify('Erase grass outside the new terrain bounds first.')
+      if (new Blob([JSON.stringify(packScene({...scene,terrain:next}))]).size > sceneByteLimit)
+        return notify('Terrain exceeds the scene save limit. Reduce samples.')
+      run({settings:{terrain:[t,next]},entities:followTerrain(scene,next)})
+      if (focus) chunk.value = focus.join()
+      chunk.onchange()
+    } catch (error) {
+      notify(error.message)
+    }
   }
+  $('landResize').onclick = () => changeTerrain('resize')
+  $('landJoin').onclick = () => changeTerrain('join')
+  $('landRemove').onclick = () => changeTerrain('remove')
   $('liveRoots').onchange = () =>
     run({ settings: { liveRoots: [current().liveRoots, $('liveRoots').checked] } })
   function bake(clear) {
@@ -128,7 +189,7 @@ export function brushes({
     const bytes = (value) => new Blob([JSON.stringify(value)]).size
     let remaining = clear ? Infinity : sceneByteLimit - bytes(packScene(scene))
     for (const e of items.length ? items : scene.entities) {
-      const recipe = e.override ?? prefabs.get(e.prefab)
+      const recipe = prefabs.get(e.prefab) && plantedRecipe(e, prefabs.get(e.prefab))
       if (!recipe || (clear && !e.rootBake)) continue
       const after = { ...e }
       if (clear) delete after.rootBake
@@ -166,6 +227,11 @@ export function brushes({
   function choose(next) {
     finish(false)
     tool = next
+    $('grassTools').hidden = tool !== 'grass'
+    $('terrainStrength').parentElement.hidden = tool === 'grass' || tool === 'mow'
+    $('terrainFalloff').parentElement.hidden = tool === 'mow'
+    $('terrainHint').textContent = !tool ? 'Choose a brush, then drag on the ground.' :
+      `Drag to ${{grass:'paint grass',mow:'erase grass'}[tool] ?? tool} · Alt-drag to orbit · Middle-drag to pan · Esc to finish`
     for (const btn of buttons) btn.ariaPressed = String(btn.dataset.brush === tool)
     for (const [control, mode] of [
       ['terrainHeight', 'flatten'],
@@ -180,8 +246,14 @@ export function brushes({
     btn.onclick = () => choose(btn.dataset.brush === tool ? null : btn.dataset.brush)
   function refresh() {
     const scene = current(),
-      t = scene.terrain
+      t = chunkDimensions(scene.terrain)
+    const cells=chunks(scene.terrain), previous=chunk.value
+    chunk.replaceChildren(...cells.map(c=>new Option(c.map(v=>+(v*t.size).toFixed(3)).join(', ')+' m',c.join())))
+    if (cells.some(c=>c.join()===previous)) chunk.value=previous
+    chunk.onchange()
+    $('landSummary').textContent = `${cells.length} ${cells.length===1?'chunk':'chunks'} · ${t.size} m per side. Resampling affects all joined chunks.`
     $('landSize').value = t.size
+    $('grassCount').textContent = `${scene.grass.length.toLocaleString()} patches · Repaint with the same seed to fill gaps.`
     const options = new Set([65, 129, 257, 513, t.resolution])
     $('landResolution').replaceChildren(...Array.from(options, (n) => new Option(`${n} × ${n}`, n)))
     $('landResolution').value = t.resolution
@@ -206,8 +278,9 @@ export function brushes({
     if (tool === 'stamp' && !stamp) return notify('Choose a height stamp first.')
     const t = current().terrain
     const planting = tool === 'plant' || tool === 'erase'
+    const cover = tool === 'grass' || tool === 'mow'
     const r = radius()
-    if (!planting && r < sampleStep(t) * 0.72)
+    if (!planting && !cover && r < sampleStep(t) * 0.72)
       return notify('Increase radius to at least ' + Math.ceil(sampleStep(t) * 0.72) + ' m.')
     stroke = {
       tool,
@@ -215,8 +288,14 @@ export function brushes({
       points: [],
       rng: randomStream(seed()),
       changes: new Map(),
-      terrain: planting ? null : { ...t, heights: t.heights.slice(), weights: t.weights.slice() },
-      strength: read($('terrainStrength')),
+      terrain: planting || cover ? null : { ...t, heights: t.heights.slice(), weights: t.weights.slice() },
+      grass: cover ? current().grass : null,
+      asset: $('grassAsset').value,
+      density: read($('grassDensity')),
+      scale: read($('grassScale')),
+      seed: Math.round(read($('grassSeed'))),
+      erase: tool === 'mow',
+      strength: read($('terrainStrength')) * (tool === 'raise' || tool === 'lower' ? 2 : 1),
       layer: +$('terrainLayer').value,
       height: read($('terrainHeight')),
       falloff: read($('terrainFalloff')),
@@ -228,35 +307,79 @@ export function brushes({
   function move(p) {
     land().cursor.value.set(p?.x ?? 0, p?.z ?? 0, p ? radius() : -1)
     invalidate()
-    if (!stroke || !p) return
+    if (!stroke) return
+    if (!p) {
+      // Keep the accumulated patch but break the sculpt interpolation path.
+      if (stroke.terrain || stroke.grass) stroke.points.length = 0
+      return
+    }
     const { points, terrain: t, radius: r, rng, changes } = stroke
     const last = points.at(-1)
-    if (last && Math.hypot(last.x - p.x, last.z - p.z) < r * 0.2) return
-    points.push(p)
-    if (!t) return
-    const samples = brushSamples(t, p.x, p.z, r, stroke.falloff)
-    const patch =
-      tool === 'thermal' || tool === 'hydraulic'
+    const distance = last ? Math.hypot(last.x - p.x, last.z - p.z) : 0
+    if (last && distance < r * 0.2) return
+    if (stroke.grass) {
+      const steps = Math.max(1, Math.ceil(distance / (r * .4)))
+      if (steps > 2048) return
+      const dabs = Array.from({length:steps}, (_,i)=>i===steps-1?p:last.clone().lerp(p,(i+1)/steps))
+      try {
+        const result = grassStroke({terrain:current().terrain, grass:stroke.grass},dabs,stroke)
+        if (result.length !== stroke.grass.length) {
+          stroke.grass = result
+          previewGrass(result)
+        }
+        points[0] = p
+      } catch (error) {
+        finish(false)
+        notify(error.message)
+      }
+      return
+    }
+    if (!t) return points.push(p)
+    const erosion = tool === 'thermal' || tool === 'hydraulic'
+    const steps = erosion || tool === 'stamp' ? 1 : Math.max(1, Math.ceil(distance / (r * 0.4)))
+    const dirty = new Set()
+    for (let step = 1; step <= steps; step++) {
+      const point = step === steps ? p : last.clone().lerp(p, step / steps)
+      const samples = brushSamples(t, point.x, point.z, r, stroke.falloff)
+      const patch = erosion
         ? erode(t, samples, stroke, clamp(Math.floor(400000 / samples.length), 2, 16))
         : sculpt(t, samples, stroke, rng)
-    applySamples(t, patch)
-    for (const [i, v] of patch) changes.set(i, v)
-    land().update(t, patch.keys())
+      applySamples(t, patch)
+      for (const [i, v] of patch) {
+        changes.set(i, v)
+        dirty.add(i)
+      }
+    }
+    points[0] = p
+    land().update(t, dirty)
   }
   function finish(commit) {
     if (!stroke) return
-    const { terrain: t, changes, points, radius: r, brush: b } = stroke
+    const { terrain: t, changes, points, radius: r, brush: b, grass } = stroke
     stroke = null
     const scene = current(),
       old = scene.terrain
     if (!commit) {
       if (t) land().update(old, changes.keys())
+      if (grass) previewGrass(scene.grass)
       invalidate()
       return
     }
-    if (tool === 'plant') {
-      const trees = plantStroke(old, scene.entities, b, points, seed(), id)
+    if (grass) {
+      if (grass === scene.grass) return
+      if (new Blob([JSON.stringify(packScene({...scene,grass}))]).size > sceneByteLimit) {
+        previewGrass(scene.grass)
+        return notify('Stroke exceeds the scene save limit. Reduce density or erase some cover.')
+      }
+      run({settings:{grass:[scene.grass,grass]}})
+    } else if (tool === 'plant') {
+      const trees = plantStroke(old, scene.entities, b, points, b.seed ?? seed(), id, scene.prefabs)
       if (!trees.length) return notify('No space matches the brush filters.')
+      if (
+        new Blob([JSON.stringify(packScene({ ...scene, entities: scene.entities.concat(trees) }))])
+          .size > sceneByteLimit
+      )
+        return notify('Stroke exceeds the scene save limit. Reduce variants or use instances.')
       run({ entities: trees.map((e) => [null, e]) })
     } else if (tool === 'erase') {
       const ids = new Set(scene.prefabs.filter((p) => p.recipe).map((p) => p.id))

@@ -2,11 +2,15 @@ import { assetKind } from '../src/catalog.js'
 import { rules } from '../src/rules.js'
 import { rootSiteSettings } from '../src/root-site.js'
 import { readQuality, readCamera } from './scene-play-settings.js'
+import { readRootNetwork } from './scene-root-network-bake.js'
+import { readWood } from './wood-session.js'
 import { readLight, readLighting } from './scene-lighting.js'
 import { readMaterials } from './scene-materials.js'
 import { readWind } from './scene-wind.js'
+import { modelMetadata, readComponents } from './scene-component-data.js'
 import { readBlueprints } from './scene-blueprints-runtime.js'
 import { applySamples, layers, packTerrain, readTerrain } from './scene-terrain.js'
+import { readGrass } from './scene-grass.js'
 
 const object = (v) => v && typeof v === 'object' && !Array.isArray(v)
 const id = (v) => typeof v === 'string' && /^[\w-]{1,80}$/.test(v)
@@ -18,6 +22,7 @@ const daylight = { sun: 2.9, azimuth: -53, sky: 2.15, shadows: true }
 export const newScene = () => ({
   kind: 'treegen-scene',
   version: 1,
+  name: 'Scene',
   environment: { ...daylight },
   models: [],
   objects: [],
@@ -27,8 +32,10 @@ export const newScene = () => ({
   materials: [],
   blueprints: [],
   terrain: readTerrain({ size: 256, resolution: 257, heights: Array(257 ** 2).fill(0) }),
+  grass: [],
   brushes: [],
   liveRoots: true,
+  rootNetwork: null,
   prefabs: [],
   entities: [],
 })
@@ -79,18 +86,19 @@ export function readScene(input) {
       !/^Z2xURgIAAA[A-Za-z0-9+/]+={0,2}$/.test(data)) throw Error('Invalid embedded GLB.')
     return { id, data }
   })
-  const modelIds = new Set(ids)
-  const p = clean(prefabs, ({ id, recipe: value, model, name, imported }) => {
-    const info = { id, ...(name !== undefined && { name: nameOf(name) }), ...(imported === true && { imported }) }
+  const modelIds = new Map(models.map(m => [m.id, modelMetadata(m)]))
+  const p = clean(prefabs, ({ id, recipe: value, model, name, imported, components, wood }) => {
+    const info = { id, ...readComponents({ components }, modelIds.get(model)), ...(name !== undefined && { name: nameOf(name) }), ...(imported === true && { imported }) }
+    if (wood !== undefined && (model === undefined || imported)) throw Error('Invalid wood prefab.')
     if (model === undefined) return { ...info, recipe: recipe(value) }
     if (!modelIds.has(model) || !info.name || value !== undefined) throw Error('Invalid model reference.')
-    return { ...info, model }
+    return { ...info, model, ...(wood !== undefined && { wood: readWood(wood, recipe) }) }
   })
   const overrides = input.overrides ?? []
   if (!Array.isArray(overrides) || overrides.length > entities.length) throw Error('Invalid scene overrides.')
   const resolved = Array.from(overrides, recipe)
   const prefabIds = new Set(p.map((v) => v.id))
-  const staticIds = new Set(p.filter((v) => v.model).map((v) => v.id))
+  const staticIds = new Map(p.filter((v) => v.model).map((v) => [v.id, modelIds.get(v.model)]))
   const materials = readMaterials(input.materials)
   const materialIds = new Set(materials.map(m => m.id))
   const blueprints = readBlueprints(input.blueprints)
@@ -106,7 +114,7 @@ export function readScene(input) {
         !vector(position,-16384,16384) || !vector(rotation,-2*Math.PI,2*Math.PI) ||
         !vector(scale,.01,100) || (hidden !== undefined && typeof hidden !== 'boolean'))
       throw Error('Invalid scene object.')
-    const o = { id, name:nameOf(name), kind, position:[...position], rotation:[...rotation], scale:[...scale], ...links(item) }
+    const o = { id, name:nameOf(name), kind, position:[...position], rotation:[...rotation], scale:[...scale], ...links(item), ...readComponents(item, false) }
     if (hidden) o.hidden = true
     if (kind === 'camera') o.camera = readCamera(item.camera)
     if (kind === 'wind') o.wind = readWind(item.wind)
@@ -118,6 +126,12 @@ export function readScene(input) {
     throw Error('Unknown active camera.')
   const e = clean(entities, item => {
     const { id, prefab, position, rotation, scale, hidden, override, rootBake } = item
+    const { treeSeed, tint, independent } = item
+    if ((treeSeed !== undefined && (!Number.isInteger(treeSeed) || !number(treeSeed,0,999999) || override !== undefined)) ||
+        (tint !== undefined && !vector(tint,0,1)) ||
+        (independent !== undefined && (typeof independent !== 'boolean' || independent && override === undefined)) ||
+        (staticIds.has(prefab) && (treeSeed !== undefined || tint !== undefined || independent)))
+      throw Error('Invalid painted tree.')
     if (!prefabIds.has(prefab) || (staticIds.has(prefab) && override !== undefined) || !vector(position, -16384, 16384) ||
       !vector(rotation, -Math.PI * 2, Math.PI * 2) || !vector(scale, 0.01, 100) ||
       (hidden !== undefined && typeof hidden !== 'boolean'))
@@ -125,10 +139,18 @@ export function readScene(input) {
     const value = Number.isInteger(override) && resolved[override] ? resolved[override] :
       override === undefined ? undefined : recipe(override)
     return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale], ...links(item),
+      ...readComponents(item, staticIds.get(prefab)),
       ...(hidden && { hidden }), ...(value && { override: value }),
+      ...(independent && { independent }), ...(treeSeed !== undefined && { treeSeed }), ...(tint && { tint: [...tint] }),
       ...(rootBake != null && { rootBake: rootSiteSettings(rootBake) }) }
   })
   const brushes = clean(input.brushes ?? [], (b) => {
+    if (!['instance','normal',undefined].includes(b.mode) ||
+        (b.seed != null && (!Number.isInteger(b.seed) || !number(b.seed,0,999999))) ||
+        (b.variants !== undefined && (!Number.isInteger(b.variants) || !number(b.variants,0,16))) ||
+        (b.mix !== undefined && !number(b.mix,0,100)) ||
+        [b.from,b.to].some(c => (c !== undefined || b.mix) && (typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c))))
+      throw Error('Invalid brush variation.')
     if (!Array.isArray(b.palette) || !b.palette.length || b.palette.length > 512 ||
         typeof b.name !== 'string' || !b.name.trim() || b.name.length > 80 ||
         !Number.isInteger(b.density) || !number(b.density, 1, 100) || !number(b.spacing,.1,100) ||
@@ -142,8 +164,12 @@ export function readScene(input) {
     })
     return { ...b, palette }
   })
-  return { kind: input.kind, version: 1, environment: { ...environment }, terrain: readTerrain(terrain),
+  const ground = readTerrain(terrain)
+  return { kind: input.kind, version: 1, environment: { ...environment }, terrain: ground,
+    grass: readGrass(input.grass, ground),
+    name: input.name === undefined ? 'Scene' : nameOf(input.name),
     quality:readQuality(input.quality), lighting:readLighting(input.lighting), cameraId, objects, materials, blueprints,
+    rootNetwork: readRootNetwork(input.rootNetwork),
     models, prefabs: p, entities: e, brushes, liveRoots: input.liveRoots ?? true }
 }
 

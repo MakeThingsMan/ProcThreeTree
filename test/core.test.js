@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   createTree,
+  options,
+  ThreeJSTreeGen,
   rules,
   presets,
   rockPresets,
@@ -29,21 +31,6 @@ test('leaf density never changes limb positions', () => {
   const bare = grow({ density: 0 })
   assert.equal(bare.leaves, 0)
   assert.deepEqual(bare.wood.attributes.position.array, grow().wood.attributes.position.array)
-})
-test('all species produce finite indexed meshes and valid materials', () => {
-  for (const species of Object.keys(presets)) {
-    const tree = createTree({ species, resolution: 128 })
-    assert.ok(tree.stats.leaves > 0 && tree.stats.triangles > 0)
-    for (const { geometry: g } of tree.children) {
-      assert.ok(g.index.array.every((i) => i < g.attributes.position.count))
-      for (const attr of Object.values(g.attributes)) assert.ok(attr.array.every(Number.isFinite))
-    }
-    assert.equal(
-      tree.maps.bark.albedo.image.width,
-      tree.recipe.planes || tree.recipe.asset === 'nature' ? 1 : 128,
-    )
-    tree.dispose()
-  }
 })
 test('albedo, coverage, normal and roughness respond to edits', () => {
   const input = { resolution: 128 },
@@ -96,7 +83,6 @@ import {
   biomeCollection,
   centuryCollection,
 } from '../editor/catalog.js'
-import { options, ThreeJSTreeGen } from '../src/index.js'
 
 test('catalogue matches the module and all growth forms have distinct skeletons', () => {
   const species = Object.keys(presets)

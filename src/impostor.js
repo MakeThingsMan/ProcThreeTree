@@ -67,10 +67,11 @@ export function atlasInfo(options = {}) {
     peakBytes: bytes + scratchBytes,
   }
 }
-function captureMaterial(mesh, settings, unlit) {
+function captureMaterial(mesh, settings, unlit, leafMask) {
   const m = mesh.material
   return new T.ShaderMaterial({
     glslVersion: T.GLSL3,
+    defines: leafMask ? { TG_LEAF_MASK: 1 } : {},
     side: T.DoubleSide,
     vertexColors: true,
     uniforms: {
@@ -113,7 +114,10 @@ function beginBake(renderer, tree, options) {
     for (let i = 0; i < attr.count; i++)
       radius = Math.max(radius, center.distanceToSquared(pos.fromBufferAttribute(attr, i)))
     capture.add(
-      new T.Mesh(mesh.geometry, captureMaterial(mesh, settings, tree.recipe?.shader?.output?.unlit)),
+      new T.Mesh(
+        mesh.geometry,
+        captureMaterial(mesh, settings, tree.recipe?.shader?.output?.unlit, options.leafMask),
+      ),
     )
   }
   radius = (Math.sqrt(radius) * tile) / (tile - 2 * settings.padding)
@@ -189,6 +193,7 @@ function beginBake(renderer, tree, options) {
       radius,
       ...info,
       settings,
+      leafMask: options.leafMask,
       unlit: !!tree.recipe?.shader?.output?.unlit,
       dispose: () => target.dispose(),
     }
@@ -250,6 +255,7 @@ export function createImpostor(
     debug,
     receiveShadow,
   })
+  if (atlas.leafMask) defines.TG_LEAF_MASK = 1
   const material = new T.ShaderMaterial({
     lights: true,
     toneMapped: !atlas.unlit,
@@ -307,6 +313,7 @@ export function createImpostor(
       { ...atlas.settings, fade: material.uniforms.fade.value, ...values },
       { fast, adaptive, debug: view, receiveShadow: mesh.receiveShadow },
     )
+    if (atlas.leafMask) next.defines.TG_LEAF_MASK = 1
     if (JSON.stringify(material.defines) !== JSON.stringify(next.defines)) {
       material.defines = next.defines
       mesh.customDepthMaterial.defines = { ...next.defines, DEPTH_ONLY: 1 }
@@ -407,7 +414,10 @@ export function loadAtlas(metadata, colour, surface, { renderer } = {}) {
     colour = decodeBC3(colour, info.size, info.size)
     colourFormat = 'rgba8'
   }
-  const textures = [atlasTexture(colour, info.size, colourFormat === 'bc3'), atlasTexture(surface, info.size)]
+  const textures = [
+    atlasTexture(colour, info.size, colourFormat === 'bc3'),
+    atlasTexture(surface, info.size),
+  ]
   return {
     ...info,
     colourFormat,
