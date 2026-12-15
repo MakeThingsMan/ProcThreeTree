@@ -78,7 +78,7 @@ export const arboretum = [
   ["California Black Oak","Quercus kelloggii","north-america usa california","mountain forest","open",20,67,26,54,16,"cork","#4c433b","pointedOak",387,5,66,23,"#4d6e2f","deciduous"],
   ["Garry Oak","Quercus garryana","north-america usa california","woodland prairie","broad",17,76,19,66,19,"reticulate","#756858","rounded",368,5,56,22,"#41612a","deciduous"],
   ["Canyon Live Oak","Quercus chrysolepis","north-america usa california","mountain dry","dome",14,53,22,53,16,"block","#938d82","ellipse",241,11,4,17,"#355433","evergreen silver"],
-  ["Gambel Oak","Quercus gambelii","north-america usa","mountain dry","low",7,27,14,51,14,"scaly","#6b6257","rounded",343,5,53,19,"#597135","deciduous"],
+  ["Gambel Oak","Quercus gambelii","north-america usa","mountain dry","low",7,27,14,51,14,"plate","#766959","rounded",343,5,53,19,"#597135","deciduous"],
 
   // Maples and birches
   ["Norway Maple","Acer platanoides","europe","woodland urban","dome",21,56,21,51,21,"reticulate","#736558","maple",571,5,41,24,"#46612c","deciduous autumn opposite"],
