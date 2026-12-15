@@ -67,6 +67,15 @@ test('mip filtering ignores transparent colour, including across quadrant border
   assert.equal(levels[0][15], 0)
 })
 
+test('sparse tree crowns stay visible through every mip level', () => {
+  for (const species of ['White Karee', 'Rimu', 'Kahikatea']) {
+    const maps = generateMaps({ species, detail: 'balanced', resolution: 256 }, 'leaf')
+    for (const { data, width } of maps.albedo.mipmaps)
+      assert.ok(data.some((v, i) => i % 4 === 3 && v >= 110), species + ' at ' + width)
+    for (const texture of Object.values(maps)) texture.dispose()
+  }
+})
+
 test('fine tree crowns survive the last mip without changing close leaf detail', () => {
   for (const species of ['Silver Birch', 'Ginkgo', 'Red Maple', 'Coast Redwood', 'Australian Boab']) {
     const recipe = rules({ species, resolution: 256 })

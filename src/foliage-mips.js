@@ -101,11 +101,10 @@ export function retainCrown(mips) {
         for (const i of tile) data[i] = Math.round(data[i] * gain)
       }
     } else {
-      // A single sample mixes all four tiles, including the gaps between
-      // palmate leaflets. Allow more gain there than on individual tiles.
-      const limit = width === 1 ? 5.2 : 2.6
+      // Each tile is already down to one sample at 2x2. Use the same
+      // gain limit as 1x1 so sparse blades survive the transition.
       for (let i = 3; i < data.length; i += 4) {
-        if (data[i] < cutoff) data[i] = Math.min(cutoff + 12, Math.round(limit * data[i]))
+        if (data[i] < cutoff) data[i] = Math.min(cutoff + 12, Math.round(5.2 * data[i]))
       }
     }
   }
