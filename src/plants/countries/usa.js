@@ -125,7 +125,7 @@ export const usa = [
     'Check the low spreading habit and opposite, thick oval leaves on the wind-exposed crown.',
     canopy('Broadleaf',[3.29,.188,.119,.78,.383,18,8,.643,.82,.422],
       ['oval',.34,1.329,'#53683b','#95a45d'],
-      ['fine','#766453',.81,.674,.248],
+      ['block','#575450',.81,.674,.248],
       crown(.54,[.936,1,.972,.847,.483],.135,.659),simple(.372,'obovate',7),{arrangement:'opposite'})),
   plant(1017, 'Hawaiian Hibiscus', 'Hibiscus brackenridgei', 'Hawaii',
     'dry tropical woodland', 'yellow flowering lobed',
