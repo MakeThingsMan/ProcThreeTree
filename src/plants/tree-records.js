@@ -139,7 +139,7 @@ export const arboretum = [
   ["Korean Pine","Pinus koraiensis","asia korea","mountain forest","cone",25,57,21,29,29,"plate","#504947","pine",377,8,5,26,"#416a4d","evergreen"],
   ["Chir Pine","Pinus roxburghii","asia himalayas","mountain dry","tower",25,55,38,32,21,"furrowed","#643f34","pine",432,6,3,37,"#688539","evergreen pendant"],
   ["White Spruce","Picea glauca","north-america canada usa","boreal forest","spire",22,39,11,19,43,"scaly","#8b8077","needle",361,16,1,19,"#4c7162","evergreen"],
-  ["Red Spruce","Picea rubens","north-america canada usa","mountain forest","cone",21,39,14,23,41,"scaly","#67473d","needle",343,17,1,18,"#325736","evergreen"],
+  ["Red Spruce","Picea rubens","north-america canada usa","mountain forest","cone",21,39,14,23,41,"scaly","#726055","needle",343,17,1,18,"#325736","evergreen"],
   ["Engelmann Spruce","Picea engelmannii","north-america canada usa","alpine mountain","spire",26,48,9,18,47,"scaly","#865e4a","needle",419,15,1,22,"#537874","evergreen silver"],
   ["Serbian Spruce","Picea omorika","europe","mountain forest","spire",23,38,12,14,51,"scaly","#746254","needle",359,13,1,21,"#2a5447","evergreen"],
   ["Oriental Spruce","Picea orientalis","asia","mountain forest","cone",25,54,12,21,45,"scaly","#86614a","needle",311,18,1,15,"#294d34","evergreen"],
