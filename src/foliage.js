@@ -483,6 +483,21 @@ export function leaflet(profile, x, v, side, variant, out) {
 // Fan needles away from successive attachment points. Paired pine needles
 // share a base, while fir and redwood shoots carry individual flat needles.
 export function needles(profile, x, v, side, variant, out) {
+  if (profile.jointed) {
+    // Sheoak foliage consists of slender green branchlets with tiny teeth at the nodes.
+    const height = (v - 0.093) / 0.86
+    const spread = 0.94 * pow(clamp(height), 0.79)
+    const offset = 0.023 * sin(6 * height + variant) * height
+    const twig = max(0, round(((x - offset) * 7) / max(0.041, spread)))
+    const length = 1 - twig * 0.031 + 0.085 * sin(4 * twig + side + variant)
+    const axis =
+      twig === 0 ? 0 : (twig / 7) * spread + offset + 0.018 * sin(7 * height + variant + twig) * height
+    const joint = pow(0.5 + 0.5 * cos(72 * v + twig + variant), 7)
+    const width = (0.019 + 0.013 * joint) * clamp((length - height) * 17)
+    out.alpha = v > 0 && twig < 8 && abs(x - axis) < width
+    out.vein = 0.29 + 0.61 * joint
+    return
+  }
   if (profile.scales) {
     // Overlapping scales follow the branchlets on a cypress spray.
     const rows = profile.rows ?? 7
