@@ -157,7 +157,7 @@ export const arboretum = [
   ["Red Alder","Alnus rubra","north-america canada usa","coastal riparian","tower",23,41,29,38,19,"smooth","#988e79","ovate",332,13,21,22,"#47763d","deciduous serrated"],
   ["White Alder","Alnus rhombifolia","north-america usa california","riparian woodland","oval",20,46,24,46,21,"smooth","#9c9883","diamond",323,11,23,19,"#48703a","deciduous serrated"],
   ["Balsam Poplar","Populus balsamifera","north-america canada usa","riparian forest","tower",30,84,37,37,20,"furrowed","#726956","ovate",314,10,21,24,"#375f31","deciduous glossy"],
-  ["Fremont Cottonwood","Populus fremontii","north-america usa","riparian desert","broad",21,79,21,64,17,"reticulate","#817563","triangle",451,8,15,22,"#517631","deciduous"],
+  ["Fremont Cottonwood","Populus fremontii","north-america usa","riparian desert","broad",21,79,21,64,17,"furrowed","#817563","triangle",451,8,15,22,"#517631","deciduous"],
   ["Bigtooth Aspen","Populus grandidentata","north-america canada usa","forest pioneer","column",21,35,35,29,17,"lenticel","#9e987d","round",391,8,11,19,"#567a35","deciduous serrated"],
   ["Black Willow","Salix nigra","north-america usa","wetland riparian","weeping",16,53,19,58,18,"furrowed","#4d463c","lance",87,17,31,21,"#4e6a32","deciduous pendant"],
   ["Peachleaf Willow","Salix amygdaloides","north-america canada usa","riparian floodplain","open",13,33,23,55,19,"reticulate","#755f4c","lance",132,16,24,22,"#547439","deciduous"],
