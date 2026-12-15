@@ -220,7 +220,7 @@ export const floraLeaves = {
   'Oakleaf Hydrangea': {width:.46,lobes:5,depth:.56,tooth:.039},
   'Eastern Hemlock': { ...spray(.28,16,.12), blunt: true },
   'American Basswood': {...simple(.416,'cordate',8,28),pointedHeart:true},
-  'Kentucky Coffeetree': pinnate(.47,4,5),
+  'Kentucky Coffeetree': {...pinnate(.47,4,5,false),divided:true},
   'American Hophornbeam': simple(.263,'pointed',13,32),
   'Highbush Blueberry': simple(.245,'ellipse',8,7),
   'Red Osier Dogwood': simple(.305,'pointed',6),

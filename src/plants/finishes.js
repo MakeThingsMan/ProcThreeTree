@@ -15,8 +15,7 @@ const families = {
     'Black Tupelo|Black Alder|Flowering Dogwood|Valley Oak|Longleaf Pine|Ponderosa Pine|Jack Pine|Maritime Pine|Italian Stone Pine',
   scroll: 'Broad-leaved Paperbark|Andean Polylepis|Strawberry Tree|Himalayan Birch',
   shaggy: 'Shagbark Hickory|Eastern Redbud|American Hophornbeam|Sugar Maple|White Oak',
-  diamond:
-    'Golden Ash|Small-leaved Lime|Kentucky Coffeetree|English Yew|Eastern Cottonwood|Lombardy|Boxelder',
+  diamond: 'Golden Ash|Small-leaved Lime|English Yew|Eastern Cottonwood|Lombardy|Boxelder',
   reticulate:
     'American Elm|Black Walnut|Northern Red Oak|Sweet Chestnut|White Willow|Humboldt Willow|Weeping Willow|Water Oak|Ginkgo|Sweetgum',
   fibrous:
