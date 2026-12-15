@@ -109,7 +109,7 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
         '',
         link('Open all ' + names.length + ' presets', url(group, names[0])),
         '',
-        '![' + section + ' at full detail](' + image + ')',
+        '![' + section + ' at full detail](../images/' + image + ')',
         '',
         '<details>',
         '<summary>Compare models, native ranges and reference photos</summary>',
