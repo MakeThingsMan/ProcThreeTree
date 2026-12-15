@@ -181,6 +181,9 @@ window.addEventListener('load', async () => {
     const planted = await save()
     check(planted.brushes.length && planted.entities.length > restored.entities.length, 'Planting failed')
     check(planted.entities.some(e=>e.independent && e.tint && e.override != null), 'Missing independent colours')
+    // Give the frozen patch a distinctive depth not present in the live terrain.
+    planted.entities[0].rootBake.ground.heights.fill(-1)
+    planted.prefabs.find(p => p.id === planted.entities[0].prefab).recipe.leafOpacity = 0.35
     await reopen(planted)
     check((await save()).brushes[0].id === planted.brushes[0].id, 'Lost brush')
     const create = name => {
@@ -208,6 +211,18 @@ window.addEventListener('load', async () => {
     const workshop = document.querySelector('dialog.wood-editor[open]')
     check(workshop, 'Wood workshop did not open')
     const control = name => workshop.querySelector(`[name="${name}"]`)
+    const parseGLB = bytes => JSON.parse(new TextDecoder().decode(
+      bytes.subarray(20, 20 + new DataView(bytes.buffer).getUint32(12, true))))
+    const originalURL = URL.createObjectURL
+    let standing
+    URL.createObjectURL = blob => { standing = blob; return originalURL(blob) }
+    try { await control('export').onclick() } finally { URL.createObjectURL = originalURL }
+    const fresh = parseGLB(new Uint8Array(await standing.arrayBuffer()))
+    const leaf = fresh.materials.find(m => m.name === 'leaf')
+    check(leaf?.alphaMode === 'BLEND' && leaf.pbrMetallicRoughness.baseColorFactor[3] === 0.35,
+      'Wood GLB lost leaf opacity')
+    const trunk = fresh.meshes[fresh.nodes.find(n => n.name === 'bark').mesh].primitives[0]
+    check(fresh.accessors[trunk.attributes.POSITION].min[1] <= -1, 'Wood GLB lost frozen root depth')
     control('logs').onclick()
     check(control('pieces').length > 1 && +control('time').max === 180, 'No simulated logs')
     control('time').value = 180
@@ -231,7 +246,7 @@ window.addEventListener('load', async () => {
     const woodland = await save()
     check(woodland.models.length === 2 && woodland.entities.length === rocks.entities.length, 'No wood replacement')
     const woodBytes = Uint8Array.from(atob(woodland.models[1].data), c=>c.charCodeAt(0))
-    const glb = JSON.parse(new TextDecoder().decode(woodBytes.subarray(20,20+new DataView(woodBytes.buffer).getUint32(12,true))))
+    const glb = parseGLB(woodBytes)
     for (const name of ['End grain','Exposed timber']) {
       const mats=glb.materials.filter(m=>m.name===name)
       check(mats.length===1 && mats[0].normalTexture && mats[0].pbrMetallicRoughness.baseColorTexture,
