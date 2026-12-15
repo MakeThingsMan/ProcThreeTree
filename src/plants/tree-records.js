@@ -178,7 +178,7 @@ export const arboretum = [
   ["Black Locust","Robinia pseudoacacia","north-america usa","dry woodland","open",17,46,31,44,17,"furrowed","#5a4938","compound",284,8,0,31,"#53763b","deciduous flowering"],
   ["Honey Locust","Gleditsia triacanthos","north-america usa","floodplain urban","vase",18,55,26,61,16,"plate","#5a4b40","even",242,12,0,29,"#648632","deciduous"],
   ["Northern Catalpa","Catalpa speciosa","north-america usa","woodland riparian","dome",15,54,19,49,16,"shaggy","#807265","cordate",436,8,0,35,"#638035","deciduous flowering showy opposite"],
-  ["Water Tupelo","Nyssa aquatica","north-america usa","wetland floodplain","tower",22,79,33,45,19,"block","#745e52","ovate",294,10,6,28,"#3d5e2b","deciduous"],
+  ["Water Tupelo","Nyssa aquatica","north-america usa","wetland floodplain","tower",22,79,33,45,19,"furrowed","#72685e","ovate",294,10,6,28,"#3d5e2b","deciduous"],
   ["Sourwood","Oxydendrum arboreum","north-america usa","mountain forest","open",12,28,23,43,14,"block","#85634b","lance",191,12,26,23,"#437034","deciduous autumn"],
   ["American Holly","Ilex opaca","north-america usa","forest shade","cone",12,32,13,31,26,"fine","#907f70","ellipse",274,6,5,18,"#1d4a2a","evergreen glossy"],
 
