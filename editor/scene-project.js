@@ -43,6 +43,7 @@ export function sceneProject({
   selection,
   select,
   editable,
+  picking,
 }) {
   const byName = new Map(trees.map((t) => [t.name, t]))
   const cards = $('scenePrefabs'),
@@ -142,6 +143,7 @@ export function sceneProject({
         if (chosen.has(key)) chosen.delete(key)
         else chosen.set(key, source)
         update()
+        picking?.()
       }
       card.draggable = true
       card.ondragstart = (e) => {
@@ -358,6 +360,7 @@ export function sceneProject({
     clear,
     resolve,
     selected,
+    picked: () => [...chosen.values()],
     get: (key) => entries.get(key),
     close: () => generation++,
   }

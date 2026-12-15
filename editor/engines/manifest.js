@@ -55,7 +55,13 @@ export function makeManifest(scene, models, view, options) {
     camera: items.findIndex((item) => item.id === scene.cameraId),
     fallback,
     sun,
-    environment: scene.environment,
+    // The sky takes the fog colour, as in Studio.
+    environment: {
+      ...scene.environment,
+      fog: scene.lighting?.fog ?? true,
+      fogColor: scene.lighting?.fogColor ?? '#b6cfe2',
+      density: scene.lighting?.density ?? 0.003,
+    },
     shadows: scene.quality.shadows,
     quality: scene.quality,
   }

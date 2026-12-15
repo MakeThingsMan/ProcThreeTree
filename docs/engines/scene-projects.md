@@ -33,7 +33,9 @@ Native exports share static GLB meshes at the chosen quality. Game targets appro
 
 ## Painted grass
 
-Unity URP, Godot and Unreal projects include grass shaders with Studio’s wind, soil blend and view-based light. Other Unity pipelines keep the imported cutouts. Blender raises its transparent bounce limit so dense grass renders clearly, without wind.
+The sky colour and haze of the scene carry over to every engine.
+
+Unity URP, Godot, Unreal and web projects include grass shaders with Studio’s wind, soil blend and view-based light. Other Unity pipelines keep the imported cutouts. Blender raises its transparent bounce limit so dense grass renders clearly, without wind.
 
 ## Rigged models
 

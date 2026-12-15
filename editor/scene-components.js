@@ -13,6 +13,8 @@ import runtime from './scene-blueprints-runtime.js?raw'
 import windSource from '../src/wind.js?raw'
 import zoneSource from './scene-wind.js?raw'
 import lightingSource from './scene-lighting-bake.js?raw'
+import grassSource from './scene-grass-shader.js?raw'
+import mipsSource from '../src/foliage-mips.js?raw'
 import { shaderEditor } from './shader/editor.js'
 
 const $ = (id) => document.getElementById(id)
@@ -96,7 +98,13 @@ export function sceneComponents(ctx) {
   ctx.shaderEditor = shaderEditor
   const surfaces = mount('materials', materials)
   ctx.baked = lights.baked
-  ctx.sources = { wind: windSource, zones: zoneSource, lighting: lightingSource }
+  ctx.sources = {
+    wind: windSource,
+    zones: zoneSource,
+    lighting: lightingSource,
+    grass: grassSource,
+    mips: mipsSource,
+  }
   ctx.templates = Object.fromEntries(
     Object.entries(
       import.meta.glob('./engines/templates/*', { query: '?raw', import: 'default', eager: true }),

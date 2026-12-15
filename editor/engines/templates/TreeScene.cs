@@ -20,7 +20,7 @@ public sealed class TreeScene : MonoBehaviour
         public Levels lod;
         public float[] tint;
     }
-    [Serializable] public class Sky { public float sun, sky; public bool shadows; }
+    [Serializable] public class Sky { public float sun, sky, density; public bool shadows, fog; public string fogColor; }
     [Serializable] public class Document {
         public Item[] items;
         public int camera, shadows;

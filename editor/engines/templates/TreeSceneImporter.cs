@@ -16,6 +16,8 @@ public static class TreeSceneImporter
     static Camera Lens(GameObject node, TreeScene.Lens lens)
     {
         var camera = node.AddComponent<Camera>();
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = RenderSettings.fogColor;
         camera.orthographic = lens.projection == "orthographic";
         camera.orthographicSize = lens.height / 2;
         camera.fieldOfView = lens.fov;
@@ -89,6 +91,15 @@ public static class TreeSceneImporter
         RenderSettings.ambientEquatorColor = Ambient(.5f, doc.environment.sky);
         RenderSettings.ambientGroundColor = Ambient(0, doc.environment.sky);
         RenderSettings.reflectionIntensity = 0;
+        if (ColorUtility.TryParseHtmlString(doc.environment.fogColor, out Color haze)) {
+            RenderSettings.skybox = null;
+            RenderSettings.fog = doc.environment.fog;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = haze;
+            // Studio blends fog into display colours and Unity into linear light, where the
+            // same amount looks heavier on dark foliage.
+            RenderSettings.fogDensity = doc.environment.density * .68f;
+        }
         for (int i = 0; i < doc.items.Length; i++) {
             var item = doc.items[i];
             var node = new GameObject(item.name);

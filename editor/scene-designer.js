@@ -18,6 +18,7 @@ import { createRuntime } from './scene-blueprints-runtime.js'
 import { materialRecipe } from './scene-materials.js'
 import { recoverScene, rememberScene } from './scene-recovery.js'
 import { svg } from './icons.js'
+import { flyCamera } from './scene-fly.js'
 import { sceneDocks, transformInspector, viewCompass } from './scene-workspace.js'
 import './scene-designer.css'
 
@@ -52,6 +53,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const compass = viewCompass(camera, controls, invalidate)
   sceneDocks()
   let hand = false, local = false
+  const fly = flyCamera({ camera, controls, canvas, invalidate, active: () => active && (!authoring || controls.enabled) })
   const models = modelInstances(world)
   const inspect = transformInspector((prop, axis, value) => {
     changeItems(entities().map((e) => delta(e, { ...e, [prop]: e[prop].with(axis, value) })))
@@ -146,7 +148,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     for (const pair of changes) groups[(pair[0] ?? pair[1]).kind ? 'objects' : 'entities'].push(pair)
     history.run(groups)
   }
-  const project = sceneProject({ trees, current: () => scene, history, notify, id, models, place, select, editable, selection: () => entities().filter(e=>e.prefab) })
+  const project = sceneProject({ trees, current: () => scene, history, notify, id, models, place, select, editable, picking: () => refreshSelection(false), selection: () => entities().filter(e=>e.prefab) })
   function boxes() {
     const props = new Set(scene.prefabs.filter(p => p.model).map(p => p.id))
     return scene.entities.filter(e => !e.hidden && props.has(e.prefab)).map(bounds)
@@ -319,7 +321,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       markers.add(marker)
     }
     gizmo.detach()
-    if (items.length && !hand && !painter.tool && !authoring) {
+    if (items.length && !hand && !painter.tool && !authoring && !armed().length) {
       selectionBounds(items).getCenter(pivot.position)
       pivot.position.y = Math.min(...items.map((e) => e.position[1]))
       pivot.rotation.set(0, 0, 0)
@@ -343,13 +345,13 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       $(key).hidden = !rootSelected
     for (const key of ['sceneContext', 'component-rocks']) $(key).hidden = !terrainSelected
     $('component-materials').hidden = !rootSelected && !items.some(e => e.prefab)
-    $('planting').hidden = !terrainSelected && !hasTree
+    if (items.length && !painter.tool && !armed().length) painter.show(null)
     $('rootFit').hidden = !rootSelected && !hasTree
     components.refresh()
     painter.refresh()
-    $('sceneHint').textContent = painter.tool ? $('terrainHint').textContent : items.length
-      ? items.length + ' selected · Right-click to create an object'
-      : 'Drag prefabs to place  ·  Alt + drag to orbit  ·  Middle mouse to pan'
+    $('sceneHint').textContent = painter.tool ? $('terrainHint').textContent : armed().length ? placing() : items.length
+      ? items.length + ' selected  ·  Drag to move  ·  F to frame  ·  Delete to remove'
+      : 'Pick a tree below, then click to place it  ·  Right-drag to look  ·  Hold right mouse + WASD to fly'
     for (const key of ['sceneFrame', 'sceneDuplicate', 'sceneDelete']) $(key).disabled = !items.length
     if (redrawHierarchy) hierarchy()
     else for (const row of $('sceneEntities').querySelectorAll('[data-entity]'))
@@ -431,7 +433,13 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (focused) host.querySelector('[data-entity="' + focused + '"]')?.focus({ preventScroll: true })
     host.scrollTop = scroll
   }
-  function place(source, point) {
+  const armed = () => (active && !authoring && !painter.tool ? project.picked() : [])
+  function placing() {
+    const items = armed()
+    const what = items.length === 1 ? assetName(items[0]) : `one of ${items.length} picked assets`
+    return `Click the ground to place ${what}  ·  Esc to stop`
+  }
+  function place(source, point, vary = false) {
     if (!editable()) return
     if (!point) {
       const p = controls.target
@@ -442,6 +450,11 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     const change = project.resolve([source])
     if (!change) return
     const entity = project.placement(change.items[0], point)
+    // Clicked trees each get their own turn and size, so a group doesn't look copied.
+    if (vary && change.items[0].recipe) {
+      entity.rotation = [0, Math.random() * 2 * Math.PI, 0]
+      entity.scale = Array(3).fill(0.86 + Math.random() * 0.28)
+    }
     selected = new Set([entity.id])
     history.run({ entities: [delta(null, entity)], prefabs: change.prefabs })
   }
@@ -586,11 +599,29 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     ray.setFromCamera(pointer, camera)
   }
   const hitGround = () => ray.intersectObject(land.group)[0]?.point
+  // A tree fills little of its box. Test a rounded crown and the trunk instead of the corners.
+  function hitsTree(box, at) {
+    const centre = box.getCenter(new T.Vector3()),
+      half = box.getSize(new T.Vector3()).multiplyScalar(0.5)
+    const origin = ray.ray.origin.clone().sub(centre).divide(half),
+      way = ray.ray.direction.clone().divide(half)
+    const a = way.lengthSq(),
+      b = origin.dot(way),
+      c = origin.lengthSq() - 1
+    const inside = b * b - a * c
+    if (inside >= 0) {
+      ray.ray.at(Math.max(0, (-b - Math.sqrt(inside)) / a), at)
+      return true
+    }
+    const foot = centre.clone().setY(box.min.y)
+    return ray.ray.distanceSqToSegment(foot, centre, at) < Math.max(0.25, half.y * 0.07) ** 2
+  }
   function pick() {
     let hit, distance = Infinity
     const at = new T.Vector3()
     for (const e of allItems()) {
       if (e.hidden || !ray.ray.intersectBox(bounds(e), at)) continue
+      if (e.prefab && modelByEntity.get(e.id)?.recipe && !hitsTree(bounds(e), at)) continue
       const d = ray.ray.origin.distanceToSquared(at)
       if (d < distance) { hit = e; distance = d }
     }
@@ -696,6 +727,12 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       painter.move(Math.max(Math.abs(pointer.x), Math.abs(pointer.y)) > 1 ? null : hitGround())
       return
     }
+    if (active && !gesture && !e.buttons && armed().length) {
+      point(e)
+      const p = hitGround()
+      land.cursor.value.set(p?.x ?? 0, p?.z ?? 0, p ? 1.5 : -1)
+      invalidate()
+    }
     if (!gesture || !active) return
     const { x, y, hit, ground, shift, keep } = gesture
     if (!gesture.moved && Math.hypot(e.clientX - x, e.clientY - y) < 5) return
@@ -722,13 +759,18 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   function release(e, commit) {
     if (painter.tool) painter.finish(commit)
     if (!gesture) return
-    const { hit, moved, x, y, shift, keep } = gesture
+    const { hit, ground, moved, x, y, shift, keep } = gesture
     gesture = null
     const marquee = !$('sceneMarquee').hidden
     $('sceneMarquee').hidden = true
     if (preview) return endPreview(commit)
     if (!commit) return
-    if (!moved) select(hit ? [hit.id] : [], e)
+    if (!moved) {
+      const sources = armed()
+      if (!hit && ground && sources.length && !shift && !keep)
+        place(sources[Math.floor(Math.random() * sources.length)], ground, true)
+      else select(hit ? [hit.id] : [], e)
+    }
     if (marquee) {
       const rect = canvas.getBoundingClientRect()
       const between = (value, min, max) => value >= Math.min(min, max) && value <= Math.max(min, max)
@@ -786,7 +828,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   function inspectWorld(root) {
     select([], {}, root)
     $('sceneInspector').closest('main')?.classList.remove('hide-right', 'maximized')
-    if (!root) $('terrainTools').closest('details').open = true
+    if (!root) painter.show('shape')
     $('sceneInspector').querySelector('.dockScroll').scrollTop = 0
   }
   $('sceneRoot').onclick = () => inspectWorld(true)
@@ -857,6 +899,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     controls.mouseButtons = savedCamera.mouse
     controls.maxDistance = savedCamera.maxDistance
     controls.minDistance = savedCamera.minDistance
+    controls.zoomToCursor = false
     Object.assign(camera, savedCamera.projection)
     camera.updateProjectionMatrix()
     if (keepView) snapshot = { position: camera.position.clone(), target: controls.target.clone() }
@@ -900,6 +943,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       controls.mouseButtons.RIGHT = T.MOUSE.ROTATE
       controls.maxDistance = 10000
       controls.minDistance = 0.5
+      controls.zoomToCursor = true
       controls.enabled = true
     }
     active = true
@@ -944,8 +988,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       }
       if (authoring) models.sync(paused ? 0 : dt)
       components.tick(seconds,dt)
-      if (scene.grass.length) cover.tick(seconds, authoring ? scene.objects : [])
       const view = components.play.renderCamera()
+      if (scene.grass.count) cover.tick(seconds, authoring ? scene.objects : [])
       const editing = editable()
       if (editing && view === camera) {
         const p = camera.position
@@ -961,6 +1005,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       land.grid.value = editing && $('sceneGrid').ariaPressed==='true' ? +$('sceneSpacing').value : 0
       compass()
       world.updateMatrixWorld()
+      if (cover.draw(view)) queueMicrotask(invalidate)
       if (forest?.updateLOD?.(view, canvas.height) && forest.counts) renderer.shadowMap.needsUpdate = true
       if (scene.quality.lod) components.play.showLevels(forest?.counts,forest?.ranges,forest?.baked)
       const shadows = renderer.shadowMap.enabled
@@ -987,6 +1032,10 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
         if (event.key==='Escape') stop()
         return false
       }
+      if (fly.key(event)) {
+        event.preventDefault()
+        return true
+      }
       const key = event.key.toLowerCase()
       const mod = event.ctrlKey || event.metaKey
       const historyKey = mod && (key === 'z' || key === 'y')
@@ -998,10 +1047,12 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       else if (event.shiftKey && key === ' ') $('sceneMax').click()
       else if (!mod && key === 'q') transformMode('hand')
       else if (historyKey) event.shiftKey || key === 'y' ? history.redo() : history.undo()
-      else if (!mod && key === 'delete') remove()
+      else if (!mod && (key === 'delete' || key === 'backspace')) remove()
+      else if (!mod && (key === '[' || key === ']') && painter.tool) painter.resize(key === ']' ? 1.2 : 1 / 1.2)
+      else if (!mod && '1234'.includes(key)) $('sceneTools').querySelectorAll('[data-mode]')[key - 1].click()
       else if (!mod && key === 'f') frame()
       else if (!mod && ['w', 'e', 'r'].includes(key)) transformMode({ w: 'translate', e: 'rotate', r: 'scale' }[key])
-      else if (key === 'escape') { release({}, false); if (painter.tool) painter.cancel(); select([]) }
+      else if (key === 'escape') { release({}, false); if (painter.tool || painter.mode) painter.cancel(); land.cursor.value.z = -1; select([]) }
       else return false
       event.preventDefault()
       return true

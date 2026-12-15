@@ -104,10 +104,11 @@ Shader "TreeGen/Scene Grass"
             {
                 float rise = i.color.a;
                 half3 albedo = Cut(i.uv).rgb * i.color.rgb;
-                float blend = .16 * pow(saturate(1 - rise), 3) +
-                    .24 * smoothstep(12, 66, distance(i.world, GetCameraPositionWS()));
-                albedo = lerp(albedo, i.soil * i.color.rgb, blend);
-                albedo *= .53 + .47 * smoothstep(.12, .78, rise);
+                // Blades grow out of the colour of the ground and melt back into it with distance.
+                float up = saturate(rise);
+                float far = smoothstep(14, 90, distance(i.world, GetCameraPositionWS()));
+                albedo = lerp(albedo, i.soil * .8, .82 * pow(1 - up, 1.5) * (1 - far));
+                albedo = lerp(albedo, i.soil * lerp(.62, 1.02, up), .34 * far);
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = albedo;
                 s.normalTS = half3(0, 0, 1);

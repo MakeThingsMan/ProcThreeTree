@@ -6,7 +6,6 @@ from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent
 DATA = json.loads((ROOT / 'michigan-phenology.json').read_text())
-BED = json.loads((ROOT.parent / 'beds/oudolf-backyard.json').read_text())
 GUILDS = ['grasses/sedges', 'prairie forbs', 'woodland forbs', 'ferns', 'wetland', 'shrubs', 'trees']
 INK, PAPER = '#223c34', '#faf8f1'
 LEFT, RIGHT = 350, 1810
@@ -80,5 +79,3 @@ def chart(ids, title, filename):
 
 if __name__ == '__main__':
     chart(DATA, 'Michigan natives   /   Seasonal succession', 'bloom-chart.png')
-    chart({str(p['id']) for p in BED['config']['placements']}, 'Back garden   /   Seasonal succession',
-          'bloom-chart-backyard.png')

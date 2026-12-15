@@ -24,8 +24,8 @@ test('wood replay keeps cut lineage, deletion, pinning and nonuniform placement'
   item.index = 1
   for (const index of [2, 4]) {
     const axis = up.clone().applyQuaternion(item.quaternion)
-    const halves = saw(item, item.position, axis, (plane) =>
-      session.cuts.push({ index: item.index, plane }),
+    const halves = saw(item, item.position, axis, (plane, at) =>
+      session.cuts.push({ index: item.index, plane, at }),
     )
     item = halves[0]
     item.index = index

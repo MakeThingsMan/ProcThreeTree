@@ -1,22 +1,24 @@
 # Terrain and grass
 
-Select **Terrain** in the Hierarchy to sculpt, paint and extend the ground.
+Shape, paint and cover the ground from the toolbar in the viewport. Select **Terrain** in the Hierarchy to change its size.
 
 ## Brushes
+
+Press **1** to shape the land, **2** to paint the ground, **3** for grass and **4** for trees, or use the same buttons in the viewport toolbar.
 
 | Brush | Effect |
 | --- | --- |
 | Raise, Lower | Move the surface up or down. |
 | Smooth | Even out sharp changes. |
 | Flatten | Pull the ground to a set height. |
-| Noise | Add small random bumps. |
+| Bumps | Add small random bumps. |
 | Stamp | Press a greyscale PNG or JPEG into the ground. |
-| Thermal | Let steep slopes slump. |
-| Hydraulic | Wear channels as if water had run over it. |
-| Paint | Apply Grass, Dirt, Rock, Sand or Leaf litter. |
-| Grass, Erase grass | Add or remove grass patches. |
+| Crumble | Let steep slopes slump. |
+| Rain wear | Wear channels as if water had run over it. |
+| Ground material | Apply Grass, Dirt, Rock, Sand or Leaf litter. |
+| Grass: Paint, Erase | Add or remove grass. |
 
-**Radius** goes from 1 to 128 m. **Strength** sets how much each pass changes and **Falloff** how softly the edge fades. Press **Esc** to finish. Each stroke is one undo step. Trees stay on the surface as you sculpt.
+**Size** goes from 1 to 128 m. The **[** and **]** keys change it too. **Strength** sets how much each pass changes and **Soft edge** how it fades. Press **Esc** to finish. Each stroke is one undo step. Trees stay on the surface as you sculpt.
 
 ## Size and chunks
 
@@ -28,15 +30,15 @@ Under **Terrain dimensions**:
 
 ## Painted grass
 
-Grass is drawn as batches of layered cutouts rather than separate blades, so a field stays light to draw.
+Paint as much as you like. There is no limit on grass. Scenes store a painted mask, so a million plants add about 200 KB to the file, and only the cards that matter from the current view are built and drawn. Distant plants thin out and the rest widen to cover the ground.
 
 | Setting | Range |
 | --- | --- |
-| Patches / m² | 0.01 to 100 |
-| Scale | 0.1 to 4 |
-| Seed | Same seed and stroke, same layout |
+| Kind | Meadows, lawns and grass species, up to 16 per scene. Sets a sensible thickness |
+| Thickness | 0.05 to 60 plants per m² |
+| Height | 10 to 400% |
 
-Grass reacts to wind zones in Play. It exports to every engine target. Unity URP, Godot and Unreal get matching grass shaders with wind and soil blending. Blender and the web player show the same cutouts, without the engine shader. [Scene exports](../engines/scene-projects.md)
+Grass reacts to wind zones in Play. It exports to every engine target. Unity URP, Godot, Unreal and the web player get matching grass shaders with wind and soil blending. Blender shows the same cutouts, without wind. Exported files hold up to 600,000 cards. Beyond that, plants are thinned evenly and widened. [Scene exports](../engines/scene-projects.md)
 
 For a repeating ground material instead, use [Grass tiles](../guides/grass.md).
 

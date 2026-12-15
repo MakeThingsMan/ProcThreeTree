@@ -288,6 +288,8 @@ test('ZIP waits for a rebuild, keeps editable data out of code and includes a ru
       wind: readFileSync(new URL('../src/wind.js', import.meta.url), 'utf8'),
       zones: readFileSync(new URL('../editor/scene-wind.js', import.meta.url), 'utf8'),
       lighting: readFileSync(new URL('../editor/scene-lighting-bake.js', import.meta.url), 'utf8'),
+      grass: readFileSync(new URL('../editor/scene-grass-shader.js', import.meta.url), 'utf8'),
+      mips: readFileSync(new URL('../src/foliage-mips.js', import.meta.url), 'utf8'),
     },
     ready: async () => {
       await Promise.resolve()

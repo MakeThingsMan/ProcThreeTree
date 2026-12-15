@@ -53,45 +53,8 @@ export function forestSettings(input) {
     config[key] = value
   }
   if (input.bed != null) {
-    if (!['wet', 'wood', 'prairie', 'oudolf', 'lurie', 'backyard'].includes(input.bed)) throw RangeError('Invalid bed')
+    if (!['wet', 'wood', 'prairie'].includes(input.bed)) throw RangeError('Invalid bed')
     config.bed = input.bed
-    const home = config.bed === 'backyard'
-    if (home && input.look === 'afternoon') config.look = input.look
-    if (home || config.bed === 'oudolf' || config.bed === 'lurie') {
-      const lurie = config.bed === 'lurie'
-      const palette = home
-        ? [299, 1445, 1004, 1448, 1449, 1452, 1453, 1007, 1455, 1456, 1457, 958,
-          1467, 1471, 1473, 1480, 1490, 1492, 1494, 1495, 1502, 1523]
-        : lurie
-        ? [187, 296, 299, 1004, 1448, 1449, 1452, 1453, 1007, 1455, 1456, 1457, 1466, 1467,
-          1471, 1472, 1473, 1475, 1489, 1490, 1492, 1494, 1495, 1497, 1506, 1515, 1521, 1523]
-        : [188, 299, 307, 1445, 1004, 1453, 1007, 1455, 1466,
-          1467, 1468, 1471, 1473, 1480, 1492, 1494, 1495, 1502]
-      // Retain the original 22-species residential file format as well.
-      if (home && config.speciesLimit === 25) palette.push(1463, 1465, 1500)
-      const points = input.placements
-      if (!Array.isArray(points) || points.length !== (home ? 911 : lurie ? 2870 : 1156) || config.count !== points.length ||
-          config.variants !== 1 || config.speciesLimit !== palette.length || config.relief || config.trail)
-        throw RangeError('Expected the fixed Michigan prairie layout')
-      // Compare complete palettes: a single draft ID can now mean a different species.
-      const ids = new Set(points.map(p => p?.id))
-      if (ids.size !== palette.length) throw RangeError('Incomplete prairie palette')
-      let legacy
-      if (!palette.every(id => ids.has(id))) {
-        legacy = new Map(palette.map(id => {
-          const index = michiganIndex.get(assetCatalog[id].name)
-          return [index === undefined ? id : 1444 + index, id]
-        }))
-        if (![...ids].every(id => legacy.has(id))) throw RangeError('Invalid Michigan prairie placement')
-      }
-      config.placements = points.map(({ id, x, z }) => {
-        // The supplied Lurie survey includes edge jitter up to 6 cm north and west.
-        if (!Number.isFinite(x) || !Number.isFinite(z) || Math.min(x, z) < (lurie ? -.06 : 0) ||
-          x > (home ? 20 : lurie ? 36 : 25) || z > (home ? 14 : lurie ? 24 : 15))
-          throw RangeError('Invalid Michigan prairie placement')
-        return { id: legacy ? legacy.get(id) : id, x, z }
-      })
-    }
   }
   if (input.epiphytes != null && input.epiphytes !== false)
     config.epiphytes = epiphyteSettings(input.epiphytes)
@@ -355,7 +318,7 @@ export function planForest(query = {}, options = {}) {
   )
   const site = makeSite(species, config, rng)
   const groupCount = Math.max(species.length, Math.round(Math.sqrt(config.count) * 0.91))
-  const points = config.placements ?? scatter(site, config, groupCount, rng)
+  const points = scatter(site, config, groupCount, rng)
   const groups = points.slice(0, groupCount).map((centre, id) => ({
     ...centre,
     id,
@@ -381,46 +344,7 @@ export function planForest(query = {}, options = {}) {
       seed: Math.floor(genes() * 1000000),
     }))
   })
-  // Survey coordinates are in metres from the upper left. Centre them only
-  // at the scene boundary; keep the serialised project in survey space.
-  const lurie = config.bed === 'lurie'
-  const home = config.bed === 'backyard'
-  const blazingStars = new Set([1448, 1466, 1497])
-  if (config.placements) {
-    site.radius = home ? 13 : lurie ? 22 : 15
-    // Late summer, before the bluestems turn russet. Keep the original
-    // legacy grass presets intact for other sites and single specimens.
-    const colour = new Map([[188, '#af966c'], [307, '#d2b376'], [1007, '#b78d65']])
-    for (const [i, item] of species.entries()) {
-      if (colour.has(item.id)) models[i].tips = colour.get(item.id)
-      if (home && !config.phenology && (item.id === 1457 || item.id === 1523)) {
-        Object.assign(models[i], { organ: 'none', leaf: '#497335', tips: '#86a14a', density: 1.82, leafSize: .175 })
-      }
-      // Mature multi-stem clumps in the Lurie drift, not enlarged single specimens.
-      if ((home || lurie) && blazingStars.has(item.id)) models[i].density = 1.8
-      // The legacy prairie assets otherwise draw fixed star planes.
-      if ([188, 296, 299, 307].includes(item.id)) {
-        models[i].prairieMesh = true
-        models[i].detail = 'closeup'
-      }
-      if (item.id === 1471) models[i].height = 1.4
-    }
-  }
-  const instances = config.placements ? points.map(({ id, x, z }) => {
-    const model = species.findIndex(s => s.id === id)
-    if (model < 0) throw RangeError('Missing prairie species')
-    const height = 1 + signed(rng) * .12 * config.variation
-    // Mature clump spread closes the shaded sedge carpet and spike drifts.
-    const spread = (home || lurie) && (id === 1456 ? 2.15 : blazingStars.has(id) ? 2.65 :
-      [1452, 1489, 1490, 1506, 1515].includes(id) ? 1.42 : 0)
-    const tuft = home && ([1007, 1455].includes(id) ? 1.64 : [1495, 1502, 1467, 1471, 1453, 299].includes(id) ? 1.38 : 0)
-    // Allow the late repeats to knit together without moving survey centres.
-    const drift = home && config.look && config.phenology && [1463, 1465, 1500].includes(id) ? 1.66 : 0
-    const width = height * (drift || spread || tuft || (id === 1455 ? 1.12 : id === 1007 ? 1.18 : 1))
-    const value = 1 + .12 * signed(rng)
-    return { group: model, model, x: x - (home ? 10 : lurie ? 18 : 12.5), y: 0, z: z - (home ? 7 : lurie ? 12 : 7.5), height, width, depth: width,
-      yaw: rng() * Math.PI * 2, tint: [value, value, value] }
-  }) : populate(points, groups, config, site, rng, species)
+  const instances = populate(points, groups, config, site, rng, species)
   // Bounded garden plots only; never run small-bed packing on forest-scale plans.
   if (config.bed && !site.amplitude && !site.trailWidth && instances.length <= 512 &&
       species.every(s => michiganIndex.has(s.name) ||
@@ -454,36 +378,13 @@ export function planForest(query = {}, options = {}) {
       const model = models[plant.model]
       const id = phenologyId(model.species)
       if (!id) continue
-      // Break the repeated silhouette without moving survey roots or
-      // consuming the layout RNG. Yaw already varies per specimen.
-      if (home && [1007, 1455, 1480, 1502].includes(id)) {
-        const day = config.phenology.day
-        const rest = day < 180 ? 1 - Math.max(0, Math.min(1, (day - 105) / 54)) :
-          Math.max(0, Math.min(1, (day - 282) / 55))
-        const gene = Math.sin(plant.yaw * 13 + i)
-        plant.height += rest * (1 + .18 * gene - plant.height)
-        plant.width *= 1 - rest * (.23 - .14 * gene)
-        plant.depth *= 1 - rest * (.29 + .13 * Math.cos(i * 7))
-        plant.lean = rest * (.09 + .18 * Math.sin(i * 17))
-      }
-      if (home && config.look && ![1457, 958, 1523].includes(id)) {
-        const variation = Math.sin(i * 17 + plant.yaw)
-        const spring = Math.exp(-(((config.phenology.day - 111) / 18) ** 2))
-        const size = 1 + spring * (-.24 + .15 * Math.cos(i * 7))
-        plant.width *= size
-        plant.depth *= size * (1 + .16 * variation)
-        if (![1007, 1455, 1480, 1502].includes(id)) plant.height *= 1 + .16 * variation + .07 * spring
-        plant.lean = (plant.lean || 0) + .13 * Math.sin(i * 11)
-      }
       const cohort = (plant.seed ?? (config.seed + i)) % 3
       const key = plant.model + ':' + cohort
       if (!cohorts.has(key)) {
         const { day } = phenology(id, config.phenology.day, [0, undefined, 12][cohort])
         cohorts.set(key, models.length)
         models.push({ ...model, phenology: { ...config.phenology,
-          // A sheltered bed advances cool-season shoots and serviceberry bloom.
-          day: home && config.look && [1456, 1502, 1452, 1457, 1471, 1467, 1004, 1449, 1465, 1500].includes(id)
-            ? day + Math.round((id === 1457 ? 8 : 7) * Math.exp(-(((day - 108) / 19) ** 2))) : day,
+          day,
           ...(config.phenology.cutback ? { siteDay: config.phenology.day } : {}) } })
       }
       plant.model = cohorts.get(key)
