@@ -393,7 +393,7 @@ function broadleafSpray(profile, x, v, side, variant, out) {
   const age = i / max(1, pairs - 1)
   const reach = (0.936 - 0.257 * age * age) * (0.976 + 0.024 * sin(4.8 * i + variant + side))
   const t = x / reach
-  const d = abs(along - i)
+  const d = abs(along - i - (profile.curve ?? 0) * t * (1 - t))
   const axis = x < 0.024 && v > 0.003 && v < end + (terminal ? 0.15 : 0.023 + pitch * stagger * 0.5)
   const apex = clamp((v - end - 0.014) / (0.975 - end - 0.014))
   const edge = 1 - tooth * (1 - ((8 * t + 0.22 * variant) % 1))
