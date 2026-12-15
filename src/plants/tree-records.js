@@ -69,7 +69,7 @@ export const arboretum = [
   ["Pin Oak","Quercus palustris","north-america usa","wetland forest","cone",21,48,14,37,31,"furrowed","#817e79","pointedOak",409,3,73,21,"#36642d","deciduous autumn"],
   ["Scarlet Oak","Quercus coccinea","north-america usa","dry woodland","oval",23,59,26,43,21,"reticulate","#675345","pointedOak",363,4,77,24,"#446332","deciduous autumn"],
   ["Black Oak","Quercus velutina","north-america usa","woodland dry","broad",22,62,31,52,18,"furrowed","#4e463c","pointedOak",408,3,57,25,"#3c5924","deciduous"],
-  ["Shumard Oak","Quercus shumardii","north-america usa","riparian woodland","tower",27,77,32,49,21,"plate","#796959","pointedOak",373,5,73,26,"#446a2c","deciduous"],
+  ["Shumard Oak","Quercus shumardii","north-america usa","riparian woodland","tower",27,77,32,49,21,"plate","#796959","pointedOak",373,4,65,26,"#446a2c","deciduous"],
   ["Willow Oak","Quercus phellos","north-america usa","floodplain wetland","oval",22,59,23,46,23,"fine","#76685c","lance",108,13,0,19,"#476535","deciduous"],
   ["Cherrybark Oak","Quercus pagoda","north-america usa","floodplain forest","tower",29,71,38,42,18,"scaly","#605446","pointedOak",379,5,53,28,"#3b642e","deciduous"],
   ["Southern Red Oak","Quercus falcata","north-america usa","woodland dry","broad",21,58,23,56,17,"furrowed","#55433a","pointedOak",318,3,68,25,"#4b642c","deciduous"],
