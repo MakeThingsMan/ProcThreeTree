@@ -23,7 +23,7 @@ export const mexico = [
     'Compare the irregular spreading crown, fissured stem and mostly smooth-edged oval leaves.',
     canopy('Broadleaf',[15.49,.514,.184,.542,.56,26,8,.524,.759,.367],
       ['oval',.238,1.418,'#304b27','#88984c'],
-      ['block','#73675b',1.41,.896,.29],
+      ['plate','#80796f',1.41,.896,.29],
       crown(.665,[.97,1,.973,.788,.386],.201,.824),simple(.254,'oblong',8,3,.053))),
   plant(1030, 'Mexican Bush Sage', 'Salvia leucantha', 'Highland forests',
     'mountain woodland edge', 'perennial violet flowering spikes',
