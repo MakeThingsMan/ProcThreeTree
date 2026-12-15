@@ -112,7 +112,7 @@ test('species sources retain botanical parameters, geometry edits and project se
   })
   assert.equal(p.shape, 'maple')
   assert.equal(foliageProfile(p).lobes, 7)
-  assert.equal(foliageProfile(p).depth, 0.78)
+  assert.equal(foliageProfile(p).depth, 0.69)
   assert.deepEqual(rules(readProject(plantProject(p))), p)
   const q = rules({ ...p, leafLobes: 9.3, lobeDepth: 0.21 })
   assert.equal(foliageProfile(q).lobes, 9)

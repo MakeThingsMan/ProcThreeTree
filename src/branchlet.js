@@ -15,6 +15,16 @@ const designs = {
   'Deodar Cedar': ['spur', 0.75, 41, 0.94, 0.9, 8],
   'Cedar of Lebanon': ['spur', 0.73, 32, 0.95, 0.89, 10],
   'Douglas Fir': ['fir', 0.57, 28, 0.98, 0.92, 8],
+  'Western Hemlock': ['fir', 0.372, 18, 0.87, 1.14, 9],
+  'European Silver Fir': ['fir', 0.515, 27, 1.04, 1.03, 8],
+  'Eastern Hemlock': ['fir', 0.348, 15, 0.83, 1.16, 10],
+  'Subalpine Fir': ['fir', 0.504, 32, 0.96, 0.92, 9],
+  'Balsam Fir': ['fir', 0.545, 24, 1.03, 0.95, 8],
+  'Grand Fir': ['fir', 0.57, 44, 1.22, 0.98, 7],
+  'Noble Fir': ['fir', 0.53, 31, 1.04, 1.02, 8],
+  'White Fir': ['fir', 0.615, 48, 1.28, 0.93, 7],
+  'Nordmann Fir': ['fir', 0.545, 29, 1.13, 0.94, 9],
+  'Korean Fir': ['fir', 0.428, 19, 1.02, 1.09, 8],
   'European Larch': ['larch', 0.59, 31, 0.68, 0.92, 7],
   Tamarack: ['larch', 0.47, 24, 0.63, 0.87, 6],
   'Japanese Larch': ['larch', 0.64, 34, 0.75, 0.98, 8],
@@ -23,8 +33,13 @@ const designs = {
   'Bald Cypress': ['alternate', 0.51, 17, 0.94, 0.98, 13],
   'Giant Sequoia': ['sequoia', 0.84, 12, 1.96, 1.38, 16],
   'Western Larch': ['larch', 0.63, 35, 0.72, 0.96, 7],
+  'Siberian Larch': ['larch', 0.58, 31, 0.62, 0.93, 8],
   'Northern White Cedar': ['fan', 0.34, 4.7, 1.2, 1.07, 11],
   'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
+  'Japanese Cedar': ['awl', 0.38, 14, 1.55, 1.05, 12],
+  'Rocky Mountain Juniper': ['cypress', 0.31, 3.1, 0.91, 1.14, 10],
+  'Hinoki Cypress': ['fan', 0.32, 3.2, 1.02, 1.04, 11],
+  'Chilean Cedar': ['cypress', 0.33, 5.1, 1.36, 1.11, 11],
   'Italian Cypress': ['cypress', 0.342, 4.7, 1.06, 0.97, 10],
   'Monterey Cypress': ['cypress', 0.486, 5.5, 1.22, 1.22, 12],
   'Patagonian Cypress': ['trimerous', 0.537, 2.95, 0.91, 1.26, 14],
@@ -36,6 +51,12 @@ const designs = {
   'Atlantic White Cedar': ['fan', 0.347, 4.3, 1.14, 0.953, 9],
   'Alaska Yellow Cedar': ['fan', 0.41, 5.9, 1.18, 1.24, 13],
   'Siberian Fir': ['fir', 0.53, 26, 0.855, 0.9, 9],
+  'African Pencil Cedar': ['cypress', 0.34, 2.9, 0.83, 1.13, 11],
+  Rimu: ['awl', 0.33, 4.9, 0.76, 1.14, 10],
+  Kahikatea: ['awl', 0.31, 5.8, 0.79, 1.07, 9],
+  Tōtara: ['yew', 0.38, 26, 1.73, 1.13, 9],
+  Mataī: ['yew', 0.31, 14, 0.99, 1.08, 8],
+  'Chilean Plum Yew': ['yew', 0.36, 19, 1.24, 1.07, 7],
   'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
 }
 
@@ -95,7 +116,12 @@ export function branchletShoot(p, profile, tile) {
     const side = axis.clone().cross(forward).normalize()
     const face = side.clone().cross(axis)
     const radius = (main ? 0.0037 : 0.0024) * (1 - 0.46 * end) * (fan ? 0.48 : 1)
-    stems.push({ a, b, radius, green: (fan || sequoia) && (!main || end > 0.46) })
+    stems.push({
+      a,
+      b,
+      radius,
+      green: (fan || sequoia || (awl && profile.scales)) && (!main || end > 0.46),
+    })
     if (end === 1 && (whorl || spur || fir || layout === 'yew'))
       buds.push({ b, dir: axis, radius: radius * 1.6 })
     const angle = phase + start * 19
@@ -115,7 +141,7 @@ export function branchletShoot(p, profile, tile) {
     if (feather) {
       // Flat sprays. Dawn Redwood has opposite short shoots and opposite
       // leaves. The blades of Bald Cypress and Coast Redwood alternate.
-      const spacing = width * (opposite ? 3.26 : layout === 'coastal' ? 1.68 : 2.5)
+      const spacing = width * (opposite ? 3.62 : layout === 'coastal' ? 1.68 : 2.5)
       const n = max(1, round((run * min(1.4, density)) / spacing))
       for (let i = 0; i < n; i++) {
         const t = (i + 0.46 + jitter() * 0.1) / n
@@ -123,11 +149,11 @@ export function branchletShoot(p, profile, tile) {
         if (age < 0.054) continue
         const root = a.clone().lerp(b, t)
         const reach = size * (0.59 + 0.42 * sin(PI * age) ** 0.72) * (1 + 0.09 * jitter())
-        const pitch = rise + 0.51 * age ** 6 + 0.07 * jitter()
+        const pitch = rise + 0.51 * age ** 6 + (opposite ? 0.15 : 0.07) * jitter()
         const roll = (layout === 'coastal' ? 0.29 : layout === 'yew' ? 0.185 : 0.13) * jitter()
         const sign = i % 2 ? PI : 0
         blade(root, sign + roll, pitch, reach, age)
-        if (opposite) blade(root, PI - sign - roll, pitch, reach * (0.98 + 0.055 * jitter()), age)
+        if (opposite) blade(root, PI - sign - roll, pitch, reach * (0.95 + 0.13 * jitter()), age)
       }
       return
     }
@@ -229,6 +255,11 @@ export function branchletShoot(p, profile, tile) {
         // the pointed terminal bud exposed.
         const bank = 0.15 + 0.52 * jitter() + 0.3 * age
         blade(socket, i % 2 ? PI - bank : bank, rise + 0.28 * age + 0.13 * jitter(), reach, age)
+        // Shorter upper needles partly cover the twig between the two long ranks.
+        if (profile.blunt && rand() < 0.47) {
+          const upper = a.clone().lerp(b, t - 0.28 / sites)
+          blade(upper, PI / 2 + 0.66 * jitter(), rise + 0.47 + 0.19 * jitter(), reach * 0.7, age)
+        }
       } else if (ranks) {
         // Wollemi's adult leaves form two alternating pairs of upper ranks.
         const bank = (!juvenile && i % 2 ? 0.83 : 0.09) + 0.13 * jitter()
@@ -279,6 +310,8 @@ export function branchletShoot(p, profile, tile) {
     const t = i === count ? 1 : 0.1 + (0.72 * (i + 0.42 + 0.17 * jitter())) / count
     const node = leader(t)
     twig(a, node, true, start, t)
+    a = node
+    start = t
     if (i < count) {
       const sign = (i + tile) % 2 ? -1 : 1
       const sideways = max(span * 0.12, span * 0.93 - size * (whorl ? 0.88 : 0.75))
@@ -290,33 +323,44 @@ export function branchletShoot(p, profile, tile) {
       // The scale pairs wrap a rounded cypress spray. Alternate the side
       // shoots out of plane, keeping the flattened redcedar fan unchanged.
       if (cypress) tip.z += ((i % 3) - 1) * 0.56 * span
+      if (opposite) {
+        // Paired deciduous shoots share a node but arch and droop independently.
+        for (const side of [-1, 1]) {
+          const end = tip.clone().sub(node)
+          end.x *= side * (0.91 + 0.15 * jitter())
+          end.y *= 0.78 + 0.37 * jitter()
+          end.z *= side
+          const arch = span * (0.06 + 0.106 * rand())
+          let last = node
+          for (let k = 1; k <= 4; k++) {
+            const at = k / 4
+            const point = node.clone().addScaledVector(end, at)
+            point.y += arch * sin(PI * at)
+            twig(last, point, false, (k - 1) / 4, at)
+            last = point
+          }
+        }
+        continue
+      }
       // Short secondaries grow from actual points on the lateral. Split
       // the parent there so their origins remain attached at every scale.
-      if (opposite) {
-        const twin = tip.clone()
-        twin.x = 2 * node.x - tip.x
-        twin.y += (tip.y - node.y) * 0.11 * jitter()
-        twin.z = 2 * node.z - tip.z
-        twig(node, twin, false, 0, 1)
-      }
-      const twigs =
-        whorl || opposite
-          ? 0
-          : feather
-            ? layout === 'coastal'
-              ? 2
-              : 1
-            : fan
-              ? 6
-              : awl
-                ? 4
-                : fir
-                  ? 2
-                  : spur
-                    ? size < 0.03
-                      ? 3
-                      : 2
-                    : 3
+      const twigs = whorl
+        ? 0
+        : feather
+          ? layout === 'coastal'
+            ? 2
+            : 1
+          : fan
+            ? 6
+            : awl
+              ? 4
+              : fir
+                ? 2
+                : spur
+                  ? size < 0.03
+                    ? 3
+                    : 2
+                  : 3
       let last = node,
         from = 0
       for (let k = 0; k <= twigs; k++) {
@@ -368,8 +412,6 @@ export function branchletShoot(p, profile, tile) {
         from = at
       }
     }
-    a = node
-    start = t
   }
   // Fit all four seeded variants to their UV tiles without disconnecting
   // a branch node shared by several stems or a common whorl socket.

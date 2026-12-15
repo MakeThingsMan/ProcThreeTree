@@ -14,20 +14,41 @@ const expected = {
   'Cedar of Lebanon': 'spur',
   'Deodar Cedar': 'spur',
   'Douglas Fir': 'fir',
+  'Western Hemlock': 'fir',
+  'European Silver Fir': 'fir',
+  'Eastern Hemlock': 'fir',
+  'Subalpine Fir': 'fir',
+  'Balsam Fir': 'fir',
+  'Grand Fir': 'fir',
+  'Noble Fir': 'fir',
+  'White Fir': 'fir',
+  'Nordmann Fir': 'fir',
+  'Korean Fir': 'fir',
   'Japanese Hemlock': 'fir',
   'Japanese Fir': 'fir',
   'Sacred Fir': 'fir',
   'Pacific Silver Fir': 'fir',
   'Eastern Redcedar': 'cypress',
+  'African Pencil Cedar': 'cypress',
+  'Rocky Mountain Juniper': 'cypress',
+  'Chilean Cedar': 'cypress',
+  'Hinoki Cypress': 'fan',
+  'Japanese Cedar': 'awl',
+  Rimu: 'awl',
+  Kahikatea: 'awl',
   'Atlantic White Cedar': 'fan',
   'Alaska Yellow Cedar': 'fan',
   'Siberian Fir': 'fir',
   'English Yew': 'yew',
+  'Chilean Plum Yew': 'yew',
+  Tōtara: 'yew',
+  Mataī: 'yew',
   'Italian Cypress': 'cypress',
   'Patagonian Cypress': 'trimerous',
   'Monterey Cypress': 'cypress',
   'Western Redcedar': 'fan',
   'Western Larch': 'larch',
+  'Siberian Larch': 'larch',
   'European Larch': 'larch',
   Tamarack: 'larch',
   'Japanese Larch': 'larch',
@@ -96,7 +117,7 @@ test('specialised shoots use connected stems, share the solid and texture layout
       if (layout === 'trimerous') assert.ok([...sockets.values()].every((n) => n === 3))
       if (layout === 'spur') assert.ok(max >= 12)
       if (layout === 'larch') {
-        const tuft = species === 'Tamarack' || species === 'Japanese Larch' ? 15 : 18
+        const tuft = ['Tamarack', 'Japanese Larch', 'Siberian Larch'].includes(species) ? 15 : 18
         assert.equal(max, tuft)
         assert.ok([...sockets].some(([a, count]) => count === tuft && nodes.has(a)))
         assert.ok([...sockets.values()].includes(1))

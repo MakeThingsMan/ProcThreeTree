@@ -18,24 +18,30 @@ export function evergreenBark(type, settings, { noise, cells }) {
   const royal = name === 'Cuban Royal Palm'
   const washingtonia = name === 'California Fan Palm'
   const silver = name === 'Silver Tree Fern'
-  const fern = silver || name === 'Tasmanian Tree Fern'
   const puzzle = name === 'Monkey Puzzle'
   const kauri = name === 'Kauri'
   const quiver = name === 'Quiver Tree'
   const yew = name === 'English Yew'
   const joshua = name === 'Joshua Tree'
   return (s, u, v) => {
-    const { grain, chip, grit, drift, face, x, y } = s
+    const { grain, chip, grit, drift, x, y } = s
     let cut = 0,
       lift = 0,
       colour = 0,
       flake = 0
-    if (phoenix || name === 'Bismarck Palm' || name === 'Doum Palm' || fern) {
+    if (name === 'Tasmanian Tree Fern') {
+      // A dense mat of adventitious roots covers the old frond bases.
+      const roots = noise(x + 0.013 * grain, y, period(97), period(19)) - 0.5
+      const tangle = noise(x + 0.018 * chip, y, period(53), period(35)) - 0.5
+      cut = 0.46 * band(roots + 0.17 * grit, 0.17) + 0.21 * band(tangle, 0.13)
+      lift = 0.31 * roots + 0.29 * tangle + 0.21 * chip
+      colour = 0.49 * roots + 0.37 * tangle + 0.12 * drift - 0.12
+    } else if (phoenix || name === 'Bismarck Palm' || name === 'Doum Palm' || silver) {
       // Staggered leaf bases. Two crossing families of diagonals give a
       // continuous spiral of sockets without a step at a texture boundary.
       const canary = name === 'Canary Island Date Palm'
-      const rows = period(fern ? 4 : canary ? 6 : 8)
-      const cols = period(fern ? 7 : canary ? 3 : 4)
+      const rows = period(silver ? 4 : canary ? 6 : 8)
+      const cols = period(silver ? 7 : canary ? 3 : 4)
       const across = cols * (u + 0.074 * grain + 0.037 * chip) + 0.06 * grit + 0.14 * drift
       const along = rows * (v + 0.034 * drift + 0.021 * grain + 0.011 * chip) + 0.05 * grit
       const bow = (canary ? 0.071 : 0.049) * cos(4 * PI * across) + 0.041 * sin(2 * PI * along)
@@ -45,12 +51,14 @@ export function evergreenBark(type, settings, { noise, cells }) {
       const bevel = max(band(a - 0.1, 0.18), band(b - 0.1, 0.18))
       const top = a - floor(a) + b - floor(b) - 1
       const fibres = noise(x + 0.015 * sin(4 * PI * y), y, period(85), period(7)) - 0.5
-      if (fern) {
-        const sheath = clamp(1.33 - abs(a - floor(a) - b + floor(b)) * 2.6)
-        cut = 0.47 * outer + 0.22 * (1 - sheath)
-        lift = 0.23 * bevel + 0.21 * sheath + 0.31 * fibres
-        colour = 0.66 * fibres + 0.18 * top + (silver ? 0.39 : 0.24) * bevel - 0.21 * outer
-        flake = bevel * sheath
+      if (silver) {
+        // Pale projecting stipe bases sit above the darker trunk fibres.
+        const base = band(a - 0.48, 0.44) * band(b - 0.48, 0.46)
+        const stub = clamp(2.7 * base + 0.48 * chip - 0.16) * clamp(0.81 + grain + drift)
+        cut = 0.31 * outer * clamp(0.4 + grain + chip) + 0.2 * band(fibres, 0.16)
+        lift = 0.42 * stub + 0.37 * fibres + 0.16 * chip
+        colour = 0.65 * fibres + 0.54 * stub + 0.23 * grain
+        flake = stub
       } else {
         cut = (phoenix ? 0.76 : 0.46) * outer
         lift = 0.186 * bevel + 0.194 * top + 0.19 * fibres
@@ -86,20 +94,25 @@ export function evergreenBark(type, settings, { noise, cells }) {
         colour -= 0.19 * seam
       }
       flake = lip
-    } else if (puzzle || kauri || quiver || name === 'Outeniqua Yellowwood') {
-      // Blocky persistent scales on Araucaria, thin exfoliating flakes on
-      // kauri and dry, ochre sheets separating from the quiver tree trunk.
+    } else if (puzzle) {
+      // The old whorls leave interrupted folds around the stem.
+      const crease = noise(x, y, period(6), period(23)) - 0.5
+      const line = period(11) * v + 0.58 * grain + 0.31 * chip + 0.31 * crease + 0.12 * grit
+      const fold = band(line, 0.21) * clamp(0.63 + 1.36 * crease + 0.79 * grain)
+      const scale = band(crease + 0.22 * chip, 0.13) * clamp(0.39 + 1.26 * drift)
+      cut = 0.73 * fold + 0.46 * scale
+      lift = 0.18 * band(line - 0.17, 0.18) + 0.21 * crease + 0.13 * chip
+      colour = 0.29 * grain + 0.25 * crease - 0.2 * fold
+      flake = scale
+    } else if (kauri || quiver || name === 'Outeniqua Yellowwood') {
+      // Thin exfoliating flakes on kauri and ochre sheets on quiver tree.
       const islands =
-        noise(x, y, period(kauri ? 8 : quiver ? 9 : 8), period(quiver ? 7 : 8)) +
-        0.12 * chip +
-        0.049 * grit
+        noise(x, y, period(quiver ? 9 : 8), period(quiver ? 7 : 8)) + 0.12 * chip + 0.049 * grit
       const plate = islands * (kauri ? 3.7 : 3.1)
-      const seam = puzzle ? clamp(1 - 5.1 * cells(x, y, period(9), period(12))) : band(plate, 0.112)
-      const lip = puzzle
-        ? clamp(1 - abs(cells(x, y, period(9), period(12)) - 0.21) * 7)
-        : band(plate - 0.09, 0.108)
-      const age = puzzle ? face : floor(plate) / 3
-      const scale = quiver ? 0.72 : puzzle ? 0.92 : kauri ? 0.34 : 0.56
+      const seam = band(plate, 0.112)
+      const lip = band(plate - 0.09, 0.108)
+      const age = floor(plate) / 3
+      const scale = quiver ? 0.72 : kauri ? 0.34 : 0.56
       cut = scale * seam
       lift = 0.155 * lip + 0.14 * age + 0.09 * chip
       colour = (age - 0.5) * (kauri ? 0.33 : 0.46) + 0.23 * lip - 0.21 * seam
@@ -108,18 +121,20 @@ export function evergreenBark(type, settings, { noise, cells }) {
       const windmill = name === 'Windmill Palm'
       const cabbage = name === 'Cabbage Tree'
       const monterey = name === 'Monterey Cypress'
-      const folds = period(yew ? 7 : monterey ? 12 : 18) * x + 0.43 * drift + 0.083 * chip
-      const split = band(folds, 0.175) * clamp(0.93 + 1.15 * grain)
-      const rim = band(folds - 0.136, 0.19)
       const fibre = noise(x + 0.013 * grain, y, period(82), period(6)) - 0.5
+      const columns = period(yew ? 7 : monterey ? 12 : 18)
+      const folds = columns * x + 0.43 * drift + 0.083 * chip
       if (windmill) {
         // Interlaced remnants of torn leaf sheaths.
         const locks =
           band(37 * x + 15 * y + 0.48 * drift, 0.22) + band(48 * x - 17 * y + 0.64 * grain, 0.18)
+        const split = band(folds, 0.175) * clamp(0.93 + 1.15 * grain)
         cut = 0.34 * split + 0.13 * locks
         lift = 0.25 * fibre + 0.13 * locks
         colour = 0.52 * fibre + 0.19 * locks + 0.18 * grain - 0.15
       } else if (yew) {
+        const split = band(folds, 0.175) * clamp(0.93 + 1.15 * grain)
+        const rim = band(folds - 0.136, 0.19)
         const skin = 2.67 * (noise(x, y, period(13), period(3)) + 0.088 * chip)
         const flap = band(skin - 0.105, 0.135)
         cut = 0.44 * band(skin, 0.14) + 0.33 * split
@@ -127,12 +142,18 @@ export function evergreenBark(type, settings, { noise, cells }) {
         flake = clamp(floor(skin) * 0.45)
         colour = 0.31 * flap + 0.46 * fibre + 0.41 * (flake - 0.48)
       } else {
+        const bend = noise(x, y, columns, period(joshua ? 8 : 4)) - 0.5
+        const line = folds + 0.95 * bend + 0.22 * fibre + 0.12 * grit
+        const open = clamp(0.62 + 1.2 * grain + 0.72 * chip)
+        const split = band(line, 0.175) * open
+        const rim = band(line - 0.136, 0.19) * open
+        const scale = noise(x, y, columns, period(cabbage ? 27 : joshua ? 19 : 12)) - 0.5
         const cross =
-          band(y * period(cabbage ? 19 : joshua ? 11 : 6) + 0.69 * grain + 0.26 * chip, 0.13) *
-          clamp(0.59 - 1.27 * drift)
-        cut = 0.67 * split + (cabbage ? 0.62 : 0.34) * cross
-        lift = 0.17 * rim + 0.22 * fibre + 0.086 * (face - 0.5)
-        colour = 0.16 * rim + 0.46 * fibre + 0.21 * drift - 0.21 * cross
+          band(scale + 0.19 * chip + 0.08 * grit, 0.12) * clamp((joshua ? 0.93 : 0.58) - 1.27 * drift)
+        const checks = cabbage || joshua ? 0.81 : monterey ? 0.36 : 0.14
+        cut = (monterey ? 0.46 : 0.67) * split + checks * cross
+        lift = 0.17 * rim + 0.29 * fibre + 0.17 * bend + 0.22 * scale
+        colour = 0.12 * rim + 0.46 * fibre + 0.21 * drift - 0.21 * cross + 0.16 * chip
         flake = rim
       }
     }
