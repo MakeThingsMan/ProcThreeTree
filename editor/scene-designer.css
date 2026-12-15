@@ -83,7 +83,7 @@ body.sceneDesigner #sceneGround { padding-left: 35px; flex-shrink: 0 }
 body.sceneDesigner .sceneEntity button:first-child { flex: 1; padding-left: 45px; overflow: hidden }
 .sceneEntity .hiddenObject { opacity: .5 }
 .sceneEmpty { margin: 12px; color: var(--muted); line-height: 1.6 }
-#sceneBrowser { flex: 1; min-height: 0; display: grid; grid-template-columns: min(var(--hierarchy), 30%) 1fr }
+#sceneBrowser { flex: 1; min-height: 0; display: grid; grid-template-columns: min(var(--hierarchy-size, clamp(190px, 17vw, 290px)), 30%) 1fr }
 #sceneFolders { padding: 6px 0; border-right: 2px solid var(--line) }
 #sceneFolders button { width: 100% }
 #sceneFolders button:not(:first-child) { padding-left: 26px }
