@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { assetCatalog } from '../src/catalog.js'
-import { assembleForest, needsForestAtlas } from '../src/forest/render.js'
+import { assembleForest, forestAtlasOptions, needsForestAtlas } from '../src/forest/render.js'
 import { bakeTreeLevels, modelCache } from './forest/cache.js'
 import { levelForest } from './scene-levels.js'
 import { sceneProject, assetName } from './scene-project.js'
@@ -480,7 +480,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       const lod = components.play.lodOptions()
       const custom = scene.quality.lod
       const adaptive = !custom && (needsForestAtlas(next) || next.instances.length > lod.nearBudget)
-      const atlases = adaptive ? await cache.bake(renderer, trees, () => {}) : undefined
+      const atlases = adaptive ? await cache.bake(renderer, trees, () => {}, { ...forestAtlasOptions, leafMask: true }) : undefined
       if (serial !== revision) return
       for (const item of next.instances) byEntity.set(item.id, trees[item.model])
       if (authoring && !custom) {

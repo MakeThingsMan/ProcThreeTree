@@ -126,7 +126,7 @@ export function modelCache() {
       }
     })
   }
-  async function bake(renderer, models, progress) {
+  async function bake(renderer, models, progress, options = forestAtlasOptions) {
     const id = revision,
       result = []
     for (const [index, tree] of models.entries()) {
@@ -135,7 +135,7 @@ export function modelCache() {
         progress(index + 1, models.length)
         await new Promise(requestAnimationFrame)
         if (id !== revision) return
-        atlases.set(tree, bakeImpostor(renderer, tree, forestAtlasOptions))
+        atlases.set(tree, bakeImpostor(renderer, tree, options))
       }
       result[index] = atlases.get(tree)
     }

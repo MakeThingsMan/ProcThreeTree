@@ -3,7 +3,7 @@ import { createTree, bakeImpostor, assembleForest } from '../src/index.js'
 const renderer = new T.WebGLRenderer({ alpha: true, preserveDrawingBuffer: true })
 renderer.setSize(128, 128)
 const tree = createTree({ species: 'English Oak', branches: 6, forks: 3, resolution: 128 })
-const atlas = bakeImpostor(renderer, tree, { grid: 3, tile: 64, supersample: 1 })
+const atlas = bakeImpostor(renderer, tree, { grid: 3, tile: 64, supersample: 1, leafMask: true })
 const plan = {
   instances: [0, 50, 100].map((x) => ({
     x,
@@ -88,6 +88,12 @@ for (const lamp of [new T.PointLight(), new T.SpotLight()]) {
 }
 scene.add(new T.HemisphereLight())
 const still = pixels()
+batch.far.instanceColor.setXYZ(1, 0, 0, 0)
+batch.far.instanceColor.needsUpdate = true
+const blackLeaves = red()
+batch.far.instanceColor.setXYZ(1, 1, 0.4, 0.2)
+batch.far.instanceColor.needsUpdate = true
+if (!blackLeaves || blackLeaves >= red()) throw Error('Expected leaf tint to spare billboard bark')
 const fields = [[50, 0, 0, 5, 2, 0, 1, 0]]
 forest.updateWind(0, 1, { fields })
 const leaning = pixels()
