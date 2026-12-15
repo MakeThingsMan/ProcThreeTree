@@ -10,7 +10,9 @@ import { newScene, packScene } from '../editor/scene-document.js'
 import { sceneArchive } from '../editor/scene-export.js'
 import { blueprintNodes, createRuntime } from '../editor/scene-blueprints-runtime.js'
 import { compile, emit } from '../editor/engines/compiler.js'
-import { gameCode } from '../editor/engines/game.js'
+import { gameCode, sceneFolders } from '../editor/engines/game.js'
+import { hydrate, packGeometry } from '../editor/parts.js'
+import { createTree } from '../src/index.js'
 
 globalThis.FileReader ??= class {
   async readAsArrayBuffer(blob) {
@@ -82,15 +84,16 @@ test('all native archives contain self-contained assets, generated code and the 
   const before = structuredClone(scene)
   for (const [target, script] of Object.entries({
     Godot: 'Play.gd',
-    Unity: 'TreeProgram.cs',
-    Unreal: 'TreeGrove/Source/TreeGrove/TreeProgram.h',
+    Unity: 'Assets/TreeGenScene/TreeProgram.cs',
+    Unreal: 'Plugins/TreeGrove/Source/TreeGrove/TreeProgram.h',
     Blender: 'import_scene.py',
   })) {
     const files = unzipSync(await sceneArchive(context(scene), 'player', target))
     const text = (name) => strFromU8(files[name])
-    const data = JSON.parse(text('manifest.json'))
-    assert.deepEqual(JSON.parse(text('scene.json')), packScene(before))
-    assert.equal(text('models/Ground.glb').slice(0, 4), 'glTF')
+    const folder = sceneFolders[target] ?? ''
+    const data = JSON.parse(text(folder + 'manifest.json'))
+    assert.deepEqual(JSON.parse(text(folder + 'scene.json')), packScene(before))
+    assert.equal(text(folder + 'models/Ground.glb').slice(0, 4), 'glTF')
     assert.equal(data.camera, 0)
     assert.deepEqual(data.keys, ['KeyE'])
     assert.equal(data.items[1].light.intensity, 100)
@@ -112,6 +115,30 @@ test('all native archives contain self-contained assets, generated code and the 
     }
     assert.deepEqual(scene, before)
   }
+})
+
+test('each target opens as its own project, and a still Unreal scene needs no compiler', async () => {
+  const scene = fixture()
+  const open = async (target) => unzipSync(await sceneArchive(context(scene), 'player', target))
+  const unity = await open('Unity')
+  assert.ok(
+    JSON.parse(strFromU8(unity['Packages/manifest.json'])).dependencies['com.unity.cloud.gltfast'],
+  )
+  assert.match(strFromU8(unity['ProjectSettings/ProjectSettings.asset']), /m_ActiveColorSpace: 1/)
+  assert.ok(unity['ProjectSettings/ProjectVersion.txt'] && unity['Assets/Editor/TreeGenProject.cs'])
+  // Zstandard, as written by Blender's own compressed save.
+  assert.deepEqual(
+    [...(await open('Blender'))['TreeGenScene.blend'].slice(0, 4)],
+    [0x28, 0xb5, 0x2f, 0xfd],
+  )
+  assert.ok((await open('Godot'))['project.godot'])
+  const moving = await open('Unreal')
+  assert.ok(JSON.parse(strFromU8(moving['TreeGenScene.uproject'])).Modules)
+  assert.ok(moving['Content/Python/init_unreal.py'] && moving['Source/TreeGenSceneEditor.Target.cs'])
+  scene.objects = scene.objects.slice(0, 2).map(({ blueprintId, ...item }) => item)
+  const still = await open('Unreal')
+  assert.equal(JSON.parse(strFromU8(still['TreeGenScene.uproject'])).Modules, undefined)
+  assert.ok(!Object.keys(still).some((name) => /^(Source|Plugins)\//.test(name)))
 })
 
 test('missing targets read as zero and skip writes without ending the action chain', () => {
@@ -237,3 +264,13 @@ for (const cpp of [false, true]) {
     },
   )
 }
+
+test('leaf wind weights stay normalised through the editor worker transfer', () => {
+  const tree = createTree({ species: 'English Oak', seed: 42, resolution: 128, branches: 5, forks: 3 })
+  const part = packGeometry(tree.children[1].geometry, (array) => array)
+  const { foliage: copy } = hydrate('geometry', tree.recipe, { wood: part, foliage: part, leaves: 1 })
+  assert.equal(copy.attributes.wind.normalized, true)
+  assert.equal(copy.attributes.position.normalized, false)
+  assert.ok(copy.attributes.wind.getX(0) <= 1)
+  tree.dispose()
+})

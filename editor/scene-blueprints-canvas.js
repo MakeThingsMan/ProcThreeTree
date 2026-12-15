@@ -1,5 +1,5 @@
 import { width, gap, titleHeight, rowHeight } from './shader/workspace.js'
-import { blueprintNodes } from './scene-blueprints-runtime.js'
+import { studioNodes as blueprintNodes } from './scene-blueprints-runtime.js'
 
 export function element(tag, className = '', text = '') {
   const el = document.createElement(tag)
@@ -24,6 +24,10 @@ const height = (node) => titleHeight + rowHeight * ((spec(node).paths?.length ??
 function subtitle({ params: p, type }) {
   if (p.field) return p.field + ' · ' + p.axis.toUpperCase()
   if (type === 'number') return String(p.value)
+  if (p.machine) return `${p.machine} · ${p.state}`
+  if (p.timer) return p.mode ? `${p.timer} · ${p.mode}` : p.timer
+  if (p.event) return p.event
+  if (type === 'random') return 'Seed ' + p.seed
   return p.variable ?? p.key ?? p.operation ?? ''
 }
 

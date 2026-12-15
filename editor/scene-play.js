@@ -123,6 +123,7 @@ export function install(ctx) {
     () => {
       ctx.pause(!ctx.paused())
       refresh()
+      if (!ctx.paused()) pause.blur()
     },
     Pause,
   )
