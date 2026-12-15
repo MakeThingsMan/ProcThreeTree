@@ -41,7 +41,7 @@ export const wetlands = [
     'A short divided trunk forms a broad low crown of glossy paddle shaped leaves over the shore.',
     canopy('Broadleaf',[9.7,.432,.105,.663,.482,23,7,.577,.641,.354],
       ['oval',.311,1.224,'#2a5623','#92b147'],
-      ['reticulate','#78604e',1.13,1.29,.239],
+      ['lenticel','#594537',1.13,1.29,.239],
       crown(.781,[.911,1,.941,.767,.481],.137,.64),simple(.359,'obovate',10,0,.092),{flare:.621})),
   plant(1320, 'Umbrella Sedge', 'Cyperus alternifolius', 'Wetlands and shores',
     'marsh freshwater', 'aquatic sedge whorl',
