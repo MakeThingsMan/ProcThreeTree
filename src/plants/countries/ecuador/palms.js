@@ -35,7 +35,7 @@ export const palms = [
     'A small crown carries broad irregular leaf divisions that bend down at the ends of each arch.',
     palm([3.45,.093,.266,.655,.529,11,5,.277,.211,.723],
       ['frond',.354,.726,'#3e653d','#95b57a'],
-      ['smooth','#887255',.557,1.436,.197],
+      ['ringed','#b09a83',.57,1.436,.197],
       .139,[-.537,1.164,.181,.213,.302,.334,.211])),
   plant(1398, 'Bactris major', 'Bactris major', 'Native palms',
     'humid forest scrub', 'clustered cane spiny',
