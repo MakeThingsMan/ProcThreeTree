@@ -113,7 +113,7 @@ export const amazon = [
     'A ringed single stem carries broad circular fans divided into long pendant segments.',
     palm([17.2,.276,.607,.274,.641,26,6,.057,.099,.323],
       ['pleated',.316,1.22,'#375c2b','#9dae52'],
-      ['fibrous','#8e745e',1.14,1.51,.17],
+      ['ringed','#8e7965',.88,1.51,.17],
       {width:.772,fingers:42,split:.54})),
   plant(1110, 'Oenocarpus bataua', 'Oenocarpus bataua', 'Amazon palms and understory',
     'rainforest swamp lowland', 'evergreen feather upright',
