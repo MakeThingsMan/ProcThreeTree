@@ -20,11 +20,15 @@ const offset = (p, axis, distance) => p.clone().addScaledVector(axis, distance)
 export function detailCanopy(p, crown, count, stride, Batch, regions = []) {
   const data = { bladeStride: stride }
   const form = organShape(p)
-  const organRecipe = customOrgan(p) ? { ...p, shape: form, tips: p.organColour } : p
+  const profile = foliageProfile(p)
+  const organRecipe = customOrgan(p)
+    ? { ...p, shape: form, tips: p.organColour }
+    : form === 'bloom' && profile.axillary
+      ? { ...p, shape: profile.axillary }
+      : p
   const fan = stride !== 9,
     fruit = !customOrgan(p) && fruitShape(form),
     mixed = customOrgan(p) || fruit || floweringShape(form)
-  const profile = foliageProfile(p)
   const season = autumnMix(p)
   const point = (i) => new V().fromArray(crown.pos, i * 3)
   const root = fan ? 48 : 1
@@ -345,6 +349,7 @@ function spray({ tube, blade, bead }, p, profile, { base, dir, side, axis, len, 
       0.018 * len,
       0.025 * len,
       green,
+      profile.tooth && profile.terminalTeeth ? { rows: 24, teeth: profile.terminalTeeth } : undefined,
     )
   for (let i = 0; i < pairs; i++)
     for (const sign of [-1, 1]) {

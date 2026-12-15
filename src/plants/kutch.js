@@ -1,10 +1,6 @@
 import { crown, tree } from './regions.js'
 import { pinnate, shrub, simple } from './profiles.js'
 
-// Keep the Ghaf recipe and its original seed. In Kutch the same species
-// is called Khejri. Resolve that name before selecting a model or URL.
-export const khejri = { name: 'Ghaf Tree', alias: 'Khejri' }
-export const resolveSpecies = (name) => (name === khejri.alias ? khejri.name : name)
 const region = 'asia india gujarat kutch'
 const scrub = 'dry desert thorn-scrub scrub'
 

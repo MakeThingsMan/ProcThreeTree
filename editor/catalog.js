@@ -88,6 +88,14 @@ export const collections = {
     Object.entries(countryPalettes).map(([key, group]) => [key, byName(group.names)]),
   ),
   kutch: regional('kutch'),
+  'southern-chile': byName([
+    'Patagonian Cypress',
+    'Coigüe',
+    'Winter’s Bark',
+    'Ulmo',
+    'Chilean Hazelnut',
+    'Tepa',
+  ]),
   ...Object.fromEntries(
     Object.entries(countryCatalog).flatMap(([key, { plants, native }]) => [
       [key, byName(plants.map((s) => s.name))],

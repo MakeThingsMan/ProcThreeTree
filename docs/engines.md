@@ -98,7 +98,9 @@ The server listens on loopback, rejects cross-origin web calls and accepts one p
 
 ## Verification from a checkout
 
-Run `npm test`, `npm run build`, `npm run test:exports` and `npm run test:bridge`. Set `CHROME` to a Chromium executable. The bridge test uses port 47831 and saves Studio downloads to `dist/check`. `npm run fixture` writes a separate English Oak fixture to `dist/fixtures`. The fixture at 128 px texture resolution has 11,496 / 6,166 / 3,700 triangles, 22 capsules and a 216,384-triangle full source. The browser test uses its own resolution and compares against its own header.
+Run `npm test`, `npm run build`, `npm run test:exports` and `npm run test:bridge`. Set `CHROME` to a Chromium executable. The bridge test uses port 47831 and saves Studio downloads to `dist/check`. It uses [Natural growth](studio.md#adjust-the-trunk-and-mesh) and compares the exported meshes with their own header.
+
+`npm run fixture` writes a separate English Oak to `dist/fixtures`. This reference uses **Legacy scaling** to match the existing native test scenes and screenshots. At 128 px texture resolution it has 11,496 / 6,166 / 3,700 triangles, 22 capsules and a 216,384-triangle full source. With **Natural growth** the same 9.3 m oak has 10,952 / 5,904 / 3,572 triangles, 22 capsules and a 207,860-triangle full source. The engine pack tests check both versions.
 
 - For native bridge checks, run `node test/bridge.js --serve` in a second terminal. It holds four test tabs open. Close any other bridge first.
 - For Blender, run the background conversion above on `dist/check/Oak.treegen`, writing `dist/check/Oak.blend`. Run `test/engines/blender/formats.py` and `verify.py` with the same Blender flags followed by `-- dist/check`. Add `--bridge` to the verification script for the live check.

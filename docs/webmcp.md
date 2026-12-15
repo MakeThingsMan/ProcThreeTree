@@ -53,6 +53,16 @@ await call('treegen_export', { format: 'glb' })
 
 Call operations sequentially. Unknown tools and invalid parameters reject the promise. Native tool executions return JSON text. Local calls return structured values. The local interface is independent of browser registration.
 
+### Change tree height
+
+With a tree or shrub selected, set the height in metres. The default `natural` mode grows the crown while keeping foliage close to its preset size. The independent `leafSize` and `radius` controls keep their saved values.
+
+```js
+await window.treeGenStudio.call('treegen_edit', { height: 20, heightMode: 'natural' })
+```
+
+To reproduce the earlier scaling, set `heightMode` to `'legacy'`. See [height and mesh dimensions](studio.md#adjust-the-trunk-and-mesh).
+
 ### Fit roots to a site
 
 With a tree or shrub selected, use `treegen_edit` to [fit its roots](studio.md#root-sites). Dimensions and offsets are in metres, rotations in degrees. Heading is the uphill direction from +X towards +Z.

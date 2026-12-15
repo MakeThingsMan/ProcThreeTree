@@ -159,6 +159,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const profile = foliageProfile(p),
     sample = {}
   const { form, ribs = 8, teeth = 0, bend = 0 } = profile
+  const ulmo = !extra && organ === 'bloom' && profile.axillary === 'ulmo'
   const organTint = extra ? new T.Color(p.organColour).convertLinearToSRGB().toArray() : null
   const gumFlowers = gumBlossom(p)
   const rng = random(p.seed)
@@ -616,6 +617,19 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const rim = core ? 0.91 - 0.16 * f : 0.94 * pow(sin(PI * f), 0.7) * (1.3 - 0.72 * f)
         alpha = v > 0 && v < 1 && x < rim ? 1 : 0
         vein = core ? 0.39 * pow(abs(cos(18 * x)), 4) : 0.35 * rib + 0.2 * (1 - x)
+      } else if (ulmo && flower) {
+        // The reduced mesh uses one cutout per flower. Four lobes taper
+        // back to the same amber centre as the solid corolla.
+        const dy = (f - 0.5) * 1.86
+        const angle = Math.atan2(signed, dy) + variant * 0.51
+        const r = Math.hypot(signed, dy)
+        const lobe = Math.max(abs(cos(angle)), abs(sin(angle)))
+        const u = (r * lobe) / 0.91
+        const v = r * Math.sqrt(Math.max(0, 1 - lobe * lobe))
+        const rim = 0.348 * pow(sin(PI * sat(u)), 0.54) * (0.55 + 0.93 * u)
+        alpha = stem || r < 0.21 || v < rim ? 1 : 0
+        vein = 0.23 * exp(-abs(sin(angle * 12)) * r * 8)
+        pollen = r < 0.29 + 0.026 * sin(angle * 31) ? 1 : 0
       } else if (flower) {
         const dy = (f - 0.5) * 1.74,
           angle = Math.atan2(signed, dy)
@@ -740,7 +754,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       height[i] =
         0.093 * (1 - x) + 0.059 * vein + 0.165 * mottle - 0.031 * freckles + 0.01 * sin(45 * x + f * 15)
       t = sat(t + 0.36 * v + 0.24 * vein + 0.07 * variant + 0.43 * mottle + edge)
-      if (mixed && !extra) {
+      if ((mixed || profile.axillary) && !extra) {
         t = flower ? 0.96 + 0.04 * t : 0.055 * t
       }
       ao = 0.81 + 0.18 * f - 0.19 * freckles
@@ -763,6 +777,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (p.shape === 'bloom' && flower)
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
         if (p.shape === 'bloom' && flower) {
+          if (ulmo && pollen) colour = [0.98, 0.59, 0.12][c] * (0.78 + 0.36 * speck)
           if (berry) colour = tip[c] * (variant === 2 ? 0.85 : 1.12)
           if (profile.bracts && Math.hypot(signed, (f - 0.5) * 1.74) < 0.166)
             colour = [0.76, 0.72, 0.18][c]
@@ -808,7 +823,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (extra && flower)
           colour = pollen ? mix(organTint[c], [1, 0.78, 0.35][c], pollen) : organTint[c]
         if (!flower && profile.youth)
-          colour = mix(colour, c === 2 ? 0.13 : c === 1 ? 0.71 : 0.67, profile.youth * 0.56)
+          colour = profile.flush
+            ? mix(colour, profile.flush[c], profile.youth)
+            : mix(colour, c === 2 ? 0.13 : c === 1 ? 0.71 : 0.67, profile.youth * 0.56)
         if (season && !flower) {
           const fade = c === 0 ? 0.91 + 0.12 * age : 1.19 - (c === 1 ? 0.46 : 0.61) * age
           colour = mix(colour, parchment[c] * (0.93 + 0.17 * t + mottle) * fade, season)

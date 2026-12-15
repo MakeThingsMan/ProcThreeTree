@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { inflateSync } from 'node:zlib'
-import { createTree, createMeshLOD } from '../src/index.js'
+import { createTree, createMeshLOD, planTreeLODs } from '../src/index.js'
 import { enginePack, ptt } from '../editor/engine-pack.js'
 import { visibleGeometry } from '../editor/model-export.js'
 
@@ -44,48 +44,54 @@ function checkMesh(meta, mesh, read, wind) {
   const indices = new Uint32Array(geometry.index.array)
   assert.ok(read(4 * meta.i).equals(Buffer.from(indices.buffer)))
 }
-test('Engine bundle shares maps across generated LODs and retains wind and capsule data', () => {
-  const tree = createTree({
-    species: 'English Oak',
-    seed: 413,
-    resolution: 128,
-    height: 9.3,
-    radius: 0.33,
-  })
-  const opts = { profile: 'mobile', count: 3, system: 'none', collision: 'branches' }
-  for (const nanite of [false, true]) {
-    const {
-      header: h,
-      read,
-      done,
-    } = decode(enginePack(tree, { ...opts, nanite }, { strength: 0, flutterHz: 3 }), 'TGE1')
-    assert.equal(h.nanite, nanite)
-    assert.equal(h.wind.strength, 0)
-    assert.equal(h.wind.flutterHz, 3)
-    assert.equal(h.capsules.length, 22)
-    assert.equal(h.materials.length, 2)
-    for (const m of h.materials) checkMaps(m.maps, tree.getObjectByName(m.name).material, read)
-    assert.deepEqual(
-      h.levels.map((l) => l.parts.reduce((n, p) => n + p.i / 3, 0)),
-      nanite ? [216384] : [11496, 6166, 3700],
-    )
-    assert.equal(h.levels[0].below, 1)
-    for (const [index, l] of h.levels.entries()) {
-      if (index > 0) assert.ok(l.below < h.levels[index - 1].below)
-      for (const p of l.parts) {
-        if (nanite) checkMesh(p, tree.getObjectByName(p.name), read, true)
-        else {
-          read(44 * p.n)
-          const wind = read(4 * p.n)
-          if (p.name === 'leaf') assert.ok(wind.includes(255))
-          read(p.i * 4)
+for (const [heightMode, mobile, full] of [
+  ['legacy', [11496, 6166, 3700], 216384],
+  ['natural', [10952, 5904, 3572], 207860],
+])
+  test('Engine bundle preserves mesh, maps, wind and capsules with ' + heightMode + ' height', () => {
+    const tree = createTree({
+      species: 'English Oak',
+      seed: 413,
+      resolution: 128,
+      height: 9.3,
+      heightMode,
+      radius: 0.33,
+    })
+    const opts = { profile: 'mobile', count: 3, system: 'none', collision: 'branches' }
+    for (const nanite of [false, true]) {
+      const {
+        header: h,
+        read,
+        done,
+      } = decode(enginePack(tree, { ...opts, nanite }, { strength: 0, flutterHz: 3 }), 'TGE1')
+      assert.equal(h.nanite, nanite)
+      assert.equal(h.recipe.heightMode, heightMode)
+      assert.equal(h.height, tree.bounds.max.y - tree.bounds.min.y)
+      assert.equal(h.wind.strength, 0)
+      assert.equal(h.wind.flutterHz, 3)
+      assert.equal(h.capsules.length, 22)
+      assert.equal(h.materials.length, 2)
+      for (const m of h.materials) checkMaps(m.maps, tree.getObjectByName(m.name).material, read)
+      assert.deepEqual(
+        h.levels.map((l) => l.parts.reduce((n, p) => n + p.i / 3, 0)),
+        nanite ? [full] : mobile,
+      )
+      assert.equal(h.levels[0].below, 1)
+      const plan = planTreeLODs(tree, opts)
+      for (const [index, l] of h.levels.entries()) {
+        if (index > 0) assert.ok(l.below < h.levels[index - 1].below)
+        const model = nanite ? tree : createMeshLOD(tree, plan.levels[index].factor)
+        for (const p of l.parts) {
+          const mesh = model.getObjectByName(p.name)
+          checkMesh(p, mesh, read, true)
+          if (p.name === 'leaf') assert.ok(mesh.geometry.attributes.wind.array.includes(255))
         }
+        if (model !== tree) model.dispose()
       }
+      done()
     }
-    done()
-  }
-  tree.dispose()
-})
+    tree.dispose()
+  })
 test('PTT1 has interleaved parts and six original maps with no extra data', () => {
   const tree = createTree({ species: 'English Oak', seed: 413, resolution: 128 })
   const model = createMeshLOD(tree, 0.028)

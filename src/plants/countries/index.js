@@ -12,6 +12,7 @@ import { uk } from './uk.js'
 import { brazil, brazilPhotos } from './brazil/index.js'
 import { ecuador, ecuadorPhotos } from './ecuador/index.js'
 import { madagascar, madagascarPhotos } from './madagascar/index.js'
+import { chile, chilePhotos } from './chile.js'
 
 const groups = {
   usa,
@@ -27,6 +28,7 @@ const groups = {
   brazil,
   madagascar,
   ecuador,
+  chile,
 }
 export const countryPlants = Object.entries(groups)
   .flatMap(([key, list]) => list.map((p) => ({ ...p, country: key })))
@@ -89,3 +91,5 @@ export const countryPhotos = select(({ name, latin, note }) => {
     note,
   ]
 })
+// The Southern Chile palette also includes three earlier catalogue records.
+Object.assign(countryPhotos, chilePhotos)

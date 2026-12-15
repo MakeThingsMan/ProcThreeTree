@@ -2,8 +2,8 @@ import { groundSettings } from '../src/ground.js'
 import { impostorDefaults, impostorSettings } from '../src/impostor-settings.js'
 import { findAssets, assetKind, assetTags, assetCatalog } from '../src/catalog.js'
 import { forestSettings } from '../src/forest/plan.js'
-import { rules } from '../src/rules.js'
-import { resolveSpecies } from '../src/plants/kutch.js'
+import { presetHeight, rules } from '../src/rules.js'
+import { resolveSpecies } from '../src/plants/names.js'
 import { validateLODOptions } from '../src/lod.js'
 
 export const defaults = Object.freeze({
@@ -90,7 +90,17 @@ export function readProject(input) {
   if (typeof input.species !== 'string' || !Object.hasOwn(assetKind, resolveSpecies(input.species)))
     throw Error('Unknown model.')
   // Legacy unversioned recipes use the same top-level species and seed fields.
-  return plantProject(rules(input), readLOD(input.lod))
+  const recipe = rules(input)
+  // Preserve the appearance of existing saved trees with a custom height.
+  // A fresh recipe, or an old project at its preset height, can grow naturally.
+  if (
+    recipe.heightMode &&
+    input.heightMode === undefined &&
+    input.kind === 'treegen-plant' &&
+    recipe.height !== presetHeight(recipe.species)
+  )
+    recipe.heightMode = 'legacy'
+  return plantProject(recipe, readLOD(input.lod))
 }
 
 // Editable strokes can exceed the link budget in indented JSON.

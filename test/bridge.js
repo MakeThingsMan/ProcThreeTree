@@ -70,6 +70,7 @@ try {
     assert.equal(h.wind.flutterHz, 3)
     assert.equal(h.levels.length, 3)
     assert.equal(h.recipe.height, 9.3)
+    assert.equal(h.recipe.heightMode, 'natural')
     assert.ok(h.capsules.length)
     if (engine === 'unreal') {
       const nano = header(await call('treegen_nanite'))

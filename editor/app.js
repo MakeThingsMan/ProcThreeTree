@@ -21,7 +21,7 @@ import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
 import { isRigid } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
 import { comparison } from './compare.js'
-import { resolveSpecies } from '../src/plants/kutch.js'
+import { resolveSpecies } from '../src/plants/names.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
 import { setupThemes } from './themes.js'
@@ -245,8 +245,16 @@ const busy = (flag) => {
 const nextPaint = () =>
   new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 const mb = (n) => (n / 1048576).toFixed(2) + ' MiB'
+function showPlantSize() {
+  const label = $('plantSize')
+  if (!label || !tree || tree.recipe.species !== recipe.species) return
+  const { min, max } = tree.bounds
+  const width = Math.max(max.x - min.x, max.z - min.z)
+  label.textContent = (max.y - min.y).toFixed(2) + ' m high · ' + width.toFixed(2) + ' m wide'
+}
 function stats() {
   if (!tree) return
+  showPlantSize()
   const count = $('epiphyteCount')
   if (count && tree.recipe.epiphytes)
     count.textContent = (tree.children[1].geometry.userData.epiphytes?.length ?? 0) + ' attached. '
@@ -1641,8 +1649,27 @@ function renderInspector() {
     }
     const trunk = section(root, kind === 'shrub' ? 'Stems' : 'Trunk', 'TreeDeciduous')
     trunk.open = !!sketch?.trunk
-    summaryValue(trunk, () => Number(recipe.height.toFixed(2)) + ' m tall')
+    summaryValue(trunk, () => Number(recipe.height.toFixed(2)) + ' m')
     field(trunk, sketch?.trunk ? 'Scale height' : 'Height', 'height', kind === 'shrub' ? 0.01 : 0.1, 'm')
+    choice(
+      trunk,
+      'Height mode',
+      recipe.heightMode,
+      [
+        ['natural', 'Natural growth'],
+        ['legacy', 'Legacy scaling'],
+      ],
+      (mode) => {
+        record()
+        recipe.heightMode = mode
+        rebuild(true)
+      },
+    )
+    trunk.insertAdjacentHTML(
+      'beforeend',
+      '<div class="plantSize" title="Full mesh bounds including roots. Width is the larger horizontal extent.">Mesh<output id="plantSize"></output></div>',
+    )
+    showPlantSize()
     field(trunk, 'Base radius', 'radius', kind === 'shrub' ? 0.001 : 0.01, 'm')
     if (!sketch?.trunk) {
       field(trunk, 'Bend', 'bend')

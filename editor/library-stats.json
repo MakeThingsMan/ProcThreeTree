@@ -370,7 +370,7 @@
   "African Lily": {"triangles":10224,"leaves":3,"game":6,"mobile":4},
   "Wild Garlic": {"triangles":9900,"leaves":5,"game":6,"mobile":4},
   "Coihue": {"triangles":183268,"leaves":30153,"game":32530,"mobile":9696},
-  "Patagonian Cypress": {"triangles":86762,"leaves":7882,"game":15400,"mobile":4000},
+  "Patagonian Cypress": {"triangles":216978,"leaves":33500,"game":38070,"mobile":11558},
   "Chilean Cedar": {"triangles":104902,"leaves":10861,"game":18600,"mobile":4984},
   "Winter’s Bark": {"triangles":133064,"leaves":20770,"game":23500,"mobile":6906},
   "Darwin’s Barberry": {"triangles":135068,"leaves":26663,"game":25246,"mobile":8252},
@@ -1439,5 +1439,8 @@
   "Cryptocarpus pyriformis": {"triangles":84906,"leaves":15525,"game":16364,"mobile":5240},
   "Sesuvium edmonstonei": {"triangles":23256,"leaves":780,"game":9800,"mobile":7688},
   "Scalesia helleri": {"triangles":78468,"leaves":14763,"game":14946,"mobile":4828},
-  "Tiquilia nesiotica": {"triangles":65962,"leaves":12029,"game":12754,"mobile":4092}
+  "Tiquilia nesiotica": {"triangles":65962,"leaves":12029,"game":12754,"mobile":4092},
+  "Coigüe": {"triangles":252376,"leaves":44566,"game":44664,"mobile":13726},
+  "Ulmo": {"triangles":499232,"leaves":29965,"game":32408,"mobile":9648},
+  "Tepa": {"triangles":212348,"leaves":35695,"game":37844,"mobile":11324}
 }

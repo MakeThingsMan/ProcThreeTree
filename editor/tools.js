@@ -39,7 +39,16 @@ const editable = {
   ...fields(options, (vals) => choice(vals)),
   leafSource: donor,
   barkSource: donor,
-  height: number(0.001, 150),
+  height: {
+    ...number(0.001, 150),
+    description:
+      'Tree height in metres. Natural growth keeps the species leaf size and develops the crown. Base radius is independent.',
+  },
+  heightMode: {
+    ...choice(options.heightMode),
+    description:
+      'Tree and shrub height response. Use legacy for the original proportional canopy and leaf scaling.',
+  },
   radius: number(0.002, limits.radius[1]),
   spread: number(0.01, 3),
   leaf: color,

@@ -103,11 +103,13 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
   // survive mip filtering at the same cutout threshold as individual needles.
   const layout = profile.branchlet?.layout
   const strokeWidth =
-    layout === 'fan' || layout === 'cypress' || layout === 'sequoia'
-      ? 0.0048
-      : layout === 'alternate' || layout === 'opposite'
-        ? 0.00148
-        : 0.0025
+    layout === 'trimerous'
+      ? 0.007
+      : layout === 'fan' || layout === 'cypress' || layout === 'sequoia'
+        ? 0.0048
+        : layout === 'alternate' || layout === 'opposite'
+          ? 0.00148
+          : 0.0025
   const side = n / 2
   const z = new Float32Array(side * side)
   const wood = [0.46, 0.3, 0.18]

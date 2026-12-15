@@ -4,7 +4,8 @@ import { countryRegular, countryRows } from './plants/countries/index.js'
 import { countryPlans, countryRegions, nativeCountries } from './plants/countries.js'
 import { bushRows } from './plants/bushes.js'
 import { colombiaRows, withColombia } from './plants/colombia.js'
-import { khejri, kutchRows } from './plants/kutch.js'
+import { kutchRows } from './plants/kutch.js'
+import { regionalNames } from './plants/names.js'
 import { arboretumRows } from './plants/arboretum.js'
 import { specimenRows } from './plants/specimens.js'
 import { natureRows, natureVariants, isScenery } from './nature/catalog.js'
@@ -820,6 +821,10 @@ const rockCatalogStart = 210
 export const rockCatalog = Object.freeze(rockRecords(rockCatalogStart, modelDates, 563))
 const freeze = Object.freeze
 const words = (s) => freeze(s.split(' '))
+function localName(name) {
+  const entry = regionalNames.get(name)
+  return entry && { alias: entry.alias }
+}
 function natureRecord(m) {
   const { id, name, latin: botanicalName, type, kind, height } = m
   const regions = words(countryRegions(botanicalName, withColombia(botanicalName, m.region))),
@@ -840,6 +845,7 @@ function natureRecord(m) {
   return freeze({
     id,
     name,
+    ...localName(name),
     botanicalName,
     type,
     kind,
@@ -914,7 +920,7 @@ export const speciesCatalog = freeze(
       return freeze({
         id: plantId(id),
         name,
-        ...(name === khejri.name && { alias: khejri.alias }),
+        ...localName(name),
         createdAt: modelDates[name]?.[0],
         updatedAt: modelDates[name]?.[1],
         botanicalName,
@@ -1103,7 +1109,17 @@ function searchRecords(records, query = {}) {
       matchesText(item)
     )
   })
-  return sort === 'default' ? matches : matches.sort(orders[sort])
+  if (sort !== 'default') return matches.sort(orders[sort])
+  // Keep partial matches available, but put a complete name ahead of an
+  // incidental substring such as "ulmo" in Lobaria pulmonaria.
+  if (text && matches.length > 1) {
+    const exact = (item) => {
+      const { name, latin, alias } = searchFields(item)
+      return name === text || latin === text || alias === text
+    }
+    matches.sort((a, b) => Number(exact(b)) - Number(exact(a)))
+  }
+  return matches
 }
 
 // Compile a tag query once and draw independent, reproducible recipe seeds.

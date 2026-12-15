@@ -26,6 +26,7 @@ const designs = {
   'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
   'Italian Cypress': ['cypress', 0.342, 4.7, 1.06, 0.97, 10],
   'Monterey Cypress': ['cypress', 0.486, 5.5, 1.22, 1.22, 12],
+  'Patagonian Cypress': ['trimerous', 0.537, 2.95, 0.91, 1.26, 14],
   'Japanese Hemlock': ['fir', 0.574, 18, 0.894, 1.05, 11],
   'Japanese Fir': ['fir', 0.563, 32, 1.233, 0.977, 9],
   'Sacred Fir': ['fir', 0.538, 28, 0.991, 0.954, 8],
@@ -65,7 +66,8 @@ export function branchletShoot(p, profile, tile) {
     buds = []
   const larch = layout === 'larch',
     fir = layout === 'fir',
-    cypress = layout === 'cypress',
+    trimerous = layout === 'trimerous',
+    cypress = layout === 'cypress' || trimerous,
     fan = layout === 'fan' || cypress
   const spur = layout === 'spur' || larch,
     whorl = layout === 'whorl',
@@ -125,6 +127,17 @@ export function branchletShoot(p, profile, tile) {
         const sign = i % 2 ? PI : 0
         blade(root, sign + roll, pitch, reach, age)
         if (opposite) blade(root, PI - sign - roll, pitch, reach * (0.98 + 0.055 * jitter()), age)
+      }
+      return
+    }
+    if (trimerous) {
+      // Fitzroya has three equal scales at a node. Successive whorls
+      // turn by 60 degrees to cover the gaps between the previous three.
+      const sites = max(1, round((run * min(density, 1.6)) / size))
+      for (let i = 0; i < sites; i++) {
+        const socket = a.clone().lerp(b, (i + 0.35) / sites)
+        for (let k = 0; k < 3; k++)
+          blade(socket, ((i + k * 2) * PI) / 3, 0.64 + rise * 0.59, size * (1 + jitter() * 0.09), end)
       }
       return
     }
@@ -378,11 +391,11 @@ export function branchletShoot(p, profile, tile) {
     v.y = v === stems[0].a ? 0 : max(0.002 * length, v.y * sy)
   }
   // Bound extreme user edits to the same close-up budget as pine fascicles.
-  const limit = spur ? 12000 : 4300
+  const limit = spur ? 12000 : trimerous ? 4299 : 4300
   if (needles.length > limit) {
     const n = needles.length
-    // Keep both members of each opposite scale pair when thinning dense fans.
-    const step = fan || opposite ? 2 : 1
+    // Preserve complete pairs or whorls when thinning dense shoots.
+    const step = trimerous ? 3 : fan || opposite ? 2 : 1
     for (let i = 0; i < limit; i += step) {
       const j = step * Math.floor((i * n) / (limit * step))
       for (let k = 0; k < step; k++) needles[i + k] = needles[j + k]

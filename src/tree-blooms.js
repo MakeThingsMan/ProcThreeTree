@@ -33,6 +33,53 @@ export function treeBloom(
   const form = p.shape
   const start = shift(base, dir, len * 0.2)
   tube(base, start, 0.018 * len, 0.012 * len, green)
+  if (form === 'ulmo') {
+    // Four separate, broad white petals. Distant flowers keep the same
+    // outline and gold disc without tessellating each filament.
+    for (let i = 0; i < 4; i++) {
+      blade(
+        start,
+        dir,
+        around(phase + (i * PI) / 2),
+        len * 0.49,
+        len * 0.192,
+        len * (0.143 + 0.034 * sin(phase + i * 7)),
+        -len * 0.037,
+        colour,
+        {
+          panel: 1,
+          fold: 0.19,
+          shape: 0.453,
+          flare: 0.74,
+          ripple: 0.043,
+          phase: phase + i,
+          rows: compact ? 3 : 10,
+          cols: compact ? 2 : 6,
+        },
+      )
+    }
+    bead(
+      start,
+      dir,
+      len * (compact ? 0.149 : 0.073),
+      len * 0.117,
+      pollen,
+      compact ? 5 : 10,
+      compact ? 2 : 4,
+    )
+    if (compact) return
+    const anther = new Color('#b2612d')
+    for (let i = 0; i < 64; i++) {
+      const r = Math.sqrt((i + 0.5) / 64)
+      const tip = shift(start, dir, len * (0.203 - 0.073 * r + 0.024 * sin(i * 17))).addScaledVector(
+        around(phase + i * turn),
+        len * (0.041 + 0.171 * r),
+      )
+      tube(start, tip, len * 0.005, len * 0.003, colour, 3)
+      bead(tip, dir, len * 0.009, len * 0.017, r > 0.6 ? anther : pollen, 4, 3)
+    }
+    return
+  }
   if (gumBlossom(p)) {
     const cup = shift(start, dir, len * 0.064)
     bead(cup, dir, len * 0.136, len * 0.14, colour, compact ? 5 : 9, 4)
