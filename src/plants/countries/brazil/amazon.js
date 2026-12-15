@@ -134,7 +134,7 @@ export const amazon = [
     'A tall slim trunk stands on splayed prop roots beneath a sparse crown of ragged feather leaves.',
     palm([14.7,.133,.631,.242,.71,11,6,.066,.138,.292],
       ['frond',.272,.988,'#32592a','#8ab54d'],
-      ['satin','#8a8879',.683,1.22,.352],
+      ['ringed','#908e81',.49,1.22,.352],
       .065,[-.554,1.341,.183,.131,-.275,.475,.177])),
   plant(1113, 'Cupuaçu', 'Theobroma grandiflorum', 'Amazon palms and understory',
     'rainforest understory moist', 'evergreen drooping dense',
