@@ -184,6 +184,7 @@ const local = {
   'Gray Pine': { bark: '#594f48', barkType: 'furrowed' },
   Katsura: { bark: '#81796d', barkType: 'shaggy' },
   'West Himalayan Spruce': { bark: '#71675e', grooveScale: 1.19 },
+  'Indian Rosewood': { bark: '#81755c', grooveDepth: 0.79 },
   Ginkgo: { spots: 0.083, veins: 0.93, lichen: 0.18, bark: '#706356' },
   'Blue Spruce': { bark: '#736c70', lichen: 0.12 },
   'European Larch': { bark: '#78513d', grooveDepth: 1.26, lichen: 0.19 },

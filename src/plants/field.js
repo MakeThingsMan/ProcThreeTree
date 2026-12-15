@@ -251,7 +251,7 @@ export const floraLeaves = {
   'Himalayan Blue Pine': spray(.303,6,.72,5),
   'West Himalayan Spruce': spray(.348,19,.31),
   'Himalayan Horse Chestnut': {width:.63,fingers:7,fingerWidth:.84,petiolule:.066},
-  'Indian Rosewood': {...pinnate(.51,2),leafletWidth:.52},
+  'Indian Rosewood': {...pinnate(.51,2),slender:.271,terminalWidth:.235,stagger:.22},
   'Himalayan Honeysuckle': simple(.33,'cordate',7),
   'Flaky Juniper': spray(.365,11,.39,3),
   'Sydney Red Gum': simple(.14,'lance',21,0,.114),
