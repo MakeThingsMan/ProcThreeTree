@@ -50,7 +50,7 @@ export const eucalypts = {
   Candlebark: g(woodland, 0.13, 3),
   'Mountain Grey Gum': g(tall, 0.16, 3.6),
   'Swamp Gum': g(woodland, 0.12, 2),
-  'Black Box': g(crooked, 0.14),
+  'Black Box': g(crooked, 0.14, 2.35),
   'White Box': g(woodland, 0.14),
   'Grey Box': g(woodland, 0.12),
   'Forest Red Gum': g(forest, 0.17),
