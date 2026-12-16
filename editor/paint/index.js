@@ -1,4 +1,5 @@
 import { svg } from '../icons.js'
+import { t } from '../locales/index.js'
 import { syncPicker } from '../picker.js'
 import { canvasFrom, download, png } from '../export.js'
 import { capture, projection } from './projection.js'
@@ -78,7 +79,7 @@ function workspace() {
       </div>
       <div id="paintOptions">
         <input type="text" id="paintName" aria-label="Layer name" maxlength="64">
-        <select aria-label="Blend mode" id="paintBlend">${blends.map((x) => `<option>${x}</option>`).join('')}</select>
+        <select aria-label="Blend mode" id="paintBlend">${blends.map((x) => `<option value="${x}">${x === 'Normal' ? 'Normal blend' : x}</option>`).join('')}</select>
       </div>
       ${range('Opacity', 100)}
       </section>
@@ -196,7 +197,9 @@ export function paintEditor({
       row.classList.toggle('selected', i === index)
       row.innerHTML = `<button title="Toggle visibility">${svg(layer.visible ? 'Eye' : 'EyeOff')}</button>
         <button><span></span><small>${label(layer.target)}</small></button>`
-      row.querySelector('span').textContent = layer.name
+      const name = row.querySelector('span')
+      name.translate = /^(Bark|Leaves) \d+$/.test(layer.name)
+      name.textContent = layer.name
       row.firstElementChild.onclick = () => change({ visible: !layer.visible }, i)
       row.lastElementChild.prepend(thumbnail(layer.ink))
       row.lastElementChild.onclick = () => {
@@ -687,7 +690,7 @@ export function paintEditor({
   $('paintMesh').onclick = start
   $('paintDone').onclick = () => done(true)
   $('paintCancel').onclick = () => {
-    if (!dirty || confirm('Discard this paint session?')) done(false)
+    if (!dirty || confirm(t('ui.discard_this_paint_session'))) done(false)
   }
   return {
     start,

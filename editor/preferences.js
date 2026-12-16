@@ -1,14 +1,20 @@
 import { pinePreset } from '../src/rules.js'
 import { closeExportMenu } from './export-menu.js'
+import { languages, setLanguage } from './locales/index.js'
 
 const key = 'treegen-foliage-v1'
-const defaults = { pine: 100, tree: 100, cutout: false }
+const defaults = { pine: 100, tree: 100, cutout: false, language: 'auto' }
 const percent = (n) => (Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100)
 export function readPreferences() {
   try {
     const value = JSON.parse(localStorage.getItem(key))
     if (value)
-      return { pine: percent(value.pine), tree: percent(value.tree), cutout: value.cutout === true }
+      return {
+        pine: percent(value.pine),
+        tree: percent(value.tree),
+        cutout: value.cutout === true,
+        language: languages.includes(value.language) ? value.language : 'auto',
+      }
   } catch {
     // Browser storage may be disabled for an offline file or embedded editor.
   }
@@ -25,6 +31,10 @@ export function presetOpacity(species) {
 }
 
 export function setupPreferences(notify) {
+  setLanguage(current.language)
+  window.addEventListener('languagechange', () => {
+    if (current.language === 'auto') setLanguage('auto')
+  })
   const el = (id) => document.getElementById(id)
   const dialog = el('preferences')
   const types = ['pine', 'tree']
@@ -35,6 +45,7 @@ export function setupPreferences(notify) {
       input.oninput()
     }
     el('forceCutout').checked = values.cutout
+    el('studioLanguage').value = values.language
   }
   for (const type of types) {
     const input = el(type + 'Opacity')
@@ -57,10 +68,13 @@ export function setupPreferences(notify) {
     event.preventDefault()
     for (const type of types) current[type] = el(type + 'Opacity').valueAsNumber
     current.cutout = el('forceCutout').checked
+    const changed = current.language !== el('studioLanguage').value
+    current.language = el('studioLanguage').value
+    if (changed) setLanguage(current.language)
     dialog.close()
     try {
       localStorage.setItem(key, JSON.stringify(current))
-      notify('Settings saved. Select or reset a tree to use its new opacity.')
+      notify(changed ? 'Settings saved.' : 'Settings saved. Select or reset a tree to use its new opacity.')
     } catch {
       notify('Browser storage unavailable. Settings apply to this session only.')
     }

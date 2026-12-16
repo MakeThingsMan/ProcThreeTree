@@ -339,7 +339,11 @@ export function brushes({
     $('rootStatus').textContent =
       `${items.length ? 'Selection' : 'All trees'} · ${count} frozen. Live fitting uses terrain and prop bounds for up to 32 unique sites. Bake a selection to lock its fit.`
     $('rootClear').disabled = !count
-    list.replaceChildren(...scene.brushes.map((b) => new Option(b.name, b.id)))
+    list.replaceChildren(...scene.brushes.map((b) => {
+      const option = new Option(b.name, b.id)
+      option.translate = false
+      return option
+    }))
     if (scene.brushes.some((b) => b.id === chosen)) list.value = chosen
     if (!displayed || displayed !== scene.brushes.find((b) => b.id === list.value)) edit()
     if (!displayed && tool === 'plant') choose(null)

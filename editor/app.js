@@ -113,6 +113,7 @@ import { rigPanel } from './rig-panel.js'
 import { robloxPanel } from './roblox-panel.js'
 import { createFrameLoop } from './frame-loop.js'
 import { paintEditor } from './paint/index.js'
+import { sourceText } from './locales/index.js'
 
 const $ = (id) => document.getElementById(id)
 // The offline edition is a single file. Keep Home on that file even if renamed.
@@ -122,13 +123,15 @@ const themes = setupThemes()
 setupPickers()
 const host = $('viewport'),
   main = document.querySelector('main')
-let toastTimer
+let toastTimer, toastMessage = ''
 function notify(text, permanent = false) {
   clearTimeout(toastTimer)
   $('toast').hidden = false
+  toastMessage = text
   $('toast').textContent = text
   if (!permanent) toastTimer = setTimeout(() => ($('toast').hidden = true), 2600)
 }
+setupPreferences(notify)
 const renderer = (() => {
   try {
     return new T.WebGLRenderer({ alpha: true, antialias: true })
@@ -158,7 +161,7 @@ const path = pathPreview(
   traceLight,
   (label, progress) => {
     const chip = $('samples')
-    if (chip.textContent !== label) chip.textContent = label
+    if (sourceText(chip) !== label) chip.textContent = label
     chip.style.setProperty('--progress', Math.round(progress * 100) + '%')
   },
   (message) => {
@@ -326,7 +329,7 @@ function stopBake() {
   baking?.controller.abort()
   baking = null
   $('bill').setAttribute('aria-busy', 'false')
-  if ($('toast').textContent.startsWith('Baking') || $('toast').textContent === captureError)
+  if (toastMessage?.startsWith('Baking') || toastMessage === captureError)
     $('toast').hidden = true
   captureError = null
 }
@@ -816,7 +819,7 @@ function rebuild(fit = false) {
       // Read the live pose after the worker finishes so input during generation counts.
       const before = reference
       const label = $('perspective').querySelector('span')
-      const previousLabel = label.textContent
+      const previousLabel = sourceText(label)
       const pose =
         (!fitOnResize || controls.autoRotate) && !timeline?.playing
           ? relativePose(camera, controls, before)
@@ -938,7 +941,6 @@ setupTreePrompt((next) => {
   $('library').classList.remove('open')
 })
 setupWorkspace(main, library)
-setupPreferences(notify)
 
 function syncLibrary() {
   library.select(recipe, woods.active ? (woods.forest?.plan.models ?? []) : null)
@@ -2927,7 +2929,7 @@ connectStudio({
     if (target.closest('#exportMisc')) $('exportMisc').open = true
     target.focus()
     target.scrollIntoView({ block: 'nearest' })
-    notify('Select ' + target.textContent.trim() + ' in Export to continue.')
+    notify('Select ' + sourceText(target).trim() + ' in Export to continue.')
     return { format, awaitingUser: true }
   },
   impostor: (patch, opts) =>

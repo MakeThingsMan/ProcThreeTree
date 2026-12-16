@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate'
 import { download } from './export.js'
 import { svg } from './icons.js'
+import { t } from './locales/index.js'
 import { readScene, sceneByteLimit } from './scene-document.js'
 import { sceneGLB, scenePrototypes } from './scene-export-glb.js'
 import { makeManifest } from './engines/manifest.js'
@@ -225,9 +226,7 @@ export function install(ctx) {
       if (
         platform === 'Blender' &&
         ctx.current().blueprints.length &&
-        !window.confirm(
-          'Blender bakes 5 seconds at 30 fps without keyboard input. Interactive controls and camera switching will not run. Continue?',
-        )
+        !window.confirm(t('ui.blender_bakes_5_seconds_at_30_fps_without'))
       )
         return
       ctx.notify('Preparing scene export…')

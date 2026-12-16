@@ -1,4 +1,5 @@
 import { svg } from './icons.js'
+import { sourceText } from './locales/index.js'
 import './workspace.css'
 
 const $ = (id) => document.getElementById(id)
@@ -97,7 +98,7 @@ export function setupWorkspace(main, library) {
       const hint = mobile.matches
         ? 'Swipe out to close · Double-tap to reset width'
         : 'Drag to move · Double-click to dock or float'
-      if (ui[name].bar.title !== hint) ui[name].bar.title = hint
+      if (sourceText(ui[name].bar, 'title') !== hint) ui[name].bar.title = hint
       grip.setAttribute('aria-valuenow', Math.round(w))
       grip.setAttribute('aria-valuemin', Math.min(minWidth[name], Math.round(w)))
       grip.setAttribute('aria-valuemax', Math.round(maxWidth(name)))
@@ -105,7 +106,7 @@ export function setupWorkspace(main, library) {
       reopen.hidden = !hidden
       reopen.dataset.side = side
       const title = free ? 'Dock panel' : 'Float panel'
-      if (float.title !== title) {
+      if (sourceText(float, 'title') !== title) {
         float.title = title
         float.setAttribute('aria-label', title)
         float.innerHTML = svg(free ? 'Pin' : 'AppWindow')

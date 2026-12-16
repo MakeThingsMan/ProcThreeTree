@@ -276,6 +276,7 @@ export function graphCanvas(area, callbacks) {
     block.style.height = size(n) + 'px'
     block.style.width = width + 'px'
     const title = el('button', 'sg-title')
+    if (n.label) title.translate = false
     title.innerHTML = svg(n.type === 'tree' ? 'TreeDeciduous' : icons[def.category])
     title.append(
       el('span', '', n.label || (n.type === 'surface' ? titles[n.stage] + ' PBR' : def.label)),

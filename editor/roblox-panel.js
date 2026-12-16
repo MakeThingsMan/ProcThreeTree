@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sourceText } from './locales/index.js'
 import { meshPreview } from './mesh-preview.js'
 import { planTreeLODs, createMeshLOD } from '../src/lod.js'
 import { download, glb } from './export.js'
@@ -114,7 +115,7 @@ export function robloxPanel(notify) {
   save.onclick = async () => {
     if (!result || saving) return
     dialog.inert = saving = true
-    const title = label.textContent
+    const title = sourceText(label)
     label.textContent = 'Preparing…'
     try {
       const data = blocks

@@ -43,7 +43,8 @@
     "test:models-4": "node test/gpu.js --whole-plants --shard=4/4",
     "test:growth": "node test/gpu.js --editor --growth",
     "test:scene": "node test/gpu.js --editor --scene-designer",
-    "test:editor": "node test/gpu.js --editor && npm run test:growth",
+    "test:editor": "node test/gpu.js --editor && npm run test:growth && npm run test:languages",
+    "test:languages": "node scripts/studio-strings.js --check && node test/gpu.js --editor --languages",
     "test:panels": "node test/gpu.js --editor --mobile && node test/gpu.js --editor --impostors && node test/gpu.js --editor --impostors --mobile && node test/gpu.js --editor --effects",
     "library:stats": "node scripts/library-stats.js",
     "release:pack": "node scripts/release.js"

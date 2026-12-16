@@ -36,6 +36,19 @@
 #preferences label {
   min-height: 40px;
 }
+#preferences .languageSetting {
+  margin-top: 14px;
+  font-weight: 600;
+}
+.languageSetting select {
+  margin-left: auto;
+  max-width: 62%;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: inherit;
+  border-radius: 7px;
+  padding: 7px 9px;
+}
 #preferences output {
   margin-left: auto;
   font: 600 11px monospace;

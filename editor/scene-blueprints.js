@@ -1,6 +1,7 @@
 import { blueprintNodes, readBlueprints } from './scene-blueprints-runtime.js'
 import { blueprintCanvas, button, element, nodeIcon, pathLabel } from './scene-blueprints-canvas.js'
 import { svg } from './icons.js'
+import { t } from './locales/index.js'
 export { readBlueprints, createRuntime } from './scene-blueprints-runtime.js'
 
 // Eager CSS stays in the Studio stylesheet (including the standalone HTML build).
@@ -69,7 +70,11 @@ export function blueprintCommand(scene, graphs, selection, id) {
 
 function options(select, choices, value) {
   select.replaceChildren()
-  for (const [id, name] of choices) select.add(new Option(name, id))
+  for (const [id, name, literal] of choices) {
+    const option = new Option(name, id)
+    if (literal) option.translate = false
+    select.add(option)
+  }
   select.value = value
 }
 function dropdown(label, choices, value, change) {
@@ -167,7 +172,7 @@ function graphEditor(ctx) {
     original = library().find((g) => g.id === id)
     selection = ctx.selected()
     graph = original ? readBlueprints([original])[0] : copy ?? starterBlueprint(ctx.id(), 'Spin ' + (library().length + 1))
-    const items = library().map((g) => [g.id, g.name])
+    const items = library().map((g) => [g.id, g.name, true])
     if (!original) items.push([graph.id, 'New blueprint'])
     options(choose, items, graph.id)
     name.value = graph.name
@@ -186,7 +191,7 @@ function graphEditor(ctx) {
   }
   function discard() {
     const dirty = !original || past.length || name.value !== graph.name || attach.checked
-    return !dirty || window.confirm('Discard unapplied Blueprint changes?')
+    return !dirty || window.confirm(t('ui.discard_unapplied_blueprint_changes'))
   }
   function switchGraph(id) {
     if (discard()) open(id, !id)
@@ -212,7 +217,7 @@ function graphEditor(ctx) {
   function deleteGraph() {
     if (ctx.playing() || !original) return
     const linked = users()
-    if (!window.confirm('Delete ' + original.name + ' and detach it from ' + linked.length + ' items?')) return
+    if (!window.confirm(t('message.delete_0_and_detach_it_from_1_items', [original.name, linked.length]))) return
     ctx.run(blueprintCommand(ctx.current(), library().filter((g) => g.id !== graph.id), linked))
     dialog.close()
   }
@@ -306,7 +311,7 @@ function graphEditor(ctx) {
     let input
     if (key === 'target') {
       const prefabs = new Map((ctx.current().prefabs ?? []).map((p) => [p.id, p.name ?? p.recipe?.species]))
-      const choices = objects(ctx.current()).map((o) => [o.id, (o.name ?? prefabs.get(o.prefab) ?? 'Tree') + ' · ' + o.id.slice(-8)])
+      const choices = objects(ctx.current()).map((o) => [o.id, (o.name ?? prefabs.get(o.prefab) ?? 'Tree') + ' · ' + o.id.slice(-8), true])
       choices.unshift(['', 'Self'])
       if (!choices.some(([id]) => id === value)) choices.push([value, 'Missing · ' + value])
       input = dropdown(label, choices, value, (v) => setParam(key, v))
@@ -445,7 +450,7 @@ export function install(ctx) {
       const library = ctx.current().blueprints ?? []
       const current = selection[0]?.blueprintId ?? ''
       const mixed = selection.some((item) => (item.blueprintId ?? '') !== current)
-      const choices = [['', 'None'], ...library.map((g) => [g.id, g.name])]
+      const choices = [['', 'None'], ...library.map((g) => [g.id, g.name, true])]
       options(select, choices, mixed ? ' ' : current)
       if (mixed) {
         const option = new Option('Mixed', ' ')

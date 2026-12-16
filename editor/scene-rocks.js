@@ -90,7 +90,7 @@ export function install(ctx) {
     const input = document.createElement(select ? 'select' : 'input')
     input.name = name
     if (select) {
-      for (const item of value) input.add(new Option(item))
+      for (const item of value) input.add(new Option(item, item))
     } else Object.assign(input, { type: 'number', required: true, value, min, max, step })
     row.append(label, input)
     panel.append(row)

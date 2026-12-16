@@ -253,6 +253,7 @@ export function sceneProject({
       const card = document.createElement('button')
       bind(card, key, item?.name)
       card.ariaPressed = String(chosen.has(key))
+      if (source.name) card.translate = false
       card.textContent = name
       card.title = [
         name,

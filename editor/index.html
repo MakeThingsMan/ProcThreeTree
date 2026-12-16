@@ -25,7 +25,7 @@
           <path fill="#349776" d="M19 1v17l15 7Z" />
           <path fill="#0a503f" d="m17 20-16 8 16 6Z" />
           <path fill="#1d8063" d="m19 20 16 8-16 6Z" /></svg
-        ><strong><small id="studioVersion">vTREEGEN_VERSION_TOKEN</small>TreeGen<span>Studio</span></strong>
+        ><strong translate="no"><small id="studioVersion">vTREEGEN_VERSION_TOKEN</small>TreeGen<span>Studio</span></strong>
       </a>
       <div class="history">
         <button id="undo" title="Undo (Ctrl Z)">@Undo2</button
@@ -162,6 +162,19 @@
           <h2 id="preferencesTitle">@Settings Settings</h2>
           <button id="cancelPreferences" type="button" aria-label="Close settings">@X</button>
         </div>
+        <label class="languageSetting">
+          @Globe Language
+          <select id="studioLanguage" aria-label="Language">
+            <option value="auto">Automatic</option>
+            <optgroup label="Language">
+              <option value="en-US" translate="no" lang="en">English</option>
+              <option value="es-ES" translate="no" lang="es">Español</option>
+              <option value="zh-CN" translate="no" lang="zh-CN">简体中文</option>
+              <option value="ja-JP" translate="no" lang="ja">日本語</option>
+              <option value="de-DE" translate="no" lang="de">Deutsch</option>
+            </optgroup>
+          </select>
+        </label>
         <fieldset>
           <legend>Default leaf opacity</legend>
           <p>Used when you select or reset a tree. Saved recipes keep their own values.</p>
@@ -418,11 +431,11 @@
                   <option value="floodplainMix">South American floodplain</option>
                 </optgroup>
                 <optgroup label="Tree categories">
-                  <option>Broadleaf</option>
-                  <option>Conifer</option>
-                  <option>Flowering</option>
-                  <option>Fern</option>
-                  <option>Palm</option>
+                  <option value="Broadleaf">Broadleaf</option>
+                  <option value="Conifer">Conifer</option>
+                  <option value="Flowering">Flowering</option>
+                  <option value="Fern">Fern</option>
+                  <option value="Palm">Palm</option>
                 </optgroup></select
               >@ChevronDown
             </label>
@@ -715,7 +728,7 @@
         <div id="identity">
           <div>
             <h1 id="name">English Oak</h1>
-            <div id="latin">Quercus robur</div>
+            <div id="latin" translate="no">Quercus robur</div>
           </div>
           <button id="star" title="Favourite this asset">@Star</button>
         </div>
