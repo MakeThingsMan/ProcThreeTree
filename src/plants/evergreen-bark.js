@@ -25,9 +25,9 @@ export function evergreenBark(type, settings, { noise, cells }) {
   const joshua = name === 'Joshua Tree'
   return (s, u, v) => {
     const { grain, chip, grit, drift, x, y } = s
-    let cut = 0,
-      lift = 0,
-      colour = 0,
+    let cut,
+      lift,
+      colour,
       flake = 0
     if (name === 'Tasmanian Tree Fern') {
       // A dense mat of adventitious roots covers the old frond bases.

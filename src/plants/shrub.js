@@ -632,8 +632,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
           bearing = f * 2.4 + a + j() * 0.18
         const direction = radial(bearing),
           point = tip.clone()
-        let size = 0.92
-        let width = 0.55,
+        let size,
+          width = 0.55,
           tile
         if (p.species === 'American Elderberry') {
           // Place florets in a shallow disc before tilting their individual cards.

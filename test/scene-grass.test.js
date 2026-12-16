@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Group } from 'three'
-import { PerspectiveCamera } from 'three'
+import { Group, PerspectiveCamera } from 'three'
 import { grassAssets, grassRows, grassStroke } from '../editor/grass-cover.js'
 import { grassLayer, patchAtlas } from '../editor/scene-grass.js'
 import { newScene, packScene, readScene, sceneHistory } from '../editor/scene-document.js'

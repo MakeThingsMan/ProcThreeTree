@@ -42,6 +42,33 @@ export function patchAtlas(p, n) {
   return map
 }
 
+// Preview and baked geometry must consume the same random sequence per plant.
+function grassPatch([x, z, , seed, scale], p) {
+  const rng = random(seed)
+  const angle = rng() * Math.PI * 2
+  const patch = Math.sin(x * 0.87 + Math.sin(z * 1.63)) * Math.cos(z * 0.94 + x * 0.21)
+  const height = p.height * scale * (0.8 + 0.39 * rng() + 0.21 * patch)
+  const width = p.species ? height * p.spread : Math.max(0.14 * scale, height * 0.79)
+  const hue = rng() * 0.19 + 0.22 * patch
+  const shade = 0.7 + 0.22 * Math.sin(x * 1.1 + 0.87 * z + Math.cos(2 * x - 0.77 * z)) + 0.16 * patch
+  return { x, z, seed, rng, angle, height, width, hue, shade }
+}
+
+function grassCard(patch, i) {
+  const { rng, width, height } = patch
+  const angle = patch.angle + i * 2.39996 + rng() * 0.39
+  const c = Math.cos(angle),
+    s = Math.sin(angle)
+  const offset = (i === 0 ? 0 : 0.38 + 0.3 * rng()) * width
+  const h = height * (i === 0 ? 1 : 0.52 + 0.53 * rng())
+  const w = width * (0.69 + 0.38 * rng())
+  const lean = (rng() - 0.44) * 0.58 * h
+  const brightness = (0.64 + 0.48 * rng()) * patch.shade
+  const panel = (patch.seed + i) % 4
+  const flipped = rng() >= 0.5
+  return { angle, c, s, dx: -s * offset, dz: c * offset, h, w, lean, brightness, panel, flipped }
+}
+
 function patchGeometry(rows, t, p, cards) {
   const geometry = new T.BufferGeometry()
   const count = rows.length * cards * 4
@@ -60,14 +87,9 @@ function patchGeometry(rows, t, p, cards) {
   let v = 0,
     k = 0
   const tint = new T.Vector3()
-  for (const [x, z, , seed, scale] of rows) {
-    const rng = random(seed),
-      angle = rng() * Math.PI * 2
-    const patch = Math.sin(x * 0.87 + Math.sin(z * 1.63)) * Math.cos(z * 0.94 + x * 0.21)
-    const height = p.height * scale * (0.8 + 0.39 * rng() + 0.21 * patch)
-    const width = p.species ? height * p.spread : Math.max(0.14 * scale, height * 0.79)
-    const hue = rng() * 0.19 + 0.22 * patch
-    const shade = 0.7 + 0.22 * Math.sin(x * 1.1 + 0.87 * z + Math.cos(2 * x - 0.77 * z)) + 0.16 * patch
+  for (const row of rows) {
+    const patch = grassPatch(row, p)
+    const { x, z, hue } = patch
     tint.setScalar(0)
     tones.forEach((c, i) => {
       const weight = terrainSample(t, x, z, i)
@@ -76,18 +98,10 @@ function patchGeometry(rows, t, p, cards) {
       tint.z += c.b * weight
     })
     for (let i = 0; i < cards; i++) {
-      const a = angle + i * 2.39996 + rng() * 0.39,
-        c = Math.cos(a),
-        s = Math.sin(a)
-      const offset = (i === 0 ? 0 : 0.38 + 0.3 * rng()) * width
-      const h = height * (i === 0 ? 1 : 0.52 + 0.53 * rng())
-      const w = width * (0.69 + 0.38 * rng()),
-        lean = (rng() - 0.44) * 0.58 * h
-      const panel = (seed + i) % 4,
-        brightness = (0.64 + 0.48 * rng()) * shade
-      const mirror = rng() < 0.5 ? 1 : -1
-      const cx = x - s * offset,
-        cz = z + c * offset
+      const { c, s, dx, dz, h, w, lean, brightness, panel, flipped } = grassCard(patch, i)
+      const mirror = flipped ? -1 : 1
+      const cx = x + dx,
+        cz = z + dz
       const center = terrainSample(t, cx, cz)
       indices.set([v, v + 1, v + 3, v, v + 3, v + 2], k)
       k += 6
@@ -144,21 +158,14 @@ function cardGeometry(rows, t, p, cards, limit, reach) {
   const box = new T.Box3(),
     v = new T.Vector3()
   const n = t.resolution,
-    h = 0.15
+    step = 0.15
   let tallest = 0
-  for (let r = 0; r < rows.length; r++) {
-    if (r >= count) break
-    const [x, z, , seed, scale] = rows[r]
-    const rng = random(seed),
-      angle = rng() * Math.PI * 2
-    const patch = Math.sin(x * 0.87 + Math.sin(z * 1.63)) * Math.cos(z * 0.94 + x * 0.21)
-    const height = p.height * scale * (0.8 + 0.39 * rng() + 0.21 * patch)
-    const width = p.species ? height * p.spread : Math.max(0.14 * scale, height * 0.79)
-    const hue = rng() * 0.19 + 0.22 * patch
-    const shade = 0.7 + 0.22 * Math.sin(x * 1.1 + 0.87 * z + Math.cos(2 * x - 0.77 * z)) + 0.16 * patch
+  for (let r = 0; r < rows.length && r < count; r++) {
+    const patch = grassPatch(rows[r], p)
+    const { x, z, height, hue } = patch
     const y = terrainSample(t, x, z),
-      slopeX = (terrainSample(t, x + h, z) - y) / h,
-      slopeZ = (terrainSample(t, x, z + h) - y) / h
+      slopeX = (terrainSample(t, x + step, z) - y) / step,
+      slopeZ = (terrainSample(t, x, z + step) - y) / step
     const at = (Math.round(sampleIndex(t, z)) * n + Math.round(sampleIndex(t, x))) * soilLayers.length
     let red = 0,
       green = 0,
@@ -172,22 +179,12 @@ function cardGeometry(rows, t, p, cards, limit, reach) {
     tallest = Math.max(tallest, height)
     box.expandByPoint(v.set(x, y, z))
     for (let i = 0; i < cards; i++) {
-      const a = angle + i * 2.39996 + rng() * 0.39,
-        c = Math.cos(a),
-        s = Math.sin(a)
-      const offset = (i === 0 ? 0 : 0.38 + 0.3 * rng()) * width
-      const tall = height * (i === 0 ? 1 : 0.52 + 0.53 * rng())
-      const w = width * (0.69 + 0.38 * rng()),
-        lean = (rng() - 0.44) * 0.58 * tall
-      const brightness = (0.64 + 0.48 * rng()) * shade
-      const mirror = rng() < 0.5 ? 0 : 1
       const k = i * rows.length + r
       if (k >= count) break
-      const dx = -s * offset,
-        dz = c * offset
-      place.set([x + dx, y + slopeX * dx + slopeZ * dz, z + dz, a], k * 4)
-      shape.set([w, tall, lean, (slopeX * c + slopeZ * s) * w], k * 4)
-      look.set([brightness, hue, ((seed + i) % 4) * 2 + mirror, k / (rows.length * cards)], k * 4)
+      const { angle, c, s, dx, dz, h, w, lean, brightness, panel, flipped } = grassCard(patch, i)
+      place.set([x + dx, y + slopeX * dx + slopeZ * dz, z + dz, angle], k * 4)
+      shape.set([w, h, lean, (slopeX * c + slopeZ * s) * w], k * 4)
+      look.set([brightness, hue, panel * 2 + Number(flipped), k / (rows.length * cards)], k * 4)
       soil.set([red, green, blue, reach], k * 4)
     }
   }

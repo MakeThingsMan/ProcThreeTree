@@ -11,10 +11,45 @@ import { generateMaps, createMaps } from '../src/maps.js'
 // Dependency lists are also the cache keys. A change to a colour that influences
 // vertex tint must invalidate geometry as well as the corresponding texture.
 const fields = {
-  geometry:
-    'species seed habit variant planes coastalExposure windAngle detail curveRes ringRes bark barkType barkScale scars development leanZ height heightMode radius bend trunkNoise trunkNoiseScale trunkSmooth lean flare surfaceRoots branches start spread lift twist forks tipRadius irregularity density leafSize droop shape leaf tips variation weathering',
-  bark: 'species seed resolution barkResolution bark barkType barkDevelopment ridges roughness weathering lichen scars',
-  leaf: 'species seed resolution shape leaf tips spots veins',
+  geometry: (
+    'species seed habit variant planes coastalExposure windAngle detail curveRes ringRes ' +
+    'bark barkType barkScale scars development leanZ height heightMode radius bend ' +
+    'trunkNoise trunkNoiseScale trunkSmooth lean flare surfaceRoots branches start spread ' +
+    'lift twist forks tipRadius irregularity density leafSize droop shape leaf tips variation weathering'
+  ).split(' '),
+  bark: (
+    'species seed resolution barkResolution bark barkType barkDevelopment ridges ' +
+    'roughness weathering lichen scars'
+  ).split(' '),
+  leaf: 'species seed resolution shape leaf tips spots veins'.split(' '),
+}
+const meshFields = {
+  geometry: [...fields.geometry, ...geometryKeys],
+  bark: [...fields.bark, ...barkMapKeys],
+  leaf: [
+    ...fields.leaf,
+    ...leafMapKeys,
+    'development',
+    'habit',
+    'transmission',
+    'underside',
+    'undersideMix',
+  ],
+}
+const planeFields = {
+  geometry: fields.geometry,
+  leaf: [...fields.leaf, 'roughness'],
+}
+const stoneFields = {
+  geometry: 'species seed variant detail height width depth roundness fractures layers pores'.split(' '),
+  bark: (
+    'species seed variant resolution matrix mineral roundness fractures layers pores ' +
+    'relief roughness grain lichen'
+  ).split(' '),
+}
+const natureFields = {
+  geometry: 'species detail seed variant spread lean height variation leaf tips'.split(' '),
+  leaf: 'species seed resolution roughness veins'.split(' '),
 }
 export const parts = Object.keys(fields)
 export function partKey(part, recipe) {
@@ -29,64 +64,27 @@ export function partKey(part, recipe) {
 function sourceKey(part, recipe) {
   if (recipe.asset === 'rock') {
     if (part === 'leaf') return 'stone-empty'
-    const keys =
-      part === 'geometry'
-        ? 'species seed variant detail height width depth roundness fractures layers pores'
-        : 'species seed variant resolution matrix mineral roundness fractures layers pores relief roughness grain lichen'
-    return (
-      'stone|' +
-      keys
-        .split(' ')
-        .map((k) => recipe[k])
-        .join('|')
-    )
+    return 'stone|' + stoneFields[part].map((k) => recipe[k]).join('|')
   }
   if (recipe.asset === 'nature') {
     if (part === 'bark') return 'cutout'
-    const keys =
-      part === 'leaf'
-        ? ['species', 'seed', 'resolution', 'roughness', 'veins']
-        : [
-            'species',
-            'detail',
-            'seed',
-            'variant',
-            'spread',
-            'lean',
-            'height',
-            'variation',
-            'leaf',
-            'tips',
-          ]
-    return 'nature|' + keys.map((k) => recipe[k]).join('|')
+    return 'nature|' + natureFields[part].map((k) => recipe[k]).join('|')
   }
   if (part === 'bark' && recipe.planes) return 'cutout'
   recipe = growthParameters(recipe)
   if (part !== 'geometry') recipe = conditionMaterial(recipe)
   // Later autumn edits change vertex colours only. Reuse the leaf atlas.
   if (part === 'leaf' && recipe.autumn) recipe = { ...recipe, autumn: autumnMix(recipe) }
-  const keys =
-    fields[part] +
-    (recipe.planes
-      ? part === 'leaf'
-        ? ' roughness'
-        : ''
-      : ' ' +
-        (part === 'bark'
-          ? barkMapKeys
-          : part === 'leaf'
-            ? [...leafMapKeys, 'development', 'habit', 'transmission', 'underside', 'undersideMix']
-            : geometryKeys
-        ).join(' ')) +
-    (part !== 'bark' && recipe.frondWidth ? ' frondWidth frondArch unfurl' : '') +
-    (part === 'leaf' && recipe.planes ? ' variant density variation' : '')
+  const keys = recipe.planes ? planeFields[part] : meshFields[part]
+  const values = keys.map((k) =>
+    part === 'bark' && k === 'resolution' ? recipe.barkResolution || recipe.resolution : recipe[k],
+  )
+  if (part !== 'bark' && recipe.frondWidth)
+    values.push(recipe.frondWidth, recipe.frondArch, recipe.unfurl)
+  if (part === 'leaf' && recipe.planes) values.push(recipe.variant, recipe.density, recipe.variation)
+  if (part === 'leaf' && meshAtlas(recipe)) values.push(recipe.detail)
   return (
-    (keys + (part === 'leaf' && meshAtlas(recipe) ? ' detail' : ''))
-      .split(' ')
-      .map((k) =>
-        part === 'bark' && k === 'resolution' ? recipe.barkResolution || recipe.resolution : recipe[k],
-      )
-      .join('|') +
+    values.join('|') +
     (part === 'geometry' && recipe.branchSketch
       ? '|sketch:' + JSON.stringify(recipe.branchSketch)
       : '') +

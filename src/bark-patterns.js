@@ -200,7 +200,7 @@ export function structure(type, field, settings) {
     const u = x * w,
       v = y * h
     let channel = 0,
-      lift = 0,
+      lift,
       stain = 0,
       fleck = 0
     // Directional cracks, cross fractures and their raised shoulders.
