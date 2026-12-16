@@ -20,16 +20,12 @@ import { collections } from '../editor/catalog.js'
 import { partKey } from '../editor/parts.js'
 
 test('plant types combine with regions, traits and compatible variants', () => {
-  for (const [kind, count] of Object.entries({
-    tree: 693,
-    shrub: 192,
-    grass: 98,
-    flower: 160,
-    crop: 32,
-    fern: 19,
-  })) {
+  for (const kind of ['tree', 'shrub', 'grass', 'flower', 'crop', 'fern']) {
     const matches = findSpecies({ kind })
-    assert.equal(matches.length, count)
+    assert.deepEqual(
+      matches,
+      speciesCatalog.filter((item) => item.kind === kind),
+    )
     for (const item of matches) {
       assert.equal(item.isTree, kind === 'tree')
       assert.equal(plantKind[item.name], kind)

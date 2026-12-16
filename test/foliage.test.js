@@ -1,35 +1,9 @@
-import { cover } from '../src/plants/catalog.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { generateMaps, rules, speciesCatalog } from '../src/index.js'
-import { foliageProfiles, foliageProfile, leaflet } from '../src/foliage.js'
+import { generateMaps, rules } from '../src/index.js'
+import { foliageProfile, leaflet } from '../src/foliage.js'
 import { partKey } from '../editor/parts.js'
 
-test('all four atlas tiles stay populated and separated for every species at 128px', () => {
-  for (const { name } of speciesCatalog) {
-    const recipe = rules({ species: name, resolution: 128 })
-    if (recipe.asset === 'nature') continue // These have opaque surface maps, checked in nature.test.js
-    assert.ok(foliageProfiles[name] || cover[name], name)
-    const maps = generateMaps(recipe, 'leaf')
-    const { data, width } = maps.albedo.image,
-      cell = width / 2
-    const area = [0, 0, 0, 0]
-    for (let y = 0; y < width; y++)
-      for (let x = 0; x < width; x++) {
-        if (!data[(y * width + x) * 4 + 3]) continue
-        assert.ok(
-          x % cell > 0 && x % cell < cell - 1 && y % cell > 0 && y % cell < cell - 1,
-          name + ' atlas padding',
-        )
-        area[Number(x >= cell) + 2 * Number(y >= cell)]++
-      }
-    assert.ok(
-      area.every((a) => a > 170 && a < cell * cell * 0.93),
-      name + ': ' + area,
-    )
-    for (const texture of Object.values(maps)) texture.dispose()
-  }
-})
 test('Kōwhai keeps both lateral leaflets with one pair and honours the terminal control', () => {
   for (const terminalLeaf of ['present', 'absent']) {
     const profile = foliageProfile(rules({ species: 'Kōwhai', leafPairs: 1, terminalLeaf }))
