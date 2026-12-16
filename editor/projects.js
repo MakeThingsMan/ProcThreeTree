@@ -6,6 +6,7 @@ import { presetHeight, rules } from '../src/rules.js'
 import { resolveSpecies } from '../src/plants/names.js'
 import { validateLODOptions } from '../src/lod.js'
 import { readScene } from './scene-document.js'
+import { loadPaint } from './paint/sheets.js'
 
 export const defaults = Object.freeze({
   profile: 'full',
@@ -93,6 +94,10 @@ export function readProject(input) {
     throw Error('Unknown model.')
   // Legacy unversioned recipes use the same top-level species and seed fields.
   const recipe = rules(input)
+  if (recipe.paint) {
+    loadPaint(recipe.paint)
+    loadPaint(recipe.paint, true)
+  }
   // Preserve the appearance of existing saved trees with a custom height.
   // A fresh recipe, or an old project at its preset height, can grow naturally.
   if (

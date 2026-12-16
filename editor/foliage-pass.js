@@ -115,7 +115,8 @@ export function foliagePass(renderer) {
       'metalnessMap',
     ])
       material[key] = source[key]
-    if (material.toneMapped !== source.toneMapped) {
+    if (material.toneMapped !== source.toneMapped || material.sourceVersion !== source.version) {
+      material.sourceVersion = source.version
       material.toneMapped = source.toneMapped
       material.needsUpdate = true
     }

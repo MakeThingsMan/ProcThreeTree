@@ -99,7 +99,7 @@ export function generateMaps(input = {}, kind = 'bark') {
 }
 // Compare the height with the surrounding surface at three physical scales.
 // The toroidal addressing matches texture wrapping, including the four corners.
-function bakeCavities(height, orm, n) {
+export function bakeCavities(height, orm, n) {
   const mask = n - 1
   const steps = [1, Math.max(2, n >> 8), Math.max(4, n >> 6)]
   for (let y = 0, i = 0; y < n; y++) {

@@ -1,4 +1,5 @@
 import { leafWind } from '../src/leaf-wind.js'
+import { paintSurface } from './paint/projection.js'
 import { partCache } from './part-cache.js'
 import TreeWorker from './worker.js?worker&inline'
 import { parts, partKey, prepare, hydrate } from './parts.js'
@@ -75,8 +76,9 @@ export function generator() {
     const id = ++revision
     const keys = Object.fromEntries(parts.map((p) => [p, partKey(p, recipe)]))
     const changed = parts.filter((p) => cache[p]?.key !== keys[p])
+    const { paint, ...source } = recipe
     const incoming = await Promise.all(
-      changed.map((part) => recent.get(part + ':' + keys[part]) ?? workers[part](keys[part], recipe)),
+      changed.map((part) => recent.get(part + ':' + keys[part]) ?? workers[part](keys[part], source)),
     )
     if (revision !== id) return null
     // Remove hits only after the revision wins. Superseded requests must
@@ -88,6 +90,7 @@ export function generator() {
       prepared[part] = i < 0 ? cache[part].resource : hydrate(part, recipe, incoming[i])
     }
     if (!tree || tree.recipe.asset !== recipe.asset) {
+      tree?.paintSurface?.dispose()
       if (tree)
         for (const mesh of tree.children) {
           mesh.material.dispose()
@@ -95,6 +98,7 @@ export function generator() {
           mesh.customDistanceMaterial?.dispose()
         }
       tree = new ThreeJSTreeGen(recipe, prepared)
+      tree.paintSurface = paintSurface(tree)
     } else {
       // Keep the two materials and their compiled programs across edits.
       tree.syncRecipe(recipe)
@@ -131,6 +135,7 @@ export function generator() {
       }
       cache[part] = { key: keys[part], resource: prepared[part], data: incoming[changed.indexOf(part)] }
     }
+    tree.paintSurface.load(paint)
     return { tree, changed }
   }
 }

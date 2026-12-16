@@ -21,6 +21,7 @@ import { impostorSettings, impostorDefaults } from '../src/impostor-settings.js'
 import { isRigid } from '../src/nature/catalog.js'
 import { formations } from '../src/rocks/catalog.js'
 import { comparison } from './compare.js'
+import './compare.css'
 import { resolveSpecies } from '../src/plants/names.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
@@ -111,6 +112,7 @@ import { connectEngine } from './bridge.js'
 import { rigPanel } from './rig-panel.js'
 import { robloxPanel } from './roblox-panel.js'
 import { createFrameLoop } from './frame-loop.js'
+import { paintEditor } from './paint/index.js'
 
 const $ = (id) => document.getElementById(id)
 // The offline edition is a single file. Keep Home on that file even if renamed.
@@ -234,7 +236,7 @@ $('trueScale').onclick = () => {
   pair.scale(true)
   resetView(0)
 }
-let timeline, pencil, siteEditor
+let timeline, pencil, siteEditor, painter
 let current = Promise.resolve(),
   fitRequested = false
 const ready = async () => {
@@ -351,7 +353,7 @@ function recapture(done = true) {
   bakeTimer = setTimeout(ensureAtlas, done ? 120 : 350)
 }
 function showMesh(level) {
-  if (pair.active || pencil?.active) return
+  if (pair.active || pencil?.active || painter?.active) return
   if (!tree || path.active || barkView) return
   if (!level && lod.profile === 'full') return
   level ??= planTreeLODs(tree, lod).levels[0]
@@ -797,6 +799,8 @@ function rebuild(fit = false) {
         scene.add(tree)
       }
       pencil?.refresh(tree)
+      $('paintMesh').disabled = !!tree.recipe.asset
+      $('paintMesh').classList.toggle('lit', !!tree.recipe.paint)
       siteEditor.sync(tree)
       $('shaderGraph').disabled = !tree.recipe.shader
       $('styleGraph').classList.toggle('lit', !!tree.recipe.shader)
@@ -1040,7 +1044,9 @@ function previews() {
       ['albedo', 'Albedo'],
       ['normal', 'Normal'],
       ['orm', 'ORM'],
-      ...(container.dataset.kind === 'bark' || recipe.shader ? [['height', 'Height']] : []),
+      ...(container.dataset.kind === 'bark' || recipe.shader || recipe.paint?.textures?.length
+        ? [['height', 'Height']]
+        : []),
     ]) {
       const cell = document.createElement('button')
       const texture = k === 'height' ? maps.orm : maps[k]
@@ -2217,7 +2223,11 @@ $('file').onchange = async (e) => {
     if (!file) return
     if (file.size > sceneByteLimit) throw Error('Choose a scene project up to 32 MiB.')
     const data = JSON.parse(await file.text())
-    if (file.size > maxProjectFileSize && data?.kind !== 'treegen-scene')
+    if (
+      file.size > maxProjectFileSize &&
+      data?.kind !== 'treegen-scene' &&
+      !(data?.kind === 'treegen-plant' && data.paint)
+    )
       throw Error('Choose a plant or forest recipe up to 3 MiB.')
     await openProject(readProject(data))
   } catch (error) {
@@ -2307,6 +2317,39 @@ pencil = branchEditor({
     record()
     recipe = next
     rebuild()
+  },
+})
+painter = paintEditor({
+  renderer,
+  camera,
+  controls,
+  ready,
+  notify,
+  invalidate,
+  model: () => tree,
+  enter() {
+    if (siteEditor.editing) siteEditor.close()
+    meshMode(true)
+    if (barkView || plantFocus) resetView(0)
+    restMotion(['spin', 'wind', 'wire'])
+    $('workspaceMenu').hidden = $('lightPanel').hidden = $('viewMenu').hidden = true
+    fitOnResize = false
+  },
+  exit(paint, changed) {
+    if (changed) {
+      record()
+      recipe = { ...recipe }
+      if (paint) recipe.paint = paint
+      else delete recipe.paint
+      tree.syncRecipe(recipe)
+      $('paintMesh').classList.toggle('lit', !!paint)
+      projects.remember()
+      inspector()
+      if (tab === 'mat') previews()
+    }
+    wakeMotion()
+    showMesh()
+    invalidate()
   },
 })
 let shaderWindow
@@ -2625,6 +2668,7 @@ function effectsAvailable() {
   return (
     !!tree &&
     !pencil?.active &&
+    !painter?.active &&
     !path.active &&
     !woods.active &&
     !pair.active &&
@@ -2697,6 +2741,7 @@ function render(t, delta) {
         drawFestive,
         plantFocus || barkView,
       )
+    if (painter?.active) painter.rendered()
     if (!lastAxisRotation.equals(camera.quaternion)) {
       lastAxisRotation.copy(camera.quaternion)
       $('gizmo').innerHTML = axes(camera)
@@ -2953,4 +2998,5 @@ connectEngine(async (nanite) => {
 if (params.get('view') === 'webmcp' && !location.hash) $('openTools').click()
 if (params.get('view') === 'shader' && !location.hash) openShader()
 if (params.get('view') === 'draw' && !location.hash) pencil.start(params.has('ground'))
+if (params.get('view') === 'paint' && !location.hash) painter.start()
 if (params.get('view') === 'settings' && !location.hash) $('openSettings').click()

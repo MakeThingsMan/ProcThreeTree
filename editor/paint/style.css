@@ -1,0 +1,314 @@
+#tools #paintMesh {
+  color: var(--accent);
+  width: auto;
+  gap: 6px;
+  padding-inline: 9px;
+}
+body.forest #paintMesh,
+#tools #paintMesh:disabled,
+body:not(.painting) :is(#paintRail, #paintBar, #paintPanel, #paintRing),
+body.painting > :is(header, footer),
+body.painting main > :not(#stage),
+body.painting #stage > :not(#viewport, #paintRail, #paintBar, #paintPanel, #paintRing, #toast, #busy),
+body.painting #stage.foldPaint #paintPanel {
+  display: none !important;
+}
+@container (max-width:840px) {
+  #tools #paintMesh span {
+    display: none;
+  }
+  #tools #paintMesh {
+    width: 30px;
+    padding: 0;
+  }
+}
+@container (max-width:510px) {
+  #tools :is(#paintMesh, #drawBranches, #rootSite, #styleGraph, button) {
+    width: clamp(19px, 6.8cqw, 28px);
+    padding: 0;
+  }
+  #tools :is(#drawBranches, #rootSite, #styleGraph) span {
+    display: none;
+  }
+}
+body.painting {
+  grid-template-rows: 1fr;
+}
+body.painting main {
+  display: block !important;
+}
+body.painting main #stage {
+  height: 100%;
+  width: 100%;
+  --paint-width: 284px;
+}
+body.painting main #viewport {
+  inset: 50px var(--paint-width) 0 50px;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+}
+body.painting #viewport canvas {
+  cursor: none;
+}
+body.painting .orbitPaint #viewport canvas {
+  cursor: grab;
+}
+#paintRing {
+  position: fixed;
+  border: 1px solid white;
+  box-shadow:
+    0 0 0 1px #2229,
+    inset 0 0 0 1px #2229;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+}
+#paintBar,
+#paintPanel,
+#paintRail {
+  position: absolute;
+  z-index: 6;
+  background: var(--well);
+  color: var(--ink);
+  font-size: 12px;
+}
+#paintRail,
+#paintBar,
+.paintRow,
+.paintLayer,
+#paintOptions,
+#paintPanel h3 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#paintBar {
+  inset: 0 0 auto;
+  height: 50px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 12px;
+  gap: 8px;
+}
+#paintBar strong {
+  font-size: 15px;
+}
+#paintPanel [hidden],
+#viewport canvas[hidden] {
+  display: none !important;
+}
+#textureArea {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--well);
+  cursor: grab;
+}
+#viewport #textureArea canvas {
+  inset: 50% auto auto 50%;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 4px 22px #0002;
+  background: repeating-conic-gradient(#89939633 0 25%, transparent 25% 50%) 0 0/20px 20px;
+}
+#paintMode,
+#paintChannel {
+  font-size: 12px;
+  min-width: 0;
+  height: 32px;
+}
+#paintChannel {
+  flex: 1;
+}
+#paintPBR .paintRow {
+  margin: 8px 0;
+}
+#paintHint {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+  margin-left: 10px;
+  color: var(--muted);
+  margin-right: auto;
+}
+#paintRail {
+  inset: 50px auto 0 0;
+  width: 50px;
+  flex-direction: column;
+  padding-top: 10px;
+  overflow: auto;
+  border-right: 1px solid var(--line);
+}
+#paintRail button,
+#paintBar button:not(.primary),
+#paintActions button {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+#paintRail button[aria-pressed='true'],
+.paintLayer.selected {
+  color: var(--accent);
+  background: var(--soft);
+}
+#paintColour {
+  width: 32px;
+  height: 34px;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+#paintPanel {
+  inset: 50px 0 0 auto;
+  width: var(--paint-width);
+  border-left: 1px solid var(--line);
+  overflow: auto;
+}
+#paintPanel section {
+  padding: 14px 15px;
+  border-bottom: 1px solid var(--line);
+}
+#paintPanel h3 {
+  margin: 0 0 10px;
+  font-weight: 650;
+  font-size: 13px;
+  justify-content: space-between;
+}
+#paintPanel small {
+  font-weight: 450;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+#paintPanel label {
+  display: grid;
+  grid-template-columns: 65px 1fr 48px;
+  align-items: center;
+  color: var(--label);
+  height: 29px;
+}
+#paintPanel input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+#paintPanel output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#paintPalette {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+}
+#paintPalette button {
+  min-height: 23px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.paintRow button,
+#paintMaps button {
+  gap: 6px;
+  font-size: 12px;
+  flex: 1;
+  background: var(--base);
+  border: 1px solid var(--line);
+  min-height: 32px;
+}
+#paintLayers {
+  overflow: auto;
+  max-height: 230px;
+  margin: 8px 0;
+}
+.paintLayer {
+  padding: 4px;
+  border-radius: 7px;
+}
+.paintLayer button {
+  padding: 0;
+  min-width: 26px;
+}
+.paintLayer button + button {
+  flex: 1;
+  gap: 7px;
+  min-width: 0;
+  justify-content: flex-start;
+  font-size: 12px;
+  color: inherit;
+}
+.paintLayer span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paintLayer small {
+  margin-left: auto;
+}
+#paintPanel canvas {
+  background: repeating-conic-gradient(#89939633 0 25%, transparent 25% 50%) 0 0/12px 12px;
+  border: 1px solid var(--line);
+}
+.paintLayer canvas {
+  width: 38px;
+  height: 34px;
+  border-radius: 3px;
+}
+#paintOptions {
+  margin-top: 10px;
+}
+#paintOptions > * {
+  min-width: 0;
+  flex: 1;
+}
+#paintName {
+  background: var(--base);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 6px;
+  font: inherit;
+}
+#paintStatus {
+  display: block;
+  margin-top: 7px;
+}
+#paintMaps canvas,
+#paintMaps button {
+  width: 100%;
+  margin-top: 8px;
+}
+@media (min-width: 751px) {
+  body.painting main #stage.foldPaint {
+    --paint-width: 0px;
+  }
+}
+@media (max-width: 750px) {
+  body.painting main #viewport {
+    right: 0;
+  }
+  #paintHint,
+  #paintBar > svg,
+  #paintBar strong {
+    display: none;
+  }
+  #paintBar {
+    padding: 0 4px;
+    gap: 2px;
+  }
+  #paintMode {
+    margin-right: auto;
+    width: 94px;
+  }
+  #paintBar button:not(.primary) {
+    width: clamp(24px, 8vw, 34px);
+  }
+  #paintDone {
+    padding-inline: 6px;
+  }
+  body.painting main #stage {
+    --paint-width: min(74vw, 284px);
+  }
+}

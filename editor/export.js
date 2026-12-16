@@ -1,5 +1,6 @@
 import { shaderFiles } from './shader/files.js'
 import { bakeCollars } from './bark-bake.js'
+import { flatten } from './paint/wrap.js'
 import { mapNames, unpackAtlasMap } from './atlas-maps.js'
 import { gltfGeometry, objSnapshot, skinGeometry, visibleGeometry } from './model-export.js'
 import { plantProject } from './projects.js'
@@ -13,7 +14,7 @@ import { PLYExporter } from 'three/addons/exporters/PLYExporter.js'
 import { STLExporter } from 'three/addons/exporters/STLExporter.js'
 import { USDZExporter } from 'three/addons/exporters/USDZExporter.js'
 import * as T from 'three'
-import { zipSync, strToU8 } from 'fflate'
+import { zipSync, strToU8, strFromU8 } from 'fflate'
 
 export function canvasFrom({ data, width, height }, flip = false, channel = '') {
   const canvas = document.createElement('canvas')
@@ -115,29 +116,55 @@ export function exportGroup(
 }
 
 // Standalone trees can afford a second bark primitive. Instanced scenes,
-// skinned batches and shared LODs keep their draw budget and raw _JOINT data.
-export function standaloneGroup(tree, collision) {
-  const group = exportGroup(tree, collision, true, exportCutout())
+// skinned batches and unpainted shared LODs keep their original draw budget.
+export function standaloneGroup(tree, collision, converted) {
+  const group = exportGroup(tree, collision, true, exportCutout(), converted)
   if (tree.skeleton || tree.recipe?.asset) return group
+  const overrides = tree.recipe?.paint ? flatten(tree) : []
+  for (const { target, original, painted, collars, albedo } of overrides) {
+    const source = group.children.find((m) => m.name === target)
+    source.geometry = original
+    if (collars) collarMaterial(source, collars)
+    const map = new T.CanvasTexture(canvasFrom(albedo))
+    map.flipY = false
+    map.colorSpace = T.SRGBColorSpace
+    if (target === 'leaf') map.minFilter = T.LinearFilter
+    map.channel = collars ? 2 : 1
+    const override = (material) => {
+      const copy = material.clone()
+      copy.name += ' paint'
+      copy.map = map
+      copy.vertexColors = false
+      return copy
+    }
+    const mat = source.material
+    const patch = new T.Mesh(painted, Array.isArray(mat) ? mat.map(override) : override(mat))
+    patch.name = target + ' paint'
+    group.add(patch)
+    if (!original.index.count) group.remove(source)
+  }
+  if (overrides.some((result) => result.target === 'bark')) return group
   const bark = group.children.find((m) => m.name === 'bark')
   if (!bark) return group
   const images = bakeCollars(bark.geometry, tree.children.find((m) => m.name === 'bark').material)
-  if (images) {
-    const collar = bark.material.clone()
-    collar.name = 'Bark collars'
-    const [colour, normal, orm] = images.map((image) => {
-      const map = new T.CanvasTexture(canvasFrom(image))
-      map.flipY = false
-      map.channel = 1
-      return map
-    })
-    colour.colorSpace = bark.material.map.colorSpace
-    collar.map = colour
-    collar.normalMap = normal
-    collar.aoMap = collar.roughnessMap = collar.metalnessMap = orm
-    bark.material = [bark.material, collar]
-  }
+  if (images) collarMaterial(bark, images)
   return group
+}
+
+function collarMaterial(bark, images) {
+  const collar = bark.material.clone()
+  collar.name = 'Bark collars'
+  const [colour, normal, orm] = images.map((image) => {
+    const map = new T.CanvasTexture(canvasFrom(image))
+    map.flipY = false
+    map.channel = 1
+    return map
+  })
+  colour.colorSpace = bark.material.map.colorSpace
+  collar.map = colour
+  collar.normalMap = normal
+  collar.aoMap = collar.roughnessMap = collar.metalnessMap = orm
+  bark.material = [bark.material, collar]
 }
 
 export async function glb(tree, binary = true, collision = null, animations = []) {
@@ -202,7 +229,7 @@ async function textureEntries(tree, separateOpacity = false) {
         await blob.arrayBuffer(),
       )
     }
-    if (tree.recipe.shader) {
+    if (tree.recipe.shader || tree.recipe.paint?.textures?.some((l) => l.target === part)) {
       const prefix = tree.recipe.asset === 'rock' ? 'stone' : part
       for (const channel of ['ao', 'roughness', 'metallic', 'height']) {
         const canvas = canvasFrom(maps.orm.image, true, channel)
@@ -212,7 +239,13 @@ async function textureEntries(tree, separateOpacity = false) {
       }
     }
   }
-  if (tree.recipe.shader || tree.recipe.planes || tree.recipe.asset === 'nature') return files
+  if (
+    tree.recipe.shader ||
+    tree.recipe.planes ||
+    tree.recipe.asset === 'nature' ||
+    files['bark-height.png']
+  )
+    return files
   const height = await png(canvasFrom(tree.maps.bark.orm.image, true, 'height'))
   files[tree.recipe.asset === 'rock' ? 'stone-height.png' : 'bark-height.png'] = new Uint8Array(
     await height.arrayBuffer(),
@@ -275,7 +308,16 @@ async function atlasEntries(renderer, atlas, recipe) {
 }
 
 export async function textures(tree) {
-  return zipSync(await textureEntries(tree), { level: 0 })
+  const files = await textureEntries(tree)
+  if (tree.recipe.paint) {
+    for (const { target, overlay, albedo } of flatten(tree)) {
+      for (const [key, image] of Object.entries({ overlay, albedo })) {
+        const blob = await png(canvasFrom(image, true))
+        files[`${target}-paint-${key}.png`] = new Uint8Array(await blob.arrayBuffer())
+      }
+    }
+  }
+  return zipSync(files, { level: 0 })
 }
 export async function atlasFiles(renderer, atlas, recipe) {
   return zipSync(await atlasEntries(renderer, atlas, recipe), { level: 1 })
@@ -300,7 +342,7 @@ async function objMaterials(tree) {
 Kd 1 1 1
 map_Kd ${part}-albedo.png
 norm ${part}-normal.png
-${tree.recipe.shader ? 'map_Pr ' + part + '-roughness.png\nmap_Pm ' + part + '-metallic.png\nmap_Ka ' + part + '-ao.png\ndisp ' + part + '-height.png\n' : ''}${part === 'leaf' ? 'd ' + (tree.recipe.leafOpacity ?? 1) + '\nmap_d leaf-opacity.png' : ''}
+${files[part + '-roughness.png'] ? 'map_Pr ' + part + '-roughness.png\nmap_Pm ' + part + '-metallic.png\nmap_Ka ' + part + '-ao.png\ndisp ' + part + '-height.png\n' : ''}${part === 'leaf' ? 'd ' + (tree.recipe.leafOpacity ?? 1) + '\nmap_d leaf-opacity.png' : ''}
 `,
       )
       .join('\n'),
@@ -323,10 +365,38 @@ function collisionFiles(collision) {
 }
 export async function obj(model, collision = null) {
   const tree = objSnapshot(model)
-  return zipSync(
-    { ...collisionFiles(collision), ...(await objMaterials(tree)), 'tree.obj': objMesh(tree, true) },
-    { level: 1 },
-  )
+  const files = { ...collisionFiles(collision), ...(await objMaterials(tree)) }
+  files['tree.obj'] = await objLevel(tree, model, files)
+  return zipSync(files, { level: 1 })
+}
+
+// OBJ has one UV set. Give each painted patch its own diffuse material;
+// the remaining faces keep their tiled maps and the snapshot's tint islands.
+async function objLevel(tree, source, files, prefix = '') {
+  if (!tree.recipe.paint) return objMesh(tree, true)
+  const children = tree.children.slice()
+  let mtl = strFromU8(files['tree.mtl'])
+  for (const { target, original, painted, collars, albedo } of flatten(source)) {
+    const i = children.findIndex((m) => m.name === target)
+    const mesh = children[i]
+    const rest = visibleGeometry(mesh.geometry)
+    rest.setIndex(original.index)
+    children[i] = { name: target, geometry: rest, material: mesh.material }
+    const name = `${prefix}${target}-paint`
+    const geometry = visibleGeometry(painted)
+    geometry.setAttribute('uv', painted.attributes[collars ? 'uv2' : 'uv1'])
+    children.push({ name, geometry, material: { name } })
+    const blob = await png(canvasFrom(albedo, true, 'rgb'))
+    files[`${name}.png`] = new Uint8Array(await blob.arrayBuffer())
+    mtl += `\nnewmtl ${name}\nKd 1 1 1\nmap_Kd ${name}.png\n`
+    if (target === 'leaf') {
+      const alpha = await png(canvasFrom(albedo, true, 'height'))
+      files[`${name}-opacity.png`] = new Uint8Array(await alpha.arrayBuffer())
+      mtl += `d ${tree.recipe.leafOpacity ?? 1}\nmap_d ${name}-opacity.png\n`
+    }
+  }
+  files['tree.mtl'] = strToU8(mtl)
+  return objMesh({ children }, true)
 }
 
 // Serialize one level at a time. The editor retains the original tree, and
@@ -353,7 +423,9 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
     const model = level.factor === 1 ? base : createMeshLOD(tree, level.factor)
     try {
       if (shared) {
-        const group = exportGroup(model, collision, true, exportCutout(), materials)
+        const group = tree.recipe.paint?.layers.some((l) => l.visible && l.data)
+          ? standaloneGroup(model, collision, materials)
+          : exportGroup(model, collision, true, exportCutout(), materials)
         const scene = new T.Scene()
         scene.name = 'LOD' + level.level
         scene.add(group)
@@ -365,7 +437,7 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
       level.file = 'LOD' + level.level + '.' + format
       files[level.file] =
         format === 'obj'
-          ? objMesh(model, true)
+          ? await objLevel(model, model === base ? tree : model, files, `LOD${level.level}-`)
           : format === 'glb'
             ? new Uint8Array(await glb(model, true, collision))
             : strToU8(await glb(model, false, collision))

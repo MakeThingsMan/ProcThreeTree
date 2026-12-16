@@ -2,7 +2,7 @@ import { BufferAttribute, PerspectiveCamera, Scene, Vector2, Vector3 } from 'thr
 import { ThreeJSTreeGen } from '../src/index.js'
 import { studioLights, floor, frame } from './studio.js'
 import { spanDistance } from './framing.js'
-import './compare.css'
+import { paintSurface } from './paint/projection.js'
 
 // The worker reuses the editable instance and releases old GPU resources.
 // A snapshot owns its GPU handles but can share the immutable CPU buffers.
@@ -17,7 +17,7 @@ export function snapshot(tree) {
   }
   const maps = (kind) =>
     Object.fromEntries(Object.entries(tree.maps[kind]).map(([k, texture]) => [k, texture.clone()]))
-  return new ThreeJSTreeGen(tree.recipe, {
+  const copy = new ThreeJSTreeGen(tree.recipe, {
     geometry: {
       wood: geometry(tree.children[0]),
       foliage: geometry(tree.children[1]),
@@ -26,6 +26,18 @@ export function snapshot(tree) {
     bark: maps('bark'),
     leaf: maps('leaf'),
   })
+  // The cloned maps already include 2D paint. Projected layers need their
+  // own GPU arrays so replacing the live model cannot invalidate the pin.
+  if (tree.paintSurface?.layers.length) {
+    const surface = paintSurface(copy)
+    surface.sync(tree.paintSurface.layers)
+    const dispose = copy.dispose.bind(copy)
+    copy.dispose = () => {
+      surface.dispose()
+      dispose()
+    }
+  }
+  return copy
 }
 
 const $ = (id) => document.getElementById(id)

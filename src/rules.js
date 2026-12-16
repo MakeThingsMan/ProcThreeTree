@@ -2400,6 +2400,7 @@ export function rules(input = {}) {
     if (sketch.trunk || sketch.branches.length) result.branchSketch = sketch
   }
   if (input.shader != null && input.shader !== false) result.shader = shaderGraph(input.shader)
+  if (input.paint != null && !result.asset) result.paint = input.paint
   return result
 }
 function baseRecipe(input) {

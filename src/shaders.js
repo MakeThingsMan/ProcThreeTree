@@ -44,7 +44,11 @@ void main(){
  #else
  float capDepth=gl_FragCoord.z;
  #endif
- baseOut=vec4(sqrt(c.rgb*tint*mix(1.,prop.r,occlusion)),1.);
+ vec3 base=c.rgb*tint;
+ #ifdef TG_PAINT
+ base=painted(base,point);
+ #endif
+ baseOut=vec4(sqrt(base*mix(1.,prop.r,occlusion)),1.);
  dataOut=vec4(oct(n),capDepth,prop.g);
  #ifdef TG_LEAF_MASK
  // Trade distant roughness detail for filterable leaf coverage without another atlas.

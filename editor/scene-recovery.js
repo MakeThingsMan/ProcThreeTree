@@ -21,3 +21,9 @@ export const rememberTree = (project) =>
   requestScene('readwrite', (store) => store.put(project, 'tree:' + Date.now() + ':' + project.species))
 export const savedTrees = () =>
   requestScene('readonly', (store) => store.getAll(IDBKeyRange.bound('tree:', 'tree:\uffff')))
+
+// Paint sheets can exceed localStorage's quota even after compression.
+export const rememberPaint = (id, paint) =>
+  requestScene('readwrite', (store) => store.put(paint, 'paint:' + id))
+export const recoverPaint = (id) => requestScene('readonly', (store) => store.get('paint:' + id))
+export const forgetPaint = (id) => requestScene('readwrite', (store) => store.delete('paint:' + id))
