@@ -220,23 +220,26 @@ function raster(geometry, faces, atlas, width, images, pixels) {
   }
 }
 
-// Extend edge texels into the gutter so filtering doesn't sample black.
+// A viewer generates mips all the way to 1x1. Fill even the unused space
+// between charts with the nearest texel (two-pass Manhattan distance).
 function bleed(pixels, width, height) {
   const maps = pixels.map((bytes) => new Uint32Array(bytes.buffer))
-  const distance = new Uint8Array(width * height)
-  for (let j = 0; j < distance.length; j++) if (!maps[0][j]) distance[j] = 255
-  for (let d = 1; d <= pad; d++) {
-    for (let j = 0; j < distance.length; j++) {
-      if (distance[j] !== 255) continue
-      let from
-      if (distance[j - width] < d) from = j - width
-      else if (distance[j + width] < d) from = j + width
-      else if (j % width && distance[j - 1] < d) from = j - 1
-      else if ((j + 1) % width && distance[j + 1] < d) from = j + 1
-      else continue
-      for (const map of maps) map[j] = map[from]
-      distance[j] = d
-    }
+  const distance = new Uint16Array(width * height)
+  function extend(i, from) {
+    if (distance[from] + 1 >= distance[i]) return
+    for (const map of maps) map[i] = map[from]
+    distance[i] = distance[from] + 1
+  }
+  for (let i = 0; i < distance.length; i++) {
+    if (maps[0][i]) continue
+    distance[i] = width + height
+    if (i % width) extend(i, i - 1)
+    if (i >= width) extend(i, i - width)
+  }
+  for (let i = distance.length - 1; i >= 0; i--) {
+    if (!distance[i]) continue
+    if ((i + 1) % width) extend(i, i + 1)
+    if (i + width < distance.length) extend(i, i + width)
   }
 }
 
