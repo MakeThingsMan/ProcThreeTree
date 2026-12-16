@@ -105,8 +105,17 @@ try {
   await line(0.42, 0.13)
   await shot('layers')
   await click('paintSample')
-  await p.mouse.click(area.x + area.width / 2, area.y + area.height * 0.77)
-  await p.waitForFunction(() => document.getElementById('paintColour').value !== '#cf7046')
+  // This seed's trunk is right of the crown centre. The floor shadow is black
+  // in the WebGL buffer, so a change of swatch alone doesn't prove a bark hit.
+  await p.mouse.click(area.x + area.width * 0.575, area.y + area.height * 0.77)
+  await p.waitForFunction(() => {
+    const hex = document.getElementById('paintColour').value
+    const [r, g, b] = hex
+      .slice(1)
+      .match(/../g)
+      .map((c) => parseInt(c, 16))
+    return r > g && g > 120 && g > b + 25
+  })
   await click('paintBrush')
   await click('paintDuplicate')
   assert.equal(await count(), 3)
