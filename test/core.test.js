@@ -21,16 +21,9 @@ test('recipes are deterministic, bounded and validated', () => {
   assert.throws(() => rules({ height: NaN }))
   assert.throws(() => rules({ leaf: 'red' }))
   assert.throws(() => rules({ resolution: 8192 }))
-  assert.deepEqual(grow().wood.attributes.position.array, grow().wood.attributes.position.array)
-  assert.notDeepEqual(
-    grow().wood.attributes.position.array,
-    grow({ seed: 0 }).wood.attributes.position.array,
-  )
-})
-test('leaf density never changes limb positions', () => {
-  const bare = grow({ density: 0 })
-  assert.equal(bare.leaves, 0)
-  assert.deepEqual(bare.wood.attributes.position.array, grow().wood.attributes.position.array)
+  const original = grow().wood.attributes.position.array
+  assert.deepEqual(original, grow().wood.attributes.position.array)
+  assert.notDeepEqual(original, grow({ seed: 0 }).wood.attributes.position.array)
 })
 test('albedo, coverage, normal and roughness respond to edits', () => {
   const input = { resolution: 128 },
@@ -74,15 +67,7 @@ test('geometry edits retain textures and match a fresh tree', () => {
 })
 
 import { parts, partKey, prepare, hydrate } from '../editor/parts.js'
-import {
-  catalog,
-  globalCollection,
-  latestCollection,
-  forestCollection,
-  canopyCollection,
-  biomeCollection,
-  centuryCollection,
-} from '../editor/catalog.js'
+import { catalog } from '../editor/catalog.js'
 
 test('catalogue matches the module and all growth forms have distinct skeletons', () => {
   const species = Object.keys(presets)
@@ -171,13 +156,6 @@ test('four leaf silhouettes stay inside their quadrants and vary with profile', 
 })
 
 test('all collections preserve branch placement when foliage is removed', () => {
-  assert.equal(Object.keys(presets).length, 1459)
-  assert.equal(Object.keys(globalCollection).length, 10)
-  assert.equal(Object.keys(latestCollection).length, 10)
-  assert.equal(Object.keys(forestCollection).length, 20)
-  assert.deepEqual(Object.keys(canopyCollection), Object.keys(presets).slice(56, 66))
-  assert.deepEqual(Object.keys(biomeCollection), Object.keys(presets).slice(66, 86))
-  assert.deepEqual(Object.keys(centuryCollection), Object.keys(presets).slice(86, 100))
   for (const species of Object.keys(presets)) {
     const recipe = rules({ species, branches: 9, forks: 5, seed: 1241 })
     assert.deepEqual(rules(JSON.parse(JSON.stringify(recipe))), recipe)

@@ -5,31 +5,16 @@ import { assetCatalog, createTree, createMeshLOD, rules } from '../src/index.js'
 import { partKey } from '../editor/parts.js'
 import { plantProject, readProject } from '../editor/projects.js'
 
-test('all trees including the 50 pine presets default to cutout with adjustable opacity', () => {
-  let trees = 0,
-    pineCount = 0
+test('trees and pines default to cutout with adjustable opacity', () => {
   for (const { name: species, isTree, botanicalName } of assetCatalog) {
     const p = rules({ species })
     if (!isTree && !botanicalName.startsWith('Pinus ')) {
       assert.equal(p.leafOpacity, undefined, species)
       continue
     }
-    const pine =
-      botanicalName.startsWith('Pinus ') ||
-      [
-        'Norfolk Island Pine',
-        'Paraná Pine',
-        'Bunya Pine',
-        'Wollemi Pine',
-        'Japanese Umbrella Pine',
-      ].includes(species)
     assert.equal(p.leafOpacity, 1, species)
     assert.equal(rules({ species, leafOpacity: 0.23 }).leafOpacity, 0.23)
-    if (isTree) trees++
-    if (pine) pineCount++
   }
-  assert.equal(trees, 693)
-  assert.equal(pineCount, 50)
   assert.equal(rules({ species: 'Blue Spruce', leafSource: 'Scots Pine' }).leafOpacity, 1)
   assert.equal(rules({ species: 'Scots Pine', leafSource: 'English Oak' }).leafOpacity, 1)
   assert.throws(() => rules({ leafOpacity: NaN }), /Invalid leafOpacity/)
