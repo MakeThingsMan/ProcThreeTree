@@ -1,3 +1,16 @@
+# TreeGen Studio 2.17.3
+
+[Language settings](https://samg-coder.github.io/ProcThreeTree/?view=settings&v=2.17.3) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.3/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.3/TreeGen-Engines.zip)
+
+## Seven new Studio languages
+
+- Choose **Filipino (Tagalog), Hindi, Indonesian, Vietnamese, Bengali, Russian or Ukrainian** in **Settings → Language**. Select **Save settings** to remember your choice, or **Automatic** to follow the browser.
+- All 17 languages work offline. Tagalog browser preferences select Filipino, and Bengali supports both India and Bangladesh.
+- Changing the display language leaves library searches, scientific names and saved projects unchanged. Translations are machine-assisted; some names and help text remain in English.
+- Long statistics now scroll within the footer so the header and Export button stay on screen on narrow phones.
+
+[Changes since 2.17.2](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.17.2...v2.17.3) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.3/SHA256SUMS)
+
 # TreeGen Studio 2.17.2
 
 [Open Studio](https://samg-coder.github.io/ProcThreeTree/?v=2.17.2) · [Settings](https://samg-coder.github.io/ProcThreeTree/?view=settings&v=2.17.2) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.2/TreeGen.zip)
