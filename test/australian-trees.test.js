@@ -182,6 +182,8 @@ test('gum leaves hang and flower heads face upwards on the seeded shoots', () =>
       }
       assert.ok(sum[0] / count[0] < -0.1, species)
       assert.ok(sum[1] / count[1] > 0.4, species)
+      const frequency = count[1] / (count[0] + count[1])
+      assert.ok(frequency > 1.6 * rules({ species }).organDensity, species + ' lost tip blooms')
     } finally {
       wood.dispose()
       foliage.dispose()

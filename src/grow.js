@@ -2459,8 +2459,10 @@ function growBase(recipe) {
             const side = radial(a + PI / 2)
             blade(point, axis, side, scale * p.leafSize * (1.69 + 0.28 * j()), cluster, light)
           }
-        } else if (fork?.gum) spray(shoot, cluster, light, 1.22, sprayScale ? 0.24 : 0.61)
-        else
+        } else if (fork?.gum) {
+          // Flower heads share blade sites. Keep those sites in the terminal bloom zone.
+          spray(shoot, cluster, light, 1.22, sprayScale && !gumFlowers ? 0.24 : 0.61)
+        } else
           spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
         if (
           fruit &&
