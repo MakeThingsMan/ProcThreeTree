@@ -9,9 +9,7 @@
   },
   "files": [
     "src",
-    "docs/phenology/michigan-phenology.json",
-    "docs/library/michigan-textures.md",
-    "assets/michigan/LICENSES.json"
+    "docs/phenology/michigan-phenology.json"
   ],
   "description": "Procedural Three.js trees and relightable depth impostors",
   "scripts": {

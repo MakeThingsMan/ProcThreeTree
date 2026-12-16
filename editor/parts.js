@@ -91,7 +91,6 @@ function sourceKey(part, recipe) {
       ? '|sketch:' + JSON.stringify(recipe.branchSketch)
       : '') +
     (recipe.phenology ? '|day' + JSON.stringify(recipe.phenology) : '') +
-    (recipe.leafImages && part !== 'bark' ? '|leafImages' : '') +
     (recipe.prairieMesh && part !== 'bark' ? '|prairieMesh' : '') +
     (part === 'geometry' && recipe.growth ? '|' + JSON.stringify(recipe.growth) : '') +
     (recipe.epiphytes && part !== 'bark'

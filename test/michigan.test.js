@@ -46,15 +46,29 @@ test('Michigan bark uses the audited plate and peeling fields at the correct IDs
   }
 })
 
-test('image blades and calendar edits invalidate Studio geometry and leaf maps', () => {
+test('legacy image recipes reopen with the same procedural leaves as new recipes', () => {
+  for (const species of ['Sassafras', 'Common Milkweed', 'Wild Geranium', 'Staghorn Sumac', 'American Beech']) {
+    const input = { species, detail: 'closeup', resolution: 128, seed: 137 }
+    const legacy = { ...input, leafImages: true }
+    assert.deepEqual(readProject(legacy), readProject(input), species)
+    const maps = generateMaps(legacy, 'leaf')
+    const expected = generateMaps(input, 'leaf')
+    for (const key of ['albedo', 'normal', 'orm']) {
+      assert.deepEqual(maps[key].image.data, expected[key].image.data, `${species} ${key}`)
+      maps[key].dispose()
+      expected[key].dispose()
+    }
+  }
+})
+
+test('calendar edits invalidate Studio geometry and leaf maps', () => {
   const base = rules({ species: 'Sassafras', detail: 'closeup', resolution: 128 })
   const tree = createTree(base)
   try {
-    for (const edit of [{ leafImages: true }, { phenology: { day: 293 } }]) {
-      const changed = rules({ ...base, ...edit })
-      for (const part of ['geometry', 'leaf']) assert.notEqual(partKey(part, base), partKey(part, changed))
-      assert.throws(() => tree.rebuildGeometry(edit), /Material changes/)
-    }
+    const edit = { phenology: { day: 293 } }
+    const changed = rules({ ...base, ...edit })
+    for (const part of ['geometry', 'leaf']) assert.notEqual(partKey(part, base), partKey(part, changed))
+    assert.throws(() => tree.rebuildGeometry(edit), /Material changes/)
   } finally {
     tree.dispose()
   }

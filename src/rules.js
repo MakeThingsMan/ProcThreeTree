@@ -2316,7 +2316,6 @@ export const limits = {
   veins: [0, 1],
   variation: [0, 1],
 }
-import { nativeLeaf } from './plants/native-leaves.js'
 export const options = {
   heightMode: ['natural', 'legacy'],
   planes: Object.keys(cardLayouts),
@@ -2472,7 +2471,6 @@ function baseRecipe(input) {
   if (!plantKind[species] && input.growth != null && input.growth !== false)
     r.growth = growthSettings(input.growth)
   if (input.phenology && phenologyId(species)) r.phenology = dateOptions(input.phenology)
-  if (input.leafImages === true && nativeLeaf(r)) r.leafImages = true
   return r
 }
 export function random(seed) {

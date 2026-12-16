@@ -131,7 +131,7 @@ The table lists the 100 survey plants. Season describes the undated preset. Clos
 
 ## Close-up leaf panels
 
-These five presets use `src/plants/native-leaves.js` in close-up mode. Counts and ratios are modelling choices, not measurements. The geometry is folded but single-sided in thickness; the studio shades the reverse separately. The default remains procedural. In this fork, try `createTree({ species: 'Sassafras', detail: 'closeup', leafImages: true, resolution: 1475 })` to use experimental [image blades](michigan-textures.md) on these five species. Sassafras, Common Milkweed and sumac are photo-derived; beech and geranium retain generated scan-style images. The alpha contour cuts the folded grid, and green-channel detail drives normals and a directional transmission mask in ORM alpha. The atlas is synchronous and self-contained; the indexed data adds to bundle size even when disabled. Recreate the tree to toggle. Balanced detail and unselected compound cards retain procedural shading. The table describes the procedural baseline, not measured image features.
+Studio generates leaf outlines, veins, colour and surface relief procedurally for these five presets. Try `createTree({ species: 'Sassafras', detail: 'closeup' })` to see the folded blades. Studio shades the reverse of each leaf separately. Older recipes that requested image textures now use the same procedural leaves. Counts and ratios below are modelling choices, not measurements.
 
 | NC State profile | Blade, attachment and vein targets |
 |---|---|

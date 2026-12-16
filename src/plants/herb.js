@@ -133,7 +133,6 @@ export function herb(p, s, batch, rng) {
   const number = Math.round(
     (s.stems ?? s.count) * p.density * (p.variant === 'sparse' ? 0.55 : p.variant === 'peak' ? 1.3 : 1),
   )
-  if (p.leafImages && p.species === 'Wild Geranium') tips.set('#b69ce3')
   const twig = (a, b, r, c = leaf) => tube(a, b, r, r * 0.74, c, 4)
   // Only the three Michigan Liatris recipes supply a floret spread.
   // Fan individual corollas out from inside the involucre. Their tapered
@@ -563,10 +562,6 @@ export function herb(p, s, batch, rng) {
           if (!j) bead(q, up, w * .79, .002, c, 10, 2)
         }
         const spec = nativeLeaf(p)
-        if (spec && p.leafImages) {
-          const value = c.g / Math.max(leaf.g, 0.001)
-          c.setRGB(value * (0.94 + 0.06 * value), value, value)
-        }
         if (spec?.lobes) {
           const hub = petiole(q, d, l, basal)
           twig(q, hub, .0014)
@@ -603,20 +598,8 @@ export function herb(p, s, batch, rng) {
         if (spec) {
           const axis = d.clone().addScaledVector(up, rise/l)
           const side = ray(a+Math.PI/2).applyAxisAngle(axis.clone().normalize(), (rng()-.5)*.42)
-          const photo = p.leafImages && spec.veins === 'loop'
-          if (photo) {
-            const warmth = Math.sin(a * 3 + i * 1.73)
-            c.r *= 1 + .13 * warmth
-            c.b *= 1 - .09 * warmth
-            c.multiplyScalar(.68 + .45 * t)
-          }
-          if (photo) {
-            // Keep opposite nodes while varying the tilt and spread of each pair.
-            axis.y += .17 * Math.sin(i * 2.7 + a)
-            side.applyAxisAngle(axis.clone().normalize(), .31 * Math.cos(i * 1.7 + a))
-          }
           twig(q, off(q,axis,l*.103), .0027)
-          folded(batch,spec,q,axis,side,l,photo ? w * (.93 + .06 * Math.sin(a + i)) : w,c,0,p.height/H)
+          folded(batch,spec,q,axis,side,l,w,c,0,p.height/H)
         } else if (s.arch || s.head === 'globe') {
           if (s.jointed) bead(q, up, .007 * scale, .008 * scale, c)
           const angle = s.jointed ? .15 + rng() * .64 : .16 + rng() * 1.17

@@ -80,7 +80,6 @@ Unity, Unreal, Godot, Blender and file formats.
 - [Michigan natives](library/michigan.md): Open six planted gardens and explore the species, geometry and seasonal cues of Michigan native plants.
 - [Detroit planting calendar](library/calendar.md): Set a day of the year to preview flowering, foliage and seed heads for 103 plants in southeast Michigan.
 - [Michigan seasonal review](library/scorecard.md): Check the timing evidence and visual limits for each plant in the Detroit planting calendar.
-- [Michigan blade sources](library/michigan-textures.md): Find the original photographs, creator credits and licences for the Michigan leaf textures.
 - [Species library](library/species.md): Every tree species collection, with presets and growth notes.
 - [Countries](library/countries.md): Native and cultivated plants for 11 countries, grouped by habitat.
 - [Brazil](library/brazil.md): 234 plants from the Amazon, Atlantic Forest, Cerrado, Caatinga, Pantanal and Pampa.

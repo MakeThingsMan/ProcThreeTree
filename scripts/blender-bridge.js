@@ -13,7 +13,7 @@ await build({
 execFileSync(process.execPath, [out + 'generator.cjs', '--catalog', out + 'species.json'])
 writeFileSync(
   out + 'NOTICE.txt',
-  ['LICENSE', 'docs/library/michigan-textures.md', 'node_modules/three/LICENSE', 'node_modules/fflate/LICENSE']
+  ['LICENSE', 'node_modules/three/LICENSE', 'node_modules/fflate/LICENSE']
     .map((path) => readFileSync(path, 'utf8'))
     .join('\n'),
 )
