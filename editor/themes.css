@@ -271,7 +271,8 @@
   inset: auto;
   width: min(472px, calc(100vw - 16px));
   max-height: min(680px, calc(100dvh - 82px));
-  overflow: hidden;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   color: var(--ink);
   background: var(--base);
   border: 1px solid var(--line);
@@ -330,6 +331,7 @@
 }
 #themeGrid {
   display: grid;
+  min-height: 100px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: max-content;
   align-content: start;
