@@ -36,6 +36,9 @@ window.addEventListener('load', async () => {
     const activeTab = el('sceneDesigner').getBoundingClientRect()
     check(tab.x === activeTab.x && tab.y === activeTab.y && !el('trace').offsetWidth,
       'Workspace switch moved the tabs or left Mesh tools visible')
+    const meshExport = await window.treeGenStudio.call('treegen_export', { format: 'glb' })
+      .then(() => true, () => false)
+    check(!meshExport && el('exportMenu').hidden, 'Scene requested confirmation for a hidden Mesh export')
     check(el('theme').clientWidth, 'Theme picker hidden')
     for (const theme of ['midnight', 'light']) {
       document.querySelector(`#themePicker [data-choice="${theme}"]`).click()

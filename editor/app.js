@@ -2921,6 +2921,7 @@ connectStudio({
       throw Error('Wait until the editor is ready')
     const target = $(format)
     if (
+      designer.active ||
       (woods.active && !['forestBuffers', 'forestGLB', 'snap'].includes(format)) ||
       (!woods.active && ['forestBuffers', 'forestGLB'].includes(format)) ||
       target.disabled
