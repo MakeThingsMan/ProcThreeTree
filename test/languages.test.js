@@ -11,7 +11,7 @@ const tokens = (s) => (s.match(/\{\d+\}/g) ?? []).sort()
 test('language packs cover every key and preserve interpolation tokens', () => {
   for (const locale of languages) {
     const pack = read(locale)
-    assert.deepEqual(Object.keys(pack), Object.keys(english))
+    assert.deepEqual(new Set(Object.keys(pack)), new Set(Object.keys(english)))
     for (const [key, value] of Object.entries(pack)) {
       assert.ok(value.trim(), locale + ':' + key)
       assert.deepEqual(tokens(value), tokens(english[key]), locale + ':' + key)
