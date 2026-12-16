@@ -115,8 +115,10 @@ export function createForestColliders(forest, mode = 'trunk') {
   }
   const stack = []
   function query(x, z, radius, out = []) {
-    if (![x, z, radius].every(Number.isFinite) || radius < 0)
-      throw RangeError('Expected finite x, z and a non-negative radius')
+    if (![x, z, radius].every(Number.isFinite) || radius < 0) {
+      const key = !Number.isFinite(x) ? 'query.x' : !Number.isFinite(z) ? 'query.z' : 'query.radius'
+      throw RangeError('Invalid forest ' + key)
+    }
     out.length = stack.length = 0
     stack.push(root)
     while (stack.length) {
