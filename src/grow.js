@@ -1194,7 +1194,7 @@ function growBase(recipe) {
   const organAtlas = mixedFlowers || plumes || bloom || flowerShape || !!profile.axillary
   const turn = autumnLeaves(p, surfaceNoise.noise, organAtlas && !extra)
   const organRand = random(p.seed + 4127)
-  const gumFlowers = gumBlossom(p)
+  const gumFlowers = reproductive && p.organDensity > 0 && gumBlossom(p)
   const sprayScale = gumSprayScale(p, profile)
   const sprayRand = sprayScale && random(p.seed + 93133)
   const sprayFraction = min(0.65, h / 45)

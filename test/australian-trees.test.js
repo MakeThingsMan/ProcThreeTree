@@ -194,6 +194,18 @@ test('gum leaves hang and flower heads face upwards on the seeded shoots', () =>
   assert.equal(foliageProfile({ ...recipe, leafForm: 'oval' }).blade, undefined)
 })
 
+test('flowerless gums carry leaves below the terminal bloom zone', () => {
+  for (const settings of [{ organDensity: 0 }, { growth: { age: 1 } }]) {
+    const { wood, foliage } = grow({ species: 'Coral Gum', ...settings })
+    try {
+      assert.ok(foliage.rigLinks.some((value, i) => i % 2 && value < 0.5))
+    } finally {
+      wood.dispose()
+      foliage.dispose()
+    }
+  }
+})
+
 test('gum branch collars step down from thick leaders to wiry terminal shoots', () => {
   const { wood, foliage } = grow({ species: 'River Red Gum', seed: 42 })
   try {
