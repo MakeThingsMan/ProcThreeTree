@@ -67,14 +67,18 @@ export function atlasInfo(options = {}) {
     peakBytes: bytes + scratchBytes,
   }
 }
-function captureMaterial(mesh, settings, unlit, leafMask) {
+function captureMaterial(mesh, settings, unlit, leafMask, projection) {
   const m = mesh.material
   return new T.ShaderMaterial({
     glslVersion: T.GLSL3,
-    defines: leafMask ? { TG_LEAF_MASK: 1 } : {},
+    defines: {
+      ...(leafMask && { TG_LEAF_MASK: 1 }),
+      ...(projection && { TG_PAINT: 1 }),
+    },
     side: T.DoubleSide,
     vertexColors: true,
     uniforms: {
+      ...projection?.uniforms,
       albedo: { value: m.map },
       normals: { value: m.normalMap },
       orm: { value: m.aoMap },
@@ -85,7 +89,7 @@ function captureMaterial(mesh, settings, unlit, leafMask) {
       occlusion: { value: unlit ? 0 : settings.occlusion },
     },
     vertexShader: captureVertex,
-    fragmentShader: captureFragment,
+    fragmentShader: (projection?.fragment ?? '') + captureFragment,
   })
 }
 // Render into one reusable supersampled tile. The persistent MRT has no depth attachment.
@@ -116,7 +120,13 @@ function beginBake(renderer, tree, options) {
     capture.add(
       new T.Mesh(
         mesh.geometry,
-        captureMaterial(mesh, settings, tree.recipe?.shader?.output?.unlit, options.leafMask),
+        captureMaterial(
+          mesh,
+          settings,
+          tree.recipe?.shader?.output?.unlit,
+          options.leafMask,
+          tree.paintSurface?.projectionFor(mesh.name),
+        ),
       ),
     )
   }

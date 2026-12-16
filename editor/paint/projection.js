@@ -73,12 +73,11 @@ export function capture(renderer, camera, tree, target) {
 }
 
 const fragment = /* glsl */ `
-varying vec3 paperPosition;
 uniform highp sampler2DArray paperInk, paperDepth;
 uniform int paperCount;
 uniform mat4 paperMatrix[${limit}];
 uniform vec4 paperSettings[${limit}];
-vec3 painted(vec3 base){
+vec3 painted(vec3 base,vec3 paperPosition){
   for(int i=0;i<paperCount;i++){
     vec4 p=paperMatrix[i]*vec4(paperPosition,1.);
     if(p.w<=0. || any(greaterThan(abs(p.xyz),vec3(p.w)))) continue;
@@ -134,11 +133,12 @@ export function paintSurface(tree) {
           '#include <begin_vertex>\npaperPosition=position;',
         )
       shader.fragmentShader =
+        'varying vec3 paperPosition;\n' +
         fragment +
         '\n' +
         shader.fragmentShader.replace(
           '#include <alphatest_fragment>',
-          '#include <alphatest_fragment>\ndiffuseColor.rgb=painted(diffuseColor.rgb);',
+          '#include <alphatest_fragment>\ndiffuseColor.rgb=painted(diffuseColor.rgb,paperPosition);',
         )
     }
     return { material, name, uniforms }
@@ -189,6 +189,10 @@ export function paintSurface(tree) {
     textures.sync(loadPaint(paint, true))
   }
   return {
+    projectionFor(name) {
+      const uniforms = passes.find((pass) => pass.name === name)?.uniforms
+      if (uniforms?.paperCount.value) return { fragment, uniforms }
+    },
     sync,
     update,
     restore,

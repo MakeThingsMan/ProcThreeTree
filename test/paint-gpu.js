@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createTree } from '../src/index.js'
+import { bakeImpostor } from '../src/impostor.js'
 import { glb, obj, textures, lodBundle } from '../editor/export.js'
 import { strFromU8, unzipSync } from 'fflate'
 import { frame, lights } from '../editor/studio.js'
@@ -44,6 +45,9 @@ async function run() {
     gl.readPixels(0, 0, 768, 768, gl.RGBA, gl.UNSIGNED_BYTE, bytes)
     check(gl.getError() === 0, 'WebGL error')
     scene.remove(model)
+    return coverage(bytes)
+  }
+  function coverage(bytes) {
     let bark = 0,
       leaf = 0
     for (let i = 0; i < bytes.length; i += 4) {
@@ -77,6 +81,13 @@ async function run() {
   pinned.dispose()
   surface.restore(tree.recipe.paint)
   check(JSON.stringify(render(tree)) === JSON.stringify(live), 'Changed after recipe reload')
+  const atlas = bakeImpostor(renderer, tree, { system: 'billboard', tile: 256, supersample: 1 })
+  const bytes = new Uint8Array(atlas.size ** 2 * 4)
+  renderer.readRenderTargetPixels(atlas.target, 0, 0, atlas.size, atlas.size, bytes)
+  atlas.dispose()
+  const billboard = coverage(bytes)
+  await post('progress', 'Billboard ' + JSON.stringify(billboard))
+  check(billboard.bark > 20 && billboard.leaf > 20, 'Billboard lost projected paint')
   const before = performance.now()
   const results = flatten(tree)
   check(results.length === 2, 'Missing UV override')
