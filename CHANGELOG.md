@@ -1,3 +1,20 @@
+# TreeGen Studio 2.16.2
+
+[Open Studio](https://samg-coder.github.io/ProcThreeTree/?v=2.16.2) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.2/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.2/TreeGen-Engines.zip)
+
+## Mesh playback
+
+- **Effects → Play** now works even when no effect is selected. Use it to resume rain, seasonal snowfall and twinkling lights. If your device requests reduced motion, Studio still starts paused.
+- The Christmas and First snow themes have the same playback switch. On short screens, scroll the theme picker to reach the light controls.
+
+## Trees and library
+
+- Australian gums have fuller crowns at a distance, with clusters of species-specific leaves alongside individual blades. Flowering gums keep their blooms near the shoot tips.
+- Dragging the library scrollbar across changing rows no longer jumps to the bottom in Details, Grid or List view.
+- Replaced 45 Michigan thumbnails that showed the editor instead of just the plant.
+
+[Changes since 2.16.1](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.16.1...v2.16.2) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.2/SHA256SUMS)
+
 # TreeGen Studio 2.16.1
 
 [Open Studio](https://samg-coder.github.io/ProcThreeTree/?v=2.16.1) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.1/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.1/TreeGen-Engines.zip)
