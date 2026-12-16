@@ -1,4 +1,5 @@
 import { shaderFiles } from './shader/files.js'
+import { bakeCollars } from './bark-bake.js'
 import { mapNames, unpackAtlasMap } from './atlas-maps.js'
 import { gltfGeometry, objSnapshot, skinGeometry, visibleGeometry } from './model-export.js'
 import { plantProject } from './projects.js'
@@ -104,7 +105,6 @@ export function exportGroup(
   for (const mesh of tree.children) {
     if (!mesh.isMesh || !mesh.geometry.index.count) continue
     const mat = convert(mesh.material)
-    // Standard glTF doesn't execute our bark shader or use the joint attribute.
     const geometry = mesh.isSkinnedMesh ? skinGeometry(mesh.geometry) : gltfGeometry(mesh.geometry)
     const copy = mesh.isSkinnedMesh ? new T.SkinnedMesh(geometry, mat) : new T.Mesh(geometry, mat)
     if (mesh.isSkinnedMesh) copy.bind(tree.skeleton, mesh.bindMatrix)
@@ -113,8 +113,35 @@ export function exportGroup(
   }
   return group
 }
-export async function glb(tree, binary = true, collision = null, animations = []) {
+
+// Standalone trees can afford a second bark primitive. Instanced scenes,
+// skinned batches and shared LODs keep their draw budget and raw _JOINT data.
+export function standaloneGroup(tree, collision) {
   const group = exportGroup(tree, collision, true, exportCutout())
+  if (tree.skeleton || tree.recipe?.asset) return group
+  const bark = group.children.find((m) => m.name === 'bark')
+  if (!bark) return group
+  const images = bakeCollars(bark.geometry, tree.children.find((m) => m.name === 'bark').material)
+  if (images) {
+    const collar = bark.material.clone()
+    collar.name = 'Bark collars'
+    const [colour, normal, orm] = images.map((image) => {
+      const map = new T.CanvasTexture(canvasFrom(image))
+      map.flipY = false
+      map.channel = 1
+      return map
+    })
+    colour.colorSpace = bark.material.map.colorSpace
+    collar.map = colour
+    collar.normalMap = normal
+    collar.aoMap = collar.roughnessMap = collar.metalnessMap = orm
+    bark.material = [bark.material, collar]
+  }
+  return group
+}
+
+export async function glb(tree, binary = true, collision = null, animations = []) {
+  const group = standaloneGroup(tree, collision)
   const data = await new GLTFExporter().parseAsync(group, {
     binary,
     animations,
@@ -126,7 +153,11 @@ export async function glb(tree, binary = true, collision = null, animations = []
 // Custom foliage stays instanced in the GLB. Convert only the original
 // bark textures, keeping the caller's unit leaf and material untouched.
 export async function customLeafGLB(source, leaves) {
-  const group = exportGroup({ name: source.name, recipe: source.recipe, children: [source.children[0]] })
+  const group = standaloneGroup({
+    name: source.name,
+    recipe: source.recipe,
+    children: [source.children[0]],
+  })
   const copy = leaves.clone()
   copy.count = leaves.leafIds.length
   group.add(copy)

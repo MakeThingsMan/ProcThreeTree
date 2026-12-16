@@ -88,6 +88,11 @@ window.addEventListener('load', async () => {
       const bark = loaded.scene.getObjectByName(name + '_bark')
       const leaf = loaded.scene.getObjectByName(name + '_leaf')
       check(leaf?.isInstancedMesh && bark?.isInstancedMesh, 'Missing instances for ' + name)
+      if (tree.children[0].geometry.attributes.joint)
+        check(
+          bark.geometry.attributes._joint?.count === bark.geometry.attributes.position.count,
+          'Lost instanced bark projections for ' + name,
+        )
       check(
         leaf.material.alphaTest && leaf.material.normalMap && bark.material.map,
         'Leaf cutout or maps',

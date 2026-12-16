@@ -2,8 +2,7 @@ import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { createRootSite } from '../src/root-site.js'
 import { generateMaps } from '../src/maps.js'
-import { exportCutout } from './preferences.js'
-import { canvasMaterial, exportGroup } from './export.js'
+import { canvasMaterial, standaloneGroup } from './export.js'
 
 const zAxis = new T.Vector3(0, 0, 1)
 export function supportObjects(site, stoneMaps = new Map()) {
@@ -57,7 +56,7 @@ export function placement(site) {
 // including inverse-transpose normals, to handle rotated nonuniform scaling.
 export async function siteGLB(model, sourceIndex = null) {
   const site = createRootSite(model.recipe.rootSite)
-  const group = exportGroup(model, null, true, exportCutout())
+  const group = standaloneGroup(model)
   const layout = placement(site)
   try {
     if (sourceIndex != null) {

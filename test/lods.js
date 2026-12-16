@@ -190,11 +190,13 @@ async function run() {
       triangles += g.index.count / 3
       materials.add(m)
       if (m.name === 'leaf') check(g.attributes._wind?.normalized, 'Missing normalized leaf weights')
-      if (m.name === 'bark')
+      if (m.name === 'bark') {
+        check(g.attributes._joint?.count === g.attributes.position.count, 'Missing bark joint data')
         check(
           g.attributes._rootpin?.array.some((v) => v === 1),
           'Missing root supports',
         )
+      }
     })
     check(triangles === level.triangles, 'Unexpected number of triangles after import')
   }

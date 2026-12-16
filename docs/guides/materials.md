@@ -65,4 +65,8 @@ Open [Workspace → Settings](https://samg-coder.github.io/ProcThreeTree/?view=s
 
 *Same English Oak and camera. The previous branch intersection is on the left. On the right, the wood flares out of the trunk and the grain turns into the limb.*
 
-[Inspect the join](https://samg-coder.github.io/ProcThreeTree/?view=join) and orbit around the branch. The generator fits extra rings to the existing trunk triangles and blends normals and bark coordinates across the collar. The wood stays in a single draw call. This is a visual blend with overlapping surfaces, so it does not produce a watertight mesh.
+[Inspect the join](https://samg-coder.github.io/ProcThreeTree/?view=join) and orbit around the branch. The generator fits extra rings to the existing trunk triangles and blends normals and bark coordinates across the collar. In Studio the wood stays in a single draw call. This is a visual blend with overlapping surfaces, not a watertight mesh.
+
+**Static GLB and glTF trees** bake branch and root joins into a second bark material, **Bark collars**. Keep its second UV set (`TEXCOORD_1`) when importing. The original repeating bark UVs (`TEXCOORD_0`) are unchanged. The extra draw and texture maps let ordinary viewers show the blend without Studio's shader. Close-ups can look softer than the live preview, and the bake does not reproduce view-dependent bark relief.
+
+**Skeletal trees, instanced forests, Scene Designer trees and shared multi-scene LOD files** keep their existing draw counts instead. TreeGen exports the trunk UVs and blend weight in the custom `_JOINT` attribute (U, V, weight), separate from skeleton indices. Importers need a compatible shader to show the blend in these files. For a standard viewer, export a static tree instead.

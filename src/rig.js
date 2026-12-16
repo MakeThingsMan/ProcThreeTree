@@ -145,8 +145,7 @@ function weighted(source) {
   g.branchLayout = source.branchLayout
   g.leafFrames = source.leafFrames
   g.userData = source.userData
-  for (const [key, attr] of Object.entries(source.attributes))
-    if (key !== 'joint') g.setAttribute(key, attr)
+  for (const [key, attr] of Object.entries(source.attributes)) g.setAttribute(key, attr)
   const size = source.attributes.position.count * 4
   g.setAttribute('skinIndex', new T.BufferAttribute(new Uint16Array(size), 4))
   g.setAttribute('skinWeight', new T.BufferAttribute(new Float32Array(size), 4))
