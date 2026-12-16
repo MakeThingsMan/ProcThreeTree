@@ -20,13 +20,19 @@ test('language packs cover every key and preserve interpolation tokens', () => {
 })
 
 test('language negotiation accepts browser preferences, country and locale overrides', () => {
-  assert.equal(culture(['fr-CA', 'es-MX', 'ja']), 'es-ES')
+  assert.equal(culture(['nl-NL', 'es-MX', 'ja']), 'es-ES')
+  for (const locale of languages) {
+    const [language, country] = locale.split('-')
+    assert.equal(culture(language), locale)
+    assert.equal(culture('nl', country), locale)
+  }
+  assert.equal(culture('pt-PT'), 'pt-BR')
   assert.equal(culture('zh-Hans-SG'), 'zh-CN')
   assert.equal(culture('de_AT'), 'de-DE')
   assert.equal(culture('es', 'JP'), 'ja-JP')
   assert.equal(culture('ja', 'en-US'), 'en-US')
   assert.equal(culture('zh', 'de-ch'), 'de-DE')
-  assert.equal(culture('fr', 'bad'), 'en-US')
+  assert.equal(culture('nl', 'bad'), 'en-US')
   assert.equal(t('ui.save', [], 'DE'), 'Speichern')
   assert.equal(t('ui.save', [], 'unknown'), 'Save')
   assert.equal(t('ui.missing_key_for_test'), 'ui.missing_key_for_test')

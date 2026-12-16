@@ -3,6 +3,11 @@ import spanish from './es-ES.json' with { type: 'json' }
 import chinese from './zh-CN.json' with { type: 'json' }
 import japanese from './ja-JP.json' with { type: 'json' }
 import german from './de-DE.json' with { type: 'json' }
+import portuguese from './pt-BR.json' with { type: 'json' }
+import french from './fr-FR.json' with { type: 'json' }
+import korean from './ko-KR.json' with { type: 'json' }
+import italian from './it-IT.json' with { type: 'json' }
+import polish from './pl-PL.json' with { type: 'json' }
 
 const packs = {
   'en-US': english,
@@ -10,9 +15,14 @@ const packs = {
   'zh-CN': chinese,
   'ja-JP': japanese,
   'de-DE': german,
+  'pt-BR': portuguese,
+  'fr-FR': french,
+  'ko-KR': korean,
+  'it-IT': italian,
+  'pl-PL': polish,
 }
-const countries = { us: 'en-US', es: 'es-ES', cn: 'zh-CN', jp: 'ja-JP', de: 'de-DE' }
 export const languages = Object.keys(packs)
+const countries = Object.fromEntries(languages.map((id) => [id.split('-')[1].toLowerCase(), id]))
 export function culture(
   preferred = globalThis.navigator?.languages ?? globalThis.navigator?.language,
   override = 'auto',

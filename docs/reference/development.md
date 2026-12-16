@@ -9,7 +9,12 @@ Pages are markdown files in `docs/tutorials`, `guides`, `scenes`, `engines`, `li
 `editor/locales/en-US.json` maps stable keys to the English source labels. Run
 `node scripts/studio-strings.js` after changing Studio text. For labels assembled from
 parts that the scanner cannot infer, add the complete phrase with numbered placeholders
-to the script. Update the other four JSON files with the same keys and placeholders.
+to the script. Update every other JSON pack with the same keys and placeholders.
+
+Studio includes English, Spanish, Simplified Chinese, Japanese, German, Brazilian
+Portuguese, French, Korean, Italian and Polish. **Workspace → Settings → Language**
+defaults to the first supported browser language, falling back to English. A saved
+selection overrides browser preferences until you choose **Automatic**.
 
 Studio translates text nodes and presentation attributes when rendering. Keep search terms,
 select values, filenames and project data in their original form. Set `translate="no"` on

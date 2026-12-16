@@ -39,14 +39,14 @@ window.addEventListener('load', async () => {
     check(graph.querySelector('input[type=search]').placeholder === 'ノードを検索', 'Node search')
     graph.close()
     await select('auto')
-    check(lang() === 'es-ES', 'Automatic reset')
+    check(lang() === 'fr-FR', 'Automatic reset')
     navigator.languages[0] = 'de-AT'
     window.dispatchEvent(new Event('languagechange'))
     check(lang() === 'de-DE', 'Browser language changed')
     check(el('sceneTitle').textContent === 'Save', 'Scene name changed with language')
     return report('PASS offline Studio language selection, persistence, dynamic UI and library search')
   }
-  check(lang() === 'es-ES', 'Automatic culture')
+  check(lang() === 'fr-FR', 'Automatic culture')
   const values = () => JSON.stringify(Array.from(el('category').options, (o) => o.value))
   const categories = values()
   const query = 'Japanese oak'
@@ -57,6 +57,11 @@ window.addEventListener('load', async () => {
     ['zh-CN', '网格', '语言'],
     ['ja-JP', 'メッシュ', '言語'],
     ['de-DE', 'Mesh', 'Sprache'],
+    ['pt-BR', 'Malha', 'Idioma'],
+    ['fr-FR', 'Maillage', 'Langue'],
+    ['ko-KR', '메시', '언어'],
+    ['it-IT', 'Mesh', 'Lingua'],
+    ['pl-PL', 'Siatka', 'Język'],
     ['en-US', 'Mesh', 'Language'],
   ]) {
     await select(locale)
