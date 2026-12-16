@@ -332,9 +332,6 @@
   #effectDock button {
     min-height: 40px;
   }
-  body:has(#effectMenu:not([hidden])) #mode {
-    display: none;
-  }
   #effectDivider {
     bottom: 66px;
   }

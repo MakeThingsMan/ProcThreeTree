@@ -78,18 +78,46 @@
   border-top: 0;
   gap: 8px;
 }
+body:not(.sceneDesigner) #sceneDownloads,
+body.sceneDesigner #exportMenu > :is(.exportColumns, #exportMisc) {
+  display: none;
+}
+#toolbar-export {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+}
+#toolbar-export select {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--control);
+  padding: 8px;
+}
+#toolbar-export button {
+  width: auto;
+  color: var(--accent);
+  background: var(--soft);
+}
+body.sceneDesigner #exportMenu {
+  width: min(360px, 100vw - 16px);
+}
 body.forest #exportMenu {
   width: min(266px, 100vw - 28px);
 }
 body.forest #exportMenu .exportColumns {
   display: block;
 }
-@media (max-width: 590px) {
+@media (max-width: 760px) {
   #exportMenu {
     width: min(322px, 100vw - 16px);
     right: 8px;
     top: calc(100% - 2px);
-    max-height: calc(100dvh - 60px);
+    max-height: calc(100dvh - 96px);
   }
   #exportMenu .exportColumns {
     display: block;

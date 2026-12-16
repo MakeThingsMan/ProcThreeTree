@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 import { download } from './export.js'
+import { closeExportMenu } from './export-menu.js'
 import { svg } from './icons.js'
 import { t } from './locales/index.js'
 import { readScene, sceneByteLimit } from './scene-document.js'
@@ -218,6 +219,7 @@ export function install(ctx) {
   }
   async function exportZip() {
     if (busy || ctx.playing()) return
+    closeExportMenu()
     busy = true
     refresh()
     button.setAttribute('aria-busy', 'true')

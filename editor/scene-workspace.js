@@ -5,8 +5,16 @@ import { axes as drawAxes } from './studio.js'
 const $ = (id) => document.getElementById(id)
 export function sceneDocks() {
   const main = document.querySelector('main')
-  main.classList.toggle('hide-right', innerWidth <= 940)
-  main.classList.toggle('hide-left', innerWidth <= 680)
+  for (const [side, width] of [['right', 940], ['left', 680]]) {
+    const narrow = matchMedia(`(max-width: ${width}px)`)
+    const hidden = 'hide-' + side
+    let desktopHidden = false
+    if (narrow.matches) main.classList.add(hidden)
+    narrow.addEventListener('change', () => {
+      if (narrow.matches) desktopHidden = main.classList.contains(hidden)
+      main.classList.toggle(hidden, narrow.matches || desktopHidden)
+    })
+  }
   for (const button of main.querySelectorAll('[data-dock]')) {
     button.onclick = () => {
       main.classList.remove('maximized')

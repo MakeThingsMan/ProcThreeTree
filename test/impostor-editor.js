@@ -111,7 +111,7 @@ window.addEventListener('load', async () => {
     while (baking()) await pause()
     check(
       el('status').innerText === 'Impostor' &&
-        el('bill').classList.contains('active') &&
+        el('bill').ariaPressed === 'true' &&
         el('stats').textContent.includes(views + ' views'),
       'Expected ' + views + ' views, got ' + el('stats').textContent + ' ' + el('toast').textContent,
     )

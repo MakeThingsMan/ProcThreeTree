@@ -10,6 +10,7 @@ import { groundControls, groundSettings } from '../src/ground.js'
 import { shaderBundle } from './shader-export.js'
 import { connectStudio } from './tools.js'
 import { setupPickers } from './picker.js'
+import './picker.css'
 import { materialDesigner } from './designer.js'
 import { organShape } from '../src/designer.js'
 import { supportsSurfaceRoots } from '../src/surface-roots.js'
@@ -172,6 +173,7 @@ const path = pathPreview(
 )
 $('samples').onclick = () => path.pause()
 $('trace').onclick = async () => {
+  if (path.active) return $('mesh').click()
   if (await ready()) traceMode()
 }
 const windSettings = { strength: 0.78, flutter: 1, flutterHz: 0, speed: 1, direction: 0 }
@@ -312,11 +314,10 @@ function stats() {
 
   const meshStatus = chain || preview ? 'LOD ' + level : 'Mesh'
   $('status').textContent = path.active ? 'Path trace' : isAtlas ? 'Impostor' : meshStatus
-  $('mesh').classList.toggle('active', !isAtlas && !path.active)
-  $('trace').classList.toggle('active', path.active)
+  $('trace').ariaPressed = String(path.active)
   $('samples').hidden = !path.active
   $('grid').disabled = $('spin').disabled = path.active
-  $('bill').classList.toggle('active', isAtlas)
+  $('bill').ariaPressed = String(direct)
   $('wire').disabled = isAtlas || path.active
   $('wind').disabled = isAtlas || path.active || isRigid(recipe)
 }
@@ -927,7 +928,7 @@ $('mesh').onclick = () => {
   meshMode()
   showMesh()
 }
-$('bill').onclick = billboard
+$('bill').onclick = () => (atlasView === 'impostor' ? $('mesh').click() : billboard())
 $('shuffle').onclick = () => apply({ ...recipe, seed: Math.floor(Math.random() * 1000000) })
 $('seed').onchange = (e) => apply({ ...recipe, seed: +e.target.value })
 const library = setupLibrary(params, openAsset, () => woods.filtersChanged())
@@ -2920,6 +2921,7 @@ connectStudio({
       throw Error('Wait until the editor is ready')
     const target = $(format)
     if (
+      designer.active ||
       (woods.active && !['forestBuffers', 'forestGLB', 'snap'].includes(format)) ||
       (!woods.active && ['forestBuffers', 'forestGLB'].includes(format)) ||
       target.disabled

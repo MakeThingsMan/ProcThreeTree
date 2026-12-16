@@ -14,14 +14,16 @@
 .growthToggle svg {
   color: var(--accent);
 }
-.growthToggle span {
+.growthToggle span,
+#forceCutout {
   margin-left: auto;
   width: 31px;
   padding: 3px;
   background: var(--line);
   border-radius: 12px;
 }
-.growthToggle span::after {
+.growthToggle span::after,
+#forceCutout::after {
   content: '';
   display: block;
   width: 13px;
@@ -30,10 +32,12 @@
   border-radius: 50%;
   box-shadow: 0 1px 3px #06180a38;
 }
-.growthToggle[aria-checked='true'] span {
+.growthToggle[aria-checked='true'] span,
+#forceCutout:checked {
   background: var(--accent);
 }
-.growthToggle[aria-checked='true'] span::after {
+.growthToggle[aria-checked='true'] span::after,
+#forceCutout:checked::after {
   transform: translateX(12px);
 }
 .growth .site {

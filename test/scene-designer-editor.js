@@ -28,9 +28,17 @@ const reopen = async (project) => {
 window.addEventListener('load', async () => {
   try {
     await until(() => el('busy').hidden, 'Initial tree not ready')
+    await document.fonts.ready
+    const tab = el('sceneDesigner').getBoundingClientRect()
     await el('sceneDesigner').onclick()
     await ticks()
     check(document.body.classList.contains('sceneDesigner'), 'Scene mode not active')
+    const activeTab = el('sceneDesigner').getBoundingClientRect()
+    check(tab.x === activeTab.x && tab.y === activeTab.y && !el('trace').offsetWidth,
+      'Workspace switch moved the tabs or left Mesh tools visible')
+    const meshExport = await window.treeGenStudio.call('treegen_export', { format: 'glb' })
+      .then(() => true, () => false)
+    check(!meshExport && el('exportMenu').hidden, 'Scene requested confirmation for a hidden Mesh export')
     check(el('theme').clientWidth, 'Theme picker hidden')
     for (const theme of ['midnight', 'light']) {
       document.querySelector(`#themePicker [data-choice="${theme}"]`).click()
@@ -581,7 +589,9 @@ window.addEventListener('load', async () => {
     check((await save()).terrain.chunks?.length === 2, 'Lost chunks on reopen or Play')
     await el('component-lights').querySelector('button.primary').onclick()
     check((await save()).lighting.bake?.resolution === 513, 'Terrain lighting was not baked')
+    el('export').click()
     const zip = el('toolbar-export').querySelector('button')
+    check(zip.offsetWidth && !el('glb').offsetWidth, 'Wrong workspace export menu')
     let archive
     const createUrl = URL.createObjectURL
     URL.createObjectURL = blob => { archive = blob; return createUrl(blob) }

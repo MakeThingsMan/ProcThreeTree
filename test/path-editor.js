@@ -80,7 +80,7 @@ window.addEventListener('load', async () => {
   check(el('name').innerText === 'Traveller’s Tree', 'Species switch failed')
   await waitSample()
   check(el('status').innerText === 'Path trace', 'Lost path tracing mode')
-  el('mesh').click()
+  el('trace').click()
   check(el('samples').hidden && !el('wind').disabled, 'Failed to release tracer')
   await send('PASS editor path tracing, HDR sky, pause, PNG and species switch')
 })

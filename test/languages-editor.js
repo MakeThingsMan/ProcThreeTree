@@ -11,8 +11,11 @@ window.addEventListener('load', async () => {
   while (!el('busy').hidden) await frame()
   const lang = () => document.documentElement.lang
   const select = async (override) => {
-    el('openSettings').click()
-    el('studioLanguage').value = override
+    el('settingsShortcut').click()
+    const language = el('studioLanguage')
+    language.closest('.choiceFace').click()
+    const option = language.querySelector(`[value="${override}"]`)
+    el('choiceList').querySelector(`[data-index="${option.index}"]`).click()
     el('preferencesForm').requestSubmit()
     await frame()
   }
