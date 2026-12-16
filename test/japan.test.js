@@ -4,6 +4,7 @@ import { Quaternion, Vector3 } from 'three'
 import {
   assetCatalog,
   findAssets,
+  foliageProfile,
   getLeafTransforms,
   grow,
   nativeCountries,
@@ -44,6 +45,25 @@ function slots(species, edits) {
   tree.foliage.dispose()
   return rows
 }
+
+test('swapping bloom leaves keeps fruit and blossoms on their host species', () => {
+  for (const cherry of ['Japanese Cherry', 'Fuji Cherry']) {
+    const holly = 'Longstalk Holly'
+    for (const [species, leafSource] of [[cherry, holly], [holly, cherry]]) {
+      const recipe = rules({ species, leafSource })
+      const swapped = foliageProfile(recipe)
+      const host = foliageProfile(rules({ species }))
+      assert.equal(swapped.form, foliageProfile(rules({ species: leafSource })).form)
+      assert.equal(hasFruit(recipe), species === holly)
+      for (const key of ['axillary', 'bloom', 'bloomScale']) assert.equal(swapped[key], host[key])
+      const organs = slots(species, { leafSource }).filter((s) => s.kind === 'organ')
+      assert.ok(organs.length)
+      const hanging = organs.every((s) =>
+        new Vector3(0, 1, 0).applyQuaternion(new Quaternion().fromArray(s.quaternion)).y < -0.95)
+      assert.equal(hanging, species === holly)
+    }
+  }
+})
 
 test('Fuji Cherry bears smaller blossoms than blades and can be viewed out of bloom', () => {
   const species = 'Fuji Cherry'
