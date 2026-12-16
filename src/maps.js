@@ -187,12 +187,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       if (conifer && j < n / 2) continue
       let u = (k + 0.5) / n,
         v = (j + 0.5) / n
-      let value,
-        alpha = 1,
-        ao,
-        rough,
-        t = 0,
-        rust = 0
+      let t = 0
       // Four independently shaped and blemished leaves share an atlas.
       const variant = floor(2 * u) + 2 * floor(2 * v)
       const mottled = noise(u, v, 25, 28),
@@ -221,7 +216,6 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         0.092 * x * x +
         0.034 * sin(8 * f + variant) * x +
         0.012 * side
-      let vein = 0
       if (form) {
         let tooth =
           teeth && p.margin === 'native'
@@ -351,7 +345,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       }
       outline = outlineWidth(form, f, x, side, variant, profile, p, outline)
       const stem = x < (profile.petiole ? 0.022 : 0.029) && v >= 0 && v < 0.49
-      alpha = (f > 0 && f < 1 && x < outline) || stem ? 1 : 0
+      let alpha = (f > 0 && f < 1 && x < outline) || stem ? 1 : 0
       if (profile.blade === 'English Oak' && !stem && f < 0.042 * exp(-x * 7)) alpha = 0
       if (form === 'notched' && f > 0.965 - 0.093 * exp(-x * 11)) alpha = 0
       if (profile.wedge) {
@@ -368,7 +362,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         lateral = f - 0.12 * x + (0.17 * side + 0.083 * variant + 0.074 * sin(16 * f + variant)) / ribs
       const dist = abs(lateral * ribs - Math.round(lateral * ribs))
       const network = abs(sin(lateral * 142 - 31 * x + speck * 0.76 + 1.7 * mottling))
-      vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
+      let vein = rib + 0.73 * exp(-dist * 23) * (1 - 0.78 * x) + 0.23 * exp(-network * 9)
       if (form === 'hackberry') {
         // Two strong basal veins arch out from the foot of the midrib.
         const basal = 0.048 + 0.22 * x + 0.65 * x * x
@@ -910,20 +904,21 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       if ((mixed || profile.axillary) && !extra) {
         t = flower ? 0.96 + 0.04 * t : 0.055 * t
       }
-      ao = 0.81 + 0.18 * f - 0.19 * freckles
-      rough = p.leafRoughness - 0.12 * vein + 0.12 * grain + 0.15 * freckles
+      const ao = 0.81 + 0.18 * f - 0.19 * freckles
+      let rough = p.leafRoughness - 0.12 * vein + 0.12 * grain + 0.15 * freckles
       const wax =
         !flower && profile.gumWax ? profile.gumWax * (0.57 + 0.37 * mottled + 0.11 * variant) : 0
       rough += 0.17 * wax
-      value = 0.82 + 0.18 * f + mottle + 0.226 * vein - 0.25 * freckles
+      let value = 0.82 + 0.18 * f + mottle + 0.226 * vein - 0.25 * freckles
       if ((fruit || berry) && flower) {
         const d = sat(Math.hypot(signed, (f - 0.54) * 2.19))
-        value *= 0.42 + 0.58 * Math.sqrt(1 - d * d)
-        height[i] += 0.5 * Math.sqrt(1 - d * d)
+        const bulge = Math.sqrt(1 - d * d)
+        value *= 0.42 + 0.58 * bulge
+        height[i] += 0.5 * bulge
         rough = 0.44 + 0.07 * grain
       }
       if (p.species === 'Black Chokeberry' || p.species === 'Black Cherry') rough *= 0.63
-      rust = freckles * 0.84
+      const rust = freckles * 0.84
       // Colour breaks unevenly between veins. Preserve the organ tiles.
       const age =
         season && !flower
@@ -932,9 +927,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       for (let c = 0; c < 3; c++) {
         let colour = mix(tint[c], tip[c], t)
         if (wax) colour = mix(colour, c === 0 ? 0.53 : c === 1 ? 0.64 : 0.68, wax)
-        if (p.shape === 'bloom' && flower)
-          colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
         if (p.shape === 'bloom' && flower) {
+          colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
           if (ulmo && pollen) colour = [0.98, 0.59, 0.12][c] * (0.78 + 0.36 * speck)
           if (dogwoodFruit) colour = f < .54 || (x < .23 && f < .67) ? [.66, .034, .02][c] : tip[c]
           if (head) colour = tip[c] * (0.84 + 0.31 * speck)

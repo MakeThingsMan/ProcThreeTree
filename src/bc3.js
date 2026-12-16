@@ -219,11 +219,11 @@ function fitColour(out, o, masked) {
     lo += inset
     hi -= inset
   }
-  let c0 = pack565(mr + ar * hi, mg + ag * hi, mb + ab * hi)
+  const c0 = pack565(mr + ar * hi, mg + ag * hi, mb + ab * hi)
   let c1 = pack565(mr + ar * lo, mg + ag * lo, mb + ab * lo)
   if (masked && c0 === c1 && c0) c1 = 0
   let error = indexed(c0, c1)
-  let bits = chosen
+  const initialBits = chosen
   let a = 0,
     b = 0,
     c = 0,
@@ -235,7 +235,7 @@ function fitColour(out, o, masked) {
     yb = 0
   for (let n = 0; n < 16; n++) {
     if (masked && !counts[n]) continue
-    const w = share[(bits >>> (n * 2)) & 3],
+    const w = share[(initialBits >>> (n * 2)) & 3],
       v = 1 - w
     a += w * w
     b += w * v
@@ -253,25 +253,18 @@ function fitColour(out, o, masked) {
     const f1 = pack565((a * yr - b * xr) / det, (a * yg - b * xg) / det, (a * yb - b * xb) / det)
     if (f0 !== c1 || f1 !== c0) {
       const refined = indexed(f0, f1)
-      if (refined < error) {
-        error = refined
-        bits = chosen
-        c0 = orderedC0
-        c1 = orderedC1
-      } else indexed(c0, c1)
+      if (refined < error) error = refined
+      else indexed(c0, c1)
     }
   }
-  c0 = orderedC0
-  c1 = orderedC1
-  bits = chosen
-  out[o] = c0 & 255
-  out[o + 1] = c0 >> 8
-  out[o + 2] = c1 & 255
-  out[o + 3] = c1 >> 8
-  out[o + 4] = bits & 255
-  out[o + 5] = (bits >>> 8) & 255
-  out[o + 6] = (bits >>> 16) & 255
-  out[o + 7] = bits >>> 24
+  out[o] = orderedC0 & 255
+  out[o + 1] = orderedC0 >> 8
+  out[o + 2] = orderedC1 & 255
+  out[o + 3] = orderedC1 >> 8
+  out[o + 4] = chosen & 255
+  out[o + 5] = (chosen >>> 8) & 255
+  out[o + 6] = (chosen >>> 16) & 255
+  out[o + 7] = chosen >>> 24
   return error
 }
 

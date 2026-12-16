@@ -2,6 +2,13 @@ import { random } from '../rules.js'
 
 const lily = 'Fragrant White Water Lily'
 const arrow = 'Broad-leaved Arrowhead'
+const prairieGrasses = new Set([
+  'Little Bluestem',
+  'Prairie Dropseed',
+  'June Grass',
+  'Indian Grass',
+  'Sideoats Grama',
+])
 
 // Signed distance to the bank. The planner, sedges and water surface must
 // all follow the same curve, including when the bed seed or size changes.
@@ -11,9 +18,9 @@ export function bank(site, x, z) {
 }
 
 export function plantBed(site, config, instances, models) {
-  const rng = random(config.seed + 3923)
   const { radius, spacing } = site
   const wet = config.bed === 'wet' && !site.amplitude
+  const prairie = config.bed === 'prairie' && models.some((m) => m.species === 'June Grass')
   const pond = models.every(m => m.species === lily)
   if (wet) site.channel = radius * (pond ? 4 : .3)
   const placed = []
@@ -22,8 +29,10 @@ export function plantBed(site, config, instances, models) {
   const name = p => models[p.model].species
   const order = instances.slice().sort((a, b) => Number(name(b) === lily) - Number(name(a) === lily))
   for (const p of order) {
-    const pad = name(p) === lily
-    const emergent = name(p) === arrow
+    const species = name(p)
+    const pad = species === lily
+    const emergent = species === arrow
+    const grass = prairie && prairieGrasses.has(species)
     const seed = (config.seed + placed.length * 7919) % 1000000
     const rand = random(seed)
     p.seed = seed
@@ -37,9 +46,6 @@ export function plantBed(site, config, instances, models) {
       p.depth *= factor
     }
     const mother = instances[p.group]
-    const prairie = config.bed === 'prairie' && models.some(m => m.species === 'June Grass')
-    const grass = prairie && ['Little Bluestem', 'Prairie Dropseed', 'June Grass',
-      'Indian Grass', 'Sideoats Grama'].includes(name(p))
     const clearance = pad ? .41 * p.width : spacing * .26
     let best = -Infinity, candidate
     for (let j = 0; j < 64; j++) {
@@ -65,7 +71,7 @@ export function plantBed(site, config, instances, models) {
       if (grass) {
         p.width *= 1.27
         p.depth *= 1.27
-      } else if (prairie && name(p) === 'Oxeye Sunflower') {
+      } else if (prairie && species === 'Oxeye Sunflower') {
         p.height *= .78
       }
       placed.push(candidate)

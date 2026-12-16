@@ -145,7 +145,6 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         x,
         y,
         edge,
-        face,
         drift,
         grain,
         chip,
@@ -171,7 +170,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
       let h,
         value,
         exposed = 0,
-        cavity = 0,
+        cavity,
         layerTint,
         ash = 0
       if (skin) {

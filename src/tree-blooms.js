@@ -1,4 +1,3 @@
-import { woodyLeaves } from './plants/woody.js'
 const fruitProfiles = {
   'Indian Gooseberry': ['gooseberry', 0.19, 0.178],
   'Surinam Cherry': ['ribbed', 0.425, 0.343],

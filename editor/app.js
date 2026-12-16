@@ -259,6 +259,11 @@ function showPlantSize() {
   const width = Math.max(max.x - min.x, max.z - min.z)
   label.textContent = (max.y - min.y).toFixed(2) + ' m high · ' + width.toFixed(2) + ' m wide'
 }
+function foliageLabel(recipe, fullDetail) {
+  if (fullDetail && isPatchMesh(recipe)) return assetKind[recipe.species] === 'fern' ? 'fronds' : 'stems'
+  if (recipe.planes) return 'planes'
+  return recipe.asset === 'nature' ? 'surfaces' : 'leaves'
+}
 function stats() {
   if (!tree) return
   showPlantSize()
@@ -271,61 +276,40 @@ function stats() {
   const direct = atlasView === 'impostor'
   const level = chain?.currentLevel ?? preview?.level ?? (direct ? lod.count : 0)
   const isAtlas = direct || !!chain?.plan.levels[level].impostor
-  const shown = chain?.children[level] ?? preview ?? tree
   for (const btn of document.querySelectorAll('[data-level]'))
     btn.setAttribute(
       'aria-pressed',
       String(+btn.dataset.level === level && (!!preview || !!chain || direct || lod.profile === 'full')),
     )
   $('follow')?.setAttribute('aria-pressed', String(atlasView === 'follow'))
-  if (waiting) {
+  const output = $('stats')
+  if (waiting && !path.active) {
     const method = systemNames.find(([key]) => key === lod.system)[1]
-    $('stats').textContent = (captureError ? 'Capture failed · ' : 'Baking · ') + method
-  } else
-    $('stats').innerHTML =
-      entry('Triangle', isAtlas ? 2 : shown.stats.triangles, 'tris') +
-      (isAtlas
-        ? entry('Layers2', atlas.views, 'views') + entry('HardDrive', mb(atlas.bytes), '')
-        : recipe.asset === 'rock'
-          ? entry('Boxes', 1, 'draw call')
-          : entry(
-              'Leaf',
-              shown.stats.leaves,
-              isPatchMesh(recipe) && !preview && level === 0 && lod.profile === 'full'
-                ? assetKind[recipe.species] === 'fern'
-                  ? 'fronds'
-                  : 'stems'
-                : recipe.planes
-                  ? 'planes'
-                  : recipe.asset === 'nature'
-                    ? 'surfaces'
-                    : 'leaves',
-            ) + entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls'))
+    output.textContent = (captureError ? 'Capture failed · ' : 'Baking · ') + method
+  } else if (isAtlas && !path.active) {
+    output.innerHTML =
+      entry('Triangle', 2, 'tris') +
+      entry('Layers2', atlas.views, 'views') +
+      entry('HardDrive', mb(atlas.bytes), '')
+  } else {
+    const shown = path.active ? tree : (chain?.children[level] ?? preview ?? tree)
+    let html = entry('Triangle', shown.stats.triangles, 'tris')
+    if (recipe.asset === 'rock') {
+      html += entry('Boxes', 1, path.active ? 'mesh' : 'draw call')
+    } else {
+      const fullDetail = path.active || (!preview && level === 0 && lod.profile === 'full')
+      html += entry('Leaf', shown.stats.leaves, foliageLabel(recipe, fullDetail))
+      if (!path.active)
+        html += entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls')
+    }
+    output.innerHTML = html
+  }
 
-  if (path.active)
-    $('stats').innerHTML =
-      entry('Triangle', tree.stats.triangles, 'tris') +
-      (recipe.asset === 'rock'
-        ? entry('Boxes', 1, 'mesh')
-        : entry(
-            'Leaf',
-            tree.stats.leaves,
-            isPatchMesh(recipe)
-              ? assetKind[recipe.species] === 'fern'
-                ? 'fronds'
-                : 'stems'
-              : recipe.planes
-                ? 'planes'
-                : recipe.asset === 'nature'
-                  ? 'surfaces'
-                  : 'leaves',
-          ))
-
-  $('status').textContent = isAtlas ? 'Impostor' : chain || preview ? 'LOD ' + level : 'Mesh'
+  const meshStatus = chain || preview ? 'LOD ' + level : 'Mesh'
+  $('status').textContent = path.active ? 'Path trace' : isAtlas ? 'Impostor' : meshStatus
   $('mesh').classList.toggle('active', !isAtlas && !path.active)
   $('trace').classList.toggle('active', path.active)
   $('samples').hidden = !path.active
-  if (path.active) $('status').textContent = 'Path trace'
   $('grid').disabled = $('spin').disabled = path.active
   $('bill').classList.toggle('active', isAtlas)
   $('wire').disabled = isAtlas || path.active

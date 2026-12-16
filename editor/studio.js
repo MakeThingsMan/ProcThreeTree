@@ -53,27 +53,38 @@ export function frame(tree, camera, aspect = 1, span = 0, figure) {
           ? Math.min(0.68, 0.19 + tree.recipe.spread * 0.39)
           : 0.14
   const view = new T.Vector3(0.32, elevation, 1).normalize()
-  const right = new T.Vector3().crossVectors(camera.up, view).normalize()
-  const up = new T.Vector3().crossVectors(view, right)
-  const tan = Math.tan((camera.fov * Math.PI) / 360)
   if (span > 0) {
     const distance = spanDistance(camera, aspect, span)
+    const size = extent.length()
     camera.position.copy(center).addScaledVector(view, distance)
-    camera.near = Math.min(distance * 0.001, extent.length() * 0.002)
-    camera.far = Math.max(distance * 12, extent.length() * 3)
+    camera.near = Math.min(distance * 0.001, size * 0.002)
+    camera.far = Math.max(distance * 12, size * 3)
     camera.aspect = aspect
     camera.updateProjectionMatrix()
     camera.lookAt(center)
     return center
   }
-  const points = []
+  const right = new T.Vector3().crossVectors(camera.up, view).normalize()
+  const up = new T.Vector3().crossVectors(view, right)
+  const tan = Math.tan((camera.fov * Math.PI) / 360)
+  let left = Infinity,
+    rightEdge = -Infinity,
+    bottom = Infinity,
+    top = -Infinity
+  function include(x, y, z) {
+    const halfWidth = z * tan * aspect * 0.855
+    left = Math.min(left, x - halfWidth)
+    rightEdge = Math.max(rightEdge, x + halfWidth)
+    bottom = Math.min(bottom, y - z * tan * 0.735)
+    top = Math.max(top, y + z * tan * 0.807)
+  }
   const point = new T.Vector3()
   for (const mesh of tree.children) {
     const pos = mesh.geometry.attributes.position
     const stride = Math.max(1, Math.floor(pos.count / 14000))
     for (let i = 0; i < pos.count; i += stride) {
       point.fromBufferAttribute(pos, i).sub(center)
-      points.push(point.dot(right), point.dot(up), point.dot(view))
+      include(point.dot(right), point.dot(up), point.dot(view))
     }
   }
   if (figure) {
@@ -83,29 +94,12 @@ export function frame(tree, camera, aspect = 1, span = 0, figure) {
     const x = point.dot(right),
       y = point.dot(up),
       z = point.dot(view)
-    points.push(x - figure.scale.x / 2, y, z, x + figure.scale.x / 2, y + figure.scale.y, z)
+    include(x - figure.scale.x / 2, y, z)
+    include(x + figure.scale.x / 2, y + figure.scale.y, z)
   }
-  let cx = 0,
-    cy = 0,
-    distance = extent.length()
-  {
-    let left = Infinity,
-      rightEdge = -Infinity,
-      bottom = Infinity,
-      top = -Infinity
-    for (let i = 0; i < points.length; i += 3) {
-      const x = points[i],
-        y = points[i + 1],
-        z = points[i + 2]
-      left = Math.min(left, x - z * tan * aspect * 0.855)
-      rightEdge = Math.max(rightEdge, x + z * tan * aspect * 0.855)
-      bottom = Math.min(bottom, y - z * tan * 0.735)
-      top = Math.max(top, y + z * tan * 0.807)
-    }
-    cx = (left + rightEdge) / 2
-    distance = Math.max((rightEdge - left) / (1.71 * tan * aspect), (top - bottom) / (1.542 * tan))
-    cy = (top + bottom) / 2 - 0.036 * distance * tan
-  }
+  const cx = (left + rightEdge) / 2
+  const distance = Math.max((rightEdge - left) / (1.71 * tan * aspect), (top - bottom) / (1.542 * tan))
+  const cy = (top + bottom) / 2 - 0.036 * distance * tan
   center.addScaledVector(right, cx).addScaledVector(up, cy)
   camera.position.copy(center).addScaledVector(view, distance)
   camera.near = distance * 0.004
