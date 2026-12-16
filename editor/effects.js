@@ -149,5 +149,8 @@ export function modelEffects(renderer, scene, sun, redraw) {
     get active() {
       return ui.active
     },
+    get paused() {
+      return ui.paused
+    },
   }
 }

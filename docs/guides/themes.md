@@ -6,6 +6,8 @@ The editor remembers the choice in your browser when local storage is available.
 
 **Christmas** strings lights on pines, spruces, firs and other conifers at night. Use the bulb in the bottom toolbar to switch them off, or choose warm white, multicolour and twinkle in the theme picker. The lights appear only in the mesh view. Model, engine and PNG exports never include them.
 
+If snow is still, check **Falling snow** and **Animate model and theme effects** in the Christmas or First snow theme. The second switch is also available as **Effects → Play** in Mesh, even with no effect selected. Motion starts paused when your device requests reduced motion.
+
 ![A Blue Spruce with warm white lights in the Christmas theme](../images/christmas.webp)
 
 ![Midnight workspace with the theme picker open](../images/themes.webp)

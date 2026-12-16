@@ -77,7 +77,7 @@ export function setupThemes() {
   const treeLights = {
     on: storedLights[0] !== 'off',
     palette: storedLights.includes('colour') ? 'colour' : 'warm',
-    twinkle: storedLights.includes('twinkle') && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    twinkle: storedLights.includes('twinkle'),
   }
   const lightButton = document.getElementById('treeLights')
   const lightOptions = document.getElementById('treeLightOptions')

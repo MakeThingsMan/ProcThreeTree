@@ -2667,6 +2667,7 @@ function drawFestive() {
   if ($('stage').hasAttribute('data-lit') !== on) $('stage').toggleAttribute('data-lit', on)
   if (!on) return renderSpecimen()
   Object.assign(festiveLights.options, themes.treeLights)
+  if (effects.paused) festiveLights.options.twinkle = false
   return festiveLights.draw(tree, preview ?? tree, renderSpecimen)
 }
 function render(t, delta) {

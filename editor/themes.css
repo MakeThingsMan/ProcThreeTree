@@ -590,12 +590,10 @@
     opacity: 0.35;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  #snow::before,
-  #snow::after,
-  :root[data-theme='christmas'].festive body > header::after {
-    animation: none;
-  }
+:root.effectsPaused #snow::before,
+:root.effectsPaused #snow::after,
+:root.effectsPaused[data-theme='christmas'].festive body > header::after {
+  animation-play-state: paused;
 }
 /* Room for one more button on a phone. */
 @container stage (max-width: 440px) {
