@@ -492,12 +492,12 @@
   {
    "id": "library",
    "title": "Plant library",
-   "summary": "1,536 models by habitat, country and type.",
+   "summary": "1,538 models by habitat, country and type.",
    "pages": [
     {
      "path": "overview",
      "title": "Browse the library",
-     "description": "Find your way around 1,536 procedural trees, shrubs, flowers, crops, ferns and rocks.",
+     "description": "Find your way around 1,538 procedural trees, shrubs, flowers, crops, ferns and rocks.",
      "tags": [
       "beginner"
      ]

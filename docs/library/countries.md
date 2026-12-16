@@ -11,7 +11,7 @@ The first milestone sets a minimum for each country, counting a botanical preset
 3. Keep the seed fixed and compare **Geometry → High detail** and **Mobile · low poly**. Check the branching and open spaces between trees. To inspect an individual plant, return to the model and use **Shape → Field references**.
 4. To change country, clear the active tags before choosing the next group. Selecting a group filters the list. Choose a plant to change the viewport.
 
-The first ten country collections added 100 presets at IDs 993–1092. [Brazil](brazil.md) adds 128 more at IDs 1093–1220, with six biome filters and 15 habitat groups. [Madagascar](madagascar.md) adds 100 native plants at IDs 1221–1320 in 12 groups. [Ecuador](ecuador.md) adds 120 native plants at IDs 1321–1440 in 12 groups, with separate mainland and Galápagos filters. [Chile](#chile) adds three native trees at IDs 1441–1443. The full catalogue has 1,457 plant presets. Multiple countries can share a species, so adding the rows together would count some species several times. The increase in a row also includes existing models with newly verified ranges.
+The first ten country collections added 100 presets at IDs 993–1092. [Brazil](brazil.md) adds 128 more at IDs 1093–1220, with six biome filters and 15 habitat groups. [Madagascar](madagascar.md) adds 100 native plants at IDs 1221–1320 in 12 groups. [Ecuador](ecuador.md) adds 120 native plants at IDs 1321–1440 in 12 groups, with separate mainland and Galápagos filters. [Chile](#chile) adds three native trees at IDs 1441–1443. [Japan](#japan) adds Fuji Cherry and Longstalk Holly at IDs 1536–1537. Search **Japanese oak** for the six existing oak species native to Japan. The full catalogue has 1,459 plant presets. Multiple countries can share a species, so adding the rows together would count some species several times. The increase in a row also includes existing models with newly verified ranges.
 
 Use the country links to see the new renders. Click a total to open the filtered editor, or expand a reference table to compare one plant. The renders use the editor's Full profile. Photos informed the modelling choices and remain with the linked providers.
 
@@ -23,12 +23,12 @@ Four local export passes covered the first 100 additions, the 128 [Brazil additi
 
 | Collection | Starting count | Minimum | Current | Kew native | New models |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [United States](#united-states) | 213 | 300 | [321](https://samg-coder.github.io/ProcThreeTree/?collection=usa) | [318](https://samg-coder.github.io/ProcThreeTree/?collection=usa-native) | 26 |
-| [Canada](#canada) | 95 | 170 | [176](https://samg-coder.github.io/ProcThreeTree/?collection=canada) | [173](https://samg-coder.github.io/ProcThreeTree/?collection=canada-native) | 8 |
-| [Mexico](#mexico) | 49 | 155 | [219](https://samg-coder.github.io/ProcThreeTree/?collection=mexico) | [218](https://samg-coder.github.io/ProcThreeTree/?collection=mexico-native) | 8 |
+| [United States](#united-states) | 213 | 300 | [413](https://samg-coder.github.io/ProcThreeTree/?collection=usa) | [363](https://samg-coder.github.io/ProcThreeTree/?collection=usa-native) | 26 |
+| [Canada](#canada) | 95 | 170 | [266](https://samg-coder.github.io/ProcThreeTree/?collection=canada) | [216](https://samg-coder.github.io/ProcThreeTree/?collection=canada-native) | 8 |
+| [Mexico](#mexico) | 49 | 155 | [224](https://samg-coder.github.io/ProcThreeTree/?collection=mexico) | [223](https://samg-coder.github.io/ProcThreeTree/?collection=mexico-native) | 8 |
 | [Australia](#australia) | 116 | 145 | [153](https://samg-coder.github.io/ProcThreeTree/?collection=australia) | [142](https://samg-coder.github.io/ProcThreeTree/?collection=australia-native) | 10 |
-| [Japan](#japan) | 62 | 125 | [134](https://samg-coder.github.io/ProcThreeTree/?collection=japan) | [128](https://samg-coder.github.io/ProcThreeTree/?collection=japan-native) | 8 |
-| [China](#china) | 62 | 190 | [203](https://samg-coder.github.io/ProcThreeTree/?collection=china) | [200](https://samg-coder.github.io/ProcThreeTree/?collection=china-native) | 8 |
+| [Japan](#japan) | 62 | 125 | [136](https://samg-coder.github.io/ProcThreeTree/?collection=japan) | [130](https://samg-coder.github.io/ProcThreeTree/?collection=japan-native) | 10 |
+| [China](#china) | 62 | 190 | [204](https://samg-coder.github.io/ProcThreeTree/?collection=china) | [201](https://samg-coder.github.io/ProcThreeTree/?collection=china-native) | 8 |
 | [Colombia](#colombia) | 52 | 60 | [194](https://samg-coder.github.io/ProcThreeTree/?collection=colombia) | [193](https://samg-coder.github.io/ProcThreeTree/?collection=colombia-native) | 8 |
 | [India](#india) | 41 | 90 | [102](https://samg-coder.github.io/ProcThreeTree/?collection=india) | [97](https://samg-coder.github.io/ProcThreeTree/?collection=india-native) | 8 |
 | [South Africa](#south-africa) | 40 | 75 | [94](https://samg-coder.github.io/ProcThreeTree/?collection=south-africa) | [93](https://samg-coder.github.io/ProcThreeTree/?collection=south-africa-native) | 8 |
@@ -148,12 +148,12 @@ Four local export passes covered the first 100 additions, the 128 [Brazil additi
 
 ## Japan
 
-[Mountain forest (4)](https://samg-coder.github.io/ProcThreeTree/?collection=japan-mountain-forest&species=Japanese+Hemlock) · [Woodland edge (4)](https://samg-coder.github.io/ProcThreeTree/?collection=japan-woodland-edge&species=Japanese+Rose)
+[Mountain forest (4)](https://samg-coder.github.io/ProcThreeTree/?collection=japan-mountain-forest&species=Japanese+Hemlock) · [Woodland edge (4)](https://samg-coder.github.io/ProcThreeTree/?collection=japan-woodland-edge&species=Japanese+Rose) · [Mountain woodland (2)](https://samg-coder.github.io/ProcThreeTree/?collection=japan-mountain-woodland&species=Fuji+Cherry)
 
 ![Japan additions at Full detail](../images/country-japan.webp)
 
 <details>
-<summary>Open the 8 models and their references</summary>
+<summary>Open the 10 models and their references</summary>
 
 | Model | Botanical name and native range | Reference | What to compare |
 | --- | --- | --- | --- |
@@ -165,6 +165,8 @@ Four local export passes covered the first 100 additions, the 128 [Brazil additi
 | [Japanese Gentian](https://samg-coder.github.io/ProcThreeTree/?collection=japan-woodland-edge&species=Japanese+Gentian) | [*Gentiana scabra*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:368876-1) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Gentiana_scabra) | Look for opposite lance-shaped leaves and upright clusters of five-lobed blue trumpets with pale throats. |
 | [Japanese Primrose](https://samg-coder.github.io/ProcThreeTree/?collection=japan-woodland-edge&species=Japanese+Primrose) | [*Primula japonica*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:702109-1) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Primula_japonica) | Trace the bare stalk from the broad basal rosette to three separately spaced rings of pink flowers. |
 | [Japanese Silver Sedge](https://samg-coder.github.io/ProcThreeTree/?collection=japan-woodland-edge&species=Japanese+Silver+Sedge) | [*Carex morrowii*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:301072-1) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Carex_morrowii) | Compare the dark arching blades and the short pale narrow spikes rising from the centre of the tussock. |
+| [Fuji Cherry](https://samg-coder.github.io/ProcThreeTree/?collection=japan-mountain-woodland&species=Fuji+Cherry) | [*Prunus incisa*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:927362-1) | [Cardiff Parks](https://www.cardiffparks.org.uk/trees/bute/prunus-incisa.php) | Compare the low spreading forks, horizontal lenticels, sharply double-toothed leaves and five pale petals opening with the young foliage. |
+| [Longstalk Holly](https://samg-coder.github.io/ProcThreeTree/?collection=japan-mountain-woodland&species=Longstalk+Holly) | [*Ilex pedunculosa*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:83618-1) | [NC State Extension](https://plants.ces.ncsu.edu/plants/ilex-pedunculosa/) | Look for smooth grey-brown bark, glossy spineless leaves with softly waved edges and solitary red fruits hanging on long slender stalks on female trees. |
 
 </details>
 

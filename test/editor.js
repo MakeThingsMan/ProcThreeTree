@@ -40,8 +40,8 @@ window.addEventListener('load', async () => {
   // Request each one explicitly so we still validate every embedded WebP.
   for (const img of thumbnails) img.loading = 'eager'
   await Promise.all(thumbnails.map((img) => img.decode()))
-  check(thumbnails.length === 1536, 'Missing thumbnails')
-  check(new Set(thumbnails.map((img) => img.src)).size === 1536, 'Duplicate thumbnails')
+  check(thumbnails.length === 1538, 'Missing thumbnails')
+  check(new Set(thumbnails.map((img) => img.src)).size === 1538, 'Duplicate thumbnails')
   const idle = async () => {
     while (!el('busy').hidden) await new Promise(requestAnimationFrame)
   }
@@ -133,7 +133,7 @@ window.addEventListener('load', async () => {
         Date.parse(card.querySelector('.' + key + ' time').dateTime),
       )
       check(
-        dates.length === 1536 &&
+        dates.length === 1538 &&
           dates.every(
             (n, i) => Number.isFinite(n) && (!i || (desc ? n <= dates[i - 1] : n >= dates[i - 1])),
           ) &&
@@ -168,7 +168,7 @@ window.addEventListener('load', async () => {
     Number(card.querySelector('.mobile').textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1536 &&
+    mobileCounts.length === 1538 &&
       mobileCounts.every((n, i) => n > 0 && (!i || n >= mobileCounts[i - 1])),
     'Mobile stats',
   )
@@ -483,10 +483,10 @@ window.addEventListener('load', async () => {
   choose('addTag', 'australia')
   check(+el('count').textContent === 0, 'Conflicting tags should give an empty result')
   document.querySelector('#activeTags .clearFilters').click()
-  check(+el('count').textContent === 1536, 'Clear filters')
+  check(+el('count').textContent === 1538, 'Clear filters')
   choose('sortSpecies', 'default')
   el('specimenTags').firstElementChild.click()
-  check(+el('count').textContent < 1536, 'Specimen tags inactive')
+  check(+el('count').textContent < 1538, 'Specimen tags inactive')
   el('activeTags').firstElementChild.click()
   for (const [id, total] of [
     ['countryOptions', 14],
@@ -494,7 +494,7 @@ window.addEventListener('load', async () => {
     ['brazilBiomeOptions', 6],
     ['madagascarOptions', 2],
     ['ecuadorOptions', 2],
-    ['countryPaletteOptions', 68],
+    ['countryPaletteOptions', 69],
   ]) {
     const options = Array.from(el(id).children)
     check(options.length === total, id)
@@ -517,6 +517,7 @@ window.addEventListener('load', async () => {
     ['brazil-amazon', ['Amazon Water Lily', 'Red Angelim', 'Walking Palm'], 130],
     ['brazil-caatinga', ['Licuri Palm', 'Mandacaru', 'Umbu Tree'], 84],
     ['colombia-forest', ['Quindío Wax Palm', 'Andean Oak', 'Polylepis']],
+    ['japan-mountain-woodland', ['Fuji Cherry', 'Longstalk Holly']],
     [
       'japan-woodland-edge',
       ['Japanese Rose', 'Japanese Gentian', 'Japanese Primrose', 'Japanese Silver Sedge'],
@@ -736,7 +737,7 @@ window.addEventListener('load', async () => {
   document.querySelector('#activeTags .clearFilters').click()
   choose('plantKind', 'tree')
   choose('plantVariant', 'storm')
-  check(+el('count').textContent === 691, 'Tree conditions')
+  check(+el('count').textContent === 693, 'Tree conditions')
   el('trees').firstElementChild.click()
   await idle()
   el('save').click()

@@ -331,6 +331,13 @@ export function foliageProfile(p) {
         ? species
         : familySources[shape]
   const profile = { ...foliageProfiles[donor] }
+  // Bloom profiles share an atlas layout, not the host's flowers or fruit.
+  if (donor !== species && shape === 'bloom' && presets[species]?.shape === 'bloom') {
+    const host = foliageProfiles[species]
+    profile.axillary = host?.axillary
+    profile.bloom = host?.bloom
+    profile.bloomScale = host?.bloomScale
+  }
   const native = donor === species || p.leafSource === donor
   const gum = native && shape === 'lance' ? eucalypts[donor] : null
   if (gum) profile.adultLength = gum.adultLength

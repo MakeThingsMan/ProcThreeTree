@@ -1,3 +1,15 @@
+# TreeGen Studio 2.17.1
+
+[Open Japan · Mountain woodland](https://samg-coder.github.io/ProcThreeTree/?collection=japan-mountain-woodland&species=Fuji+Cherry&v=2.17.1) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.1/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.1/TreeGen-Engines.zip)
+
+## Japan’s mountain woodlands
+
+- [Fuji Cherry](https://samg-coder.github.io/ProcThreeTree/?species=Fuji+Cherry&focus=bloom&v=2.17.1) (*Prunus incisa*) has low spreading forks, toothed leaves and pale five-petalled blossoms.
+- [Longstalk Holly](https://samg-coder.github.io/ProcThreeTree/?species=Longstalk+Holly&focus=fruit&v=2.17.1) (*Ilex pedunculosa*) has glossy evergreen leaves and red fruit on long, slender stalks. Adjust fruit size and frequency in the foliage controls.
+- Search **Japanese oak** to find the six existing Japanese *Quercus* species. The library now has 693 trees and 1,538 models, with existing IDs unchanged.
+
+[Changes since 2.17.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.17.0...v2.17.1) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.1/SHA256SUMS)
+
 # TreeGen Studio 2.17.0
 
 [Open Mesh Paint](https://samg-coder.github.io/ProcThreeTree/?view=paint&v=2.17.0) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.0/TreeGen-Engines.zip)

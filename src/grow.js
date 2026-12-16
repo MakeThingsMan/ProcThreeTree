@@ -1269,10 +1269,17 @@ function growBase(recipe) {
       mixedFlowers || plumes || axillary ? (blossom ? 2 + flowerTile : leaves % 2) : leaves % 4
     if (canes) variant = blossom ? 2 : leaves % 2
     if (bloom && !bush && !axillary && !canes) {
-      const flower = leafRand() < (p.season && p.species === 'Pagoda Dogwood' ?
-        .45 * Math.max(p.season.flowerOpen, p.season.seedFrac) : (profile.bloom ?? 0.7))
+      // Size-changing blossoms must not reshuffle leaf sites when hidden.
+      const chance = p.season && p.species === 'Pagoda Dogwood'
+        ? 0.45 * Math.max(p.season.flowerOpen, p.season.seedFrac)
+        : (profile.bloom ?? 0.7)
+      const roll = profile.bloomScale ? organRand() : leafRand()
+      const flower = reproductive && roll < chance
       variant = (flower ? 2 : 0) + (leaves % 2)
-      if (flower) w = 0.52
+      if (flower) {
+        w = 0.52
+        size *= profile.bloomScale ?? 1
+      }
       if (flower && cymes) {
         variant %= 2
         w = width
@@ -1477,10 +1484,12 @@ function growBase(recipe) {
         (1 + j() * 0.31) *
         (spruce || pine ? 1.36 : 1)
       blade(sprayBase, axis, across, size, cluster, localTint)
-      // Solitary axillary flowers share a node with the upper leaves.
+      // Solitary axillary flowers or fruit share a node with the upper leaves.
       // Keep the leaf pair intact and sample only once per node.
       if (axillary && reproductive && i % group === 0 && t > 0.46 && organRand() < p.organDensity) {
-        const facing = axis.clone().addScaledVector(tangent, 0.68).addScaledVector(up, 0.34).normalize()
+        const facing = axillary === 'longstalk'
+          ? axis.clone().multiplyScalar(0.27).sub(up).normalize()
+          : axis.clone().addScaledVector(tangent, 0.68).addScaledVector(up, 0.34).normalize()
         const side = across.clone().addScaledVector(facing, -across.dot(facing)).normalize()
         blade(sprayBase, facing, side, size * p.organSize, cluster, localTint, 0.5, true)
       }

@@ -107,7 +107,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     const center = offset(base, dir, len * (fan ? 0.48 : 0.52))
     // View a corolla through the open end. A side view reveals the length
     // of a firebush style, a wattle raceme or a fruit's supporting stem.
-    const lateral = fruit || ['firebush', 'wattle', 'raceme', 'silk'].includes(p.shape)
+    const lateral = fruit || organRecipe.shape === 'longstalk' || ['firebush', 'wattle', 'raceme', 'silk'].includes(p.shape)
     const direction = organ
       ? axis
           .clone()

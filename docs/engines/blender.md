@@ -2,7 +2,7 @@
 
 Tested with Blender 5.2.1. The add-on imports editable meshes. [Watch the recording (0:40)](https://youtu.be/q_VGgTOiThQ)
 
-1. In Preferences → Add-ons, use **Install from Disk** and select `plugins/blender/treegen.py` from the [engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.0/TreeGen-Engines.zip). Enable TreeGen Studio.
+1. In Preferences → Add-ons, use **Install from Disk** and select `plugins/blender/treegen.py` from the [engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.1/TreeGen-Engines.zip). Enable TreeGen Studio.
 2. Use **File → Import → TreeGen** to load `Oak.treegen` or `Oak.ptt`. For a full mesh, import `OakNanite.treegen`.
 3. Expand the tree root in the Outliner. Inspect the bark and leaf materials, UVs and **Tree tint**. Lower mesh levels start hidden. Save as a `.blend`.
 

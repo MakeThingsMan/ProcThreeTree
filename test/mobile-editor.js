@@ -68,7 +68,7 @@ window.addEventListener('load', async () => {
   check(
     el('sortSpecies').value === 'updated' &&
       (await libraryCards((card) => card.querySelectorAll('time').length)).filter((n) => n === 2)
-        .length === 1536,
+        .length === 1538,
     'Mobile date sort',
   )
   el('sortSpecies').value = 'mobile-desc'
@@ -77,7 +77,7 @@ window.addEventListener('load', async () => {
     Number(card.querySelector('.mobile').textContent.replace(/\D/g, '')),
   )
   check(
-    mobileCounts.length === 1536 &&
+    mobileCounts.length === 1538 &&
       mobileCounts[0] > mobileCounts.at(-1) &&
       mobileCounts.every((n, i) => n > 0 && (!i || n <= mobileCounts[i - 1])),
     'Mobile sort',
