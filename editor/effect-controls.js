@@ -68,12 +68,14 @@ export function effectControls(uniforms, redraw) {
     sky = $('effectSky'),
     peek = $('effectPeek')
   const motion = $('effectMotion'),
+    themeMotion = $('themeMotion'),
     split = $('effectSplit'),
     clear = $('effectClear')
   let original = false,
     divided = false,
     percent = 50
-  let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let playing = !reduced.matches
   const groups = effectRows.map(([label, options, icons], row) => {
     const section = document.createElement('section')
     section.className = 'effectGroup'
@@ -154,9 +156,11 @@ export function effectControls(uniforms, redraw) {
     count.hidden = !names.length
     count.textContent = names.length
     motion.innerHTML = playing ? svg('Pause') + ' Pause' : svg('Play') + ' Play'
-    motion.title = playing ? 'Pause effect motion' : 'Play effect motion'
+    motion.title = (playing ? 'Pause' : 'Play') + ' model and theme effects'
+    themeMotion.checked = playing
+    document.documentElement.classList.toggle('effectsPaused', !playing)
     split.setAttribute('aria-pressed', String(divided))
-    clear.disabled = motion.disabled = split.disabled = !names.length
+    clear.disabled = split.disabled = !names.length
     sky.hidden = !visible
     divider.hidden = !visible || !divided
     sky.dataset.season = groups[0].name || ''
@@ -183,10 +187,13 @@ export function effectControls(uniforms, redraw) {
     percent = 50
     refresh()
   }
-  motion.onclick = () => {
-    playing = !playing
-    refresh()
+  function setPlaying(value) {
+    playing = value
+    refresh(false)
   }
+  motion.onclick = () => setPlaying(!playing)
+  themeMotion.onchange = () => setPlaying(themeMotion.checked)
+  reduced.addEventListener('change', () => setPlaying(!reduced.matches))
   split.onclick = () => {
     divided = !divided
     refresh()

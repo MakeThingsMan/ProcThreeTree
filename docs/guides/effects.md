@@ -10,7 +10,9 @@ Open [**Effects**](https://samg-coder.github.io/ProcThreeTree/?view=effects) bes
 | Environment | Rain, Snow, Mist, Moss | Wet highlights and puddles, powder on upward surfaces, fog close to the ground and moss on sheltered bark or stone. |
 | Damage | Drought, Insects, Storm, Fire | Drying leaves, bite holes, windward foliage loss and soot with glowing cracks. Use **Inspect foliage** for a closer look at insect damage. |
 
-Choose one tile per row. Move its slider to adjust strength. Select the same tile again to remove that layer. The eye button shows the original without clearing the test. **Pause** freezes effect motion while you inspect a detail. Motion starts paused if your device requests reduced motion. Use the arrow keys on the split handle to move it or press **Escape** there to return to a single view. **Clear** removes all three layers.
+Choose one tile per row. Move its slider to adjust strength. Select the same tile again to remove that layer. The eye button shows the original without clearing the test. Use the arrow keys on the split handle to move it or press **Escape** there to return to a single view. **Clear** removes all three layers.
+
+**Play** and **Pause** control model effects, seasonal snowfall and twinkling lights, even without a selected layer. Motion starts paused if your device requests reduced motion. Wind and turntable rotation have their own toolbar buttons.
 
 [Export → Sprite & sheet](sprites.md) can bake the selected layers into the sprite. Effects leave the recipe, project link, undo history, mesh, PBR maps, viewport PNG and impostor atlas unchanged. Reloading clears the test. For a condition stored in the recipe, choose **Shape → Growth form**.
 
