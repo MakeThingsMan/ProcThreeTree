@@ -26,6 +26,12 @@ async function run() {
   check(animations[0]?.name === 'Wind' && animations[0].tracks.length === 63, 'Wind clip')
   const meshes = model.children.filter((m) => m.isSkinnedMesh)
   check(meshes.length === 2 && meshes.every((m) => m.skeleton.bones.length === 64), 'Reloaded skins')
+  check(
+    meshes
+      .find((m) => m.name === 'bark')
+      .geometry.attributes._joint?.array.some((v, i) => i % 3 === 2 && v > 0),
+    'Missing projected bark data in skinned GLB',
+  )
   const { skeleton } = meshes[0]
   check(meshes[1].skeleton.bones[1] === skeleton.bones[1], 'Detached foliage')
   const mixer = new T.AnimationMixer(model)

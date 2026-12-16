@@ -2,11 +2,11 @@
 // Filter unscaled alpha, then correct each atlas quadrant independently so
 // a dense flower head cannot hide a fine leaf on a neighbouring tile.
 const cutoff = Math.ceil(255 * 0.43)
-const linear = Float32Array.from({ length: 256 }, (_, i) => {
+export const linear = Float32Array.from({ length: 256 }, (_, i) => {
   const x = i / 255
   return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
 })
-const srgb = Uint8Array.from({ length: 4097 }, (_, i) => {
+export const srgb = Uint8Array.from({ length: 4097 }, (_, i) => {
   const x = i / 4096
   return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055))
 })
