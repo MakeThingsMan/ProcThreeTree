@@ -21,7 +21,7 @@ The dialog creates a static replacement canopy. It omits flower and fruit cards 
 | Field | Meaning |
 | --- | --- |
 | `id` | Integer slot in the original growth sequence. Match by ID across mesh levels of the same generated tree. Array positions can change. |
-| `kind` | `leaf` for a blade, fan or leaflet and `shoot` for a conifer spray. The JavaScript option `includeOrgans: true` also returns `organ` for flower and fruit attachments. |
+| `kind` | `leaf` for a blade, fan or leaflet and `shoot` for a conifer or gum spray. The JavaScript option `includeOrgans: true` also returns `organ` for flower and fruit attachments. |
 | `position` | Base `[x, y, z]` in tree-local metres, in the rest pose. Apply the tree's world matrix once when placing in world space. |
 | `quaternion` | Unit rotation `[x, y, z, w]` from the blade frame to tree space. Local +Y points along the growth direction, X spans the width and +Z is the face normal. |
 | `size` | Nominal `[width, length]` in metres before bending. Scale a unit blade by `[width, length, length]`. |
