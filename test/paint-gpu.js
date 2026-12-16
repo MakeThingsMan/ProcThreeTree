@@ -5,6 +5,7 @@ import { createTree } from '../src/index.js'
 import { glb, obj, textures, lodBundle } from '../editor/export.js'
 import { strFromU8, unzipSync } from 'fflate'
 import { frame, lights } from '../editor/studio.js'
+import { snapshot } from '../editor/compare.js'
 import { capture, paintSurface } from '../editor/paint/projection.js'
 import { sheet, size, savePaint } from '../editor/paint/sheets.js'
 import { stroke } from '../editor/paint/brush.js'
@@ -70,6 +71,10 @@ async function run() {
   const live = render(tree)
   await post('paint-live', renderer.domElement.toDataURL())
   tree.recipe.paint = savePaint(layers, true, tiles)
+  const pinned = snapshot(tree)
+  surface.sync([])
+  check(JSON.stringify(render(pinned)) === JSON.stringify(live), 'Pinned projection changed')
+  pinned.dispose()
   surface.restore(tree.recipe.paint)
   check(JSON.stringify(render(tree)) === JSON.stringify(live), 'Changed after recipe reload')
   const before = performance.now()
