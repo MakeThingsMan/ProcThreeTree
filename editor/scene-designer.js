@@ -634,12 +634,18 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     else historyChanged()
   }
   function bounds(e) {
-    if (e.kind) return new T.Box3().setFromCenterAndSize(new T.Vector3(...e.position),new T.Vector3(...e.scale))
-    const model = modelByEntity.get(e.id)
-    const height = (e.override ?? scene.prefabs.find((p) => p.id === e.prefab)?.recipe)?.height ?? 12
-    const box = model?.bounds.clone() ?? new T.Box3(new T.Vector3(-height / 4, 0, -height / 4), new T.Vector3(height / 4, height, height / 4))
-    const object = new T.Object3D()
+    return writeBounds(e, new T.Box3(), new T.Object3D())
+  }
+  function writeBounds(e, box, object) {
     setTransform(object, e)
+    if (e.kind) return box.setFromCenterAndSize(object.position, object.scale)
+    const model = modelByEntity.get(e.id)
+    if (model) box.copy(model.bounds)
+    else {
+      const height = (e.override ?? scene.prefabs.find((p) => p.id === e.prefab)?.recipe)?.height ?? 12
+      box.min.set(-height / 4, 0, -height / 4)
+      box.max.set(height / 4, height, height / 4)
+    }
     object.updateMatrix()
     return box.applyMatrix4(object.matrix)
   }
@@ -684,12 +690,14 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     const foot = centre.clone().setY(box.min.y)
     return ray.ray.distanceSqToSegment(foot, centre, at) < Math.max(0.25, half.y * 0.07) ** 2
   }
-  function pick() {
+  function pick(any = false) {
     let hit, distance = Infinity
-    const at = new T.Vector3()
+    // Hover only needs the first hit. Reuse the transform and bounds across the whole planting.
+    const at = new T.Vector3(), box = new T.Box3(), object = new T.Object3D()
     for (const e of allItems()) {
-      if (e.hidden || !ray.ray.intersectBox(bounds(e), at)) continue
-      if (e.prefab && modelByEntity.get(e.id)?.recipe && !hitsTree(bounds(e), at)) continue
+      if (e.hidden || !ray.ray.intersectBox(writeBounds(e, box, object), at)) continue
+      if (e.prefab && modelByEntity.get(e.id)?.recipe && !hitsTree(box, at)) continue
+      if (any) return e
       const d = ray.ray.origin.distanceToSquared(at)
       if (d < distance) { hit = e; distance = d }
     }
@@ -798,10 +806,12 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       painter.move(Math.max(Math.abs(pointer.x), Math.abs(pointer.y)) > 1 ? null : hitGround())
       return
     }
-    if (editable() && !gesture && !e.buttons && !hand && !e.altKey && armed().length) {
+    if (editable() && !gesture && !e.buttons && !hand && armed().length) {
+      if (e.altKey || e.shiftKey || e.ctrlKey || e.metaKey) return showLanding(null)
       if (!clickChoice) nextChoice()
       point(e)
-      showLanding(hitGround())
+      const ground = hitGround()
+      showLanding(ground && !pick(true) ? ground : null)
     }
     if (!gesture || !active) return
     const { x, y, hit, ground, shift, keep } = gesture

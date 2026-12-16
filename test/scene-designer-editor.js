@@ -133,6 +133,18 @@ window.addEventListener('load', async () => {
     await until(() => !preview(), 'Preview survived final build')
     check(world.getObjectByName('Forest').children.some(mesh => mesh.geometry === warmGeometry),
       'Drop regenerated the preview tree')
+    cards.querySelector('[data-species="English Oak"]').click()
+    const hover = (dx, shiftKey = false) => canvas.dispatchEvent(new PointerEvent('pointermove',
+      { clientX: x + dx, clientY: y, shiftKey }))
+    hover(110)
+    check(preview()?.visible, 'No click preview on open ground')
+    hover(110, true)
+    check(!preview()?.visible, 'Planting preview during multi-select')
+    hover(0)
+    check(!preview()?.visible, 'Planting preview over an existing tree')
+    pointer('pointerdown', x, y)
+    pointer('pointerup', x, y)
+    check(!preview() && (await save()).entities.length === 1, 'Click on existing tree planted a duplicate')
     check(el('sceneEnvironment').hidden && el('sceneContext').hidden, 'Tree inspector shows global controls')
     el('sceneRoot').click()
     check(!el('sceneEnvironment').hidden && el('sceneContext').hidden && el('sceneTransform').hidden,
