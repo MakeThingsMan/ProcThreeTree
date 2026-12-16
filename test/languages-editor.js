@@ -62,6 +62,13 @@ window.addEventListener('load', async () => {
     ['ko-KR', '메시', '언어'],
     ['it-IT', 'Mesh', 'Lingua'],
     ['pl-PL', 'Siatka', 'Język'],
+    ['fil-PH', 'Mesh', 'Wika'],
+    ['hi-IN', 'मेश', 'भाषा'],
+    ['id-ID', 'Mesh', 'Bahasa'],
+    ['vi-VN', 'Lưới', 'Ngôn ngữ'],
+    ['bn-IN', 'মেশ', 'ভাষা'],
+    ['ru-RU', 'Сетка', 'Язык'],
+    ['uk-UA', 'Сітка', 'Мова'],
     ['en-US', 'Mesh', 'Language'],
   ]) {
     await select(locale)

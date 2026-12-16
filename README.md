@@ -32,10 +32,13 @@ Every tree comes from a recipe, so you can change its height, age, branches, bar
 
 ## Start here
 
-Studio follows your browser language. Choose **Workspace → Settings → Language** to override it
-on this device or select **Automatic** to follow the browser again. English, Spanish, Simplified
-Chinese, Japanese and German are included offline. Library searches still use the original
-names, scientific names and tags, even when a different name is displayed.
+Studio follows your browser language. Open **Settings → Language** in either workspace and
+choose **Save settings** to remember a language in this browser. Choose **Automatic** to follow
+the browser again. Library searches still use original names, scientific names and tags.
+
+The offline edition includes English, Spanish, Simplified Chinese, Japanese, German, Brazilian
+Portuguese, French, Korean, Italian, Polish, Filipino (Tagalog), Hindi, Indonesian, Vietnamese,
+Bengali, Russian and Ukrainian. The same Bengali pack works for India and Bangladesh.
 
 1. [Export your first tree](docs/tutorials/first-tree.md)
 2. [Build your first scene](docs/tutorials/first-scene.md)

@@ -23,9 +23,14 @@ test('language negotiation accepts browser preferences, country and locale overr
   assert.equal(culture(['nl-NL', 'es-MX', 'ja']), 'es-ES')
   for (const locale of languages) {
     const [language, country] = locale.split('-')
+    assert.equal(culture(locale), locale)
     assert.equal(culture(language), locale)
-    assert.equal(culture('nl', country), locale)
+    assert.equal(culture('nl', country), country === 'IN' ? 'hi-IN' : locale)
   }
+  assert.equal(culture(['tl-PH', 'en-US']), 'fil-PH')
+  assert.equal(culture('hi-IN', 'bn-IN'), 'bn-IN')
+  assert.equal(culture('bn-BD'), 'bn-IN')
+  assert.equal(culture('en', 'BD'), 'bn-IN')
   assert.equal(culture('pt-PT'), 'pt-BR')
   assert.equal(culture('zh-Hans-SG'), 'zh-CN')
   assert.equal(culture('de_AT'), 'de-DE')

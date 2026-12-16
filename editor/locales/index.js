@@ -8,6 +8,13 @@ import french from './fr-FR.json' with { type: 'json' }
 import korean from './ko-KR.json' with { type: 'json' }
 import italian from './it-IT.json' with { type: 'json' }
 import polish from './pl-PL.json' with { type: 'json' }
+import filipino from './fil-PH.json' with { type: 'json' }
+import hindi from './hi-IN.json' with { type: 'json' }
+import indonesian from './id-ID.json' with { type: 'json' }
+import vietnamese from './vi-VN.json' with { type: 'json' }
+import bengali from './bn-IN.json' with { type: 'json' }
+import russian from './ru-RU.json' with { type: 'json' }
+import ukrainian from './uk-UA.json' with { type: 'json' }
 
 const packs = {
   'en-US': english,
@@ -20,9 +27,21 @@ const packs = {
   'ko-KR': korean,
   'it-IT': italian,
   'pl-PL': polish,
+  'fil-PH': filipino,
+  'hi-IN': hindi,
+  'id-ID': indonesian,
+  'vi-VN': vietnamese,
+  'bn-IN': bengali,
+  'ru-RU': russian,
+  'uk-UA': ukrainian,
 }
 export const languages = Object.keys(packs)
-const countries = Object.fromEntries(languages.map((id) => [id.split('-')[1].toLowerCase(), id]))
+const countries = {
+  ...Object.fromEntries(languages.map((id) => [id.split('-')[1].toLowerCase(), id])),
+  // A country-only override needs a default even when two packs share a region.
+  in: 'hi-IN',
+  bd: 'bn-IN',
+}
 export function culture(
   preferred = globalThis.navigator?.languages ?? globalThis.navigator?.language,
   override = 'auto',
@@ -31,6 +50,7 @@ export function culture(
   if (Object.hasOwn(countries, country)) return countries[country]
   for (const locale of [override, ...[preferred].flat()]) {
     const language = String(locale).split(/[-_]/)[0].toLowerCase()
+    if (language === 'tl') return 'fil-PH'
     const match = languages.find((id) => id.startsWith(language + '-'))
     if (match) return match
   }

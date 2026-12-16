@@ -16,6 +16,8 @@ const licenses = [
   'fflate',
   '@comfyorg/fbx-exporter-three',
   '@fontsource-variable/inter',
+  '@fontsource-variable/noto-sans-devanagari',
+  '@fontsource-variable/noto-sans-bengali',
   '@fontsource/ibm-plex-mono',
 ]
   .map((name) => name + '\n' + read('node_modules/' + name + '/LICENSE'))
