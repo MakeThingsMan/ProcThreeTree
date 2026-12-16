@@ -62,11 +62,84 @@ def surface(name, maps=True, leaf=False):
             mat.set_editor_property("opacity_mask_clip_value", 0.43)
             graph.connect_material_property(color, "A", ue.MaterialProperty.MP_OPACITY_MASK)
             graph.connect_material_property(tint, "", ue.MaterialProperty.MP_SUBSURFACE_COLOR)
+            if any(item.get("wind") for item in data["items"]):
+                flutter(mat)
     graph.recompile_material(mat)
     return mat
 
 
 defaults, surfaces, breeze = {}, {}, {}
+
+
+def wind_fields():
+    # TreeGroveLogic writes the visible wind zones here each frame.
+    names = ["State"] + [kind + str(i) for kind in ("Zone", "Gust") for i in range(8)]
+    if not breeze:
+        fields = tools.create_asset("GrassWind", base + "/Materials", ue.MaterialParameterCollection,
+                                    ue.MaterialParameterCollectionFactoryNew())
+        values = []
+        for name in names:
+            entry = ue.CollectionVectorParameter()
+            entry.set_editor_property("parameter_name", name)
+            entry.set_editor_property("default_value", ue.LinearColor(0, 0, 0, 0))
+            values.append(entry)
+        fields.set_editor_property("vector_parameters", values)
+        breeze["collection"] = fields
+    return names, breeze["collection"]
+
+
+def flutter(mat):
+    """Studio's leaf flutter. UV1 holds weight and phase, UV2 flexibility and length in metres."""
+    mat.set_editor_property("max_world_position_offset_displacement", 60.0)
+    names, fields = wind_fields()
+
+    def node(kind, y, **values):
+        item = graph.create_material_expression(mat, kind, -900, y)
+        for field, value in values.items():
+            item.set_editor_property(field, value)
+        return item
+
+    origin = node(ue.MaterialExpressionObjectPositionWS, 1500)
+    pins = {"Blade": node(ue.MaterialExpressionTextureCoordinate, 1300, coordinate_index=1),
+            "Build": node(ue.MaterialExpressionTextureCoordinate, 1400, coordinate_index=2),
+            "Origin": origin,
+            "Up": node(ue.MaterialExpressionVertexNormalWS, 1600)}
+    for i, name in enumerate(names):
+        pins[name] = node(ue.MaterialExpressionCollectionParameter, 1700 + 80 * i,
+                          collection=fields, parameter_name=name)
+    item = graph.create_material_expression(mat, ue.MaterialExpressionCustom, -400, 1400)
+    item.set_editor_property("output_type", ue.CustomMaterialOutputType.CMOT_FLOAT3)
+    entries = []
+    for pin in pins:
+        entry = ue.CustomInput()
+        entry.set_editor_property("input_name", pin)
+        entries.append(entry)
+    item.set_editor_property("inputs", entries)
+    item.set_editor_property("code", """float4 zones[8] = {%s};
+float4 gusts[8] = {%s};
+float3 site = Origin.xzy / 100;
+float offset = site.x * .17 + site.z * .11, loose = 0;
+float2 flow = 0;
+for (int i = 0; i < 8 && i < State.y; i++) {
+    float4 zone = zones[i], gust = gusts[i];
+    float force = zone.w > 0 ? 1 - smoothstep(0, zone.w, distance(zone.xyz, site)) : 1;
+    force *= 1 + .24 * sin(State.x * gust.w + offset);
+    flow += gust.xy * force;
+    loose += gust.z * length(gust.xy) * force;
+}
+float speed = length(flow);
+if (speed < .00001) return 0;
+float phase = 6.283185 * Blade.y + offset, turn = State.x * (8 + Build.x * 7);
+float tip = Blade.x * Blade.x * Build.y * min(2, speed) * min(2, loose / speed) * (.055 + .13 * Build.x);
+float wave = sin(turn + phase) + .34 * sin(turn * 1.71 + 2.71 * phase);
+float2 way = flow / speed;
+float gusting = .78 + .27 * sin(State.x * 1.72 + offset);
+return 100 * tip * gusting * (Up * wave + float3(way, .35) * .48 * cos(turn + phase));"""
+                             % tuple(", ".join(kind + str(i) for i in range(8)) for kind in ("Zone", "Gust")))
+    for pin, source in pins.items():
+        if not graph.connect_material_expressions(source, "", item, pin):
+            raise RuntimeError("Could not connect leaf " + pin)
+    graph.connect_material_property(item, "", ue.MaterialProperty.MP_WORLD_POSITION_OFFSET)
 
 
 def meadow():
@@ -135,18 +208,7 @@ return lerp(albedo, soil * lerp(.62, 1.02, rise), .34 * away);""", 0,
             (node(ue.MaterialExpressionConstant, 1300, r=0.0), "", ue.MaterialProperty.MP_SPECULAR)):
         graph.connect_material_property(source, output, target)
     if any(item.get("wind") for item in data["items"]):
-        # TreeGroveLogic writes the visible wind zones here each frame.
-        names = ["State"] + [kind + str(i) for kind in ("Zone", "Gust") for i in range(8)]
-        fields = tools.create_asset("GrassWind", base + "/Materials", ue.MaterialParameterCollection,
-                                    ue.MaterialParameterCollectionFactoryNew())
-        values = []
-        for name in names:
-            entry = ue.CollectionVectorParameter()
-            entry.set_editor_property("parameter_name", name)
-            entry.set_editor_property("default_value", ue.LinearColor(0, 0, 0, 0))
-            values.append(entry)
-        fields.set_editor_property("vector_parameters", values)
-        breeze["collection"] = fields
+        names, fields = wind_fields()
         pins = {"Here": (here, ""), "Bend": (bend, "")}
         for i, name in enumerate(names):
             pins[name] = (node(ue.MaterialExpressionCollectionParameter, 1400 + 80 * i,

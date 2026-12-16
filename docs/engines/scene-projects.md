@@ -29,7 +29,7 @@ To add a scene to an existing project, use the importer inside the archive. Its 
 
 ## Lighting, wind and limits
 
-Native exports share static GLB meshes at the chosen quality. Game targets approximate wind by swaying trees, not leaves. Light levels are converted for each engine, and each project opens with its better lighting on: Lumen and Nanite in Unreal, SDFGI with SSIL in Godot, Cycles in Blender, and Forward+ with ambient occlusion in Unity URP. Baked terrain lighting and live shader graphs do not transfer. Unreal needs a material hookup for leaf tint and C++ for runtime LOD switching. See the archive's `README.txt` for setup and limits.
+Native exports share static GLB meshes at the chosen quality. In the game targets trees sway as a whole and leaves flutter in a shader. Blender has no wind. Light levels are converted for each engine, and each project opens with its better lighting on: Lumen and Nanite in Unreal, SDFGI with SSIL in Godot, Cycles in Blender, and Forward+ with ambient occlusion in Unity URP. Baked terrain lighting and live shader graphs do not transfer. Unreal needs a material hookup for leaf tint and C++ for runtime LOD switching. See the archive's `README.txt` for setup and limits.
 
 ## Painted grass
 

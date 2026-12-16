@@ -458,6 +458,7 @@ PlayerSettings:
     ...settingsAsset('Renderer', '3c5b1f0e8a7d46c29b6e0d4f2a9c8e17', templates),
     [folder + 'TreeProgram.cs']: gameCode(programs, 'unity'),
     [folder + 'TreeGrass.shader']: templates['TreeGrass.shader'],
+    [folder + 'TreeLeaf.shader']: templates['TreeLeaf.shader'],
     [folder + 'TreeScene.cs']: templates['TreeScene.cs'].replace('KEY_CODES', keys.join(', ')),
     [folder + 'Editor/TreeSceneImporter.cs']: templates['TreeSceneImporter.cs'],
     'README.txt': `Unity project. Extract the whole ZIP, then in Unity Hub choose Add > Add project from disk.

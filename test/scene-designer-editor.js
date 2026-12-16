@@ -56,6 +56,10 @@ window.addEventListener('load', async () => {
       canvas.dispatchEvent(new PointerEvent(type, { clientX: px, clientY: py, pointerId: 1, button: 0,
         pointerType: 'mouse', buttons: type === 'pointerup' ? 0 : 1, bubbles: true, isPrimary: true }))
     }
+    const first = await save()
+    check(first.objects.length === 1 && first.objects[0].wind, 'A new scene has no breeze')
+    el('sceneEntities').querySelector('[data-entity]').click()
+    el('sceneDelete').click()
     firstCard.click()
     pointer('pointerdown', x, y)
     pointer('pointerup', x, y)

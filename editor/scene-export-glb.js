@@ -134,6 +134,23 @@ function addTree(root, tree, entities, tints, lod) {
     addLevel(root, level, entities, tints, materials, policy, index)
 }
 
+// Importers drop custom attributes but keep spare UV sets, so the engine leaf shaders read
+// weight and phase from the second and flexibility and length from the third.
+function leafWindChannels(geometry) {
+  const name = ['_wind', 'wind'].find((key) => geometry.attributes[key])
+  if (!name) return
+  const wind = geometry.attributes[name],
+    blade = new Float32Array(wind.count * 2),
+    build = new Float32Array(wind.count * 2)
+  for (let i = 0; i < wind.count; i++) {
+    blade.set([wind.getX(i), wind.getY(i)], i * 2)
+    build.set([wind.getZ(i), wind.getW(i)], i * 2)
+  }
+  geometry.setAttribute('uv1', new T.BufferAttribute(blade, 2))
+  geometry.setAttribute('uv2', new T.BufferAttribute(build, 2))
+  geometry.deleteAttribute(name)
+}
+
 function addLevel(root, tree, entities, tints, materials, policy, index) {
   const converted = exportGroup(tree, null, true, exportCutout(), materials)
   if (!converted.children.length) throw Error('Tree has no exportable geometry.')
@@ -143,6 +160,7 @@ function addLevel(root, tree, entities, tints, materials, policy, index) {
     geometry.setAttribute('normal', geometry.attributes.normal.clone())
     geometry.deleteAttribute('tangent')
     if (geometry.attributes.uv) tangentSpace(geometry)
+    if (root.userData.leafWind) leafWindChannels(geometry)
     const mesh = instances(root, part, entities)
     if (policy) {
       mesh.userData.lod = policy
@@ -311,6 +329,7 @@ async function withGeometry(
 ) {
   const root = new T.Scene()
   if (platform === 'Unreal') root.userData.nanite = true
+  if (['Unity', 'Unreal', 'Godot'].includes(platform)) root.userData.leafWind = true
   root.name = 'TreeGen Scene'
   const entities = new Map(scene.entities.map((item) => [item.id, item]))
   const placed = new Set()

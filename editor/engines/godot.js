@@ -161,13 +161,14 @@ scene={
         : ''),
     'Grove.tscn': sceneText(data),
     'Grass.gdshader': templates['Grass.gdshader'],
+    'Leaf.gdshader': templates['Leaf.gdshader'],
     'Play.gd':
       templates['Play.gd'].replace('KEY_CODES', `[${codes.join(', ')}]`) +
       '\n' +
       emit(programs, 'godot'),
     'README.txt': `Import project.godot in Godot 4.5+ and press F5. Grove.tscn contains the placed assets.
 Item numbers bind to manifest.json in order. Do not rename the Item nodes.
-Wind approximates whole-tree sway, not leaf deformation.
+Trees sway as a whole and their leaves flutter in Leaf.gdshader.
 When packaging a game include manifest.json in the export preset's non-resource filters.
 Keep your own changes in an inherited scene outside this generated folder.`,
   }

@@ -1,3 +1,23 @@
+# TreeGen Studio 2.16.1
+
+[Open Studio](https://samg-coder.github.io/ProcThreeTree/?v=2.16.1) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.1/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.1/TreeGen-Engines.zip)
+
+## Wind fixes
+
+- Wind and the turntable start again when you return to **Mesh** from Scene Designer, Forest or Path trace. They used to stay off.
+- Leaves flutter in exported Unity, Godot and Unreal scenes, using the same motion as Studio. Before, trees only tilted as a whole. Export your scene again to get it.
+- New scenes start with a **Breeze**. Select it in the Hierarchy to change or delete it. Scenes you already have need a wind zone: choose **Create → Directional wind**.
+
+## Also fixed
+
+- Leaf tints now show in exported Unity scenes.
+- Sunlight shines through leaves in Unity URP.
+- The grey ball at the centre of exported Unreal scenes is gone.
+
+Blender scenes still have no wind. Unity needs URP for moving leaves.
+
+[Changes since 2.16.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.16.0...v2.16.1) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.1/SHA256SUMS)
+
 # TreeGen Studio 2.16.0
 
 [Open Scene Designer](https://samg-coder.github.io/ProcThreeTree/?view=scene&v=2.16.0) · [Build your first scene](https://samg-coder.github.io/ProcThreeTree/docs/tutorials/first-scene.html) · [Documentation](https://samg-coder.github.io/ProcThreeTree/docs/) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.0/TreeGen-Engines.zip)

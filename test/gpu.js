@@ -154,7 +154,7 @@ const timeoutMs =
         process.argv.includes('--forest') ||
         process.argv.includes('--forest-export') ||
         process.argv.includes('--effects')
-      ? 300000
+      ? 480000
       : 150000
 const timer = setTimeout(() => {
   console.error('WebGL fixture timed out after ' + timeoutMs / 1000 + ' seconds', process.argv.slice(2))

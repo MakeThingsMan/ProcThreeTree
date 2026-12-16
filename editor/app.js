@@ -380,7 +380,24 @@ function showMesh(level) {
   invalidate()
   stats()
 }
+// Other modes pause the wind and the turntable. Bring them back on the way out.
+const resting = new Set()
+function restMotion(keys) {
+  for (const key of keys)
+    if ($(key).classList.contains('lit')) {
+      resting.add(key)
+      $(key).click()
+    }
+}
+function wakeMotion() {
+  for (const key of resting) {
+    if (key === 'wind') $(key).disabled = isRigid(recipe)
+    if (!$(key).disabled && !$(key).classList.contains('lit')) $(key).click()
+  }
+  resting.clear()
+}
 function meshMode(drop = false, keepTrace = false) {
+  const away = designer?.active || woods.active || path.active
   if (designer?.active) {
     designer.exit()
     resetView()
@@ -406,6 +423,7 @@ function meshMode(drop = false, keepTrace = false) {
   followLevel = undefined
   if (drop) discardAtlas()
   if (!tree) return
+  if (away && !keepTrace) wakeMotion()
   ground.shadow.visible = true
   renderer.shadowMap.needsUpdate = true
   invalidate()
@@ -1256,7 +1274,7 @@ function traceMode() {
     return
   }
   meshMode()
-  for (const key of ['spin', 'wire', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
+  restMotion(['spin', 'wire', 'wind'])
   if (plantFocus && isolate && plantFocus !== 'bloom') resetView()
   path.prepare(tree)
   relight()
@@ -2147,7 +2165,7 @@ async function enterScene(file) {
     if (siteEditor.editing) siteEditor.close()
     meshMode(true)
     timeline?.pause()
-    for (const key of ['spin', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
+    restMotion(['spin', 'wind'])
     $('lightPanel').hidden = $('viewMenu').hidden = true
     closeExportMenu()
   }
@@ -2163,7 +2181,7 @@ async function enterForest(file, initialSeed, initialCount) {
   if (!(await ready())) return
   meshMode(true)
   if (barkView || plantFocus) resetView()
-  for (const key of ['spin', 'wind']) if ($(key).classList.contains('lit')) $(key).click()
+  restMotion(['spin', 'wind'])
   $('lightPanel').hidden = $('viewMenu').hidden = true
   woods.enter(file, initialSeed, initialCount, recipe.shader)
 }

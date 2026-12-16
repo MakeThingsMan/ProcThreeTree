@@ -57,6 +57,30 @@ public static class TreeSceneImporter
         }
     }
 
+    // Leaves flutter in a URP shader. Other pipelines keep the imported material.
+    static void DressLeaves(GameObject root)
+    {
+        var shader = AssetDatabase.LoadAssetAtPath<Shader>(Folder + "TreeLeaf.shader");
+        if (!shader || !shader.isSupported || !UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline) return;
+        var dressed = new System.Collections.Generic.Dictionary<Material, Material>();
+        foreach (var mesh in root.GetComponentsInChildren<MeshRenderer>(true)) {
+            var source = mesh.sharedMaterial;
+            if (!mesh.name.EndsWith(" leaf") || !source || !source.HasProperty("baseColorTexture")) continue;
+            if (!dressed.TryGetValue(source, out Material material)) {
+                if (!AssetDatabase.IsValidFolder(Folder + "Materials"))
+                    AssetDatabase.CreateFolder(Folder.TrimEnd('/'), "Materials");
+                material = new Material(shader);
+                foreach (string key in new[] {"baseColorTexture", "normalTexture", "metallicRoughnessTexture"})
+                    if (source.HasProperty(key)) material.SetTexture(key, source.GetTexture(key));
+                if (source.HasProperty("baseColorFactor"))
+                    material.SetColor("baseColorFactor", source.GetColor("baseColorFactor"));
+                AssetDatabase.CreateAsset(material, Folder + "Materials/Leaf" + dressed.Count + ".mat");
+                dressed.Add(source, material);
+            }
+            mesh.sharedMaterial = material;
+        }
+    }
+
     [MenuItem("Tools/TreeGen/Create Grove")]
     public static void Create()
     {
@@ -128,6 +152,7 @@ public static class TreeSceneImporter
             }
             TreeScene.Apply(node.transform, item.pose, item.kind);
         }
+        DressLeaves(root.gameObject);
         root.editorView = Lens(new GameObject("EditorView"), doc.fallback.camera);
         TreeScene.Apply(root.editorView.transform, doc.fallback.pose, "camera");
         root.editorView.enabled = doc.camera < 0 || !root.nodes[doc.camera].gameObject.activeSelf;
