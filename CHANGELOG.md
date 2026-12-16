@@ -1,3 +1,21 @@
+# TreeGen Studio 2.17.0
+
+[Open Mesh Paint](https://samg-coder.github.io/ProcThreeTree/?view=paint&v=2.17.0) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.0/TreeGen-Engines.zip)
+
+## Mesh Paint
+
+- Paint a single branch or sweep across a crown. Strokes stick to the visible bark or leaves as you orbit. Each projection remembers its camera.
+- Use Brush, Airbrush, Mixer, Smudge, Blur and Eraser with pressure, flow, hardness, opacity and layer blending.
+- Edit the repeating bark texture or leaf atlas in 2D. Studio preserves leaf cutouts and generates normals, height, roughness and ambient occlusion.
+- Save JSON to keep layers editable. Flatten visible paint into UV patches for static GLB, glTF and packaged OBJ exports. Projected paint also appears in distant billboards and pinned comparisons, but not rigs or instanced scenes.
+
+## Scene Designer and exports
+
+- Preview where a tree will land as you drag it across terrain. Scene Designer reuses the preview geometry and shares the Mesh library views, with filters in a separate menu.
+- Static GLB and glTF trees now show blended bark at branch and root joins in standard viewers. The original UVs are preserved. This is a shading change, not a mesh weld.
+
+[Changes since 2.16.3](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.16.3...v2.17.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.0/SHA256SUMS)
+
 # TreeGen Studio 2.16.3
 
 [Open Studio](https://samg-coder.github.io/ProcThreeTree/?v=2.16.3) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.3/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.3/TreeGen-Engines.zip)

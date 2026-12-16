@@ -1,5 +1,22 @@
 # Bark and leaf materials
 
+## Paint bark and leaves
+
+[Open Mesh Paint](https://samg-coder.github.io/ProcThreeTree/?view=paint&v=2.17.0) or select **Paint** in Mesh. Choose the surface according to where you want a stroke to appear.
+
+| Surface | Where the stroke appears |
+| --- | --- |
+| 3D Mesh | Only on the visible parts of the selected bark or leaf layer. Use this for a highlight on one side of the crown. |
+| 2D Bark | Everywhere the bark tile repeats. Use this to change the grain across the tree. |
+| 2D Leaves | On every leaf that uses the painted part of the atlas. Transparent cutouts stay transparent. |
+
+1. Choose a layer and colour. Try Airbrush for a soft highlight, Mixer to pick up existing pigment or Smudge to drag it. Use **[** and **]** to resize the brush.
+2. In 3D, hold **Space** and drag to orbit. Painting from another angle starts a new projection. To erase, blur or smudge an earlier stroke, select its layer and click the camera button to return to its view.
+3. In 2D, adjust relief and inspect the generated normal, height, roughness and ambient occlusion maps. Switch back to colour to paint.
+4. Choose **Done**, then save the project as JSON to keep the layers. Large painted projects may not fit in a share link.
+
+**Flatten & optimize UVs** previews the transparent overrides without deleting layers. Static GLB, glTF and packaged OBJ exports bake the visible projections automatically. The atlas is limited to 4096 pixels per side for each target. Fine leaf edges may look different after baking. Rigs and instanced scenes do not include projected paint.
+
 ## Inspect bark and foliage
 
 [Compare the first 101 procedural leaf shapes and botanical references](foliage.md). Tree presets include species-specific leaf card proportions, margins and venation. Older saved recipes retain their own colours.
