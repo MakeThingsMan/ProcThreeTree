@@ -84,6 +84,14 @@ test('Fuji Cherry bears smaller blossoms than blades and can be viewed out of bl
   }
 })
 
+test('Fuji Cherry saplings use blade dimensions at every future blossom site', () => {
+  const species = 'Fuji Cherry'
+  const growth = { age: 1 }
+  const young = slots(species, { growth })
+  assert.ok(young.length && young.every((s) => s.kind === 'leaf'))
+  assert.deepEqual(young, slots(species, { growth, organ: 'none' }))
+})
+
 test('Longstalk Holly suspends solitary fruit at leaf axils without moving leaves', () => {
   const species = 'Longstalk Holly'
   const p = rules({ species })

@@ -1273,11 +1273,12 @@ function growBase(recipe) {
       const chance = p.season && p.species === 'Pagoda Dogwood'
         ? 0.45 * Math.max(p.season.flowerOpen, p.season.seedFrac)
         : (profile.bloom ?? 0.7)
-      const flower = (profile.bloomScale ? organRand() : leafRand()) < chance
+      const roll = profile.bloomScale ? organRand() : leafRand()
+      const flower = reproductive && roll < chance
       variant = (flower ? 2 : 0) + (leaves % 2)
       if (flower) {
         w = 0.52
-        if (reproductive) size *= profile.bloomScale ?? 1
+        size *= profile.bloomScale ?? 1
       }
       if (flower && cymes) {
         variant %= 2
