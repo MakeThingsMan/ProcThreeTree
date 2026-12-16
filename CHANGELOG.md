@@ -1,3 +1,16 @@
+# TreeGen Studio 2.17.2
+
+[Open Studio](https://samg-coder.github.io/ProcThreeTree/?v=2.17.2) · [Settings](https://samg-coder.github.io/ProcThreeTree/?view=settings&v=2.17.2) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.2/TreeGen.zip)
+
+## Workspaces and Settings
+
+- **Mesh** and **Scene Designer** share the same tabs and header actions. On phones, the tabs stay visible below the header and the Scene side panels collapse when the window narrows.
+- In Mesh, use **Path trace** or **Impostor** in the viewport. Select the same button again to return to the mesh.
+- Open **Settings** from the gear in either workspace. Choose a **Language** and select **Save settings** to remember it in this browser. Choose **Automatic** to follow the browser again.
+- In Scene Designer, open **Export**, choose Web, Godot, Unity, Unreal or Blender, then select **Export ZIP**.
+
+[Changes since 2.17.1](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.17.1...v2.17.2) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.2/SHA256SUMS)
+
 # TreeGen Studio 2.17.1
 
 [Open Japan · Mountain woodland](https://samg-coder.github.io/ProcThreeTree/?collection=japan-mountain-woodland&species=Fuji+Cherry&v=2.17.1) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.1/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.1/TreeGen-Engines.zip)

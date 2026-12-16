@@ -1,6 +1,6 @@
 # Skeletal meshes, wind and contact
 
-[Open a rigged oak](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.17.1) · [Download the Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.1/threejs-tree-gen-2.17.1.tgz) · [Editor guide](workspace.md)
+[Open a rigged oak](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.17.2) · [Download the Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.2/threejs-tree-gen-2.17.2.tgz) · [Editor guide](workspace.md)
 
 ![A 64-bone oak with the skeleton visible in the export preview](../images/rig.webp)
 
