@@ -1,89 +1,129 @@
 #preferences {
-  width: 440px;
-  max-height: calc(100dvh - 28px);
-  overflow-y: auto;
-  padding: 16px 22px 20px;
-  box-shadow: 0 22px 64px #08112530;
+  --pad: 16px;
+  width: 500px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0;
+  box-shadow: 0 18px 64px #020a1830;
+}
+#preferencesForm {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 26px);
+  font-size: 13px;
 }
 .preferencesHead,
 .preferencesActions,
-#preferences label {
+.languageSetting,
+.cutoutSetting,
+.languageSetting label {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
-.preferencesHead,
-.preferencesActions {
-  justify-content: space-between;
+.preferencesHead {
+  padding: 5px 8px 5px var(--pad);
+  border-bottom: 1px solid var(--line);
 }
-#preferences fieldset {
-  margin: 18px 0 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
+.preferencesHead h2 {
+  font-size: 14px;
+  letter-spacing: -0.2px;
 }
-#preferences legend {
-  padding: 0;
-  font-weight: 650;
-  margin-bottom: 6px;
-}
-#preferences p {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 0 0 8px;
-  line-height: 1.5;
-}
-#preferences label {
-  min-height: 40px;
-}
-#preferences .languageSetting {
-  margin-top: 14px;
-  font-weight: 600;
-}
-.languageSetting select {
-  margin-left: auto;
-  max-width: 62%;
-  border: 1px solid var(--line);
-  background: var(--soft);
-  color: inherit;
-  border-radius: 7px;
-  padding: 7px 9px;
-}
-#preferences output {
-  margin-left: auto;
-  font: 600 11px monospace;
+.preferencesHead h2 svg,
+.languageSetting svg,
+#forest svg:first-child {
   color: var(--accent);
 }
-#preferences input[type='number'] {
-  width: 62px;
-  text-align: right;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 7px 9px;
-  color: inherit;
+#cancelPreferences {
+  width: 34px;
+  padding: 0;
+  color: var(--muted);
 }
-#preferences input[type='checkbox'] {
-  width: 17px;
-  height: 17px;
+.preferencesBody {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.languageSetting,
+.cutoutSetting {
+  padding: 12px var(--pad);
+  font-weight: 550;
+  color: var(--label);
+}
+.languageSetting .choiceFace {
+  width: 54%;
+}
+.preferencesBody .inspectorHeading:not(:first-child) {
+  border-top: 1px solid var(--line);
+}
+.preferencesBody p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0 var(--pad) 14px;
+}
+.opacitySettings {
+  padding: 8px var(--pad);
+}
+.opacitySettings .row {
+  display: grid;
+  grid-template-columns: 27% 43px 1fr 60px;
+  min-height: 37px;
+}
+.opacitySettings .row > div,
+.opacitySettings input[type='range'] {
+  grid-area: auto;
+}
+.opacitySettings output {
+  font: 600 10.5px monospace;
+  color: var(--accent);
+  background: var(--soft);
+  padding: 3px 0;
+  text-align: center;
+  border-radius: 4px;
+}
+.cutoutSetting {
+  cursor: pointer;
+  padding-bottom: 8px;
+}
+#forceCutout {
+  appearance: none;
   flex-shrink: 0;
   margin: 0;
-  accent-color: var(--accent);
+  cursor: pointer;
 }
-#preferences #preferencesStatus {
-  border-top: 1px solid var(--line);
-  padding-top: 14px;
-  margin: 16px 0 12px;
+#preferences #forest {
+  width: calc(100% - 2 * var(--pad));
+  margin: 0 var(--pad) 12px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+#forest svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
 }
 .preferencesActions {
-  flex-wrap: wrap;
+  padding: 10px var(--pad);
+  border-top: 1px solid var(--line);
 }
-@media (max-width: 390px) {
+.preferencesActions button {
+  font-size: 12px;
+  white-space: normal;
+  padding: 6px 10px;
+  height: auto;
+  margin: 0;
+}
+@media (max-width: 440px) {
   #preferences {
-    padding: 12px 14px 16px;
+    --pad: 12px;
   }
-  #preferences button {
-    padding-inline: 7px;
-    font-size: 12px;
+  .preferencesActions button {
+    flex: 1;
+    padding-inline: 5px;
+    min-height: 40px;
+    overflow-wrap: anywhere;
+  }
+  .preferencesActions svg {
+    display: none;
   }
 }

@@ -284,8 +284,7 @@ body.drawing #busy {
   }
 }
 @media (max-width: 880px) {
-  body.drawing #gizmo,
-  body.drawing #mode {
+  body.drawing #gizmo {
     display: none;
   }
   body.drawing #viewport {

@@ -1,6 +1,5 @@
 import { svg } from './icons.js'
 import { sourceText } from './locales/index.js'
-import './picker.css'
 
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[’']/g, '')
 const titleFor = (s) =>
@@ -211,7 +210,7 @@ export function setupPickers() {
   window.visualViewport?.addEventListener('resize', reposition)
   window.visualViewport?.addEventListener('scroll', reposition)
   function enhance(s) {
-    if (s.id === 'studioLanguage' || s.closest('#shaderDialog')) return
+    if (s.closest('#shaderDialog, #sceneDownloads')) return
     if (s.closest('.scenePanel') || s.parentElement?.classList.contains('choiceFace')) return
     const box = document.createElement('span')
     box.className = 'choiceFace'

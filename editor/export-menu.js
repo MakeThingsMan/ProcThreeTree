@@ -39,10 +39,11 @@ export function setupExportMenu() {
     true,
   )
   button.onkeydown = menu.onkeydown = (event) => {
+    if (event.target.matches('select')) return
     if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return
     event.preventDefault()
     if (menu.hidden) open()
-    const actions = [...menu.querySelectorAll('button:enabled, summary, a')].filter(
+    const actions = [...menu.querySelectorAll('button:enabled, select:enabled, summary, a')].filter(
       (el) => el.offsetWidth,
     )
     const index = actions.indexOf(document.activeElement)

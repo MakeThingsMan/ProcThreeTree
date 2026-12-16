@@ -475,7 +475,7 @@ export function forestController({
       cache ??= modelCache()
       document.body.classList.add('forest')
       $('forest').classList.add('active')
-      $('mesh').classList.remove('active')
+      $('mesh').ariaPressed = 'false'
       $('status').textContent = 'Forest'
       $('stats').textContent = $('timing').textContent = ''
       panel()
@@ -509,6 +509,7 @@ export function forestController({
       cache = savedFilters = null
       disposeScene()
       document.body.classList.remove('forest')
+      $('mesh').ariaPressed = 'true'
       $('forest').classList.remove('active')
       $('forestInfo').textContent = $('mix').textContent = ''
       $('save').disabled = $('snap').disabled = false

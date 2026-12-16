@@ -3,7 +3,7 @@
 Scene Designer exports a project you can open straight away in Godot, Unity, Unreal or Blender, or a page for the web.
 
 1. Open your scene and press **Stop** if it is playing.
-2. Choose the target beside **Export ZIP**: Web, Godot, Unity, Unreal or Blender.
+2. Open **Export** in the top bar and choose the scene target: Web, Godot, Unity, Unreal or Blender.
 3. Choose **Export ZIP** and extract the whole archive to a new folder.
 4. Open it:
 

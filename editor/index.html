@@ -50,11 +50,12 @@
           <a class="tutorialLink" href="https://samg-coder.github.io/ProcThreeTree/docs/" target="_blank" rel="noopener">Docs &amp; tutorials <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <div class="segment" id="mode">
-        <button id="mesh" class="active">@Box Mesh</button><button id="sceneDesigner">@Trees Scene Designer</button
-        ><button id="trace">@Sun Path trace</button><button id="bill">@Layers2 Impostor</button>
+      <div class="segment" id="mode" role="group" aria-label="Workspace">
+        <button id="mesh" aria-pressed="true">@Box Mesh</button>
+        <button id="sceneDesigner" aria-pressed="false">@Trees Scene Designer</button>
       </div>
       <div class="actions">
+        <button id="settingsShortcut" aria-label="Settings" title="Settings" aria-haspopup="dialog">@Settings</button>
         <button id="theme" aria-label="Editor theme" aria-expanded="false" aria-controls="themePicker" popovertarget="themePicker">@Palette</button>
         <a
           id="github"
@@ -82,6 +83,9 @@
         ><button id="export" class="primary" aria-expanded="false" aria-controls="exportMenu">@Download Export @ChevronDown</button>
       </div>
       <div id="exportMenu" class="popover" role="group" aria-label="Export options" hidden>
+        <div id="sceneDownloads">
+          <h3>Scene export target</h3>
+        </div>
         <div class="exportColumns">
           <div class="assetOnly">
             <h3>3D models</h3>
@@ -123,7 +127,7 @@
           </div>
         </details>
         <div class="exportLinks">
-          <button id="exportSettings" class="assetOnly" aria-haspopup="dialog">@Settings Foliage settings</button>
+          <button id="exportSettings" class="assetOnly" aria-haspopup="dialog">@Settings Settings</button>
           <a class="tutorialLink" href="https://samg-coder.github.io/ProcThreeTree/docs/engines/install.html" target="_blank" rel="noopener">Engine plugins &amp; tutorials <span aria-hidden="true">↗</span></a>
         </div>
       </div>
@@ -162,41 +166,48 @@
           <h2 id="preferencesTitle">@Settings Settings</h2>
           <button id="cancelPreferences" type="button" aria-label="Close settings">@X</button>
         </div>
-        <label class="languageSetting">
-          @Globe Language
-          <select id="studioLanguage" aria-label="Language">
-            <option value="auto">Automatic</option>
-            <optgroup label="Language">
-              <option value="en-US" translate="no" lang="en">English</option>
-              <option value="es-ES" translate="no" lang="es">Español</option>
-              <option value="zh-CN" translate="no" lang="zh-CN">简体中文</option>
-              <option value="ja-JP" translate="no" lang="ja">日本語</option>
-              <option value="de-DE" translate="no" lang="de">Deutsch</option>
-              <option value="pt-BR" translate="no" lang="pt-BR">Português (Brasil)</option>
-              <option value="fr-FR" translate="no" lang="fr">Français</option>
-              <option value="ko-KR" translate="no" lang="ko">한국어</option>
-              <option value="it-IT" translate="no" lang="it">Italiano</option>
-              <option value="pl-PL" translate="no" lang="pl">Polski</option>
-            </optgroup>
-          </select>
-        </label>
-        <fieldset>
-          <legend>Default leaf opacity</legend>
+        <div class="preferencesBody">
+          <div class="inspectorHeading"><h3>Workspace</h3></div>
+          <div class="languageSetting">
+            <label for="studioLanguage">@Globe Language</label>
+            <select id="studioLanguage" aria-label="Language">
+              <option value="auto">Automatic</option>
+              <optgroup label="Language">
+                <option value="en-US" translate="no" lang="en">English</option>
+                <option value="es-ES" translate="no" lang="es">Español</option>
+                <option value="zh-CN" translate="no" lang="zh-CN">简体中文</option>
+                <option value="ja-JP" translate="no" lang="ja">日本語</option>
+                <option value="de-DE" translate="no" lang="de">Deutsch</option>
+                <option value="pt-BR" translate="no" lang="pt-BR">Português (Brasil)</option>
+                <option value="fr-FR" translate="no" lang="fr">Français</option>
+                <option value="ko-KR" translate="no" lang="ko">한국어</option>
+                <option value="it-IT" translate="no" lang="it">Italiano</option>
+                <option value="pl-PL" translate="no" lang="pl">Polski</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="inspectorHeading"><h3>Default leaf opacity</h3></div>
+          <div class="opacitySettings" role="group" aria-label="Foliage settings">
+            <div class="row">
+              <label id="pineLabel" for="pineOpacity">Pines</label>
+              <output id="pineMode" for="pineOpacity"></output>
+              <input id="pineRange" type="range" min="0" max="100" aria-labelledby="pineLabel" />
+              <div><input id="pineOpacity" type="number" min="0" max="100" required inputmode="numeric" /><code>%</code></div>
+            </div>
+            <div class="row">
+              <label id="treeLabel" for="treeOpacity">Other trees</label>
+              <output id="treeMode" for="treeOpacity"></output>
+              <input id="treeRange" type="range" min="0" max="100" aria-labelledby="treeLabel" />
+              <div><input id="treeOpacity" type="number" min="0" max="100" required inputmode="numeric" /><code>%</code></div>
+            </div>
+          </div>
           <p>Used when you select or reset a tree. Saved recipes keep their own values.</p>
-          <label for="pineOpacity">Pines <output id="pineMode" for="pineOpacity"></output>
-            <input id="pineOpacity" type="number" min="0" max="100" required inputmode="numeric" />%
-          </label>
-          <label for="treeOpacity">Other trees <output id="treeMode" for="treeOpacity"></output>
-            <input id="treeOpacity" type="number" min="0" max="100" required inputmode="numeric" />%
-          </label>
-        </fieldset>
-        <fieldset>
-          <legend>Game engine exports</legend>
-          <label><input id="forceCutout" type="checkbox" />Always export leaves at 100% (MASK)</label>
+          <div class="inspectorHeading"><h3>Game engine exports</h3></div>
+          <label class="cutoutSetting">Always export leaves at 100% (MASK)<input id="forceCutout" type="checkbox" role="switch" /></label>
           <p>Applies to GLB, glTF and engine plugins. Leaves at 100% use alpha cutout for depth and shadows. Lower values use BLEND in glTF.</p>
-        </fieldset>
-        <p id="preferencesStatus" role="status">Settings are saved in this browser.</p>
-        <button id="forest" type="button">@Trees Legacy Terrain</button>
+          <button id="forest" type="button">@Trees Legacy Terrain @ChevronRight</button>
+          <p id="preferencesStatus" role="status">Settings are saved in this browser.</p>
+        </div>
         <div class="preferencesActions">
           <button id="restorePreferences" type="button">@RotateCcw Restore defaults</button>
           <button type="submit" class="primary">@Check Save settings</button>
@@ -604,6 +615,10 @@
             </select>
           </div>
           <button class="mobile" id="showControls" title="Inspector">@SlidersHorizontal</button>
+        </div>
+        <div class="top" id="previewTools" role="group" aria-label="Preview">
+          <button id="trace" title="Path trace" aria-label="Path trace" aria-pressed="false">@Sun <span>Path trace</span></button>
+          <button id="bill" title="Impostor" aria-label="Impostor" aria-pressed="false">@Layers2 <span>Impostor</span></button>
         </div>
         <section id="effectMenu" class="popover" aria-label="Model effects" hidden>
           <div class="effectRow">

@@ -1,6 +1,7 @@
 import { pinePreset } from '../src/rules.js'
 import { closeExportMenu } from './export-menu.js'
 import { languages, setLanguage } from './locales/index.js'
+import { syncPicker } from './picker.js'
 
 const key = 'treegen-foliage-v1'
 const defaults = { pine: 100, tree: 100, cutout: false, language: 'auto' }
@@ -46,10 +47,20 @@ export function setupPreferences(notify) {
     }
     el('forceCutout').checked = values.cutout
     el('studioLanguage').value = values.language
+    syncPicker(el('studioLanguage'))
   }
   for (const type of types) {
     const input = el(type + 'Opacity')
+    const range = el(type + 'Range')
+    range.oninput = () => {
+      input.value = range.value
+      input.oninput()
+    }
     input.oninput = () => {
+      if (input.validity.valid) {
+        range.value = input.value
+        range.style.setProperty('--pct', range.value + '%')
+      }
       el(type + 'Mode').value = !input.validity.valid
         ? '0–100'
         : input.valueAsNumber === 100
@@ -57,11 +68,13 @@ export function setupPreferences(notify) {
           : 'BLEND'
     }
   }
-  el('openSettings').onclick = el('exportSettings').onclick = () => {
+  function openSettings() {
     closeExportMenu()
     fill(current)
     dialog.showModal()
+    dialog.querySelector('.preferencesBody').scrollTop = 0
   }
+  for (const id of ['openSettings', 'exportSettings', 'settingsShortcut']) el(id).onclick = openSettings
   el('cancelPreferences').onclick = () => dialog.close()
   el('restorePreferences').onclick = () => fill(defaults)
   el('preferencesForm').onsubmit = (event) => {

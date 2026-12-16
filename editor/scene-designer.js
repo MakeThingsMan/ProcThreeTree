@@ -1001,8 +1001,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     camera.updateProjectionMatrix()
     if (keepView) snapshot = { position: camera.position.clone(), target: controls.target.clone() }
     document.body.classList.remove('sceneDesigner')
-    $('sceneDesigner').classList.remove('active')
-    $('mesh').classList.add('active')
+    $('sceneDesigner').ariaPressed = 'false'
+    $('mesh').ariaPressed = 'true'
     ++revision
     cache.cancel()
     project.close()
@@ -1050,8 +1050,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     active = true
     gizmo.enabled = true
     document.body.classList.add('sceneDesigner')
-    $('sceneDesigner').classList.add('active')
-    $('mesh').classList.remove('active')
+    $('sceneDesigner').ariaPressed = 'true'
+    $('mesh').ariaPressed = 'false'
     $('status').textContent = 'Scene Designer'
     $('stats').textContent = $('timing').textContent = ''
     camera.fov = 46

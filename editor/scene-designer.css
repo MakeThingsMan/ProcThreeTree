@@ -3,14 +3,13 @@ body.sceneDesigner {
   --selected: var(--soft);
   --rail: var(--base);
   --field: var(--control);
-  --pad: 12px;
-  color: var(--label);
-  background: var(--line);
-  grid-template-rows: 42px minmax(0, 1fr) 24px;
-  font-size: 12px;
   accent-color: var(--accent);
 }
 body.sceneDesigner main {
+  --pad: 12px;
+  color: var(--label);
+  background: var(--line);
+  font-size: 12px;
   --hierarchy: var(--hierarchy-size, clamp(190px, 17vw, 290px));
   --inspector: var(--inspector-size, clamp(258px, 21vw, 346px));
   --project: var(--project-size, clamp(165px, 26vh, 360px));
@@ -20,22 +19,16 @@ body.sceneDesigner main {
 body.sceneDesigner main #stage { grid-area: 1 / 2; min-width: 0; background: var(--rail) }
 body.sceneDesigner main #viewport { inset: 32px 0 0; height: auto }
 body.sceneDesigner #viewport canvas { cursor: default }
-body.sceneDesigner :is(#library, #inspector, .reopen, #stage > .top, #tools, #gizmo, #viewMenu, #trace, #bill, #export, #github) { display: none }
-body.sceneDesigner #workspaceMenu > :not(#openSettings) { display: none }
-body.sceneDesigner header { gap: 8px; background: var(--rail) }
-body.sceneDesigner header .brand { width: auto; font-size: 16px; letter-spacing: -.6px }
-body.sceneDesigner .brand svg { width: 23px; height: 25px; margin-right: 6px }
-body.sceneDesigner #mode { position: static; transform: none; margin: auto }
-body.sceneDesigner .actions { margin: 0 }
-body.sceneDesigner footer { font-size: 11px; background: var(--rail); border-color: var(--line) }
-body.sceneDesigner :is(header,.scenePanel,footer) button:not(:where(.tree, .assetHead button)) {
+body.sceneDesigner :is(#library, #inspector, .reopen, #stage > .top, #tools, #gizmo, #viewMenu) { display: none }
+body.sceneDesigner #workspaceMenu > :not(#openSettings, .tutorialLink) { display: none }
+body.sceneDesigner .scenePanel button:not(:where(.tree, .assetHead button)) {
   border-radius: 3px; min-height: 25px; font-size: 12px; padding: 0 7px; gap: 6px; font-weight: 460;
 }
 body.sceneDesigner .scenePanel {
   display: flex; background: var(--base); position: relative; min-width: 0; min-height: 0; user-select: none;
 }
 body.sceneDesigner .scenePanel [hidden] { display: none }
-body.sceneDesigner .scenePanel svg, body.sceneDesigner header button svg { width: 15px; height: 15px }
+body.sceneDesigner .scenePanel svg { width: 15px; height: 15px }
 body.sceneDesigner .scenePanel button[aria-pressed=true]:not(:where(.tree, .assetHead button)) { background: var(--selected); color: var(--accent) }
 body.sceneDesigner .scenePanel :focus-visible { outline: 1px solid var(--accent); outline-offset: -1px }
 #sceneHierarchy, #sceneAssets, #sceneInspector { flex-direction: column; z-index: 3 }
@@ -160,7 +153,6 @@ body.sceneDesigner #sceneBar { height: 32px; background: var(--rail); align-item
 #sceneBar #sceneAll { margin-right: auto }
 #sceneActions, #sceneActions > div { display:flex; align-items:center; gap:2px }
 #sceneActions { margin-right:auto }
-#toolbar-export select { height: 24px; font-size: 12px; padding: 0 4px; color: var(--ink); background: var(--control); border: 1px solid var(--line); border-radius: 3px }
 #addObject { margin-left:auto }
 #objectMenu:popover-open { display:grid; position:fixed; inset:auto; margin:0; min-width:190px; background:var(--base); color:var(--ink); padding:5px; border:1px solid var(--line); box-shadow:0 5px 18px #0003; border-radius:5px }
 #objectMenu button { justify-content:start }
@@ -190,15 +182,12 @@ body.sceneDesigner #sceneCompass button:last-child { left: 50%; top: calc(100% +
 @media (max-width: 940px) {
   body.sceneDesigner #sceneInspector { position: absolute; right: 0; height: 100%; width: min(300px, 88vw); box-shadow: -3px 0 10px #0003 }
   body.sceneDesigner main { --inspector: 0px !important }
-  body.sceneDesigner .split[data-resize=right], body.sceneDesigner header .brand, body.sceneDesigner header .actions span { display:none }
+  body.sceneDesigner .split[data-resize=right] { display:none }
 }
 @media (max-width: 680px) {
   body.sceneDesigner main { --hierarchy: 0px !important }
   body.sceneDesigner #sceneHierarchy { position: absolute; width: 220px; top: 0; bottom: 0; box-shadow: 3px 0 10px #0003 }
-  body.sceneDesigner #sceneBar strong, body.sceneDesigner #sceneBar span,body.sceneDesigner #sceneZoom,body.sceneDesigner header #workspaceButton span,body.sceneDesigner header #mode svg, body.sceneDesigner .split, body.sceneDesigner #sceneFolders { display: none }
-  body.sceneDesigner header { gap: 0; padding: 0 3px }
-  body.sceneDesigner .history { padding: 0; border: none }
-  body.sceneDesigner header button { padding: 0 4px; font-size: 11px }
+  body.sceneDesigner #sceneBar strong, body.sceneDesigner #sceneBar span, body.sceneDesigner #sceneZoom, body.sceneDesigner .split, body.sceneDesigner #sceneFolders { display: none }
   #sceneBrowser { grid-template-columns: 1fr }
   #sceneFolderPicker { display:block; max-width:30%; height:24px; font-size:11px }
 }

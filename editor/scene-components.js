@@ -81,13 +81,13 @@ export function sceneComponents(ctx) {
     }
     menu.append(button)
   }
-  function mount(name, install) {
+  function mount(name, install, destination = 'sceneActions') {
     const inspector = document.createElement('div'),
       toolbar = document.createElement('div')
     inspector.id = 'component-' + name
     toolbar.id = 'toolbar-' + name
     $('sceneComponents').append(inspector)
-    $('sceneActions').append(toolbar)
+    $(destination).append(toolbar)
     return install({ ...ctx, inspector, toolbar })
   }
   const play = mount('play', playback)
@@ -112,7 +112,7 @@ export function sceneComponents(ctx) {
   )
   ctx.bakeMaterial = bakeMaterial
   ctx.runtimeSource = `(() => {\n${runtime.replace(/^export /gm, '')}\nreturn createRuntime\n})()`
-  const exporter = mount('export', publish)
+  const exporter = mount('export', publish, 'sceneDownloads')
   const modules = [
     play,
     lights,
