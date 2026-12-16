@@ -26,6 +26,8 @@ const fixture = editorFixtures.find(([flag]) => process.argv.includes(flag))
 const editorEntry = fixture ? `test/${fixture[1]}-editor.js` : 'test/editor.js'
 const entry =
   process.env.ENTRY ||
+  (process.argv.includes('--paint') && 'test/paint-gpu.js') ||
+  (process.argv.includes('--brush') && 'test/brush-gpu.js') ||
   (process.argv.includes('--bc3') && 'test/bc3-gpu.js') ||
   (process.argv.includes('--impostor-features') && 'test/impostor-features.js') ||
   (process.argv.includes('--forest-lod') && 'test/forest-lod-gpu.js') ||
