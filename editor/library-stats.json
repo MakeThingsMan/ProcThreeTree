@@ -1534,5 +1534,7 @@
   "Southern Blue Flag": {"triangles":1936,"leaves":1,"game":6,"mobile":4},
   "Michigan Lily": {"triangles":7728,"leaves":1,"game":6,"mobile":4},
   "Broad-leaved Arrowhead": {"triangles":7408,"leaves":1,"game":6,"mobile":4},
-  "Fragrant White Water Lily": {"triangles":6456,"leaves":1,"game":6,"mobile":4}
+  "Fragrant White Water Lily": {"triangles":6456,"leaves":1,"game":6,"mobile":4},
+  "Fuji Cherry": {"triangles":894578,"leaves":36221,"game":34684,"mobile":10976},
+  "Longstalk Holly": {"triangles":576394,"leaves":41087,"game":39694,"mobile":12478}
 }

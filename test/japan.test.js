@@ -1,0 +1,91 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Quaternion, Vector3 } from 'three'
+import {
+  assetCatalog,
+  findAssets,
+  getLeafTransforms,
+  grow,
+  nativeCountries,
+  rules,
+} from '../src/index.js'
+import { hasFruit } from '../editor/detail.js'
+import { plantProject, readProject } from '../editor/projects.js'
+
+test('Japanese mountain woodland adds two distinct species without duplicating native oaks', () => {
+  for (const [id, name, latin, range] of [
+    [1536, 'Fuji Cherry', 'Prunus incisa', ['japan']],
+    [1537, 'Longstalk Holly', 'Ilex pedunculosa', ['japan', 'china']],
+  ]) {
+    const entry = assetCatalog[id]
+    assert.equal(entry.name, name)
+    assert.equal(entry.botanicalName, latin)
+    assert.deepEqual(nativeCountries(latin), range)
+    for (const search of [name, latin]) assert.deepEqual(findAssets({ search }), [entry])
+    const recipe = rules({ species: name })
+    assert.deepEqual(rules(readProject(JSON.parse(JSON.stringify(plantProject(recipe))))), recipe)
+  }
+  const oaks = findAssets({ search: 'Japanese oak' })
+  assert.deepEqual(oaks.map((oak) => oak.botanicalName).sort(), [
+    'Quercus acutissima',
+    'Quercus dentata',
+    'Quercus glauca',
+    'Quercus mongolica',
+    'Quercus myrsinifolia',
+    'Quercus serrata',
+  ])
+  for (const oak of oaks) assert.deepEqual(findAssets({ search: oak.botanicalName }), [oak])
+})
+
+function slots(species, edits) {
+  const tree = grow(rules({ species, branches: 5, forks: 3, resolution: 128, ...edits }))
+  const rows = getLeafTransforms(tree, { includeOrgans: true })
+  tree.wood.dispose()
+  tree.foliage.dispose()
+  return rows
+}
+
+test('Fuji Cherry bears smaller blossoms than blades and can be viewed out of bloom', () => {
+  const species = 'Fuji Cherry'
+  const p = rules({ species })
+  assert.ok(p.height >= 4 && p.height <= 8 && p.spread > 0.4)
+  assert.equal(p.margin, 'double')
+  assert.equal(p.barkType, 'lenticel')
+  assert.equal(hasFruit(p), false)
+  const spring = slots(species)
+  const bare = slots(species, { organ: 'none' })
+  assert.equal(bare.length, spring.length)
+  assert.ok(spring.some((s) => s.kind === 'leaf'))
+  assert.ok(spring.some((s) => s.kind === 'organ'))
+  for (const [i, s] of spring.entries()) {
+    assert.equal(bare[i].kind, 'leaf')
+    assert.deepEqual(bare[i].position, s.position)
+    if (s.kind === 'organ') assert.ok(s.size[1] < bare[i].size[1])
+  }
+})
+
+test('Longstalk Holly suspends solitary fruit at leaf axils without moving leaves', () => {
+  const species = 'Longstalk Holly'
+  const p = rules({ species })
+  assert.ok(p.height >= 6 && p.height <= 9 && p.spread < 0.33)
+  assert.ok(p.leafRoughness < 0.4)
+  assert.equal(p.margin, 'wavy')
+  assert.equal(hasFruit(p), true)
+  assert.equal(hasFruit(rules({ species, organ: 'none' })), false)
+  for (const detail of ['balanced', 'closeup']) {
+    const rows = slots(species, { detail })
+    const leaves = rows.filter((s) => s.kind === 'leaf').map((s) => s.position)
+    assert.deepEqual(
+      slots(species, { detail, organDensity: 0 }).map((s) => s.position),
+      leaves,
+    )
+    const sockets = new Set(leaves.map((pos) => pos.join()))
+    const berries = rows.filter((s) => s.kind === 'organ')
+    assert.ok(berries.length > 0)
+    for (const berry of berries) {
+      assert.ok(sockets.delete(berry.position.join()))
+      const rotation = new Quaternion().fromArray(berry.quaternion)
+      assert.ok(new Vector3(0, 1, 0).applyQuaternion(rotation).y < -0.95)
+    }
+  }
+})

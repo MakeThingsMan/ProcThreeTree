@@ -1,6 +1,6 @@
 # Browse the library
 
-Studio has 1,536 models: **691 trees, 192 shrubs, 98 grasses, 160 wildflowers, 32 crops, 19 ferns, 265 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
+Studio has 1,538 models: **693 trees, 192 shrubs, 98 grasses, 160 wildflowers, 32 crops, 19 ferns, 265 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
 
 ## Find species for a scene
 
@@ -42,11 +42,11 @@ Open [**LODs**](https://samg-coder.github.io/ProcThreeTree/?view=lod) and expand
 
 Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The original 20 stones use 588 triangles at the first Mobile level. Formations have individual mesh budgets.
 
-## 1,457 plant presets
+## 1,459 plant presets
 
 [Michigan Natives](michigan.md) groups 92 new presets with 76 existing plants. Try a [garden bed](michigan.md#forest-garden-beds) or preview flowering and winter colour with the [Detroit planting calendar](calendar.md).
 
-[**Browse the 14 country collections**](countries.md) for 451 new plants in 68 groups. Each entry links to its model, visual reference and native range. **All categories → Countries** includes cultivated and introduced plants. Choose **Native range · Kew** for a recorded native distribution, or **Country additions** to isolate a habitat.
+[**Browse the 14 country collections**](countries.md) for 453 new plants in 69 groups. Each entry links to its model, visual reference and native range. **All categories → Countries** includes cultivated and introduced plants. Choose **Native range · Kew** for a recorded native distribution, or **Country additions** to isolate a habitat.
 
 Open [**Southern Chile**](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Coig%C3%BCe) under **Regional palettes** for Alerce, Coigüe, Canelo, Ulmo, Avellano chileno and Tepa. [Compare the six models with their botanical references](countries.md#chile).
 
@@ -132,7 +132,7 @@ The 10 spruces and 44 true pines now follow their supporting branches. Spruces c
 
 [![Procedural oak, spruce, acacia, ginkgo and palm foliage with cherry, magnolia, pōhutukawa, wattle and apple details](../images/shoots-highlights-preview.webp)](shoots.md)
 
-The flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Foliage → Inspect foliage** on any of the 691 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse the first 105 foliage renders, 15 blooms, two fruits and reference notes](shoots.md).
+The flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Foliage → Inspect foliage** on any of the 693 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse the first 105 foliage renders, 15 blooms, two fruits and reference notes](shoots.md).
 
 [Monterey Cypress](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress) has its own [coastal growth controls](species.md#monterey-cypress). Hold the seed constant and change exposure to compare upright growth with sweeping, wind-pruned limbs.
 

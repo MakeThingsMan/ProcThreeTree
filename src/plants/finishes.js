@@ -206,7 +206,7 @@ const local = {
 }
 const glossy = new Set(
   names(
-    'Southern Magnolia|English Holly|Lilly Pilly|Avocado Tree|Sweet Orange|Lemon Tree|Rubber Tree|Mango|Oleander|Common Box|Myrtle|Kauri|Fiddle-leaf Fig|Sacred Fig|Surinam Cherry|Coigüe|Ulmo',
+    'Southern Magnolia|English Holly|Longstalk Holly|Lilly Pilly|Avocado Tree|Sweet Orange|Lemon Tree|Rubber Tree|Mango|Oleander|Common Box|Myrtle|Kauri|Fiddle-leaf Fig|Sacred Fig|Surinam Cherry|Coigüe|Ulmo',
   ),
 )
 const opposite = new Set(

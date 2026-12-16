@@ -172,6 +172,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const { form, ribs = 8, teeth = 0, bend = 0 } = profile
   const veins = profile.arcuate && p.venation === 'native' ? { ...p, venation: 'arcuate' } : p
   const ulmo = !extra && organ === 'bloom' && profile.axillary === 'ulmo'
+  const longstalk = !extra && organ === 'bloom' && profile.axillary === 'longstalk'
   const organTint = extra ? new T.Color(p.organColour).convertLinearToSRGB().toArray() : null
   const gumFlowers = gumBlossom(p)
   const rng = random(p.seed)
@@ -737,6 +738,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const rim = core ? 0.91 - 0.16 * f : 0.94 * pow(sin(PI * f), 0.7) * (1.3 - 0.72 * f)
         alpha = v > 0 && v < 1 && x < rim ? 1 : 0
         vein = core ? 0.39 * pow(abs(cos(18 * x)), 4) : 0.35 * rib + 0.2 * (1 - x)
+      } else if (longstalk && flower) {
+        const radius = Math.hypot(signed * 0.5, v - 0.86) / 0.097
+        alpha = (v >= 0 && v < 0.86 && x < 0.027) || radius < 1 ? 1 : 0
+        vein = Math.sqrt(sat(1 - radius * radius))
       } else if (ulmo && flower) {
         // The reduced mesh uses one cutout per flower. Four lobes taper
         // back to the same amber centre as the solid corolla.
@@ -930,6 +935,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (p.shape === 'bloom' && flower) {
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
           if (ulmo && pollen) colour = [0.98, 0.59, 0.12][c] * (0.78 + 0.36 * speck)
+          if (longstalk) colour = v < 0.763 ? tint[c] : tip[c] * (0.67 + 0.33 * vein)
           if (dogwoodFruit) colour = f < .54 || (x < .23 && f < .67) ? [.66, .034, .02][c] : tip[c]
           if (head) colour = tip[c] * (0.84 + 0.31 * speck)
           if (berry) colour = tip[c] * (variant === 2 ? 0.85 : 1.12)

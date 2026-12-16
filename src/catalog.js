@@ -1,4 +1,4 @@
-import { withMichigan, michiganRows } from './plants/michigan.js'
+import { withMichigan, michiganRows, firstMichiganId } from './plants/michigan.js'
 import { madagascarOnly, ecuadorAreas } from './plants/country-ranges.js'
 import { brazilDomains } from './plants/brazil-domains.js'
 import { countryRegular, countryRows } from './plants/countries/index.js'
@@ -885,7 +885,7 @@ function plantId(index) {
   const offset = index - rows.length
   const firstColombia = bushRows.length + kutchRows.length
   const next = offset - firstColombia - colombiaRows.length
-  if (next >= countryRows.length) return 1444 + next - countryRows.length
+  if (next >= countryRows.length) return firstMichiganId + next - countryRows.length
   if (next >= 0) return countryRegular[next].id
   return offset < firstColombia ? 935 + offset : 987 + offset - firstColombia
 }
@@ -1065,7 +1065,9 @@ function searchFields(item) {
   if (!fields) {
     const name = normalise(item.name)
     const latin = normalise(item.botanicalName)
-    const alias = item.alias ? normalise(item.alias) : ''
+    // A collective common name is searchable, not a unique recipe key.
+    const japaneseOak = latin.startsWith('quercus-') && nativeCountries(item.botanicalName).includes('japan')
+    const alias = japaneseOak ? 'japanese-oak' : item.alias ? normalise(item.alias) : ''
     fields = { name, latin, alias }
     searchIndex.set(item, fields)
   }

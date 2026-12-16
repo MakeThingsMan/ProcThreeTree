@@ -1247,6 +1247,8 @@ export const ranges = {
   "Nothofagus nitida": ["170375-2","chile"],
   "Eucryphia cordifolia": ["724849-1","chile"],
   "Laureliopsis philippiana": ["136261-2","chile"],
+  "Prunus incisa": ["927362-1","japan"],
+  "Ilex pedunculosa": ["83618-1","japan china"],
 }
 
 // Species with a confirmed native record in MDG and no non-introduced record elsewhere.

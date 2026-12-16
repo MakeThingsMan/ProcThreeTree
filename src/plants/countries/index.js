@@ -79,6 +79,10 @@ const photos = {
   'Chinese Quince': 'Pseudocydonia_sinensis',
 }
 export const countryPhotos = select(({ name, latin, note }) => {
+  if (name === 'Fuji Cherry')
+    return ['Cardiff Parks', 'https://www.cardiffparks.org.uk/trees/bute/prunus-incisa.php', note]
+  if (name === 'Longstalk Holly')
+    return ['NC State Extension', 'https://plants.ces.ncsu.edu/plants/ilex-pedunculosa/', note]
   if (ecuadorPhotos[latin]) return [...ecuadorPhotos[latin], note]
   if (madagascarPhotos[latin]) return [...madagascarPhotos[latin], note]
   if (brazilPhotos[latin]) return [...brazilPhotos[latin], note]

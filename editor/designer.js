@@ -4,7 +4,8 @@ import { barkPreset, options, rules } from '../src/rules.js'
 import { foliageProfile } from '../src/foliage.js'
 import { supportsAutumn } from '../src/autumn.js'
 import { coarse, peeling, bladeDefaults, profileKeys, customOrgan, organShape } from '../src/designer.js'
-import { fruitShape, floweringShape } from '../src/plants/catalog.js'
+import { floweringShape } from '../src/plants/catalog.js'
+import { hasFruit } from './detail.js'
 import './designer.css'
 
 const labels = {
@@ -139,10 +140,10 @@ export function materialDesigner(root, wood, p, { field, tint, commit }) {
     foliage,
     customOrgan(p)
       ? 'New growth'
-      : floweringShape(organ)
-        ? 'Flower colour'
-        : fruitShape(organ)
-          ? 'Fruit colour'
+      : hasFruit(p)
+        ? 'Fruit colour'
+        : floweringShape(organ)
+          ? 'Flower colour'
           : 'New growth',
     'tips',
   )
@@ -274,8 +275,8 @@ export function materialDesigner(root, wood, p, { field, tint, commit }) {
   )
   const extras = drawer(root, 'Flowers, fruit and cones', 'Sprout')
   menu(extras, 'Growth', 'organ')
-  if (customOrgan(p)) {
-    tint(extras, 'Colour', 'organColour')
+  if (customOrgan(p) || (organ === 'bloom' && profile.axillary)) {
+    if (customOrgan(p)) tint(extras, 'Colour', 'organColour')
     slider(extras, 'Frequency', 'organDensity')
     slider(extras, 'Size', 'organSize')
   } else note(extras, 'Choose a growth type to add it independently of the leaf profile.')

@@ -1,5 +1,5 @@
 import { woodyTrees, woodyShrubs } from './woody.js'
-import { michiganRows, michiganCover, michiganIndex } from './michigan.js'
+import { michiganRows, michiganCover, michiganIndex, firstMichiganId } from './michigan.js'
 import {
   countryPlants,
   countryRows,
@@ -341,11 +341,6 @@ function plantPreset([name], id) {
   }
   return [name, { ...common, planes: 'star', shape: 'lance', lean: 0, variation: 0.58, radius: 0.005 }]
 }
-export const countryPresets = Object.fromEntries(
-  countryPlants.map(({ name, natureKind }, id) =>
-    natureKind ? [name, naturePresets[name]] : plantPreset([name], id),
-  ),
-)
 export const plantPresets = Object.fromEntries(plantRows.map(plantPreset))
 export const bushPresets = Object.fromEntries(
   bushRows.map((row, i) => plantPreset(row, plantRows.length + i)),
@@ -363,6 +358,14 @@ export const kutchPresets = Object.fromEntries(
 export const michiganPresets = Object.fromEntries(
   michiganRows.map((row) => plantPreset(row, 307 + michiganIndex.get(row[0]))),
 )
+
+// Preserve thumbnail order without shifting the seed offsets of either collection.
+const countryEntries = countryPlants.map(({ name, natureKind }, i) =>
+  natureKind ? [name, naturePresets[name]] : plantPreset([name], i),
+)
+const beforeMichigan = countryPlants.filter((p) => p.id < firstMichiganId).length
+countryEntries.splice(beforeMichigan, 0, ...Object.entries(michiganPresets))
+export const regionalPresets = Object.fromEntries(countryEntries)
 
 export const gardenCard = (species) =>
   Object.hasOwn(michiganPresets, species) || Object.hasOwn(michiganCover, species) ||

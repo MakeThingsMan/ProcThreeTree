@@ -74,9 +74,9 @@ Unity, Unreal, Godot, Blender and file formats.
 
 ## Plant library
 
-1,536 models by habitat, country and type.
+1,538 models by habitat, country and type.
 
-- [Browse the library](library/overview.md): Find your way around 1,536 procedural trees, shrubs, flowers, crops, ferns and rocks.
+- [Browse the library](library/overview.md): Find your way around 1,538 procedural trees, shrubs, flowers, crops, ferns and rocks.
 - [Michigan natives](library/michigan.md): Open six planted gardens and explore the species, geometry and seasonal cues of Michigan native plants.
 - [Detroit planting calendar](library/calendar.md): Set a day of the year to preview flowering, foliage and seed heads for 103 plants in southeast Michigan.
 - [Michigan seasonal review](library/scorecard.md): Check the timing evidence and visual limits for each plant in the Detroit planting calendar.

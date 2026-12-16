@@ -18,6 +18,7 @@ function template(p, batch) {
     fruitShape(form) ||
     form === 'cone' ||
     form === 'ulmo' ||
+    form === 'longstalk' ||
     (form === 'bloom' && Object.hasOwn(woodyLeaves, p.species)) ||
     gumBlossom(p) ||
     (form === 'bloom' && p.species === 'Flame of the Forest')

@@ -31,6 +31,12 @@ export function treeBloom(
   const colour = new Color(p.tips).multiply(tint)
   const around = frame(dir)
   const form = p.shape
+  if (form === 'longstalk') {
+    const center = shift(base, dir, len * 0.86)
+    tube(base, center, len * 0.012, len * 0.009, green, compact ? 3 : 6)
+    bead(center, dir, len * 0.093, len * 0.097, colour, compact ? 6 : 14, compact ? 4 : 9)
+    return
+  }
   const start = shift(base, dir, len * 0.2)
   tube(base, start, 0.018 * len, 0.012 * len, green)
   if (form === 'ulmo') {
@@ -411,6 +417,7 @@ export function treeBloom(
         panel: 1,
         fold: 0.28,
         shape: magnolia ? 0.59 : 0.77,
+        notch: p.species === 'Fuji Cherry' ? 0.073 : 0,
         flare: 1.15,
         ripple: magnolia ? 0.039 : 0.103,
         phase: phase + i,

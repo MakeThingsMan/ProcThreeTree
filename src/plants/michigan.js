@@ -187,6 +187,7 @@ const garden = [
 ]
 
 export const michiganIndex = new Map(garden.map((row, i) => [Array.isArray(row) ? row[0] : row, i]))
+export const firstMichiganId = 1444
 export const michiganRows = garden.filter(Array.isArray)
 
 // prettier-ignore

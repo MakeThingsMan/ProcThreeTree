@@ -40,7 +40,7 @@ import { conditionLabels, titleCase } from './library-filters.js'
 import { setupWorkspace } from './workspace.js'
 import { presetOpacity, setupPreferences } from './preferences.js'
 import './preferences.css'
-import { specimenDetail as defaultDetail } from './detail.js'
+import { hasFruit, specimenDetail as defaultDetail } from './detail.js'
 import {
   projectURL,
   defaults,
@@ -597,7 +597,7 @@ function focusName(key) {
     ? 'Foliage'
     : recipe.organ === 'cone'
       ? 'Cone'
-      : key === 'organ' && fruitShape(organShape(recipe))
+      : key === 'organ' && hasFruit(recipe)
         ? 'Fruit'
         : 'Bloom'
 }
@@ -2592,8 +2592,8 @@ if (assetKind[recipe.species] === 'tree' && lod.profile === 'full' && !startOnBa
   const focus = params.get('focus')
   if (
     focus === 'foliage' ||
-    (focus === 'bloom' && floweringShape(organShape(recipe))) ||
-    (focus === 'fruit' && fruitShape(organShape(recipe)))
+    (focus === 'bloom' && floweringShape(organShape(recipe)) && !hasFruit(recipe)) ||
+    (focus === 'fruit' && hasFruit(recipe))
   ) {
     recipe.detail = 'closeup'
     plantFocus = focus === 'foliage' ? 'leaf' : 'organ'
