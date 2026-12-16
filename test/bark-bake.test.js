@@ -32,3 +32,12 @@ test('unused collar atlas space cannot darken distant mips', () => {
   assert.ok(orm.data.every((v, i) => v === [223, 192, 0, 255][i % 4]))
   assert.ok(normal.data.every((v, i) => i % 4 !== 3 || v === 255))
 })
+
+test('straightening a sloping strip preserves its normal at the child edge', () => {
+  const [, normal] = strip()
+  // The original V gradient is (0.5, 0.5); the atlas V gradient is (0, 0.5).
+  // Half the green displacement must also appear in red after straightening.
+  const i = 4 * (normal.width * (normal.height - 1) + Math.floor(normal.width / 2))
+  assert.ok(Math.abs(normal.data[i] - 141) <= 1)
+  assert.ok(Math.abs(normal.data[i + 1] - 153) <= 1)
+})

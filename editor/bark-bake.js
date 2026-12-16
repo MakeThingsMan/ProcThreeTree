@@ -142,23 +142,31 @@ function frame({ position, uv, joint }, atlas, a, b, c) {
       .multiplyScalar(attr.getComponent(b, k) - attr.getComponent(a, k))
       .addScaledVector(t, attr.getComponent(c, k) - attr.getComponent(a, k))
   }
-  // The chart tangent follows a line of constant V, not the U gradient
-  // (the two differ on a skewed quad). Preserve mirrored handedness.
+  // Match Three's getTangentFrame: one scale for both gradients, which
+  // need not be perpendicular or have equal length.
   function basis(attr) {
-    const v = gradient(attr, 1).normalize()
-    const u = new Vector3().crossVectors(v, n)
-    if (u.dot(gradient(attr, 0)) < 0) u.negate()
-    return [u, v]
+    const u = gradient(attr, 0),
+      v = gradient(attr, 1)
+    const scale = Math.max(u.length(), v.length()) || 1
+    return [u.divideScalar(scale), v.divideScalar(scale)]
   }
   const [u, v] = basis(atlas)
   const [s0, t0] = basis(uv)
+  // Invert the atlas basis so applying it on reload restores the original
+  // perturbation. A transpose is only the inverse for orthonormal axes.
+  const du = new Vector3().crossVectors(v, n),
+    dv = new Vector3().crossVectors(n, u)
+  const det = du.dot(u)
+  if (Math.abs(det) < 1e-8) return [1, 0, 0, 1, 1, 0, 0, 1]
+  du.divideScalar(det)
+  dv.divideScalar(det)
+  const child = [s0.dot(du), t0.dot(du), s0.dot(dv), t0.dot(dv)]
+  // The live shader first projects the parent normal onto the child axes.
   const x = gradient(joint, 0).normalize()
+  if (!x.lengthSq()) return [...child, ...child]
   const y = new Vector3().crossVectors(n, x)
-  if (!x.lengthSq()) {
-    x.copy(s0)
-    y.copy(t0)
-  }
-  return [x.dot(u), y.dot(u), x.dot(v), y.dot(v), s0.dot(u), t0.dot(u), s0.dot(v), t0.dot(v)]
+  const project = (axis, i) => axis.dot(s0) * child[i] + axis.dot(t0) * child[i + 1]
+  return [project(x, 0), project(y, 0), project(x, 2), project(y, 2), ...child]
 }
 
 function raster(geometry, faces, atlas, width, images, pixels) {
@@ -209,9 +217,10 @@ function raster(geometry, faces, atlas, width, images, pixels) {
         child[5] = 127.5 + cx * tx + cy * ty
         const mix = (k) => child[k] * (1 - blend) + parent[k] * blend
         const dst = 4 * (y * width + x)
+        const length = Math.hypot(mix(4) - 127.5, mix(5) - 127.5, mix(6) - 127.5)
         for (let k = 0; k < 3; k++) {
           colour[dst + k] = srgb[Math.round(4096 * mix(k))]
-          normal[dst + k] = mix(k + 4)
+          normal[dst + k] = 127.5 + (mix(k + 4) - 127.5) * (127.5 / (length || 1))
           orm[dst + k] = mix(k + 8)
         }
         colour[dst + 3] = normal[dst + 3] = orm[dst + 3] = 255
