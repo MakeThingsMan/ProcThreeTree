@@ -464,15 +464,17 @@ export function paintEditor({
     if (!layer?.visible) return notify('Select a visible layer to paint.')
     if (mode && $('paintChannel').value !== 'albedo') refresh()
     const matrix = mode ? null : projection(camera, model())
-    // Resizing changes the X projection, not the camera pose. Centre the
-    // original sheet at its saved aspect ratio when recalling a view.
+    // Frame changes clip Z, but paint uses screen XY and eye distance W.
+    // Centre the original sheet at its saved aspect ratio after a resize.
     const span = (m) => Math.hypot(m[0], m[4], m[8])
     const ratio = layer.matrix ? span(matrix) / span(layer.matrix) : 1
     const same =
       !layer.matrix ||
       (Number.isFinite(ratio) &&
         ratio > 0 &&
-        matrix.every((x, i) => Math.abs(x - layer.matrix[i] * (i % 4 === 0 ? ratio : 1)) < 1e-5))
+        matrix.every(
+          (x, i) => i % 4 === 2 || Math.abs(x - layer.matrix[i] * (i % 4 === 0 ? ratio : 1)) < 1e-5,
+        ))
     if (same && layer.matrix) {
       p.x += (p.width * (ratio - 1)) / 2
       p.width *= ratio
