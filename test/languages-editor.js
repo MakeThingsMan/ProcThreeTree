@@ -72,6 +72,7 @@ window.addEventListener('load', async () => {
       'Detail heading',
     )
     check(el('search').value === query && values() === categories, 'Changed input or filter values')
+    check(el('sceneCategory').options[0].label === el('category').options[0].label, 'Scene filters')
     check((await search('Prunus incisa')).includes('Prunus incisa'), 'Latin search')
     if (locale === 'ja-JP')
       check(el('trees').querySelector('.tree b').textContent === 'マメザクラ', 'Display name')
