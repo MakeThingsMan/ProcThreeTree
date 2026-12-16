@@ -117,8 +117,8 @@ export function exportGroup(
 
 // Standalone trees can afford a second bark primitive. Instanced scenes,
 // skinned batches and unpainted shared LODs keep their original draw budget.
-export function standaloneGroup(tree, collision) {
-  const group = exportGroup(tree, collision, true, exportCutout())
+export function standaloneGroup(tree, collision, converted) {
+  const group = exportGroup(tree, collision, true, exportCutout(), converted)
   if (tree.skeleton || tree.recipe?.asset) return group
   const overrides = tree.recipe?.paint ? flatten(tree) : []
   for (const { target, original, painted, collars, albedo } of overrides) {
@@ -424,7 +424,7 @@ export async function lodBundle(renderer, tree, atlas, options = {}, progress = 
     try {
       if (shared) {
         const group = tree.recipe.paint?.layers.some((l) => l.visible && l.data)
-          ? standaloneGroup(model, collision)
+          ? standaloneGroup(model, collision, materials)
           : exportGroup(model, collision, true, exportCutout(), materials)
         const scene = new T.Scene()
         scene.name = 'LOD' + level.level

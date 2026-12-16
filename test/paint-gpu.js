@@ -121,6 +121,16 @@ async function run() {
   )
   const { scenes } = await new GLTFLoader().parseAsync(lods['model.glb'].buffer, '')
   check(scenes.length === 2, 'LOD scene count')
+  for (const target of ['bark', 'leaf']) {
+    const base = scenes.map((scene) => {
+      let map
+      scene.traverse((m) => {
+        if (m.material?.name === target) map = m.material.map
+      })
+      return map
+    })
+    check(base[0] && base[0] === base[1], `LOD ${target} base texture not shared`)
+  }
   for (const scene of scenes) {
     let painted = 0
     scene.traverse((m) => {
