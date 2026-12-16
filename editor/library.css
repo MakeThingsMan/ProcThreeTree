@@ -127,7 +127,7 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-#trees .empty {
+.assetList .empty {
   grid-column: 1/-1;
   background: var(--control);
   padding: 24px;
@@ -166,7 +166,7 @@
   width: 14px;
   height: 14px;
 }
-#trees {
+.assetList {
   display: grid;
   min-height: 108px;
   overflow: auto;
@@ -178,33 +178,33 @@
   margin-right: 3px;
   flex: 1;
 }
-#trees:focus {
+.assetList:focus {
   outline: none;
 }
 /* Space for the cards outside the viewport. See virtual-list.js. */
-#trees[data-before]::before,
-#trees[data-after]::after {
+.assetList[data-before]::before,
+.assetList[data-after]::after {
   content: '';
   display: block;
   grid-column: 1/-1;
 }
-#trees[data-before]::before {
+.assetList[data-before]::before {
   height: var(--before);
 }
-#trees[data-after]::after {
+.assetList[data-after]::after {
   height: var(--after);
 }
 .tree b {
   font-weight: inherit;
 }
 /* One height per view lets the list place cards it has not drawn. */
-:is(#trees.compact, #trees.details) .tree :is(b, em, small) {
+.assetList:is(.compact, .details) .tree :is(b, em, small) {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-:is(#trees.compact, #trees.details) .tree :is(span, .classification) {
+.assetList:is(.compact, .details) .tree :is(span, .classification) {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -227,7 +227,7 @@
   line-height: 1.2;
   min-width: 0;
 }
-#trees:not(.compact, .details) .tree span {
+.assetList:not(.compact, .details) .tree span {
   text-wrap: balance;
   padding: 0 4px;
 }
@@ -276,23 +276,23 @@
 .dark .tree img {
   filter: drop-shadow(0 3px 3px #0004) brightness(1.26);
 }
-#trees:not(.details) .tree :is(div, small) {
+.assetList:not(.details) .tree :is(div, small) {
   display: none;
 }
-#trees:not(.compact, .details) {
+.assetList:not(.compact, .details) {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(111px, 30cqw)), 1fr));
   gap: 9px;
 }
-#trees:not(.compact, .details) .tree {
+.assetList:not(.compact, .details) .tree {
   height: clamp(126px, 48cqw, 185px);
   font-size: clamp(11px, 4.1cqw, 13px);
   border-radius: 8px;
 }
-#trees.compact {
+.assetList.compact {
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
-#trees.compact .tree {
+.assetList.compact .tree {
   flex-direction: row;
   justify-content: start;
   text-align: left;
@@ -301,30 +301,30 @@
   font-size: 12px;
   min-height: 62px;
 }
-#trees.compact .tree img {
+.assetList.compact .tree img {
   flex: none;
   width: 48px;
   height: 52px;
 }
-#trees.compact .tree em {
+.assetList.compact .tree em {
   display: block;
   font-size: 11px;
   color: var(--muted);
 }
-#detailHead,
-#trees.details .tree {
+.assetHead,
+.assetList.details .tree {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 0 var(--pad);
   align-items: center;
   column-gap: 3px;
 }
-#detailHead {
+.assetHead {
   flex: none;
   border-block: 1px solid var(--line);
   background: color-mix(in srgb, var(--well) 54%, var(--base));
 }
-#detailHead button {
+.assetHead button {
   gap: 2px;
   font-size: 10.5px;
   min-height: 32px;
@@ -333,23 +333,23 @@
   justify-content: flex-start;
   color: var(--muted);
 }
-#detailHead button[aria-pressed='true'] {
+.assetHead button[aria-pressed='true'] {
   color: var(--accent);
 }
-#detailHead button svg {
+.assetHead button svg {
   width: 11px;
   height: 11px;
 }
-#detailHead button:nth-child(n + 5) {
+.assetHead button:nth-child(n + 5) {
   display: none;
 }
-#trees.details {
+.assetList.details {
   display: block;
   padding: 0;
   margin: 0;
   scrollbar-gutter: stable;
 }
-#trees.details .tree {
+.assetList.details .tree {
   grid-template-rows: auto auto auto;
   padding-block: 11px;
   height: auto;
@@ -363,29 +363,29 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-#trees.details .tree:hover {
+.assetList.details .tree:hover {
   background: var(--well);
 }
-#trees.details .tree.selected {
+.assetList.details .tree.selected {
   background: var(--soft);
   box-shadow: inset 3px 0 var(--accent);
 }
-#trees.details .tree img {
+.assetList.details .tree img {
   grid-column: 1;
   grid-row: 1;
   height: 54px;
   width: 100%;
   transform: none;
 }
-#trees.details .tree span {
+.assetList.details .tree span {
   grid-column: 2/-1;
   text-wrap: initial;
   padding: 0 10px 0 0;
   font-size: 13px;
   font-weight: 620;
 }
-#trees.details .tree em,
-#trees.details small {
+.assetList.details .tree em,
+.assetList.details small {
   display: block;
   margin-top: 3px;
   color: var(--muted);
@@ -393,39 +393,39 @@
   font-size: 11px;
   font-weight: 430;
 }
-#trees.details .classification {
+.assetList.details .classification {
   grid-column: 1/-1;
   display: flex;
   gap: 6px;
   align-items: center;
   font-size: 11px;
 }
-#trees.details .classification small {
+.assetList.details .classification small {
   margin: 0 0 0 auto;
 }
-#trees.details .cell {
+.assetList.details .cell {
   font:
     500 clamp(10px, 3.7cqw, 12px) 'IBM Plex Mono',
     monospace;
   white-space: nowrap;
 }
-#trees.details .cell small {
+.assetList.details .cell small {
   font:
     450 10px 'Inter Variable',
     sans-serif;
   margin: 0 0 3px;
 }
-#trees.details .tree svg {
+.assetList.details .tree svg {
   right: 6px;
   top: 8px;
   width: 13px;
   height: 13px;
   padding: 2px;
 }
-#trees.details .tree:focus-visible {
+.assetList.details .tree:focus-visible {
   outline-offset: -3px;
 }
-#detailHead::before {
+.assetHead::before {
   content: 'Preset statistics';
   grid-column: 1/-1;
   padding-top: 7px;
@@ -445,65 +445,65 @@
   #filters > :nth-last-child(-n + 2) {
     grid-column: span 2;
   }
-  #trees:not(.compact, .details) {
+  .assetList:not(.compact, .details) {
     grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
   }
-  #trees:not(.compact, .details) .tree {
+  .assetList:not(.compact, .details) .tree {
     height: 166px;
   }
-  #trees.details .tree span {
+  .assetList.details .tree span {
     grid-column: 2/4;
   }
-  #trees.details .classification {
+  .assetList.details .classification {
     grid-column: 4;
     grid-row: 1;
     display: block;
     padding-right: 6px;
   }
-  #trees.details .classification small {
+  .assetList.details .classification small {
     margin-top: 4px;
   }
 }
 @container library (min-width: 620px) {
-  #detailHead,
-  #trees.details .tree {
+  .assetHead,
+  .assetList.details .tree {
     grid-template-columns: 46px minmax(134px, 1.6fr) minmax(100px, 1.2fr) 0.72fr 0.78fr 0.75fr 0.75fr;
     padding-inline: 12px;
     column-gap: 6px;
   }
-  #detailHead {
+  .assetHead {
     padding-right: 20px;
   }
-  #detailHead::before {
+  .assetHead::before {
     content: 'Preset';
     grid-column: 1;
     padding: 0;
     font-size: 9px;
   }
-  #detailHead button:nth-child(n + 5) {
+  .assetHead button:nth-child(n + 5) {
     display: flex;
   }
-  #detailHead button:nth-child(n + 3) {
+  .assetHead button:nth-child(n + 3) {
     justify-content: flex-end;
   }
-  #trees.details .tree {
+  .assetList.details .tree {
     grid-template-rows: auto;
     min-height: 78px;
   }
-  #trees.details .tree span {
+  .assetList.details .tree span {
     grid-column: 2;
     font-size: 12px;
     padding: 0;
   }
-  #trees.details .classification {
+  .assetList.details .classification {
     grid-column: 3;
   }
-  #trees.details .tree .cell {
+  .assetList.details .tree .cell {
     text-align: right;
     font-size: 11px;
   }
-  #trees.details .cell small,
-  #trees.details .tree svg {
+  .assetList.details .cell small,
+  .assetList.details .tree svg {
     display: none;
   }
 }
@@ -584,63 +584,63 @@
 }
 
 /* Dates share a second line in drawers and become columns in a wide library. */
-#trees.details .stamp {
+.assetList.details .stamp {
   grid-column: span 2;
   font-size: 11px;
   color: var(--label);
   font-variant-numeric: tabular-nums;
 }
-#trees.details .stamp small {
+.assetList.details .stamp small {
   font-size: 10px;
   margin: 0 0 2px;
 }
-#trees.details .clock {
+.assetList.details .clock {
   font-weight: 450;
   color: var(--muted);
 }
-#trees.details time {
+.assetList.details time {
   display: flex;
   flex-wrap: wrap;
   white-space: nowrap;
   gap: 2px 5px;
 }
-#detailHead button:is([data-key='created'], [data-key='updated']) {
+.assetHead button:is([data-key='created'], [data-key='updated']) {
   display: flex;
   grid-column: span 2;
 }
 @container library (min-width:620px) {
-  #trees.details .tree .created,
-  #detailHead button[data-key='created'] {
+  .assetList.details .tree .created,
+  .assetHead button[data-key='created'] {
     grid-column: 2/4;
     justify-content: flex-start;
   }
-  #trees.details .tree .updated,
-  #detailHead button[data-key='updated'] {
+  .assetList.details .tree .updated,
+  .assetHead button[data-key='updated'] {
     grid-column: 4/-1;
     justify-content: flex-start;
   }
-  #trees.details .stamp {
+  .assetList.details .stamp {
     display: flex;
     gap: 6px;
     align-items: baseline;
   }
 }
 @container library (min-width:870px) {
-  #detailHead,
-  #trees.details .tree {
+  .assetHead,
+  .assetList.details .tree {
     grid-template-columns:
       42px minmax(126px, 1.6fr) minmax(98px, 1.15fr)
       0.76fr 0.79fr 0.78fr 0.78fr 94px 102px;
   }
-  #trees.details .tree .stamp,
-  #detailHead button:is([data-key='created'], [data-key='updated']) {
+  .assetList.details .tree .stamp,
+  .assetHead button:is([data-key='created'], [data-key='updated']) {
     grid-column: auto;
     justify-content: flex-end;
   }
-  #trees.details .stamp small {
+  .assetList.details .stamp small {
     display: none;
   }
-  #trees.details time {
+  .assetList.details time {
     display: grid;
     text-align: right;
   }

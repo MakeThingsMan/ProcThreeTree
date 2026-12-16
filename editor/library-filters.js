@@ -69,14 +69,16 @@ function addOptions() {
   }
 }
 
-export function setupFilters(params, refresh) {
+let favourites = new Set()
+try {
+  favourites = new Set(JSON.parse(localStorage.getItem('tree-favourites') || '[]'))
+} catch {}
+
+export function setupFilters(params, refresh, controls) {
+  const $ = controls ? (id) => controls[id] : (id) => document.getElementById(id)
   const activeTags = new Set()
   const favouritesButton = $('favourites')
   const starred = () => favouritesButton.classList.contains('selected')
-  let favourites = new Set()
-  try {
-    favourites = new Set(JSON.parse(localStorage.getItem('tree-favourites') || '[]'))
-  } catch {}
   let current,
     expanded = false
 
@@ -86,16 +88,17 @@ export function setupFilters(params, refresh) {
     $('star').setAttribute('aria-pressed', String(on))
     $('star').title = on ? 'Remove from favourites' : 'Add to favourites'
   }
-  $('star').onclick = () => {
-    const { name } = current
-    if (favourites.has(name)) favourites.delete(name)
-    else favourites.add(name)
-    try {
-      localStorage.setItem('tree-favourites', JSON.stringify([...favourites]))
-    } catch {}
-    updateStar()
-    if (starred()) filterChanged()
-  }
+  if (!controls)
+    $('star').onclick = () => {
+      const { name } = current
+      if (favourites.has(name)) favourites.delete(name)
+      else favourites.add(name)
+      try {
+        localStorage.setItem('tree-favourites', JSON.stringify([...favourites]))
+      } catch {}
+      updateStar()
+      if (starred()) filterChanged()
+    }
   favouritesButton.onclick = () => {
     favouritesButton.classList.toggle('selected')
     filterChanged()
@@ -125,7 +128,7 @@ export function setupFilters(params, refresh) {
   }
   $('plantVariant').onchange = filterChanged
   function setTags(tags, variant = '', kind = '') {
-    $('plantKind').value = Object.hasOwn(assetVariants, kind) ? kind : ''
+    if (!controls) $('plantKind').value = Object.hasOwn(assetVariants, kind) ? kind : ''
     syncVariants(variant)
     activeTags.clear()
     for (const tag of tags) activeTags.add(tag)
@@ -209,7 +212,9 @@ export function setupFilters(params, refresh) {
       chip.onclick = remove
       bar.append(chip)
     }
-    for (const id of ['plantKind', 'plantVariant', 'category']) {
+    for (const id of controls
+      ? ['plantVariant', 'category']
+      : ['plantKind', 'plantVariant', 'category']) {
       const select = $(id)
       syncPicker(select)
       if (select.value)
@@ -229,12 +234,16 @@ export function setupFilters(params, refresh) {
     }
     if (!activeTags.size && bar.childElementCount)
       bar.dataset.results =
-        count.toLocaleString('en-US') + ' of ' + assetCatalog.length.toLocaleString('en-US')
+        count.toLocaleString('en-US') +
+        ' of ' +
+        (controls?.total ?? assetCatalog.length).toLocaleString('en-US')
     else delete bar.dataset.results
   }
   function filterChanged() {
-    $('name').textContent = speciesLabel(current)
-    specimenTags()
+    if (current) {
+      $('name').textContent = speciesLabel(current)
+      specimenTags()
+    }
     refresh()
   }
   function query() {
@@ -244,8 +253,8 @@ export function setupFilters(params, refresh) {
     const filter = query()
     // Studio passes a list even for unfiltered forests. Preserve existing
     // seeded palettes unless the user chose a collection, search or favourite.
-    const explicit = $('category').value || $('search').value.trim() || starred() ||
-      filter.tags.includes('michigan')
+    const explicit =
+      $('category').value || $('search').value.trim() || starred() || filter.tags.includes('michigan')
     const original = explicit ? [] : items.filter(({ name }) => !Object.hasOwn(michiganPresets, name))
     return { ...filter, species: (original.length ? original : items).map(({ name }) => name) }
   }
@@ -260,7 +269,7 @@ export function setupFilters(params, refresh) {
     )
   }
 
-  addOptions()
+  if (!controls) addOptions()
   const collectionKey = params.get('collection')
   if (Object.hasOwn(collections, collectionKey)) $('category').value = collectionKey
   for (const value of (params.get('tags') || '').split(',')) {
@@ -286,7 +295,10 @@ export function setupFilters(params, refresh) {
       const changed = current?.name !== recipe.species
       if (changed) current = assetCatalog.find((item) => item.name === recipe.species)
       const donors = []
-      for (const [key, part] of [['barkSource', 'bark'], ['leafSource', 'leaves']]) {
+      for (const [key, part] of [
+        ['barkSource', 'bark'],
+        ['leafSource', 'leaves'],
+      ]) {
         if (recipe[key] && recipe[key] !== 'native' && recipe[key] !== recipe.species)
           donors.push(recipe[key] + ' ' + part)
       }

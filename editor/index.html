@@ -255,14 +255,34 @@
         <div class="split" data-resize="bottom"></div>
         <div class="dockTitle"><h2>@FolderOpen Project</h2><span id="scenePath"></span>
           <select id="sceneFolderPicker" aria-label="Project folder"></select>
-          <button id="sceneImport" title="Import self-contained GLB models or TreeGen JSON trees">@FolderOpen Import</button>
+          <button id="sceneImport" aria-label="Import" title="Import self-contained GLB models or TreeGen JSON trees">@FolderOpen <span>Import</span></button>
           <input hidden id="sceneFiles" type="file" multiple accept=".glb,.json"/>
-          <button id="sceneAddPrefab" title="Add selected assets to Prefabs" disabled>@Plus Prefab</button>
+          <button id="sceneAddPrefab" aria-label="Add prefab" title="Add selected assets to Prefabs" disabled>@Plus <span>Prefab</span></button>
           <label class="dockSearch">@Search <input id="sceneAssetSearch" type="search" placeholder="Search folder" aria-label="Search folder" /></label>
+          <button id="sceneFilterToggle" popovertarget="sceneFilters" title="Filter and sort trees" aria-label="Filter and sort trees">@Funnel <span>Filters</span></button>
+          <div id="sceneLibraryViews" role="group" aria-label="Tree library view">
+            <button data-view="grid" title="Grid" aria-label="Grid">@LayoutGrid</button>
+            <button data-view="list" title="List" aria-label="List">@List</button>
+            <button data-view="details" title="Details" aria-label="Details">@TableProperties</button>
+          </div>
           <input id="sceneZoom" title="Thumbnail size" aria-label="Thumbnail size" type="range" min="68" max="148" value="92"/>
           <button data-dock="bottom" title="Hide project">@PanelBottom</button>
         </div>
-        <div id="sceneBrowser"><div id="sceneFolders" aria-label="Asset folders"></div><div id="scenePrefabs" aria-label="Asset Explorer"></div></div>
+        <div id="sceneFilters" popover aria-label="Filter and sort trees">
+          <div><strong>Tree filters</strong><button id="sceneFavourites" aria-label="Show favourites" title="Show favourites">@Star Favourites</button></div>
+          <label>Collection<select id="sceneCategory"></select></label>
+          <label>Variant<select id="sceneVariant"></select></label>
+          <label>Tags<select id="sceneAddTag"></select></label>
+          <label>Sort by<select id="sceneSort"><option value="default">Library order</option></select></label>
+          <div id="sceneTags" class="tagList" aria-label="Active filters"></div>
+        </div>
+        <div id="sceneBrowser">
+          <div id="sceneFolders" aria-label="Asset folders"></div>
+          <div id="sceneResults">
+            <div id="sceneDetailHead" class="assetHead" hidden></div>
+            <div id="scenePrefabs" class="assetList" aria-label="Asset Explorer"></div>
+          </div>
+        </div>
       </div>
       <div id="sceneRecipeBar" hidden>
         <strong>Scene Designer · Tree recipe</strong>
@@ -425,8 +445,8 @@
           <button id="listView" data-view="list">@List List</button>
           <button id="detailView" data-view="details">@TableProperties Details</button>
         </div>
-        <div id="detailHead" hidden></div>
-        <div id="trees"></div>
+        <div id="detailHead" class="assetHead" hidden></div>
+        <div id="trees" class="assetList"></div>
         </div>
       </aside>
       <section id="stage">

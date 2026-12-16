@@ -87,6 +87,7 @@ export function modelCache() {
     revision = 0,
     pending = Promise.resolve()
   const cache = new Map()
+  let standby
   const atlases = new Map()
   const cards = new Map()
   let stopPlanning
@@ -191,9 +192,36 @@ export function modelCache() {
         cache.delete(key)
       }
   }
+  function clearStandby() {
+    standby?.tree?.dispose()
+    standby = undefined
+  }
   return {
     plan,
     bake,
+    // Share the serial worker with builds, without superseding an in-flight scene.
+    warm(input, settings) {
+      const key = JSON.stringify([input, settings])
+      if (cache.has(key)) return Promise.resolve(cache.get(key))
+      if (standby?.key === key) return standby.ready
+      clearStandby()
+      const slot = { key }
+      standby = slot
+      async function run() {
+        if (standby !== slot || local) return
+        if (cache.has(key)) return cache.get(key)
+        const tree = await generate(input, settings)
+        if (standby !== slot) {
+          tree.dispose()
+          return
+        }
+        slot.tree = tree
+        return tree
+      }
+      slot.ready = pending = pending.then(run, run)
+      return slot.ready
+    },
+    clearStandby,
     cancel() {
       stopPlanning?.()
       revision++
@@ -211,6 +239,10 @@ export function modelCache() {
           const settings = typeof options === 'function' ? options(input) : options
           const key = JSON.stringify([input, settings])
           progress(++i, indices.size)
+          if (standby?.key === key && standby.tree) {
+            cache.set(key, standby.tree)
+            standby = undefined
+          }
           if (!cache.has(key)) cache.set(key, await generate(input, settings))
           models[index] = cache.get(key)
         }
@@ -223,6 +255,7 @@ export function modelCache() {
       trim(new Set(models))
     },
     dispose() {
+      clearStandby()
       stopPlanning?.()
       revision++
       worker?.terminate()

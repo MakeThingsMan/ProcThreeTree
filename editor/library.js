@@ -90,7 +90,7 @@ function addDetails(button, item, label) {
 // are data URLs, so avoid interpolating them into markup on every keystroke.
 const thumbnails = import.meta.glob('./images/*.webp', { eager: true, query: '?url', import: 'default' })
 export const assetThumbnail = (id) => thumbnails['./images/' + id + '.webp']
-function assetCards(trees, openAsset) {
+function assetCards(trees, openAsset, bindCard) {
   const cards = new Map()
   const list = virtualList(trees, trees.parentElement)
   let selected = new Set(),
@@ -118,7 +118,8 @@ function assetCards(trees, openAsset) {
     latin.textContent = item.botanicalName
     text.append(common, latin)
     if (selected.has(name)) mark(button, true)
-    button.onclick = () => openAsset(item)
+    if (bindCard) bindCard(button, item)
+    else button.onclick = () => openAsset(item)
     const card = {
       button,
       label,
@@ -130,10 +131,10 @@ function assetCards(trees, openAsset) {
   }
 
   return {
-    select(species, models) {
-      const next = new Set(models ? models.map((m) => m.species) : [species])
-      if (forest !== !!models) {
-        forest = !!models
+    list,
+    select(next, inForest = false) {
+      if (forest !== inForest) {
+        forest = inForest
         for (const card of cards.values()) card.button.title = title(card)
       }
       for (const name of new Set([...selected, ...next])) {
@@ -170,19 +171,64 @@ function assetCards(trees, openAsset) {
 }
 
 export function setupLibrary(params, openAsset, onFilter) {
-  const library = $('library'),
-    trees = $('trees'),
-    select = $('sortSpecies'),
-    header = $('detailHead')
-  const views = [...$('libraryViews').children]
-  const storage = 'treegen.library.v1'
-  let view = 'grid',
-    items
-  const cards = assetCards(trees, openAsset)
+  const library = $('library')
   const filters = setupFilters(params, () => {
-    refresh()
+    list.refresh()
     onFilter()
   })
+  const list = setupAssetList({
+    params,
+    filters,
+    openAsset,
+    trees: $('trees'),
+    select: $('sortSpecies'),
+    header: $('detailHead'),
+    viewButtons: $('libraryViews'),
+    storage: 'treegen.library.v1',
+    onResults: (items) => {
+      $('count').textContent = items.length
+    },
+  })
+  list.refresh()
+  const toggle = $('filterToggle')
+  function expandFilters(open) {
+    library.classList.toggle('foldFilters', !open)
+    toggle.setAttribute('aria-expanded', String(open))
+  }
+  const small = matchMedia('(max-width: 880px), (max-height: 640px)')
+  expandFilters(!small.matches)
+  small.addEventListener('change', () => expandFilters(!small.matches))
+  toggle.onclick = () => expandFilters(library.classList.contains('foldFilters'))
+  return {
+    show: list.show,
+    get items() {
+      return list.items
+    },
+    setTags: filters.setTags,
+    forestFilters: () => filters.forestFilters(list.items),
+    select(recipe, models) {
+      filters.identify(recipe)
+      list.cards.select(new Set(models ? models.map((m) => m.species) : [recipe.species]), !!models)
+    },
+  }
+}
+
+export function setupAssetList({
+  params,
+  filters,
+  trees,
+  select,
+  header,
+  viewButtons,
+  storage,
+  openAsset,
+  bindCard,
+  onResults,
+}) {
+  const views = [...viewButtons.children]
+  let view = 'grid',
+    items
+  const cards = assetCards(trees, openAsset, bindCard)
 
   function refresh() {
     items = filters.matches()
@@ -193,8 +239,8 @@ export function setupLibrary(params, openAsset, onFilter) {
         (a, b) => (desc ? -1 : 1) * compare(value(a), value(b)) || collator.compare(a.name, b.name),
       )
     }
-    $('count').textContent = items.length
     filters.activeFilters(items.length)
+    onResults(items, view)
     trees.scrollTop = 0
     cards.render(items, filters, view === 'details')
   }
@@ -253,26 +299,15 @@ export function setupLibrary(params, openAsset, onFilter) {
   const sort = params.get('sort') ?? saved?.sort
   if ([...select.options].some((option) => option.value === sort)) select.value = sort
   sync()
-  refresh()
-  const toggle = $('filterToggle')
-  function expandFilters(open) {
-    library.classList.toggle('foldFilters', !open)
-    toggle.setAttribute('aria-expanded', String(open))
-  }
-  const small = matchMedia('(max-width: 880px), (max-height: 640px)')
-  expandFilters(!small.matches)
-  small.addEventListener('change', () => expandFilters(!small.matches))
-  toggle.onclick = () => expandFilters(library.classList.contains('foldFilters'))
   return {
     show,
+    cards,
+    refresh() {
+      sync()
+      refresh()
+    },
     get items() {
       return items
-    },
-    setTags: filters.setTags,
-    forestFilters: () => filters.forestFilters(items),
-    select(recipe, models) {
-      filters.identify(recipe)
-      cards.select(recipe.species, models)
     },
   }
 }

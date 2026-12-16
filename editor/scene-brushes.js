@@ -19,7 +19,7 @@ import { grassPresets } from '../src/ground.js'
 import { rules } from '../src/rules.js'
 import { tones } from './scene-landscape.js'
 import { chunks, chunkDimensions, containsGround, joinTerrain } from './scene-chunks.js'
-import { packScene, sceneByteLimit } from './scene-document.js'
+import { packForBudget, sceneByteLimit } from './scene-document.js'
 
 const $ = (id) => document.getElementById(id)
 const fields = {
@@ -209,7 +209,7 @@ export function brushes({
         ))
           return notify('Move or remove objects on that chunk first.')
       }
-      if (new Blob([JSON.stringify(packScene({...scene,terrain:next}))]).size > sceneByteLimit)
+      if (new Blob([JSON.stringify(packForBudget({...scene,terrain:next}))]).size > sceneByteLimit)
         return notify('Terrain exceeds the scene save limit. Reduce samples.')
       run({settings:{terrain:[t,next]},entities:followTerrain(scene,next)})
       if (focus) chunk.value = focus.join()
@@ -230,7 +230,7 @@ export function brushes({
     const prefabs = new Map(scene.prefabs.map((p) => [p.id, p.recipe]))
     const changes = []
     const bytes = (value) => new Blob([JSON.stringify(value)]).size
-    let remaining = clear ? Infinity : sceneByteLimit - bytes(packScene(scene))
+    let remaining = clear ? Infinity : sceneByteLimit - bytes(packForBudget(scene))
     for (const e of items.length ? items : scene.entities) {
       const recipe = prefabs.get(e.prefab) && plantedRecipe(e, prefabs.get(e.prefab))
       if (!recipe || (clear && !e.rootBake)) continue
@@ -443,7 +443,7 @@ export function brushes({
     }
     if (grass) {
       if (grass === scene.grass) return
-      if (new Blob([JSON.stringify(packScene({...scene,grass}))]).size > sceneByteLimit) {
+      if (new Blob([JSON.stringify(packForBudget({...scene,grass}))]).size > sceneByteLimit) {
         previewGrass(scene.grass)
         return notify('Stroke exceeds the scene save limit. Reduce density or erase some cover.')
       }
@@ -452,7 +452,7 @@ export function brushes({
       const trees = plantStroke(old, scene.entities, b, points, b.seed ?? seed(), id, scene.prefabs)
       if (!trees.length) return notify('No space matches the brush filters.')
       if (
-        new Blob([JSON.stringify(packScene({ ...scene, entities: scene.entities.concat(trees) }))])
+        new Blob([JSON.stringify(packForBudget({ ...scene, entities: scene.entities.concat(trees) }))])
           .size > sceneByteLimit
       )
         return notify('Stroke exceeds the scene save limit. Reduce variants or use instances.')

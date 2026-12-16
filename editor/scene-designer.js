@@ -4,7 +4,8 @@ import { assetCatalog } from '../src/catalog.js'
 import { assembleForest, forestAtlasOptions, needsForestAtlas } from '../src/forest/render.js'
 import { bakeTreeLevels, modelCache } from './forest/cache.js'
 import { levelForest } from './scene-levels.js'
-import { sceneProject, assetName } from './scene-project.js'
+import { sceneProject, assetName, prefabMime } from './scene-project.js'
+import { placementPreview } from './scene-placement.js'
 import { modelInstances } from './scene-models.js'
 import { landscape } from './scene-landscape.js'
 import { brushes } from './scene-brushes.js'
@@ -99,7 +100,13 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const markerMaterial = new T.LineBasicMaterial({ color: 0xffab4c, depthTest: false })
   const ray = new T.Raycaster()
   const pointer = new T.Vector2()
+  const ghost = placementPreview({
+    world, camera, cache, catalog: assetByName, invalidate,
+    options: (recipe) => components.play.options()(recipe),
+  })
+  let dragChoice, clickChoice
   const commands = sceneHistory((update, command) => {
+    stopPlacing()
     const previous = scene.environment
     painter.finish(false)
     scene = update(scene)
@@ -115,6 +122,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       return
     }
     const present = new Set(allItems().map((e) => e.id))
+    ghost.finish(present)
     selected = new Set([...selected].filter((id) => present.has(id)))
     if (command.models) models.retain(scene.models)
     if (active) project.changed(command)
@@ -149,7 +157,22 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     for (const pair of changes) groups[(pair[0] ?? pair[1]).kind ? 'objects' : 'entities'].push(pair)
     history.run(groups)
   }
-  const project = sceneProject({ trees, current: () => scene, history, notify, id, models, place, select, editable, picking: () => refreshSelection(false), selection: () => entities().filter(e=>e.prefab) })
+  const project = sceneProject({
+    trees, current: () => scene, history, notify, id, models, place, select, editable,
+    picking() {
+      stopPlacing()
+      refreshSelection(false)
+      if (armed().length) nextChoice()
+    },
+    dragging(source, transfer) {
+      stopPlacing()
+      if (source && editable()) {
+        dragChoice = { source, scale: 1, yaw: 0 }
+        prepare(dragChoice, transfer)
+      }
+    },
+    selection: () => entities().filter(e=>e.prefab),
+  })
   function boxes() {
     const props = new Set(scene.prefabs.filter(p => p.model).map(p => p.id))
     return scene.entities.filter(e => !e.hidden && props.has(e.prefab)).map(bounds)
@@ -160,6 +183,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       invalidate()
     },
     land:()=>land, invalidate, boxes, activate(tool) {
+      stopPlacing()
       if (!tool) return transformMode('translate')
       $('sceneHint').textContent = $('terrainHint').textContent
       hand = false
@@ -227,6 +251,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   })
   function start() {
     if (!active || authoring) return
+    stopPlacing()
+    ghost.finish()
     release({}, false)
     endPreview(false)
     painter.cancel()
@@ -289,6 +315,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const prefabMap = () => new Map(scene.prefabs.map((p) => [p.id, p]))
   function entities() { return allItems().filter((e) => selected.has(e.id) && !e.hidden) }
   function transformMode(mode) {
+    stopPlacing()
     if (painter.tool) painter.cancel()
     hand = mode === 'hand'
     if (!hand) gizmo.setMode(mode)
@@ -303,6 +330,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   function select(ids, event = {}, root = false) {
     if (authoring) return
+    stopPlacing()
     if (painter.tool) painter.cancel()
     project.clear()
     rootSelected = root
@@ -435,12 +463,38 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     host.scrollTop = scroll
   }
   const armed = () => (active && !authoring && !painter.tool ? project.picked() : [])
+  function stopPlacing() {
+    if (!dragChoice && !clickChoice) return
+    ghost.clear()
+    dragChoice = clickChoice = null
+    if (land && !painter.tool) land.cursor.value.z = -1
+    invalidate()
+  }
+  function prepare(choice, transfer) {
+    // Live roots on slopes and near props depend on the final landing position.
+    const warm = !scene.liveRoots || (!scene.models.length && !scene.terrain.heights.some(Boolean))
+    ghost.prepare(choice, warm, transfer)
+  }
+  function nextChoice() {
+    const sources = armed()
+    const source = sources[Math.floor(Math.random() * sources.length)]
+    if (!source) return
+    clickChoice = { source, yaw: Math.random() * 2 * Math.PI, scale: 0.86 + Math.random() * 0.28 }
+    prepare(clickChoice)
+    return clickChoice
+  }
+  function showLanding(p) {
+    if (scene.entities.length >= 20000) p = null
+    land.cursor.value.set(p?.x ?? 0, p?.z ?? 0, p ? 1.5 : -1)
+    ghost.move(p)
+    invalidate()
+  }
   function placing() {
     const items = armed()
     const what = items.length === 1 ? assetName(items[0]) : `one of ${items.length} picked assets`
     return `Click the ground to place ${what}  ·  Esc to stop`
   }
-  function place(source, point, vary = false) {
+  function place(source, point, choice) {
     if (!editable()) return
     if (!point) {
       const p = controls.target
@@ -452,15 +506,17 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (!change) return
     const entity = project.placement(change.items[0], point)
     // Clicked trees each get their own turn and size, so a group doesn't look copied.
-    if (vary && change.items[0].recipe) {
-      entity.rotation = [0, Math.random() * 2 * Math.PI, 0]
-      entity.scale = Array(3).fill(0.86 + Math.random() * 0.28)
+    if (choice && change.items[0].recipe) {
+      entity.rotation = [0, choice.yaw, 0]
+      entity.scale = Array(3).fill(choice.scale)
+      ghost.commit(choice, point, entity.id)
     }
     selected = new Set([entity.id])
     history.run({ entities: [delta(null, entity)], prefabs: change.prefabs })
   }
   function plan(includeHidden = false) {
     const p = prefabMap(), indices = new Map(), models = [], instances = []
+    const recipeKeys = new Map()
     const props = boxes(), uneven = props.length || scene.terrain.heights.some(Boolean)
     let fitted = 0
     for (const e of scene.entities) {
@@ -469,7 +525,11 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       const fit = !e.hidden && scene.liveRoots && (uneven || e.position[1] || e.rotation[0] || e.rotation[2])
       const recipe = e.rootBake ? {...base,rootSite:e.rootBake} :
         fit && fitted < 32 ? treeSite(scene.terrain,e,base,props) : base
-      const key = e.override || recipe !== base ? JSON.stringify(recipe) : [e.prefab,e.materialId,e.treeSeed].join('/')
+      let key
+      if (e.override || recipe !== base) {
+        if (!recipeKeys.has(recipe)) recipeKeys.set(recipe, JSON.stringify(recipe))
+        key = recipeKeys.get(recipe)
+      } else key = [e.prefab,e.materialId,e.treeSeed].join('/')
       if (!indices.has(key)) {
         if (!e.rootBake && recipe !== base) fitted++
         indices.set(key, models.length)
@@ -562,17 +622,30 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   function refresh() {
     if (active) {
       refreshSelection()
-      pendingBuild = rebuild().catch(error=>{buildError=error;notify(error.message)})
+      const build = rebuild()
+      const serial = revision
+      pendingBuild = build.catch(error=>{buildError=error;notify(error.message)}).finally(() => {
+        if (serial === revision) {
+          ghost.finish()
+          invalidate()
+        }
+      })
     }
     else historyChanged()
   }
   function bounds(e) {
-    if (e.kind) return new T.Box3().setFromCenterAndSize(new T.Vector3(...e.position),new T.Vector3(...e.scale))
-    const model = modelByEntity.get(e.id)
-    const height = (e.override ?? scene.prefabs.find((p) => p.id === e.prefab)?.recipe)?.height ?? 12
-    const box = model?.bounds.clone() ?? new T.Box3(new T.Vector3(-height / 4, 0, -height / 4), new T.Vector3(height / 4, height, height / 4))
-    const object = new T.Object3D()
+    return writeBounds(e, new T.Box3(), new T.Object3D())
+  }
+  function writeBounds(e, box, object) {
     setTransform(object, e)
+    if (e.kind) return box.setFromCenterAndSize(object.position, object.scale)
+    const model = modelByEntity.get(e.id)
+    if (model) box.copy(model.bounds)
+    else {
+      const height = (e.override ?? scene.prefabs.find((p) => p.id === e.prefab)?.recipe)?.height ?? 12
+      box.min.set(-height / 4, 0, -height / 4)
+      box.max.set(height / 4, height, height / 4)
+    }
     object.updateMatrix()
     return box.applyMatrix4(object.matrix)
   }
@@ -599,7 +672,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     pointer.set((2 * (event.clientX - rect.left)) / rect.width - 1, 1 - (2 * (event.clientY - rect.top)) / rect.height)
     ray.setFromCamera(pointer, camera)
   }
-  const hitGround = () => ray.intersectObject(land.group)[0]?.point
+  const hitGround = () => land.hit(ray)
   // A tree fills little of its box. Test a rounded crown and the trunk instead of the corners.
   function hitsTree(box, at) {
     const centre = box.getCenter(new T.Vector3()),
@@ -617,12 +690,14 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     const foot = centre.clone().setY(box.min.y)
     return ray.ray.distanceSqToSegment(foot, centre, at) < Math.max(0.25, half.y * 0.07) ** 2
   }
-  function pick() {
+  function pick(any = false) {
     let hit, distance = Infinity
-    const at = new T.Vector3()
+    // Hover only needs the first hit. Reuse the transform and bounds across the whole planting.
+    const at = new T.Vector3(), box = new T.Box3(), object = new T.Object3D()
     for (const e of allItems()) {
-      if (e.hidden || !ray.ray.intersectBox(bounds(e), at)) continue
-      if (e.prefab && modelByEntity.get(e.id)?.recipe && !hitsTree(bounds(e), at)) continue
+      if (e.hidden || !ray.ray.intersectBox(writeBounds(e, box, object), at)) continue
+      if (e.prefab && modelByEntity.get(e.id)?.recipe && !hitsTree(box, at)) continue
+      if (any) return e
       const d = ray.ray.origin.distanceToSquared(at)
       if (d < distance) { hit = e; distance = d }
     }
@@ -699,6 +774,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   gizmo.addEventListener('mouseUp', () => { controls.enabled = true; endPreview(true) })
   gizmo.addEventListener('change', invalidate)
   canvas.addEventListener('pointerdown', (e) => {
+    if (clickChoice) showLanding(null)
     if (!editable() || e.button !== 0) return
     if (painter.tool && !e.altKey) {
       e.stopImmediatePropagation()
@@ -720,19 +796,22 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (e.isTrusted) canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointerleave', () => {
+    if (clickChoice) showLanding(null)
     if (active && painter.tool) painter.move(null)
   })
   canvas.addEventListener('pointermove', (e) => {
+    if (dragChoice) return
     if (active && painter.tool && !e.altKey) {
       point(e)
       painter.move(Math.max(Math.abs(pointer.x), Math.abs(pointer.y)) > 1 ? null : hitGround())
       return
     }
-    if (active && !gesture && !e.buttons && armed().length) {
+    if (editable() && !gesture && !e.buttons && !hand && armed().length) {
+      if (e.altKey || e.shiftKey || e.ctrlKey || e.metaKey) return showLanding(null)
+      if (!clickChoice) nextChoice()
       point(e)
-      const p = hitGround()
-      land.cursor.value.set(p?.x ?? 0, p?.z ?? 0, p ? 1.5 : -1)
-      invalidate()
+      const ground = hitGround()
+      showLanding(ground && !pick(true) ? ground : null)
     }
     if (!gesture || !active) return
     const { x, y, hit, ground, shift, keep } = gesture
@@ -768,9 +847,10 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (!commit) return
     if (!moved) {
       const sources = armed()
-      if (!hit && ground && sources.length && !shift && !keep)
-        place(sources[Math.floor(Math.random() * sources.length)], ground, true)
-      else select(hit ? [hit.id] : [], e)
+      if (!hit && ground && sources.length && !shift && !keep) {
+        const choice = clickChoice ?? nextChoice()
+        place(choice.source, ground, choice)
+      } else select(hit ? [hit.id] : [], e)
     }
     if (marquee) {
       const rect = canvas.getBoundingClientRect()
@@ -795,10 +875,18 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (hit) openRecipe(hit)
   })
   canvas.addEventListener('dragover', (e) => {
-    if (!active || !e.dataTransfer.types.some(type => ['Files','application/x-treegen-prefab'].includes(type))) return
+    if (!editable() || !e.dataTransfer.types.some(type => ['Files', prefabMime].includes(type))) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'copy'
+    if (!dragChoice) return
+    point(e)
+    const p = hitGround()
+    showLanding(p)
+    if (!p || scene.entities.length >= 20000) e.dataTransfer.dropEffect = 'none'
   })
+  canvas.addEventListener('dragleave', () => { if (dragChoice) showLanding(null) })
+  window.addEventListener('dragend', stopPlacing)
+  window.addEventListener('blur', stopPlacing)
   canvas.addEventListener('drop', (e) => {
     if (!active) return
     if (e.dataTransfer.files.length) {
@@ -809,12 +897,13 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       if (!p) return notify('Drop on terrain to place a model, or in Project to import only.')
       return project.importFiles([...e.dataTransfer.files], p)
     }
-    const source = project.get(e.dataTransfer.getData('application/x-treegen-prefab'))
-    if (!source) return
+    const source = project.get(e.dataTransfer.getData(prefabMime))
+    if (!source) return stopPlacing()
     e.preventDefault()
     point(e)
     const p = hitGround()
-    if (p) place(source, p)
+    if (p) place(source, p, dragChoice?.source === source ? dragChoice : null)
+    stopPlacing()
   })
   $('sceneSearch').oninput = hierarchy
   for (const btn of $('sceneTools').querySelectorAll('[data-transform]'))
@@ -887,6 +976,9 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   function exit(keepView = false) {
     if (!active) return
+    stopPlacing()
+    ghost.finish()
+    cache.clearStandby()
     stop()
     components.exit()
     if (painter.tool) painter.cancel()
@@ -919,6 +1011,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   }
   async function enter(file, resume = false) {
     if (active && !file) return
+    stopPlacing()
+    ghost.finish()
     stop()
     if (painter.tool) painter.cancel()
     const first = !active && !savedCamera

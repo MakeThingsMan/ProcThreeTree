@@ -43,14 +43,26 @@ export const newScene = () => ({
 
 export const sceneByteLimit = 32 * 1024 * 1024
 
-export function packScene(scene) {
+function packWithTerrain(scene, terrain) {
   const overrides = [], indices = new Map()
   const entities = scene.entities.map((entity) => {
     if (!entity.override) return entity
     if (!indices.has(entity.override)) indices.set(entity.override, overrides.push(entity.override) - 1)
     return { ...entity, override: indices.get(entity.override) }
   })
-  return { ...scene, entities, overrides, terrain: packTerrain(scene.terrain) }
+  return { ...scene, entities, overrides, terrain }
+}
+
+export function packScene(scene) {
+  return packWithTerrain(scene, packTerrain(scene.terrain))
+}
+
+// History replaces committed terrain on every edit. Never cache mutable brush previews.
+const budgetTerrain = new WeakMap()
+export function packForBudget(scene) {
+  const terrain = scene.terrain
+  if (!budgetTerrain.has(terrain)) budgetTerrain.set(terrain, packTerrain(terrain))
+  return packWithTerrain(scene, budgetTerrain.get(terrain))
 }
 
 export function readScene(input) {
@@ -98,6 +110,13 @@ export function readScene(input) {
   const overrides = input.overrides ?? []
   if (!Array.isArray(overrides) || overrides.length > entities.length) throw Error('Invalid scene overrides.')
   const resolved = Array.from(overrides, recipe)
+  // IndexedDB preserves shared recipe objects, including in older unpacked autosaves.
+  const recovered = new WeakMap()
+  function readOverride(value) {
+    if (Number.isInteger(value) && resolved[value]) return resolved[value]
+    if (!recovered.has(value)) recovered.set(value, recipe(value))
+    return recovered.get(value)
+  }
   const prefabIds = new Set(p.map((v) => v.id))
   const staticIds = new Map(p.filter((v) => v.model).map((v) => [v.id, modelIds.get(v.model)]))
   const materials = readMaterials(input.materials)
@@ -137,8 +156,7 @@ export function readScene(input) {
       !vector(rotation, -Math.PI * 2, Math.PI * 2) || !vector(scale, 0.01, 100) ||
       (hidden !== undefined && typeof hidden !== 'boolean'))
       throw Error('Invalid scene entity transform or prefab.')
-    const value = Number.isInteger(override) && resolved[override] ? resolved[override] :
-      override === undefined ? undefined : recipe(override)
+    const value = override === undefined ? undefined : readOverride(override)
     return { id, prefab, position: [...position], rotation: [...rotation], scale: [...scale], ...links(item),
       ...readComponents(item, staticIds.get(prefab)),
       ...(hidden && { hidden }), ...(value && { override: value }),
@@ -195,12 +213,15 @@ export function sceneHistory(set, limit = 60) {
         applySamples(next.terrain, command.terrain[forward ? 1 : 0])
       }
       for (const key of ['models', 'prefabs', 'entities', 'brushes', 'objects']) {
-        if (!command[key]) continue
+        if (!command[key]?.length) continue
         const rows = new Map(document[key].map((entry) => [entry.id, entry]))
         if (first) {
-          const index = new Map(document[key].map((row, i) => [row.id, i]))
-          command.removed[key] = command[key].filter(([before, after]) => before && !after)
-            .map(([before]) => [index.get(before.id), before]).sort((a, b) => a[0] - b[0])
+          const removed = command[key].filter(([before, after]) => before && !after)
+          if (removed.length) {
+            const index = new Map(document[key].map((row, i) => [row.id, i]))
+            command.removed[key] = removed.map(([before]) => [index.get(before.id), before])
+              .sort((a, b) => a[0] - b[0])
+          }
         }
         for (const [before, after] of command[key]) {
           const value = forward ? after : before
@@ -209,7 +230,7 @@ export function sceneHistory(set, limit = 60) {
           else rows.delete((before ?? after).id)
         }
         next[key] = [...rows.values()]
-        if (!forward) for (const [i, row] of command.removed[key]) next[key].splice(i, 0, row)
+        if (!forward) for (const [i, row] of command.removed[key] ?? []) next[key].splice(i, 0, row)
       }
       return next
     }, command)

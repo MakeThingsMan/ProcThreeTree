@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { BoxGeometry, Mesh, Raycaster, Vector3 } from 'three'
 import { chunkDimensions, containsGround, joinTerrain } from '../editor/scene-chunks.js'
 import { newScene, packScene, readScene } from '../editor/scene-document.js'
 import { grassRows, grassStroke } from '../editor/grass-cover.js'
@@ -21,6 +22,26 @@ const cells = [
   [1, 0],
   [1, -1],
 ]
+test('preview and drop rays hit edited terrain, not grass or gaps between chunks', () => {
+  const terrain = joinTerrain(source(), cells)
+  const land = landscape(terrain)
+  const cover = new Mesh(new BoxGeometry(4, 2, 4))
+  cover.position.set(32, 9, -32)
+  land.group.add(cover)
+  land.group.updateMatrixWorld()
+  const at = (x, z) => land.hit(new Raycaster(new Vector3(x, 20, z), new Vector3(0, -1, 0)))
+  assert.equal(at(0, -32), undefined)
+  assert.deepEqual(at(32, -32).toArray(), [32, 0, -32])
+  const patch = sculpt(terrain, brushSamples(terrain, 32, -32, 3, 1), { tool: 'raise', strength: 4 })
+  applySamples(terrain, patch)
+  land.update(terrain, patch.keys())
+  const point = at(32.25, -32.25)
+  assert.ok(point.y > 0)
+  assert.ok(Math.abs(point.y - terrainSample(terrain, point.x, point.z)) < 1e-6)
+  land.dispose()
+  cover.geometry.dispose()
+  cover.material.dispose()
+})
 test('raised flat ground keeps its slope at a missing neighbour for plants and rocks', () => {
   const terrain = joinTerrain(source(), cells)
   terrain.heights.set(terrain.mask.map((v) => v * 8))

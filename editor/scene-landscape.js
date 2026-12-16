@@ -90,6 +90,7 @@ export function landscape(terrain) {
         }
       for (const value of Object.values(attr)) value.needsUpdate = true
       geometry.computeBoundingSphere()
+      geometry.computeBoundingBox()
     }
   }
   const cells = chunks(terrain)
@@ -120,8 +121,10 @@ export function landscape(terrain) {
       }
   }
   update(terrain)
+  const tiles = [...meshes.values()]
   return {
     group,
+    hit: (ray) => ray.intersectObjects(tiles, false)[0]?.point,
     grid,
     cursor,
     update,
