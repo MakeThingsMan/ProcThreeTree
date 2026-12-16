@@ -120,7 +120,6 @@ export class ThreeJSTreeGen extends T.Group {
           ...(Boolean(spec.epiphytes) !== Boolean(this.recipe.epiphytes) ? ['epiphytes'] : []),
           ...(meshAtlas(spec) !== meshAtlas(this.recipe) ? ['detail'] : []),
           ...leafMapKeys,
-          'leafImages',
           'prairieMesh',
           ...barkMapKeys,
           'seed',
@@ -208,7 +207,7 @@ export class ThreeJSTreeGen extends T.Group {
           applyLeafLighting(shader, p)
         }
       }
-      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + (p.leafImages ? 'image' : '') + (isLeaf && nativeLeaf(p) ? (nativeLeaf(p).herb ? 'herb' : 'twig') : ''))
+      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + (isLeaf && nativeLeaf(p) ? (nativeLeaf(p).herb ? 'herb' : 'twig') : ''))
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)
       mesh.name = kind

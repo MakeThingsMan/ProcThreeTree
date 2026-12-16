@@ -1294,19 +1294,6 @@ function growBase(recipe) {
     if (spec && !blossom) {
       variant = spec.leaflets ? 0 : spec.veins === 'trinerved' ? (leaves % 10 < 4 ? 0 : leaves % 10 < 7 ? 1 : 2) : leaves % 2
       w = spec.width
-      if (p.leafImages && spec.veins === 'trinerved') {
-        // Consecutive cards share a spray. Interleave rather than clustering
-        // four entire blades together; preserve 4:3:3 without advancing RNG.
-        // Large overlapping cards hide the sinuses on neighbouring shoots.
-        size *= .72
-        const slot = (leaves * 7) % 10
-        variant = slot < 4 ? 0 : slot < 7 ? 1 : 2
-        const warmth = sin(leaves * 2.39996)
-        const exposure = Math.min(1, Math.hypot(base.x, base.z, base.y - p.height * .64) / (p.height * .42))
-        color.multiplyScalar((.54 + .53 * exposure) * (1 + .14 * warmth))
-        color.r *= 1 + .13 * warmth
-        color.b *= 1 - .09 * warmth
-      }
     }
 
     // Keep a single blade for inspection even on a very sparse crown.

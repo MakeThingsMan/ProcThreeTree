@@ -1,6 +1,5 @@
 import { shaderSize } from './shader/schema.js'
 import { shadeMaps } from './shader/bake.js'
-import { bladeImages } from './plants/blade-images.js'
 import { nativeLeaf, leafPanels } from './plants/native-leaves.js'
 import { customOrgan, organShape } from './designer.js'
 import { gumBlossom } from './plants/australian-trees.js'
@@ -62,8 +61,7 @@ export function generateMaps(input = {}, kind = 'bark') {
   paint(p, field, tint, buffers)
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
   const spec = !wood && nativeLeaf(p)
-  if (spec && (!p.leafImages || spec.leaflets)) leafPanels(spec, buffers, tint)
-  if (spec && p.leafImages) bladeImages(p, spec, buffers)
+  if (spec) leafPanels(spec, buffers, tint)
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
       const dx =
