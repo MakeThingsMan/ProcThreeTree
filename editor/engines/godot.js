@@ -37,6 +37,9 @@ function sceneText({ items, fallback, environment, sun, camera, shadows }) {
     'Ground',
     ...items.flatMap((item) => item.lod?.models ?? [item.model]).filter(Boolean),
   ])
+  // Studio's fog grows with squared distance, which leaves nearby trees clear. Godot's
+  // exponential mode fogs them too. These depth values were matched side by side.
+  const sky = new Color(environment.fogColor).convertLinearToSRGB().toArray().join(', ')
   const lines = ['[gd_scene format=3]', '[ext_resource type="Script" path="res://Play.gd" id="Play"]']
   for (const name of models)
     lines.push(`[ext_resource type="PackedScene" path="res://models/${name}.glb" id="${name}"]`)
@@ -44,9 +47,27 @@ function sceneText({ items, fallback, environment, sun, camera, shadows }) {
     new Matrix4().lookAt(new Vector3(...sun), new Vector3(), new Vector3(0, 1, 0)),
   )
   const active = camera >= 0 && items[camera].pose[9] ? camera : -1
-  lines.push(`[sub_resource type="Environment" id="Sky"]
-background_mode = 1
-background_color = Color(0.71, 0.81, 0.89, 1)
+  // The eye sees the fog colour. Light bounced from the sky stays neutral, as in Studio, or a
+  // sunset sky would stain every leaf and trunk.
+  lines.push(`[sub_resource type="Shader" id="SkyShader"]
+code = "shader_type sky;
+uniform vec3 seen : source_color;
+uniform vec3 cast : source_color;
+void sky() { COLOR = AT_CUBEMAP_PASS ? cast : seen; }
+"
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = SubResource("SkyShader")
+shader_parameter/seen = Color(${sky}, 1)
+shader_parameter/cast = Color(0.714, 0.812, 0.886, 1)
+
+[sub_resource type="Sky" id="SkyDome"]
+sky_material = SubResource("SkyMaterial")
+radiance_size = 0
+
+[sub_resource type="Environment" id="Sky"]
+background_mode = 2
+sky = SubResource("SkyDome")
 ambient_light_source = 2
 ambient_light_color = Color(0.95, 0.97, 1, 1)
 ambient_light_energy = ${environment.sky / Math.PI}
@@ -55,7 +76,15 @@ ssao_enabled = true
 ssil_enabled = true
 sdfgi_enabled = true
 sdfgi_use_occlusion = true
-sdfgi_energy = 0.45
+sdfgi_energy = 0.8
+fog_enabled = ${environment.fog}
+fog_light_color = Color(${sky}, 1)
+fog_sky_affect = 0.0
+fog_mode = 1
+fog_density = 1.0
+fog_depth_begin = 0.0
+fog_depth_end = ${environment.density > 0 ? 1.8 / environment.density : 1e6}
+fog_depth_curve = 2.0
 
 [node name="Grove" type="Node3D"]
 script = ExtResource("Play")

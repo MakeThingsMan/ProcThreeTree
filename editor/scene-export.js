@@ -42,7 +42,11 @@ const page = `<!doctype html>
       const {attachTreeWind} = await import('./wind.js')
       const {windFields} = await import('./zones.js')
       const {terrainPass} = await import('./lighting.js')
-      await play(createRuntime, report, {attachTreeWind, windFields, terrainPass})
+      const {grassPlayer} = await import('./grass.js')
+      const {foliageMips} = await import('./mips.js')
+      await play(createRuntime, report, {
+        attachTreeWind, windFields, terrainPass, grassPlayer: () => grassPlayer(foliageMips),
+      })
       status.hidden = true
     } catch (error) {
       report(error)
@@ -181,6 +185,8 @@ Default mode exports one mesh per tree prototype, not Studio's billboard cache.
       'wind.js': strToU8(ctx.sources.wind),
       'zones.js': strToU8(ctx.sources.zones),
       'lighting.js': strToU8(ctx.sources.lighting),
+      'grass.js': strToU8(ctx.sources.grass),
+      'mips.js': strToU8(ctx.sources.mips),
       'runtime.js': strToU8('const factory =\n' + ctx.runtimeSource + '\nexport default factory\n'),
       'index.html': strToU8(page),
       'README.txt': strToU8(instructions + conversion + components.note),

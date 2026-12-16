@@ -1,6 +1,3 @@
-import { afternoon } from './afternoon.js'
-import { addBackyard } from './backyard.js'
-import { addLurie } from './lurie.js'
 import { bank } from '../../src/forest/bed.js'
 import { defaultGround, terrainMaterial, grassField } from './ground.js'
 import { groundCoverOnly, forestMeshLimit } from '../../src/forest/render.js'
@@ -82,7 +79,7 @@ function seasonalGround(floor, plan, fragmentShader) {
   const { snow, frost, litter } = seasonWeather(plan.config.phenology.day)
   if (!(snow || frost || litter)) return
   const surfaces = []
-  floor.traverse(m => { if (m.isMesh && !m.isInstancedMesh && !m.isReflector) surfaces.push(m) })
+  floor.traverse(m => { if (m.isMesh && !m.isInstancedMesh) surfaces.push(m) })
   for (const mesh of surfaces) {
     const material = new T.ShaderMaterial({
       defines: { BED_SEASON: 1 }, transparent: true, depthWrite: false,
@@ -101,125 +98,6 @@ function seasonalGround(floor, plan, fragmentShader) {
   }
 }
 
-// A transparent copy of every mesh put frost on walls and stacked the
-// lawn, soil and walk at overhead depth precision. Shade the visible face
-// instead, preserving depth, timber colour, shadows and alpha-tested leaves.
-function snowpack(floor, snow, day, forest) {
-  const depth = .145 * snow
-  const geometry = new T.PlaneGeometry(20, 14, 200, 140).rotateX(-Math.PI / 2)
-  const pos = geometry.attributes.position
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i)
-    const bank = Math.exp(-Math.min(10 - Math.abs(x), 7 - z) * 2.6)
-    const hummock = Math.sin(3 * x + z) * Math.cos(4 * z) + .35 * Math.sin(10 * x - 5 * z)
-    // Clear the actual surveyed paving, leaving scalloped banks at the edges.
-    let clearance = Math.min(Math.max(Math.abs(x - 1) - 3, Math.abs(z + 5) - 2), Math.hypot(x - 6.6, z - 4.2) - 1.5)
-    for (let k = 0; k <= 48; k++) {
-      const t = k / 48, a = Math.PI * t
-      clearance = Math.min(clearance, Math.hypot(x - 1 - 5.6 * t - 1.6 * Math.sin(a), z + 3 - 7.2 * t + .8 * Math.sin(2 * a)) - .49)
-    }
-    const melt = day < 100 ? (1 - snow) * (.12 + .05 * hummock + .042 * Math.cos(x * 2.4 - Math.sin(z * 3))) : 0
-    const edge = T.MathUtils.smoothstep(clearance + .04 * hummock, -.21, .12)
-    pos.setY(i, -.03 + edge * (.055 + depth * .8 * Math.exp(-65 * clearance * clearance) + depth * (1 + bank * 2 + .26 * hummock) - melt))
-  }
-  // Wind catches on the old stems. Accumulate only near each crown.
-  for (const { x, z } of forest.plan.instances) {
-    const col = Math.round(10 * (x + 10)), row = Math.round(10 * (z + 7))
-    for (let j = Math.max(0, row - 3); j <= Math.min(140, row + 3); j++) {
-      for (let k = Math.max(0, col - 3); k <= Math.min(200, col + 3); k++) {
-        const i = j * 201 + k
-        const d = Math.hypot(pos.getX(i) - x, pos.getZ(i) - z)
-        pos.setY(i, pos.getY(i) + depth * .51 * (1 - T.MathUtils.smoothstep(d, 0, .33)))
-      }
-    }
-  }
-  geometry.computeVertexNormals()
-  const white = new T.MeshStandardMaterial({ color: '#c8d6e7' })
-  const blanket = new T.Mesh(geometry, white)
-  blanket.name = 'Snowpack'
-  blanket.receiveShadow = true
-  floor.add(blanket)
-  // Small pillows on the highest surviving tips of each standing clump.
-  const tips = [], local = new T.Vector3(), transform = new T.Matrix4()
-  for (const batch of forest.batches) {
-    for (const draw of batch.draws) {
-      if (!draw.isInstancedMesh || draw.material.name !== 'leaf') continue
-      const vertices = draw.geometry.attributes.position
-      const top = draw.geometry.boundingBox?.max.y ?? new T.Box3().setFromBufferAttribute(vertices).max.y
-      if (top < .35 || top > 2.5) continue
-      const peaks = []
-      for (let i = 0; i < vertices.count && peaks.length < 9; i++) {
-        local.fromBufferAttribute(vertices, i)
-        if (local.y > top - .11 && peaks.every(p => p.distanceTo(local) > .085)) peaks.push(local.clone())
-      }
-      for (let j = 0; j < draw.count; j++) {
-        draw.getMatrixAt(j, transform)
-        for (const peak of peaks) tips.push(peak.clone().applyMatrix4(transform))
-      }
-    }
-  }
-  if (tips.length) {
-    const caps = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), white, tips.length)
-    tips.forEach(({ x, y, z }, i) => {
-      const radius = (.023 + .017 * Math.abs(Math.sin(i))) * snow
-      caps.setMatrixAt(i, transform.makeScale(radius, radius * .56, radius * .89).setPosition(x, y + .025, z))
-    })
-    caps.name = 'Snow tips'
-    caps.castShadow = caps.receiveShadow = true
-    floor.add(caps)
-  }
-  for (const mesh of [...floor.children]) {
-    const { width, height, depth: span } = mesh.geometry.parameters ?? {}
-    if (!['Cap', 'Rail', 'Bench'].includes(mesh.name) || !width || height > .15) continue
-    const h = depth * (mesh.name === 'Cap' ? .65 : .4)
-    const cap = new T.Mesh(new T.BoxGeometry(width + .014, h, span + .014), white)
-    cap.position.copy(mesh.position).y += (height + h) / 2
-    cap.castShadow = cap.receiveShadow = true
-    cap.name = 'Powder'
-    floor.add(cap)
-  }
-}
-
-function backyardWeather(floor, forest, day) {
-  const { snow, frost } = seasonWeather(day)
-  if (!snow && !frost) return
-  const lit = forest.plan.config.look === 'afternoon'
-  if (lit && snow) snowpack(floor, snow, day, forest)
-  if (lit && day > 49 && day < 90) floor.children[0].material.color.set('#665041')
-  function coat(mesh, weight) {
-    if (!mesh.isMesh) return
-    if (lit && mesh.name === 'Neighbour tree') weight = .84
-    if (lit && ['Patio', 'Gravel walk', 'Joints', 'Seat circle', 'Stepper'].includes(mesh.name)) weight = .09
-    if (lit && snow && ['Patio', 'Gravel walk', 'Seat circle'].includes(mesh.name)) {
-      // Damp, cleared paving reads darker against the banks.
-      mesh.material.color.multiplyScalar(1 - .22 * snow)
-      weight = mesh.name === 'Patio' ? .74 : .42
-    }
-    const mottled = lit && ['Patio', 'Gravel walk'].includes(mesh.name)
-    const material = mesh.material
-    const key = material.customProgramCacheKey()
-    // Afternoon transmission can wrap this hook on a cached plant.
-    if (key.includes('backyard:')) return
-    const compile = material.onBeforeCompile
-    material.customProgramCacheKey = () => 'backyard:' + mottled + key
-    material.onBeforeCompile = function (shader, renderer) {
-      compile.call(this, shader, renderer)
-      shader.uniforms.dusting = { value: Math.min(.98, snow * weight + frost * .025) }
-      shader.fragmentShader = 'uniform float dusting;\n' + shader.fragmentShader.replace(
-        '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        float facing = inverseTransformDirection(normal, viewMatrix).y;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.76,.84,.94),
-          dusting * smoothstep(.15,.86,facing) ${mottled ? `* (.65 + .15 * sin(vMapUv.x * 23. + 2. * sin(vMapUv.y * 7.))
-            * cos(vMapUv.y * 13. + sin(vMapUv.x * 8.)) + .12 * sin(dot(vMapUv, vec2(4.7, 5.2))))` : ''});`)
-    }
-  }
-  floor.traverse(mesh => coat(mesh, mesh === floor || !mesh.name ? .95 :
-    mesh.name === 'Mown lawn' ? .53 : mesh.name === 'Understory' ? .89 :
-      ['Gravel walk', 'Stepper', 'Seat circle'].includes(mesh.name) ? .49 :
-        mesh.name === 'Joints' ? .72 : 1.24))
-  forest.traverse(mesh => coat(mesh, lit ? .39 : .58))
-}
-
 export function forestScene(forest, settings, seasonShader) {
   const scene = new T.Scene(),
     { plan } = forest,
@@ -233,13 +111,9 @@ export function forestScene(forest, settings, seasonShader) {
     hemi.intensity = 1.8
     sun.intensity = 3.55
   }
-  if (plan.config.placements) {
-    sun.position.set(-1.4, 1.05, .65).multiplyScalar(r)
-    sun.color.set(0xffe4bb)
-  }
   sun.castShadow = true
   const shadow = sun.shadow
-  const resolution = plan.config.placements ? 2048 : plan.config.bed ? 1024 : 2048
+  const resolution = plan.config.bed ? 1024 : 2048
   shadow.mapSize.set(resolution, resolution)
   shadow.bias = -0.00027
   shadow.normalBias = Math.min(0.033, plan.site.spacing * 0.008)
@@ -263,8 +137,6 @@ export function forestScene(forest, settings, seasonShader) {
       floor.traverse(mesh => {
         if (!mesh.isMesh) return
         if (mesh.isInstancedMesh) mesh.dispose()
-        if (plan.config.placements) mesh.material.map?.dispose()
-        if (mesh.isReflector) mesh.dispose()
         mesh.geometry.dispose()
         mesh.material.dispose()
       })
@@ -276,20 +148,17 @@ export function forestScene(forest, settings, seasonShader) {
   }
   scene.setGround = (plan, p = defaultGround(plan)) => {
     clearGround()
-    floor = plan.config.placements ? prairieFloor(plan) : terrain(plan, random(p.seed + 32), p, plan.config.bed)
-    if (plan.config.phenology && plan.config.bed === 'backyard') backyardWeather(floor, forest, plan.config.phenology.day)
-    else if (plan.config.phenology && seasonShader) seasonalGround(floor, plan, seasonShader)
+    floor = terrain(plan, random(p.seed + 32), p, plan.config.bed)
+    if (plan.config.phenology && seasonShader) seasonalGround(floor, plan, seasonShader)
     floor.name = 'Ground'
     scene.add(floor)
     field = p.density ? grassField(plan, p) : null
     if (field) scene.add(field)
   }
   scene.setGround(plan, settings)
-  const disposeLook = plan.config.look && plan.config.phenology ? afternoon(scene, sun, hemi, forest) : null
   scene.updateGround = (...args) => field?.update(...args)
   scene.dispose = () => {
     clearGround()
-    disposeLook?.()
     shadow.dispose()
     scene.clear()
   }
@@ -347,61 +216,4 @@ export function forestView(forest, camera, mode) {
   camera.updateProjectionMatrix()
   camera.lookAt(target)
   return target
-}
-
-// Seeded tile grain and short straw fibres, independent of frame time.
-function prairieFloor(plan) {
-  const rng = random(2525)
-  function surface(geometry, colour, repeat, straw = false) {
-    const tile = document.createElement('canvas')
-    tile.width = tile.height = 512
-    const ctx = tile.getContext('2d')
-    ctx.fillStyle = colour
-    ctx.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 44000; i++) {
-      ctx.fillStyle = rng() < .5 ? '#24190844' : '#fff5cd40'
-      const x = rng() * 512, y = rng() * 512
-      if (straw) {
-        ctx.save()
-        ctx.translate(x, y)
-        ctx.rotate(Math.PI * rng())
-        ctx.fillRect(0, 0, rng() * 22, 1.4)
-        ctx.restore()
-      } else ctx.fillRect(x, y, 1 + rng() * 4, 1 + rng() * 4)
-    }
-    const map = new T.CanvasTexture(tile)
-    map.colorSpace = T.SRGBColorSpace
-    map.wrapS = map.wrapT = T.RepeatWrapping
-    map.repeat.set(...repeat)
-    const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ map }))
-    mesh.receiveShadow = true
-    return mesh
-  }
-  const lawn = surface(new T.PlaneGeometry(220, 220).rotateX(-Math.PI / 2), '#84905a', [70, 70])
-  lawn.position.y = -.025
-  const soil = surface(new T.PlaneGeometry(25, 15).rotateX(-Math.PI / 2), '#755933', [12, 7], true)
-  soil.position.y = .02
-  lawn.add(soil)
-  if (plan.config.bed === 'backyard') {
-    addBackyard(lawn, soil, surface, rng, plan.config.phenology?.day, !!(plan.config.look && plan.config.phenology))
-    return lawn
-  }
-  if (plan.config.bed === 'lurie') {
-    addLurie(lawn, soil, surface, rng, plan.instances)
-    return lawn
-  }
-  // Offset both banks along the unit normal to maintain 1.30 m through bends.
-  const strip = new T.PlaneGeometry(1, 1, 1, 256).rotateX(-Math.PI / 2)
-  const k = 2 * Math.PI * .85 / 25
-  for (let i = 0; i <= 256; i++) {
-    const x = i * 25 / 256, angle = k * x + .4, slope = 3.2 * k * Math.cos(angle)
-    for (let j = 0; j < 2; j++) {
-      const d = (.5 - j) * 1.3 / Math.hypot(1, slope)
-      strip.attributes.position.setXYZ(2 * i + j, x - 12.5 - slope * d, .028, 3.2 * Math.sin(angle) + d)
-    }
-  }
-  const path = surface(strip, '#c9b891', [1, 20])
-  path.name = 'Gravel'
-  lawn.add(path)
-  return lawn
 }

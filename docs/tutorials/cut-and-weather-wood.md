@@ -3,9 +3,9 @@
 Fell a tree, stack the logs and let them age.
 
 1. In [Scene Designer](https://samg-coder.github.io/ProcThreeTree/?view=scene), select one procedural tree and choose **Cut into wood…** in the Inspector.
-2. In the **Wood workshop**, choose **Chainsaw** and click the trunk to crosscut it, or drag a cut line. Drag with the right mouse button to orbit.
-3. To cut the whole tree at once, set **Length** to 2 and **Max pieces** to 12, then choose **Logs**. **Sticks** uses the thinner limbs.
-4. The pieces fall and settle by themselves. Tick **Pin** to hold one in place, or use **Move** and **Rotate** to arrange them, then choose **Bake physics**.
+2. In the **Wood workshop**, choose **Fell the tree**. To cut it yourself, pick **Chainsaw** and hold on the trunk, or push the saw through it. Drag with the right mouse button to look around.
+3. Saw the fallen trunk wherever you like. To cut up the whole tree at once, set **Each piece** to 2 and **At most** to 12, then choose **Logs**. **Sticks** uses the thinner limbs.
+4. The pieces fall and settle by themselves. Tick **Pin in place** to hold one, or use **Move** and **Rotate** to arrange them, then choose **Drop again**.
 5. Drag **Surface age**, or choose **Deadwood**, to strip the bark and grey the timber.
 6. Choose **Replace tree & save prefab**.
 

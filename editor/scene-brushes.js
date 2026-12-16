@@ -14,14 +14,17 @@ import {
   clamp,
 } from './scene-terrain.js'
 import { rootSiteSettings } from '../src/root-site.js'
-import { grassAssets, grassStroke } from './scene-grass.js'
+import { grassAssets, grassStroke } from './grass-cover.js'
+import { grassPresets } from '../src/ground.js'
+import { rules } from '../src/rules.js'
+import { tones } from './scene-landscape.js'
 import { chunks, chunkDimensions, containsGround, joinTerrain } from './scene-chunks.js'
 import { packScene, sceneByteLimit } from './scene-document.js'
 
 const $ = (id) => document.getElementById(id)
 const fields = {
-  radius: ['Radius (m)', 8, 0.5, 128],
-  density: ['Attempts / dab', 10, 1, 100],
+  radius: ['Size (m)', 8, 0.5, 128],
+  density: ['Trees per dab', 10, 1, 100],
   spacing: ['Spacing (m)', 3, 0.1, 100],
   yaw: ['Yaw ±°', 180, 0, 180],
   minScale: ['Min scale', 0.8, 0.01, 100],
@@ -57,7 +60,30 @@ export function brushes({
   let tool, stroke, stamp, chosen, displayed
   const list = $('brushList')
   for (const [id, label] of grassAssets) $('grassAsset').add(new Option(label, id))
-  $('grassRandom').onclick = () => { $('grassSeed').value = seed() % 1000000 }
+  // Big tussocks need far fewer plants than a lawn to cover the same ground.
+  $('grassAsset').onchange = () => {
+    const name = $('grassAsset').value
+    const p = grassPresets[name] ?? rules({ species: name, detail: 'closeup' })
+    const width = p.species ? p.height * p.spread : p.height * 0.79
+    $('grassDensity').value = clamp(0.85 / (width * width), 0.3, 30)
+    sliders()
+  }
+  const units = {
+    terrainRadius: (v) => `${v < 10 ? +v.toFixed(1) : Math.round(v)} m`,
+    terrainStrength: (v) => `${Math.round(v * 100)}%`,
+    terrainFalloff: (v) => `${Math.round(v * 50)}%`,
+    grassDensity: (v) => `${v < 10 ? +v.toFixed(1) : Math.round(v)} / m²`,
+    grassScale: (v) => `${Math.round(v * 100)}%`,
+  }
+  for (const key of Object.keys(units)) {
+    const output = document.createElement('output')
+    $(key).after(output)
+    $(key).addEventListener('input', sliders)
+  }
+  function sliders() {
+    for (const [key, show] of Object.entries(units)) $(key).nextElementSibling.value = show(+$(key).value)
+  }
+  sliders()
   function hints() {
     $('brushSeed').disabled = $('brushRandom').value === 'random'
     $('brushHint').textContent =
@@ -68,10 +94,27 @@ export function brushes({
   }
   $('brushRandom').onchange = $('brushMode').onchange = hints
   const inputs = Object.fromEntries(
-    Object.entries(fields).map(([key, args]) => [key, field($('brushFields'), ...args)]),
+    Object.entries(fields).map(([key, args]) => [
+      key,
+      field($(['radius', 'density', 'spacing'].includes(key) ? 'brushFields' : 'brushMore'), ...args),
+    ]),
   )
   $('brushLayer').add(new Option('Any', -1))
+  const swatches = $('layerSwatches')
+  function showLayer() {
+    for (const swatch of swatches.children)
+      swatch.ariaPressed = String(swatch.value === $('terrainLayer').value)
+  }
+  $('terrainLayer').onchange = showLayer
   layers.forEach((name, i) => {
+    const swatch = Object.assign(document.createElement('button'), { type: 'button', value: i, textContent: name })
+    swatch.style.setProperty('--soil', '#' + tones[i].getHexString())
+    swatch.onclick = () => {
+      $('terrainLayer').value = i
+      showLayer()
+      if (tool !== 'paint') choose('paint')
+    }
+    swatches.append(swatch)
     $('terrainLayer').add(new Option(name, i))
     $('brushLayer').add(new Option(name, i))
   })
@@ -80,6 +123,8 @@ export function brushes({
     displayed = scene.brushes.find((b) => b.id === list.value)
     chosen = displayed?.id
     $('brushEditor').hidden = !displayed
+    list.parentElement.hidden = !scene.brushes.length
+    $('plantHint').hidden = !!scene.brushes.length
     if (!displayed) return
     $('brushName').value = displayed.name
     $('brushLayer').value = displayed.layer
@@ -164,8 +209,6 @@ export function brushes({
         ))
           return notify('Move or remove objects on that chunk first.')
       }
-      if (scene.grass.some(([x,z])=>!containsGround(next,x,z)))
-        return notify('Erase grass outside the new terrain bounds first.')
       if (new Blob([JSON.stringify(packScene({...scene,terrain:next}))]).size > sceneByteLimit)
         return notify('Terrain exceeds the scene save limit. Reduce samples.')
       run({settings:{terrain:[t,next]},entities:followTerrain(scene,next)})
@@ -223,27 +266,60 @@ export function brushes({
       notify('Cannot read height stamp.')
     }
   }
-  const buttons = document.querySelectorAll('#sceneInspector [data-brush]')
+  const buttons = document.querySelectorAll('#brushPanel [data-brush]')
+  const panel = $('brushPanel')
+  const modes = document.querySelectorAll('#sceneTools [data-mode]')
+  const titles = { shape: 'Shape the land', ground: 'Paint the ground', grass: 'Grass', trees: 'Plant trees' }
+  const starts = { shape: 'raise', ground: 'paint', grass: 'grass', trees: 'plant' }
+  const modeOf = (brush) =>
+    ({ paint: 'ground', grass: 'grass', mow: 'grass', plant: 'trees', erase: 'trees' })[brush] ?? 'shape'
+  let mode
+  function show(next) {
+    mode = next
+    panel.hidden = !mode
+    for (const button of modes) button.ariaPressed = String(button.dataset.mode === mode)
+    if (!mode) return
+    $('brushTitle').textContent = titles[mode]
+    for (const part of panel.querySelectorAll('[data-section]')) part.hidden = part.dataset.section !== mode
+    $('brushCommon').hidden = mode === 'trees'
+    $('grassCount').hidden = mode !== 'grass'
+  }
+  for (const button of modes)
+    button.onclick = () => {
+      if (mode === button.dataset.mode) return close()
+      // Planting needs a brush first. The panel explains how to make one.
+      if (button.dataset.mode === 'trees' && project.picked().some((p) => p.recipe))
+        return $('newBrush').onclick()
+      const ready = button.dataset.mode !== 'trees' || displayed
+      choose(ready ? starts[button.dataset.mode] : null)
+      show(button.dataset.mode)
+    }
+  function close() {
+    choose(null)
+    show(null)
+  }
+  $('brushClose').onclick = close
   function choose(next) {
     finish(false)
     tool = next
-    $('grassTools').hidden = tool !== 'grass'
+    if (tool) show(modeOf(tool))
+    $('grassTools').hidden = tool === 'mow'
     $('terrainStrength').parentElement.hidden = tool === 'grass' || tool === 'mow'
     $('terrainFalloff').parentElement.hidden = tool === 'mow'
     $('terrainHint').textContent = !tool ? 'Choose a brush, then drag on the ground.' :
-      `Drag to ${{grass:'paint grass',mow:'erase grass'}[tool] ?? tool} · Alt-drag to orbit · Middle-drag to pan · Esc to finish`
+      `Drag to ${{raise:'raise the ground',lower:'lower the ground',smooth:'smooth',flatten:'flatten',noise:'add bumps',stamp:'stamp',thermal:'crumble slopes',hydraulic:'wear with rain',paint:'paint the ground',grass:'paint grass',mow:'erase grass',plant:'plant trees',erase:'remove trees'}[tool]} · [ and ] change the size · Right-drag to look around · Esc to finish`
     for (const btn of buttons) btn.ariaPressed = String(btn.dataset.brush === tool)
     for (const [control, mode] of [
       ['terrainHeight', 'flatten'],
-      ['terrainLayer', 'paint'],
       ['terrainStamp', 'stamp'],
     ])
       $(control).parentElement.hidden = tool !== mode
+    showLayer()
     if (land()) land().cursor.value.z = -1
     activate(tool)
   }
   for (const btn of buttons)
-    btn.onclick = () => choose(btn.dataset.brush === tool ? null : btn.dataset.brush)
+    btn.onclick = () => choose(btn.dataset.brush)
   function refresh() {
     const scene = current(),
       t = chunkDimensions(scene.terrain)
@@ -253,7 +329,7 @@ export function brushes({
     chunk.onchange()
     $('landSummary').textContent = `${cells.length} ${cells.length===1?'chunk':'chunks'} · ${t.size} m per side. Resampling affects all joined chunks.`
     $('landSize').value = t.size
-    $('grassCount').textContent = `${scene.grass.length.toLocaleString()} patches · Repaint with the same seed to fill gaps.`
+    $('grassCount').textContent = `${scene.grass.count.toLocaleString()} plants · paint as much as you like`
     const options = new Set([65, 129, 257, 513, t.resolution])
     $('landResolution').replaceChildren(...Array.from(options, (n) => new Option(`${n} × ${n}`, n)))
     $('landResolution').value = t.resolution
@@ -323,7 +399,7 @@ export function brushes({
       const dabs = Array.from({length:steps}, (_,i)=>i===steps-1?p:last.clone().lerp(p,(i+1)/steps))
       try {
         const result = grassStroke({terrain:current().terrain, grass:stroke.grass},dabs,stroke)
-        if (result.length !== stroke.grass.length) {
+        if (result !== stroke.grass) {
           stroke.grass = result
           previewGrass(result)
         }
@@ -403,10 +479,24 @@ export function brushes({
   }
   return {
     refresh,
+    show,
+    close,
+    get mode() {
+      return mode
+    },
+    resize(factor) {
+      const planting = tool === 'plant' || tool === 'erase'
+      const input = planting && displayed ? inputs.radius : $('terrainRadius')
+      input.value = clamp(+input.value * factor, +input.min, +input.max)
+      sliders()
+      const cursor = land().cursor.value
+      if (cursor.z >= 0) cursor.z = radius()
+      invalidate()
+    },
     start,
     move,
     finish,
-    cancel: () => choose(null),
+    cancel: close,
     get tool() {
       return tool
     },

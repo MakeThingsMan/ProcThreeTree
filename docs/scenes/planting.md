@@ -2,10 +2,10 @@
 
 Paint a mix of trees with rules for spacing, slope and ground.
 
-1. Select one or more trees in **Project** or the Hierarchy.
-2. Open **Plant trees** in the Inspector and choose **From selection**.
-3. Name the brush and set a weight for each species.
-4. Choose **Plant** and drag over the terrain. **Erase** removes planted trees.
+1. Click one or more trees in **Project**. Hold **Ctrl** to pick several.
+2. Press **4**, or choose **Plant trees** in the viewport toolbar. Studio makes a brush from the trees you picked.
+3. Drag over the terrain to plant. **Erase** removes planted trees.
+4. Open **More options** to name the brush and set a weight for each species.
 5. **Save** keeps the settings with the scene.
 
 ## Settings
@@ -18,7 +18,7 @@ Paint a mix of trees with rules for spacing, slope and ground.
 | Leaf tint A / B, Tint mix | Multiplies leaves by a random colour between the two. |
 | Ground layer | Plants only on one painted material. |
 
-The remaining fields limit spacing, scale, rotation, elevation and slope.
+**Size**, **Trees per dab** and **Spacing** set how dense a stroke is. The remaining fields limit scale, rotation, elevation and slope.
 
 ## Scatter rocks
 

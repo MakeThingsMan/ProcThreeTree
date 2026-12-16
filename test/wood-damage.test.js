@@ -169,7 +169,7 @@ test('fractures settle, take two more cuts and replay with independent damage', 
   const parts = separate(
     item,
     plane,
-    (plane) => session.cuts.push({ index: 0, plane, fractured: true }),
+    (plane, at) => session.cuts.push({ index: 0, plane, at, fractured: true }),
     true,
   )
   const [crown, stump] = parts
@@ -185,8 +185,8 @@ test('fractures settle, take two more cuts and replay with independent damage', 
   let log = crown
   for (const index of [3, 5]) {
     const axis = new Vector3(0, 1, 0).applyQuaternion(log.quaternion)
-    const halves = saw(log, log.position, axis, (plane) =>
-      session.cuts.push({ index: log.index, plane }),
+    const halves = saw(log, log.position, axis, (plane, at) =>
+      session.cuts.push({ index: log.index, plane, at }),
     )
     log = halves[1]
     log.index = index + 1

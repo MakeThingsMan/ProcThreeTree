@@ -56,6 +56,12 @@ window.addEventListener('load', async () => {
       canvas.dispatchEvent(new PointerEvent(type, { clientX: px, clientY: py, pointerId: 1, button: 0,
         pointerType: 'mouse', buttons: type === 'pointerup' ? 0 : 1, bubbles: true, isPrimary: true }))
     }
+    firstCard.click()
+    pointer('pointerdown', x, y)
+    pointer('pointerup', x, y)
+    check((await save()).entities.length === 1, 'Clicking the ground did not place the picked tree')
+    el('undo').click()
+    firstCard.click()
     drop('English Oak', 0, 0)
     const placed = await save()
     check(placed.kind === 'treegen-scene' && placed.entities.length === 1, 'Drag did not place a tree')
@@ -142,16 +148,23 @@ window.addEventListener('load', async () => {
     el('undo').click()
     check((await save()).terrain.chunks?.length === 2, 'Undo did not restore neighbour')
     el('redo').click()
+    document.querySelector('[data-mode="grass"]').click()
+    check(!el('brushPanel').hidden && document.querySelector('[data-brush="grass"]').ariaPressed === 'true',
+      'Grass mode did not open its brush')
+    const size = +el('terrainRadius').value
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ']', bubbles: true }))
+    check(+el('terrainRadius').value > size, 'Bracket did not grow the brush')
+    el('terrainRadius').value = size
     document.querySelector('[data-brush="grass"]').click()
     el('grassDensity').value = '2'
     pointer('pointerdown', x, y)
     pointer('pointerup', x, y)
     const patches = (await save()).grass
-    check(patches.length && patches.every(p => p[2] === 'meadow'), 'Grass brush did not paint')
+    check(patches.count && patches.layers.every((l) => l.asset === 'meadow'), 'Grass brush did not paint')
     document.querySelector('[data-brush="mow"]').click()
     pointer('pointerdown', x, y)
     pointer('pointerup', x, y)
-    check(!(await save()).grass.length, 'Grass brush did not erase')
+    check(!(await save()).grass.count, 'Grass brush did not erase')
     el('undo').click()
     check(JSON.stringify((await save()).grass) === JSON.stringify(patches), 'Grass undo failed')
     document.querySelector('[data-brush="raise"]').click()
@@ -203,7 +216,7 @@ window.addEventListener('load', async () => {
     el('brushVariants').value = 2
     el('brushMix').value = 40
     // Each placement on sculpted terrain requires a distinct root fit and bake.
-    const density = [...el('brushFields').children].find(label => label.textContent.startsWith('Attempts'))
+    const density = [...el('brushFields').children].find(label => label.textContent.startsWith('Trees per dab'))
     density.querySelector('input').value = 2
     el('saveBrush').click()
     pointer('pointerdown', x + 60, y)

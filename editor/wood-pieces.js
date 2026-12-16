@@ -11,7 +11,7 @@ const up = new T.Vector3(0, 1, 0)
 const centerOf = (ring) => ring.reduce((p, v) => p.add(v), new T.Vector3()).divideScalar(ring.length)
 
 // Sample the real surface instead of balancing round wood on empty box corners.
-function woodSupports(group) {
+function woodSupports(group, trunk) {
   const directions = [up, up.clone().negate()]
   for (let i = 0; i < 40; i++) {
     const y = (i + 0.5) / 20 - 1
@@ -35,17 +35,65 @@ function woodSupports(group) {
       }
     }
   }
+  // Limbs give way under the weight of the trunk. Treated as rigid, their tips hold a felled
+  // crown metres above the ground.
+  if (trunk) {
+    const half = trunk.size.toArray()
+    const { long } = trunk
+    const u = (long + 1) % 3,
+      v = (long + 2) % 3
+    const width = Math.max(half[u], half[v])
+    for (const point of points) {
+      const at = point.toArray()
+      const reach = Math.hypot(at[u], at[v])
+      if (reach > width) {
+        const give = (width + (reach - width) * 0.22) / reach
+        at[u] *= give
+        at[v] *= give
+      }
+      at[long] = Math.min(half[long], Math.max(-half[long], at[long]))
+      point.fromArray(at)
+    }
+  }
   return [...new Map(points.map((p) => [p.toArray().join(), p])).values()]
 }
 
-export function piece(group, name, fixed = false, parent) {
+export function piece(group, name, fixed = false, parent, local = false) {
   const box = new T.Box3().setFromObject(group, true)
   const position = box.getCenter(new T.Vector3())
   const halfSize = box.getSize(new T.Vector3()).multiplyScalar(0.5)
   const crown = group.children.some((m) => m.userData.woodKind === 'leaves')
+  let trunk
   // A crown-sized OBB balances on the stump forever. Approximate the trunk
   // for inter-piece contacts and inertia, retaining the full crown for ground.
-  if (crown || group.userData.fallen) {
+  if (local && !group.userData.fallen) {
+    // Wrap the box around the wood that was cut, not the branches around it.
+    const { geometry } = group.children.findLast((m) => m.userData.woodKind === 'end')
+    geometry.computeBoundingBox()
+    const normal = new T.Vector3().fromBufferAttribute(geometry.attributes.normal, 0).toArray()
+    const long = [0, 1, 2].reduce((a, b) => (Math.abs(normal[b]) > Math.abs(normal[a]) ? b : a))
+    const [low, high, capLow, capHigh] = [box.min, box.max, geometry.boundingBox.min, geometry.boundingBox.max].map(
+      (v) => v.toArray(),
+    )
+    const limbed = [0, 1, 2].some(
+      (i) => i !== long && high[i] - low[i] > 1.8 * Math.max(0.02, capHigh[i] - capLow[i]),
+    )
+    if (limbed) {
+      if (normal[long] < 0) low[long] = capLow[long]
+      else high[long] = capHigh[long]
+      const half = (high[long] - low[long]) / 2
+      for (const i of [0, 1, 2]) {
+        if (i === long) continue
+        const size = Math.min(half * 0.3, capHigh[i] - capLow[i]) / 2
+        const middle = (capLow[i] + capHigh[i]) / 2
+        low[i] = middle - size
+        high[i] = middle + size
+      }
+      position.fromArray(low.map((v, i) => (v + high[i]) / 2))
+      halfSize.fromArray(low.map((v, i) => (high[i] - v) / 2))
+      trunk = { size: halfSize, long }
+    }
+  } else if (crown || group.userData.fallen) {
     const section = group.children.findLast((m) => m.userData.woodKind === 'end')
     if (section) {
       const cut = new T.Box3().setFromObject(section, true)
@@ -57,6 +105,7 @@ export function piece(group, name, fixed = false, parent) {
         position.z = (cut.min.z + cut.max.z) / 2
         halfSize.x = Math.min(halfSize.y * 0.3, (cut.max.x - cut.min.x) / 2)
         halfSize.z = Math.min(halfSize.y * 0.3, (cut.max.z - cut.min.z) / 2)
+        trunk = { size: halfSize, long: 1 }
         // Jagged faces interlock. Keep the collision proxy above the tallest
         // splinter so initial overlap doesn't launch the crown upwards.
         if (group.userData.fallen) {
@@ -76,7 +125,7 @@ export function piece(group, name, fixed = false, parent) {
     halfSize,
     position,
     quaternion,
-    supports: woodSupports(group),
+    supports: woodSupports(group, trunk),
   }
 }
 
@@ -97,14 +146,16 @@ export function saw(item, point, normal, record) {
     normal.clone().applyQuaternion(inverse),
     point.clone().sub(item.position).applyQuaternion(inverse),
   )
-  return separate(item, plane, record)
+  return separate(item, plane, record, false, point.clone().sub(item.position).applyQuaternion(inverse))
 }
 
-export function separate(item, plane, record, fractured = false) {
-  const halves = splitWood(item.group, plane, fractured)
+export function separate(item, plane, record, fractured = false, at = true) {
+  const halves = splitWood(item.group, plane, fractured, at)
   if (!halves) return null
-  const parts = halves.map((group) => piece(group, fractured ? 'Fallen tree' : 'Cut wood', false, item))
-  record?.([...plane.normal.toArray(), plane.constant])
+  const parts = halves.map((group) =>
+    piece(group, fractured ? 'Fallen tree' : 'Cut wood', false, item, !!halves.at),
+  )
+  record?.([...plane.normal.toArray(), plane.constant], halves.at?.toArray())
   if (item.fixed || fractured) {
     const lower = fractured || parts[0].position.y >= parts[1].position.y ? parts[1] : parts[0]
     lower.fixed = true
@@ -215,13 +266,17 @@ export function harvest(tree, material, scale, sticks, length, count, ground = (
 }
 
 export function simulate(pieces, options = {}) {
-  const bodies = pieces.map(({ position, quaternion, halfSize, fixed, supports }) => ({
+  const bodies = pieces.map(({ position, quaternion, halfSize, fixed, supports, motion, fall }) => ({
     position: position.toArray(),
     quaternion: quaternion.toArray(),
     halfSize: halfSize.toArray(),
     fixed,
     supports,
+    ...motion,
+    fall,
   }))
+  // Trees are tall, so a true one g reads as slow motion at this scale.
+  options = { gravity: 22, ...options }
   let frames = settleWood(bodies, options)
   // Low limbs can spring a fractured crown upright. Try other seeded falls
   // only for the original crown/stump pair, never for a pile of cut pieces.

@@ -113,9 +113,11 @@ def meadow():
     color = custom("""float rise = saturate((frac(Cut.y * 2) - .003) / .994);
 // Transparent texels are black in the PNG, and mips average them in. Divide them out.
 float3 albedo = Blades / max(Cover, .05) * Paint;
-float blend = .16 * pow(1 - rise, 3) + .24 * smoothstep(12, 66, distance(Here, Eye) / 100);
-albedo = lerp(albedo, float3(Bend.y, Earth.x, Earth.y) * Paint, blend);
-return albedo * (.53 + .47 * smoothstep(.12, .78, rise));""", 0,
+// Blades grow out of the colour of the ground and melt back into it with distance.
+float3 soil = float3(Bend.y, Earth.x, Earth.y);
+float away = smoothstep(14, 90, distance(Here, Eye) / 100);
+albedo = lerp(albedo, soil * .8, .82 * pow(1 - rise, 1.5) * (1 - away));
+return lerp(albedo, soil * lerp(.62, 1.02, rise), .34 * away);""", 0,
                    {"Cut": (cut, ""), "Blades": (blades, "RGB"), "Cover": (blades, "A"), "Paint": (paint, ""), "Bend": (bend, ""),
                     "Earth": (earth, ""), "Here": (here, ""), "Eye": (eye, "")})
     glow = custom("return Albedo * .3 * saturate(frac(Cut.y * 2));", 300, {"Albedo": (color, ""), "Cut": (cut, "")})
@@ -375,18 +377,25 @@ sun.set_actor_rotation(ue.MathLibrary.make_rot_from_x(ue.Vector(-x, -z, -y)), Fa
 sunlight = sun.get_component_by_class(ue.DirectionalLightComponent)
 sunlight.set_intensity(data["environment"]["sun"])
 sunlight.set_cast_shadows(data["environment"]["shadows"] and bool(data["shadows"]))
-sunlight.set_editor_property("atmosphere_sun_light", True)
-spawn(ue.SkyAtmosphere, "Sky")
+sunlight.set_editor_property("atmosphere_sun_light", False)
 # Studio's ambient light is neutral, so use a flat grey sky light instead of a blue capture.
 sky = spawn(ue.SkyLight, "Ambient").get_component_by_class(ue.SkyLightComponent)
 sky.set_editor_property("source_type", ue.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP)
 sky.set_editor_property("cubemap", ue.load_asset("/Engine/EngineResources/GrayLightTextureCube"))
 sky.set_intensity(data["environment"]["sky"] / math.pi)
 haze = spawn(ue.ExponentialHeightFog, "Haze").get_component_by_class(ue.ExponentialHeightFogComponent)
-haze.set_fog_density(0.005)
-haze.set_start_distance(20000)
-# Fade the empty horizon into the sky.
-haze.set_fog_inscattering_color(ue.LinearColor(0.16, 0.22, 0.27, 1.0))
+# The sky is the fog at infinity, in Studio's fog colour. Studio's fog grows with squared
+# distance. This linear rate meets it where a third of the view is hidden.
+code = data["environment"]["fogColor"].lstrip("#")
+channels = [int(code[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+channels = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+haze.set_fog_inscattering_color(ue.LinearColor(*channels, 1.0))
+haze.set_fog_height_falloff(0.001)
+if data["environment"]["fog"]:
+    haze.set_fog_density(3.2 * data["environment"]["density"])
+else:
+    haze.set_fog_density(0.05)
+    haze.set_start_distance(500000)
 # Studio has a fixed exposure and no film curve. Either would wash out its colours.
 grade = spawn(ue.PostProcessVolume, "Exposure")
 grade.set_editor_property("unbound", True)

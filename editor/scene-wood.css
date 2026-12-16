@@ -1,29 +1,170 @@
 dialog.wood-editor {
-  width: min(1330px, 96vw);
-  height: min(900px, 94dvh);
-  max-height: 100dvh;
+  --wood: #a8622c;
+  width: min(1560px, 96vw);
+  height: min(980px, 94dvh);
   max-width: 100vw;
+  max-height: 100dvh;
   padding: 0;
+  overflow: hidden;
   border: 1px solid var(--edge);
-  border-radius: 6px;
+  border-radius: 14px;
   color: var(--label);
   background: var(--base);
-  font-size: 12px;
+  font-size: 12.5px;
+  box-shadow: 0 30px 90px #0007;
   user-select: none;
+}
+.wood-editor::backdrop {
+  background: #08110dad;
 }
 .wood-editor[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
 }
-.wood-editor > section {
+.wood-editor :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Controls */
+.wood-editor button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 13px;
+  color: var(--label);
+  background: none;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.wood-editor button svg {
+  width: 16px;
+  height: 16px;
+}
+.wood-editor button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--well);
+}
+.wood-editor button:disabled {
+  opacity: 0.4;
+}
+.wood-editor button.wood-icon {
+  width: 34px;
+  padding: 0;
+}
+.wood-editor button.wood-danger:hover:not(:disabled) {
+  color: #d0402f;
+  background: color-mix(in srgb, #d0402f 12%, var(--base));
+}
+.wood-editor button.wood-do {
+  min-width: 84px;
+  color: var(--accent);
+  background: var(--soft);
+}
+.wood-editor button.wood-do:hover:not(:disabled) {
+  color: var(--base);
+  background: var(--accent);
+}
+.wood-editor button.wood-quiet {
+  width: 100%;
+  color: var(--muted);
+}
+.wood-editor input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.wood-editor input[type='range'] {
+  width: 100%;
+  margin: 0;
+  background: linear-gradient(var(--edge), var(--edge)) center / 100% 4px no-repeat;
+  accent-color: var(--accent);
+}
+
+.wood-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.wood-gap {
+  flex: 1;
+}
+.wood-mark {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 4px;
+  color: #fff;
+  background: linear-gradient(145deg, #c27a3d, #7a4420);
+  border-radius: 10px;
+}
+.wood-mark svg {
+  width: 19px;
+  height: 19px;
+}
+.wood-head strong {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 640;
+  line-height: 1.25;
+}
+.wood-head small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.wood-editor button[name='save'] {
+  padding: 0 18px;
+  color: var(--base);
+  background: var(--accent);
+  font-weight: 620;
+}
+.wood-editor button[name='save']:hover:not(:disabled) {
+  color: var(--base);
+  background: color-mix(in srgb, var(--accent) 85%, var(--ink));
+}
+
+.wood-editor [hidden] {
+  display: none !important;
+}
+.wood-editor button.wood-big {
+  min-height: 46px;
+  color: #fff;
+  background: linear-gradient(145deg, #c27a3d, #8a4e24);
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 640;
+}
+.wood-editor button.wood-big:hover:not(:disabled) {
+  color: #fff;
+  background: linear-gradient(145deg, #cf8748, #9a5829);
+}
+.wood-editor p.wood-or {
+  margin: 0;
+  max-width: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+/* Viewport */
+.wood-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 312px;
   min-height: 0;
 }
 .wood-view {
+  position: relative;
   min-width: 0;
   min-height: 0;
-  position: relative;
 }
 .wood-view canvas {
   position: absolute;
@@ -32,106 +173,320 @@ dialog.wood-editor {
   height: 100%;
   touch-action: none;
 }
-.wood-editor :is(header, footer),
-.wood-editor aside > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 9px;
-}
-.wood-editor header strong,
-.wood-editor footer span {
-  flex: 1;
-  min-width: 120px;
-  white-space: normal;
-}
-.wood-editor aside {
-  display: block;
-  padding: 0 10px 10px;
-  overflow: auto;
-  border-left: 1px solid var(--line);
-  width: auto;
-  background: var(--base);
-  position: static;
-}
-.wood-editor aside > div {
-  padding: 0;
-  margin: 6px 0;
-}
-.wood-editor aside > div > * {
-  flex: 1;
-}
-.wood-editor aside > :is(button, select, input) {
-  width: 100%;
-}
-.wood-editor [name='condition'] {
-  margin: 6px 0;
-  line-height: 1.5;
-  color: var(--ink);
-}
-.wood-editor h3 {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--well);
-  margin: 10px -10px 7px;
-  padding: 6px 10px;
-}
-.wood-editor aside h3:first-child {
-  margin-top: 0;
-}
-.wood-editor label {
+.wood-float {
+  position: absolute;
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin: 6px 0;
-}
-.wood-editor output,
-.wood-editor input[type='number'] {
-  margin-left: auto;
-  width: 68px;
-}
-.wood-editor :is(input[type='number'], select) {
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: var(--control);
+  gap: 2px;
   padding: 4px;
-  font-size: 12px;
+  background: var(--float);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #00000026;
 }
-.wood-editor aside select[size][name='pieces'] {
-  width: 100%;
-  height: 84px;
-  appearance: auto;
+.wood-tools {
+  left: 14px;
+  top: 14px;
 }
-.wood-editor button {
-  min-height: 26px;
-  padding: 0 7px;
-  background: var(--well);
+.wood-camera {
+  right: 14px;
+  top: 14px;
+}
+.wood-editor .wood-tools button[aria-pressed='true'] {
+  color: var(--base);
+  background: var(--accent);
+}
+.wood-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 78px;
+  max-width: calc(100% - 28px);
+  margin: 0;
+  padding: 7px 15px;
+  transform: translateX(-50%);
   color: var(--label);
-  border-radius: 3px;
+  background: var(--float);
+  border: 1px solid var(--line);
+  border-radius: 99px;
   font-size: 12px;
+  text-align: center;
+  pointer-events: none;
 }
-.wood-editor button:is([aria-pressed='true'], :hover:not(:disabled), [name='save']) {
+.wood-timeline {
+  left: 50%;
+  bottom: 16px;
+  gap: 12px;
+  width: min(620px, calc(100% - 28px));
+  padding: 6px 16px 6px 6px;
+  transform: translateX(-50%);
+}
+.wood-timeline:has([name='time']:disabled) {
+  opacity: 0.72;
+}
+.wood-timeline button[name='replay'] {
+  min-width: 92px;
   color: var(--accent);
   background: var(--soft);
-  box-shadow: inset 0 0 0 1px var(--accent);
 }
-@media (max-width: 650px) {
+.wood-timeline output {
+  min-width: 50px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Panel */
+.wood-editor aside {
+  position: static;
+  display: block;
+  width: auto;
+  padding: 4px 0 18px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--base);
+  border-left: 1px solid var(--line);
+}
+.wood-card {
+  display: grid;
+  gap: 11px;
+  padding: 16px 18px;
+}
+.wood-card + .wood-card {
+  border-top: 1px solid var(--line);
+}
+.wood-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 640;
+}
+.wood-card h3 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--wood);
+}
+.wood-count {
+  padding: 1px 8px;
+  color: var(--muted);
+  background: var(--well);
+  border-radius: 99px;
+  font-size: 11px;
+}
+.wood-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.wood-card label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+}
+.wood-pair label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.wood-card label > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding-right: 10px;
+  color: var(--muted);
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.wood-card label > span:focus-within {
+  border-color: var(--accent);
+}
+.wood-card label > span input {
+  flex: 1;
+  width: 48px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 11px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  outline: 0;
+  font-size: 13px;
+  appearance: textfield;
+}
+.wood-card label > span input::-webkit-inner-spin-button {
+  display: none;
+}
+.wood-tiles {
+  display: grid;
+  gap: 7px;
+}
+.wood-two {
+  grid-template-columns: 1fr 1fr;
+}
+.wood-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.wood-passes {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+.wood-editor .wood-tiles button {
+  min-height: 42px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.wood-editor .wood-tiles button:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.wood-editor .wood-low button {
+  min-height: 34px;
+}
+.wood-editor .wood-passes button {
+  flex-direction: column;
+  gap: 5px;
+  min-height: 60px;
+  padding: 0;
+  font-size: 10.5px;
+}
+.wood-editor .wood-passes button svg {
+  width: 19px;
+  height: 19px;
+}
+.wood-editor .wood-passes button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--wood);
+  border-color: var(--wood);
+}
+.wood-list {
+  display: grid;
+  gap: 2px;
+  max-height: 158px;
+  padding: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.wood-editor .wood-list button {
+  justify-content: flex-start;
+  min-height: 31px;
+  padding: 0 9px;
+  border-radius: 7px;
+}
+.wood-editor .wood-list button svg {
+  width: 14px;
+  height: 14px;
+  color: var(--wood);
+}
+.wood-list small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.wood-editor .wood-list button[aria-selected='true'] {
+  color: var(--accent);
+  background: var(--soft);
+}
+.wood-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wood-check {
+  min-height: 32px;
+  cursor: pointer;
+}
+.wood-check svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.wood-card .wood-slide {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 7px;
+}
+.wood-slide output {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* The track previews the timber from fresh to silver. */
+.wood-editor input.wood-years {
+  height: 14px;
+  appearance: none;
+  background: linear-gradient(90deg, #b06a35, #9a7453 28%, #8b8175 60%, #a9aaa6) center / 100% 8px
+    no-repeat;
+  border-radius: 99px;
+}
+.wood-years::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  appearance: none;
+  background: var(--base);
+  border: 3px solid var(--wood);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #0005;
+}
+.wood-inline span {
+  width: 84px;
+}
+.wood-editor [name='condition'] {
+  max-width: none;
+  margin: 0;
+  padding: 9px 12px;
+  color: var(--label);
+  background: var(--well);
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
   dialog.wood-editor {
     width: 100vw;
     height: 100dvh;
+    border: 0;
+    border-radius: 0;
   }
-  .wood-editor > section {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) 30%;
+  .wood-head {
+    flex-wrap: wrap;
+    padding: 8px 10px;
   }
-  .wood-editor footer span {
-    flex-basis: 100%;
+  .wood-body {
+    grid-template-columns: minmax(0, 1fr) 270px;
   }
 }
-/* The piece list is a list box, not a menu. */
-.wood-editor .choiceFace:has(select[size]) { display: block; width: 100%; max-width: none }
-.wood-editor .choiceFace:has(select[size])::after { display: none }
-.wood-editor .choiceFace select[size] { height: 92px; padding: 4px; pointer-events: auto }
+@media (max-width: 650px) {
+  .wood-gap,
+  .wood-mark {
+    display: none;
+  }
+  .wood-head > div {
+    flex: 1 0 60%;
+  }
+  .wood-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) 38%;
+  }
+  .wood-editor aside {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .wood-hint,
+  .wood-camera {
+    display: none;
+  }
+}

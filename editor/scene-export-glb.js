@@ -68,12 +68,13 @@ function addObjects(root, scene, view) {
 // The tile transform may be on an ancestor. Keep the hierarchy but drop editor
 // overlays and shader callbacks. The baked positions and vertex colours are portable.
 function terrainCopy(source, shaded) {
+  if (source.userData.bake) source = source.userData.bake()
   let node
   if (source.isMesh && source.userData.grass) {
-    // Keep the shared cutout material. The Studio wind and soil channels are not GLB semantics.
+    // Keep the shared cutout material. Wind and soil are not GLB semantics.
     const geometry = source.geometry.clone()
     if (shaded) {
-      // Native grass shaders read them from spare UV sets, which every importer keeps.
+      // Grass shaders read them from spare UV sets, which every importer keeps.
       const { soil, rise } = geometry.attributes
       const bend = new Float32Array(rise.count * 2),
         earth = new Float32Array(rise.count * 2)
@@ -316,7 +317,7 @@ async function withGeometry(
   const release = []
   try {
     addObjects(root, scene, camera)
-    const shaded = ['Unity', 'Unreal', 'Godot'].includes(platform)
+    const shaded = ['Web', 'Unity', 'Unreal', 'Godot'].includes(platform)
     const ground = terrainCopy(terrain, shaded)
     if (baked) ground.userData.bakedTerrain = true
     root.add(ground)

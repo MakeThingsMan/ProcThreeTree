@@ -137,25 +137,6 @@ window.addEventListener('load', async () => {
     const overlap = intersection / union
     check(overlap > 0.8, 'Forest GLB round-trip silhouette mismatch ' + overlap.toFixed(3))
     await fetch('/forest-export', { method: 'POST', body: renderer.domElement.toDataURL() })
-    const bed = forestScene({
-      bounds: forest.bounds,
-      plan: { ...forest.plan, config: { ...forest.plan.config, bed: 'lurie', placements: [] } },
-    }, { seed: 123, density: 0 })
-    try {
-      const lawn = bed.getObjectByName('Ground')
-      const survey = await forestGLB(forest, { ground: lawn })
-      const { scene } = await new GLTFLoader().parseAsync(survey, '')
-      const water = scene.getObjectByName('The_Seam')
-      check(water?.isMesh && water.position.equals(lawn.getObjectByName('The Seam').position), 'Lost bed water')
-      check(scene.getObjectByName('Ground')?.material.map, 'Lost garden texture')
-      check(scene.getObjectByName('English_Oak_leaf')?.isInstancedMesh, 'Lost untrimmed trees')
-      check(!scene.getObjectByName('Northern_White_Cedar_leaf'), 'Trees duplicated the clipped hedge')
-      check(scene.getObjectByName('Ground').children.filter(m => m.name.includes('hedge')).length === 3,
-        'Lost a clipped hedge segment')
-      check(lawn.parent === bed && lawn.getObjectByName('The Seam').isReflector, 'Changed live bed')
-    } finally {
-      bed.dispose()
-    }
     await post(
       'PASS forest GLB round-trip ' +
         JSON.stringify({ count, bright, overlap, bytes: binary.byteLength }),

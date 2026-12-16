@@ -34,10 +34,11 @@ export function readWood(data, readRecipe) {
     const source = take(row)
     const plane = vector(row.plane, 4)
     check(Math.abs(Math.hypot(...plane.slice(0, 3)) - 1) < 1e-5)
+    const at = row.at && vector(row.at)
     available.add(count + 2 * i)
     available.add(count + 2 * i + 1)
     if (row.fractured !== undefined) check(row.fractured === true && kind === 'tree' && i === 0)
-    return { ...source, plane, ...(row.fractured && { fractured: true }) }
+    return { ...source, plane, ...(at && { at }), ...(row.fractured && { fractured: true }) }
   })
   const pieces = Array.from(data.pieces, (row) => {
     const source = take(row)
@@ -135,10 +136,11 @@ export function restoreWood(session, original, tree, material, entity) {
   if (pool.length !== count) throw Error('The original wood sections could not be regenerated.')
   for (const cut of session.cuts) {
     const parent = stretchPiece(pool[cut.index], cut.stretch)
-    const halves = splitWood(parent.group, new Plane().setComponents(...cut.plane), cut.fractured)
+    const at = cut.at && new Vector3(...cut.at)
+    const halves = splitWood(parent.group, new Plane().setComponents(...cut.plane), cut.fractured, at)
     if (!halves) throw Error('A saved cut no longer intersects its source.')
     pool[cut.index] = null
-    for (const group of halves) pool.push(piece(group, 'Cut wood'))
+    for (const group of halves) pool.push(piece(group, 'Cut wood', false, undefined, !!halves.at))
   }
   return session.pieces.map((saved) => {
     const position = new Vector3(...saved.position)

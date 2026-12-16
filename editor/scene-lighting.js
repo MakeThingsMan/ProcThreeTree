@@ -406,6 +406,8 @@ export function install(ctx) {
     rig.sync()
     const scene = ctx.current()
     const { fog, fogColor, density, bake } = lighting()
+    // The sky takes the fog colour, as it does in an exported page.
+    ctx.world.background?.set(fogColor)
     ctx.world.fog = fog ? new T.FogExp2(fogColor, density) : null
     const input = bake && rig.capture()
     if (!bake || bake.signature !== input.signature) dropPass()

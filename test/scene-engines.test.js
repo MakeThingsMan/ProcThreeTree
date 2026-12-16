@@ -110,7 +110,7 @@ test('all five archives retain shared rig sources and per-placement component bi
     ...context(scene),
     props: () => models.group,
     modelFor: (id) => models.forPrefab(scene, id),
-    sources: { wind: '', lighting: '', zones: '' },
+    sources: { wind: '', lighting: '', zones: '', grass: '', mips: '' },
   }
   for (const target of ['Web', 'Unity', 'Unreal', 'Godot', 'Blender']) {
     const files = unzipSync(await sceneArchive(ctx, 'player', target))
@@ -243,7 +243,7 @@ test('meshlets only keeps complete tree clusters without additional levels on al
   tree.recipe = recipe
   tree.bounds = new T.Box3().setFromObject(tree)
   const ctx = context(scene)
-  ctx.sources = { wind: '', lighting: '', zones: '' }
+  ctx.sources = { wind: '', lighting: '', zones: '', grass: '', mips: '' }
   ctx.forest = () => ({ plan: { instances: [{ id: 'e', model: 0 }] }, models: [tree] })
   for (const target of ['Web', 'Godot', 'Unity', 'Unreal', 'Blender']) {
     const files = unzipSync(await sceneArchive(ctx, 'player', target))
@@ -534,9 +534,14 @@ test('painted grass keeps its cutout and carries wind and soil to engines with a
   grass.geometry.setAttribute('soil', new T.BufferAttribute(four(0.1, 0.2, 0.3), 3))
   grass.geometry.setAttribute('rise', new T.BufferAttribute(four(1, 0.6), 2))
   const terrain = () => new T.Group().add(ground, grass)
-  for (const target of ['Unity', 'Unreal', 'Godot', 'Blender']) {
-    const files = unzipSync(await sceneArchive({ ...context(scene), terrain }, 'player', target))
-    const glb = Buffer.from(files[(sceneFolders[target] ?? '') + 'models/Ground.glb'])
+  for (const target of ['Web', 'Unity', 'Unreal', 'Godot', 'Blender']) {
+    const files = unzipSync(await sceneArchive(
+      { ...context(scene), terrain, sources: { wind: '', lighting: '', zones: '', grass: '', mips: '' } },
+      'player',
+      target,
+    ))
+    const name = target === 'Web' ? 'scene.glb' : (sceneFolders[target] ?? '') + 'models/Ground.glb'
+    const glb = Buffer.from(files[name])
     const size = glb.readUInt32LE(12)
     const json = JSON.parse(glb.subarray(20, 20 + size))
     const node = json.nodes.find(({ extras }) => extras?.grass)

@@ -8,7 +8,7 @@ Arrange trees, props, terrain, lights and cameras in one editable scene, test it
 
 | Panel | What it holds |
 | --- | --- |
-| **Hierarchy** | Everything in the scene. Select **Scene** for global settings or **Terrain** for the landscape tools. **Create** adds objects. |
+| **Hierarchy** | Everything in the scene. Select **Scene** for global settings or **Terrain** for its size and rocks. **Create** adds objects. |
 | **Inspector** | Settings for the selection. Changes apply to every selected item. |
 | **Project** | Assets to place: Prefabs, Saved Trees, Imports, In scene and the Asset Library. |
 
@@ -21,11 +21,14 @@ Drag a panel’s edge to resize it. **Shift + Space** gives the viewport the who
 | Q | Pan |
 | W / E / R | Move / rotate / scale |
 | F | Frame the selection |
-| Alt + drag | Orbit |
+| 1 / 2 / 3 / 4 | Shape the land / paint the ground / grass / plant trees |
+| [ and ] | Smaller or larger brush |
+| Right-drag, Alt + drag | Look around |
+| Hold right mouse + W A S D | Fly. Q and E go down and up, Shift goes faster |
 | Ctrl + D | Duplicate |
 | Ctrl + A | Select everything visible |
 | Ctrl + Z, Ctrl + Shift + Z | Undo, redo |
-| Delete | Remove the selection |
+| Delete, Backspace | Remove the selection |
 | Esc | Finish a brush, or clear the selection |
 | Shift + Space | Maximise the scene |
 
