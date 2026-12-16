@@ -4,6 +4,7 @@ import { bladeImages } from './plants/blade-images.js'
 import { nativeLeaf, leafPanels } from './plants/native-leaves.js'
 import { customOrgan, organShape } from './designer.js'
 import { gumBlossom } from './plants/australian-trees.js'
+import { paintGumSpray } from './plants/gum-spray.js'
 import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
 import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
@@ -999,6 +1000,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       orm[i * 4 + 1] = rough * 255
       orm[i * 4 + 3] = 255
     }
+  if (profile.adultLength) paintGumSpray(p, profile, { albedo, orm, height, n })
 }
 
 export function createMaps({ albedo, normal, orm, mips, tree }, n, kind) {

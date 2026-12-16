@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   assetCatalog,
+  createMeshLOD,
+  createTree,
   foliageProfile,
   generateMaps,
   getLeafTransforms,
@@ -85,9 +87,14 @@ test('mature gum dimensions differ by habit and blade length is independent of h
       if (species === 'River Red Gum') assert.ok(Math.max(x, z) > y * 0.85, species)
       assert.ok(tree.foliage.boundingBox.min.y >= y * bole, species)
       for (const geometry of [tree, shorter]) {
-        const leaves = getLeafTransforms(geometry)
+        const frames = getLeafTransforms(geometry)
+        const leaves = frames.filter((frame) => frame.kind === 'leaf')
+        const shoots = frames.filter((frame) => frame.kind === 'shoot')
+        assert.ok(shoots.length > 0 && leaves.length > frames.length / 4, species)
         const length = leaves.reduce((sum, frame) => sum + frame.size[1], 0) / leaves.length
         assert.ok(Math.abs(length - eucalypts[species].adultLength) < 0.003, species)
+        const shootLength = shoots.reduce((sum, frame) => sum + frame.size[1], 0) / shoots.length
+        assert.ok(shootLength > 1.5 * length && shootLength < 6.1 * length, species)
       }
     } finally {
       for (const g of [tree, shorter]) {
@@ -95,6 +102,33 @@ test('mature gum dimensions differ by habit and blade length is independent of h
         g.foliage.dispose()
       }
     }
+  }
+})
+
+test('tall gums keep leafy sprays at distance and a single blade in the inspector', () => {
+  const species = 'Mountain Ash Eucalypt'
+  const tree = createTree({ species, seed: 42, resolution: 128, detail: 'closeup' })
+  const reduced = createMeshLOD(tree, 0.12)
+  try {
+    const crown = tree.children[1]
+    assert.ok(crown.geometry.userData.leafFocus[3] < eucalypts[species].adultLength)
+    const { data, width } = crown.material.map.image
+    const side = width / 2
+    let opaque = 0
+    for (let y = 0; y < side; y++)
+      for (let x = side; x < width; x++)
+        if (data[4 * (y * width + x) + 3] >= 255 * crown.material.alphaTest) opaque++
+    const coverage = opaque / (side * side)
+    assert.ok(coverage > 0.15 && coverage < 0.5, 'spray needs blades and gaps')
+    const area = (model) =>
+      getLeafTransforms(model)
+        .filter((frame) => frame.kind === 'shoot')
+        .reduce((sum, { size }) => sum + size[0] * size[1] * coverage, 0)
+    const full = area(tree)
+    assert.ok(full > 0 && area(reduced) > 0.7 * full)
+  } finally {
+    for (const mesh of reduced.children) mesh.geometry.dispose()
+    tree.dispose()
   }
 })
 

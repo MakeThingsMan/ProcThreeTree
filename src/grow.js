@@ -20,6 +20,7 @@ import { fronds, featherFrond } from './plants/fronds.js'
 import { countryTrees } from './plants/countries/index.js'
 import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
+import { gumSprayScale, sprayWidth } from './plants/gum-spray.js'
 import {
   australianCrowns,
   boleRadius,
@@ -1194,6 +1195,9 @@ function growBase(recipe) {
   const turn = autumnLeaves(p, surfaceNoise.noise, organAtlas && !extra)
   const organRand = random(p.seed + 4127)
   const gumFlowers = gumBlossom(p)
+  const sprayScale = gumSprayScale(p, profile)
+  const sprayRand = sprayScale && random(p.seed + 93133)
+  const sprayFraction = min(0.65, h / 45)
   const cymes = p.species === 'Pagoda Dogwood' && p.season?.seedFrac ? [] : null
   function blade(
     base,
@@ -1305,6 +1309,15 @@ function growBase(recipe) {
       }
     }
 
+    // Keep a single blade for inspection even on a very sparse crown.
+    const sprayCard = sprayRand && !blossom && leaves > 0 && sprayRand() < sprayFraction
+    if (sprayRand && !blossom) {
+      variant = sprayCard ? 1 : 0
+      if (sprayCard) {
+        size *= sprayScale
+        w = sprayWidth
+      }
+    }
     const organTile = variant >= 2 && organAtlas && p.organ === 'native'
     if (turn && !blossom && !organTile) turn(base, roll, color, shade)
     placements.add(
@@ -1313,7 +1326,7 @@ function growBase(recipe) {
       side,
       size * w * 2,
       size,
-      blossom || organTile ? 'organ' : twig ? 'shoot' : 'leaf',
+      blossom || organTile ? 'organ' : twig || sprayCard ? 'shoot' : 'leaf',
     )
 
     // The crease, rachis and leaf tip remain connected to the supporting twig.
@@ -2446,7 +2459,7 @@ function growBase(recipe) {
             const side = radial(a + PI / 2)
             blade(point, axis, side, scale * p.leafSize * (1.69 + 0.28 * j()), cluster, light)
           }
-        } else if (fork?.gum) spray(shoot, cluster, light, 1.22, 0.61)
+        } else if (fork?.gum) spray(shoot, cluster, light, 1.22, sprayScale ? 0.24 : 0.61)
         else
           spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
         if (

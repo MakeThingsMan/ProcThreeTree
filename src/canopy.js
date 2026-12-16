@@ -4,6 +4,7 @@ import { Vector3 as V, Color } from 'three'
 import { bladeContours } from './maps.js'
 import { atlasColour, autumnMix } from './autumn.js'
 import { foliageProfile } from './foliage.js'
+import { gumSprayScale } from './plants/gum-spray.js'
 import { meshConifer, coniferShoot } from './conifer.js'
 import { surfaces } from './plants/surfaces.js'
 import { appendBlossoms } from './crown-blooms.js'
@@ -25,6 +26,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     ? new V(.4, .8, 1).normalize() : view
   const form = organShape(p)
   const profile = foliageProfile(p)
+  const gumSpray = gumSprayScale(p, profile)
   const organRecipe = customOrgan(p)
     ? { ...p, shape: form, tips: p.organColour }
     : form === 'bloom' && profile.axillary
@@ -51,6 +53,8 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
   for (let i = 0; i < count; i++) {
     const k = i * stride
     const tile = tileAt(k)
+    // A whole spray must not turn into one giant tessellated leaf.
+    if (gumSpray && tile === 1) continue
     const organ = Number(mixed && tile === 2)
     const base = k + root,
       tip = k + tipOffset
