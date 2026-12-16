@@ -15,6 +15,8 @@ var levels := {}
 var variables := {}
 var memo := {}
 var grass := {}
+var foliage := {}
+var tinted := {}
 var timers := {}
 var modes := {}
 var streams := {}
@@ -24,18 +26,25 @@ var held := {}
 var down := {}
 var up := {}
 
-# SDFGI reflects the sky, which would turn the leaves grey. Studio has no such sheen.
-func soften_leaves(node: Node) -> void:
+# Leaves flutter in their own shader. It also lets the sun through and drops the sky sheen,
+# which would turn them grey.
+func dress_leaves(node: Node) -> void:
 	if node is MeshInstance3D:
 		for i in node.mesh.get_surface_count():
-			var material = node.mesh.surface_get_material(i)
-			if material is BaseMaterial3D and material.resource_name == "leaf":
-				material.metallic_specular = 0.1
-				# Thin leaves let some of the sun through.
-				material.backlight_enabled = true
-				material.backlight = Color(0.34, 0.36, 0.28)
+			var source = node.mesh.surface_get_material(i)
+			if not source is BaseMaterial3D or source.resource_name != "leaf":
+				continue
+			if not foliage.has(source):
+				var material := ShaderMaterial.new()
+				material.shader = load("res://Leaf.gdshader")
+				material.set_shader_parameter("tint", source.albedo_color)
+				material.set_shader_parameter("albedo_map", source.albedo_texture)
+				material.set_shader_parameter("normal_map", source.normal_texture)
+				material.set_shader_parameter("orm_map", source.roughness_texture)
+				foliage[source] = material
+			node.set_surface_override_material(i, foliage[source])
 	for child in node.get_children():
-		soften_leaves(child)
+		dress_leaves(child)
 
 # The imported cutouts work without this. The shader adds Studio's wind and soil blend.
 func plant_grass(node: Node) -> void:
@@ -68,14 +77,14 @@ func blow_grass() -> void:
 	var count := zones.size()
 	zones.resize(8)
 	gusts.resize(8)
-	for material in grass.values():
+	for material in grass.values() + foliage.values() + tinted.values():
 		material.set_shader_parameter("tree_grass_time", Clock)
 		material.set_shader_parameter("zone_count", count)
 		material.set_shader_parameter("zones", zones)
 		material.set_shader_parameter("gusts", gusts)
 
 func _ready():
-	soften_leaves(self)
+	dress_leaves(self)
 	plant_grass($Ground)
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://manifest.json"))
 	items = data.items
@@ -99,10 +108,14 @@ func _ready():
 					if not str(mesh.name).ends_with(" leaf"):
 						continue
 					var mat = mesh.get_active_material(0)
-					if mat is BaseMaterial3D:
-						var copy = mat.duplicate()
-						copy.albedo_color *= Color(tint[0], tint[1], tint[2]).linear_to_srgb()
-						mesh.material_override = copy
+					if mat is ShaderMaterial:
+						# Trees that share a colour share a material.
+						var key := str(mat.get_instance_id(), tint)
+						if not tinted.has(key):
+							var copy: ShaderMaterial = mat.duplicate()
+							copy.set_shader_parameter("tint", Color(tint[0], tint[1], tint[2]).linear_to_srgb())
+							tinted[key] = copy
+						mesh.material_override = tinted[key]
 
 func update_levels(camera: Camera3D):
 	var pixels := get_viewport().get_visible_rect().size.y

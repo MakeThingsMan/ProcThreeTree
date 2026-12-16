@@ -63,9 +63,10 @@ public sealed class TreeScene : MonoBehaviour
             foreach (var mesh in nodes[i].GetComponentsInChildren<MeshRenderer>(true)) {
                 if (!mesh.name.EndsWith(" leaf") || !mesh.sharedMaterial) continue;
                 var block = new MaterialPropertyBlock();
-                foreach (string key in new[] {"_BaseColorFactor", "_BaseColor", "_Color"})
+                foreach (string key in new[] {"baseColorFactor", "_BaseColorFactor", "_BaseColor", "_Color"})
                     if (mesh.sharedMaterial.HasProperty(key))
-                        block.SetColor(key, mesh.sharedMaterial.GetColor(key) * new Color(tint[0], tint[1], tint[2]));
+                        // Tints are linear. Unity converts colour properties from gamma.
+                        block.SetColor(key, (mesh.sharedMaterial.GetColor(key).linear * new Color(tint[0], tint[1], tint[2])).gamma);
                 mesh.SetPropertyBlock(block);
             }
         }

@@ -18,6 +18,16 @@ export function readWind(value = {}) {
   return { mode, radius, strength, flutter, pulse }
 }
 
+export const breeze = (id) => ({
+  id,
+  kind: 'wind',
+  name: 'Breeze',
+  position: [0, 4, 0],
+  rotation: [0, 0.6, 0],
+  scale: [1, 1, 1],
+  wind: readWind(),
+})
+
 export function windFields(objects) {
   return objects
     .filter((o) => o.kind === 'wind' && !o.hidden)

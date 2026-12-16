@@ -19,6 +19,7 @@ import { materialRecipe } from './scene-materials.js'
 import { recoverScene, rememberScene } from './scene-recovery.js'
 import { svg } from './icons.js'
 import { flyCamera } from './scene-fly.js'
+import { breeze } from './scene-wind.js'
 import { sceneDocks, transformInspector, viewCompass } from './scene-workspace.js'
 import './scene-designer.css'
 
@@ -925,6 +926,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       try {
         const saved = file ?? await recoverScene()
         if (saved) scene = readScene(saved)
+        // Without a wind zone nothing moves in Play or in an export.
+        else scene = { ...scene, objects: [breeze(id())] }
       } catch {
         notify('Could not restore the last scene. Open a saved scene JSON to recover it.')
       }

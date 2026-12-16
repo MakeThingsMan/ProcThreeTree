@@ -3,6 +3,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/Light.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
@@ -57,6 +58,8 @@ void UTreeGroveLogic::Advance(float Seconds)
 {
     static const TArray<FKey> Codes = { KEY_CODES };
     APlayerController* Player = GetWorld()->GetFirstPlayerController();
+    // Unreal's stand-in player is a grey ball at the origin.
+    if (Player && Player->GetPawn() && !Player->GetPawn()->IsHidden()) Player->GetPawn()->SetActorHiddenInGame(true);
     for (int32 I = 0; I < Codes.Num(); ++I)
     {
         Game.Keys[I] = Player && Player->IsInputKeyDown(Codes[I]);
