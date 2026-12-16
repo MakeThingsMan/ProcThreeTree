@@ -1,16 +1,18 @@
 import { plantedRecipe } from './scene-terrain.js'
-import { assetThumbnail } from './library.js'
+import { assetThumbnail, setupAssetList } from './library.js'
+import { setupFilters } from './library-filters.js'
+import { variantRecipe } from '../src/catalog.js'
 import { readProject, maxProjectFileSize } from './projects.js'
 import { savedTrees } from './scene-recovery.js'
 import { encodeModel } from './scene-models.js'
 import { defaultAnimator } from './scene-animator.js'
-import { packScene, sceneByteLimit } from './scene-document.js'
+import { packForBudget, sceneByteLimit } from './scene-document.js'
 import { rules } from '../src/rules.js'
 import { svg } from './icons.js'
 
 const $ = (id) => document.getElementById(id)
 const library = 'Asset Library'
-const mime = 'application/x-treegen-prefab'
+export const prefabMime = 'application/x-treegen-prefab'
 export const assetName = (p) => p.name ?? p.recipe.species
 
 function placedSources(scene, entities, copySettings = false) {
@@ -44,6 +46,7 @@ export function sceneProject({
   select,
   editable,
   picking,
+  dragging,
 }) {
   const byName = new Map(trees.map((t) => [t.name, t]))
   const cards = $('scenePrefabs'),
@@ -54,19 +57,10 @@ export function sceneProject({
   let folder = library,
     saved = [],
     generation = 0
-  const paths = [
-    'Prefabs',
-    'Saved Trees',
-    'Imports',
-    'In scene',
-    library,
-    'Australian',
-    ...new Set(trees.map((t) => t.type)),
-  ]
+  const paths = ['Prefabs', 'Saved Trees', 'Imports', 'In scene', library]
   for (const [i, name] of paths.entries()) {
     const button = document.createElement('button')
     button.dataset.folder = name
-    if (i > paths.indexOf(library)) button.className = 'category'
     button.innerHTML = svg(['Boxes', 'Save', 'Folder', 'Trees', 'FolderOpen'][i] ?? 'Folder')
     button.append(name)
     button.onclick = () => browse(name)
@@ -74,13 +68,110 @@ export function sceneProject({
     picker.add(new Option(name, name))
   }
   picker.onchange = () => browse(picker.value)
-  $('sceneAssetSearch').oninput = refresh
+  const search = $('sceneAssetSearch')
+  const toggle = $('sceneFilterToggle')
+  const panel = $('sceneFilters')
+  const header = $('sceneDetailHead')
+  const viewButtons = $('sceneLibraryViews')
+  const controls = {
+    search,
+    plantKind: { value: 'tree' },
+    total: trees.length,
+    favourites: $('sceneFavourites'),
+    category: $('sceneCategory'),
+    plantVariant: $('sceneVariant'),
+    addTag: $('sceneAddTag'),
+    activeTags: $('sceneTags'),
+  }
+  // Reuse the populated Mesh choices, without its selected values or DOM ids.
+  for (const key of ['category', 'addTag']) {
+    for (const child of $(key).children) {
+      const copy = child.cloneNode(true)
+      copy.removeAttribute('id')
+      controls[key].append(copy)
+    }
+    controls[key].value = ''
+  }
+  const params = new URLSearchParams()
+  const filters = setupFilters(params, refresh, controls)
+  const tags = new Set(trees.flatMap((tree) => tree.tags))
+  for (const key of ['category', 'addTag']) {
+    for (const option of [...controls[key].options])
+      if (option.disabled || (key === 'addTag' && option.value && !tags.has(option.value)))
+        option.remove()
+    for (const group of controls[key].querySelectorAll('optgroup:empty')) group.remove()
+  }
+  const catalog = setupAssetList({
+    params,
+    filters,
+    trees: cards,
+    select: $('sceneSort'),
+    header,
+    viewButtons,
+    storage: 'treegen.scene.library.v1',
+    bindCard: (card, item) => bind(card, 'catalog-' + item.id, item.name),
+    onResults(items, view) {
+      $('scenePath').textContent = `${library} · ${items.length}`
+      $('sceneZoom').hidden = view !== 'grid'
+      toggle.classList.toggle(
+        'filtered',
+        !!controls.activeTags.querySelector('button:not(.clearFilters)'),
+      )
+      entries.clear()
+      for (const item of items) {
+        const key = 'catalog-' + item.id
+        entries.set(key, {
+          key,
+          recipe: { species: item.name, ...variantRecipe(item, controls.plantVariant.value) },
+        })
+      }
+      reconcile()
+    },
+  })
+  $('sceneZoom').oninput = (event) => {
+    cards.style.setProperty('--tile', event.target.value + 'px')
+    catalog.cards.list.layout()
+  }
+  function positionFilters() {
+    const rect = toggle.getBoundingClientRect()
+    panel.style.left =
+      Math.max(6, Math.min(innerWidth - panel.offsetWidth - 6, rect.right - panel.offsetWidth)) + 'px'
+    panel.style.bottom = innerHeight - rect.top + 6 + 'px'
+    panel.style.maxHeight = Math.max(80, rect.top - 12) + 'px'
+  }
+  panel.ontoggle = () => {
+    if (panel.matches(':popover-open')) positionFilters()
+  }
+  window.addEventListener('resize', () => {
+    if (panel.matches(':popover-open')) positionFilters()
+  })
+  search.oninput = refresh
+  function bind(card, key, species) {
+    card.dataset.key = key
+    if (species) card.dataset.species = species
+    card.onclick = (e) => {
+      if (!e.shiftKey && !e.ctrlKey && !e.metaKey) chosen.clear()
+      if (chosen.has(key)) chosen.delete(key)
+      else chosen.set(key, entries.get(key))
+      update()
+      picking()
+    }
+    card.draggable = true
+    card.ondragstart = (e) => {
+      e.dataTransfer.effectAllowed = 'copy'
+      e.dataTransfer.setData(prefabMime, key)
+      dragging(entries.get(key), e.dataTransfer)
+    }
+    card.ondragend = () => dragging(null)
+    card.ondblclick = () => place(entries.get(key))
+  }
   function browse(name) {
     folder = name
-    $('sceneAssetSearch').value = ''
+    search.value = ''
     cards.scrollTop = 0
     clear()
     refresh()
+    picking()
   }
   function clear() {
     chosen.clear()
@@ -88,6 +179,10 @@ export function sceneProject({
   }
   function update() {
     $('sceneAddPrefab').disabled = !chosen.size
+    if (folder === library) {
+      catalog.cards.select(new Set([...chosen.values()].map((source) => source.recipe.species)))
+      return
+    }
     for (const card of cards.querySelectorAll('[data-key]'))
       card.ariaPressed = String(chosen.has(card.dataset.key))
   }
@@ -95,22 +190,32 @@ export function sceneProject({
     if (folder === 'Saved Trees') return saved
     if (folder === 'Prefabs' || folder === 'Imports')
       return scene.prefabs.filter((p) => (folder === 'Imports' ? p.imported : !p.imported || p.model))
-    if (folder === 'In scene') return placedSources(scene, scene.entities)
-    return trees
-      .filter(
-        (t) =>
-          folder === library ||
-          t.type === folder ||
-          (folder === 'Australian' && t.regions.includes('australia')),
-      )
-      .map((t) => ({ key: 'catalog-' + t.id, recipe: { species: t.name } }))
+    return placedSources(scene, scene.entities)
+  }
+  function reconcile() {
+    const wasPicking = chosen.size
+    for (const key of chosen.keys()) {
+      if (!entries.has(key)) chosen.delete(key)
+      else chosen.set(key, entries.get(key))
+    }
+    update()
+    if (wasPicking) picking()
   }
   function refresh() {
-    const query = $('sceneAssetSearch').value.trim().toLowerCase()
+    const query = search.value.trim().toLowerCase()
     picker.value = folder
     for (const entry of folders.children) entry.ariaPressed = String(entry.dataset.folder === folder)
-    $('scenePath').textContent = (paths.indexOf(folder) > 4 ? library + ' / ' : '') + folder
-    cards.replaceChildren()
+    toggle.hidden = viewButtons.hidden = folder !== library
+    cards.classList.toggle('projectFiles', folder !== library)
+    if (folder === library) {
+      catalog.refresh()
+      return
+    }
+    panel.hidePopover()
+    $('sceneZoom').hidden = false
+    header.hidden = true
+    cards.classList.remove('compact', 'details')
+    $('scenePath').textContent = folder
     entries.clear()
     for (const source of sources(current())) {
       const key = source.id ?? source.key,
@@ -119,8 +224,35 @@ export function sceneProject({
       if (![name, item?.name, item?.botanicalName].some((s) => s?.toLowerCase().includes(query)))
         continue
       entries.set(key, source)
+    }
+    reconcile()
+    cards.scrollTop = 0
+    if (!entries.size) {
+      const text = document.createElement('p')
+      text.className = 'sceneEmpty'
+      text.textContent = query
+        ? 'No matching assets'
+        : ({
+            Prefabs:
+              'Select trees in Asset Library and choose + Prefab, or save a selection in the Inspector.',
+            Imports: 'Drop GLB models or TreeGen JSON files here, or choose Import.',
+            'Saved Trees': 'Trees saved from Mesh in this browser appear here.',
+          }[folder] ?? 'No objects in this scene')
+      catalog.cards.list.clear(text)
+      return
+    }
+    const files = new Map()
+    catalog.cards.list.show([...entries], ([key, source]) => {
+      if (files.has(key)) {
+        const card = files.get(key)
+        card.ariaPressed = String(chosen.has(key))
+        return card
+      }
+      const name = assetName(source)
+      const item = byName.get(source.recipe?.species)
       const card = document.createElement('button')
-      card.dataset.key = key
+      bind(card, key, item?.name)
+      card.ariaPressed = String(chosen.has(key))
       card.textContent = name
       card.title = [
         name,
@@ -133,44 +265,13 @@ export function sceneProject({
         const img = new Image()
         Object.assign(img, { alt: '', loading: 'lazy', draggable: false, src: assetThumbnail(item.id) })
         card.prepend(img)
-        card.dataset.species = item.name
       } else {
         card.insertAdjacentHTML('afterbegin', svg('Box'))
         card.firstElementChild.classList.add('staticModel')
       }
-      card.onclick = (e) => {
-        if (!e.shiftKey && !e.ctrlKey && !e.metaKey) chosen.clear()
-        if (chosen.has(key)) chosen.delete(key)
-        else chosen.set(key, source)
-        update()
-        picking?.()
-      }
-      card.draggable = true
-      card.ondragstart = (e) => {
-        e.dataTransfer.effectAllowed = 'copy'
-        e.dataTransfer.setData(mime, key)
-      }
-      card.ondblclick = () => place(source)
-      cards.append(card)
-    }
-    for (const key of chosen.keys()) {
-      if (!entries.has(key)) chosen.delete(key)
-      else chosen.set(key, entries.get(key))
-    }
-    update()
-    if (!cards.childElementCount) {
-      const text = document.createElement('p')
-      text.className = 'sceneEmpty'
-      text.textContent = query
-        ? 'No matching assets'
-        : ({
-            Prefabs:
-              'Select trees in Asset Library and choose + Prefab, or save a selection in the Inspector.',
-            Imports: 'Drop GLB models or TreeGen JSON files here, or choose Import.',
-            'Saved Trees': 'Trees saved from Mesh in this browser appear here.',
-          }[folder] ?? 'No objects in this scene')
-      cards.append(text)
-    }
+      files.set(key, card)
+      return card
+    })
   }
   function selected() {
     if (chosen.size) return [...chosen.values()]
@@ -214,7 +315,7 @@ export function sceneProject({
     }
     if (prefabs.length) {
       const next = { ...scene, prefabs: [...scene.prefabs, ...prefabs.map(([, p]) => p)] }
-      if (new Blob([JSON.stringify(packScene(next))]).size > sceneByteLimit) {
+      if (new Blob([JSON.stringify(packForBudget(next))]).size > sceneByteLimit) {
         notify('These prefabs exceed the scene save limit.')
         return
       }
@@ -297,7 +398,7 @@ export function sceneProject({
         next.entities.length > 20000 ||
         next.models.length > 512 ||
         next.prefabs.length > 512 ||
-        new Blob([JSON.stringify(packScene(next))]).size > sceneByteLimit
+        new Blob([JSON.stringify(packForBudget(next))]).size > sceneByteLimit
       )
         throw Error('These imports exceed the scene save limit.')
       history.run({
@@ -362,6 +463,9 @@ export function sceneProject({
     selected,
     picked: () => [...chosen.values()],
     get: (key) => entries.get(key),
-    close: () => generation++,
+    close() {
+      panel.hidePopover()
+      generation++
+    },
   }
 }

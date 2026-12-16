@@ -73,10 +73,12 @@ export function virtualList(root, body) {
   }
   root.tabIndex = -1
   body.addEventListener('scroll', () => update(), { capture: true, passive: true })
-  new ResizeObserver(() => {
+  function layout() {
     if (measure()) update(true)
-  }).observe(root)
+  }
+  new ResizeObserver(layout).observe(root)
   return {
+    layout,
     show(next, create) {
       items = next
       cardFor = create

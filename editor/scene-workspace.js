@@ -34,7 +34,6 @@ export function sceneDocks() {
         side === 'left' ? event.clientX - rect.left : rect.right - event.clientX)
     }
   }
-  $('sceneZoom').oninput = (event) => $('scenePrefabs').style.setProperty('--tile', event.target.value + 'px')
 }
 
 export function transformInspector(change) {

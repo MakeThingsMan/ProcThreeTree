@@ -1,4 +1,9 @@
 const report = (body) => fetch('/result', { method: 'POST', body })
+const worlds = []
+window.__THREE_DEVTOOLS__ = new EventTarget()
+window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
+  if (detail.isScene) worlds.push(detail)
+})
 const el = (id) => document.getElementById(id)
 const check = (ok, message) => { if (!ok) throw Error(message + ' · ' + el('toast').textContent) }
 const ticks = async (n = 3) => { while (n--) await new Promise(requestAnimationFrame) }
@@ -36,22 +41,56 @@ window.addEventListener('load', async () => {
     }
     check(getComputedStyle(el('inspector')).display === 'none', 'Specimen inspector is visible')
     const canvas = el('viewport').querySelector('canvas')
-    const firstCard = el('scenePrefabs').firstElementChild
+    const world = worlds.find((scene) => scene.getObjectByName('Grass'))
+    const preview = () => world.getObjectByName('Tree placement preview')
+    const cards = el('scenePrefabs')
+    const firstCard = cards.firstElementChild
     check(firstCard.clientHeight >= firstCard.querySelector('img').clientHeight + 14, 'Project thumbnails clipped')
+    check(firstCard.classList.contains('tree') && cards.childElementCount < 100 && cards.hasAttribute('data-after'),
+      'Scene catalog did not use virtual Mesh cards')
+    const view = (name) => el('sceneLibraryViews').querySelector(`[data-view="${name}"]`).click()
+    view('details')
+    check(cards.querySelector('.triangles').clientWidth && !el('sceneDetailHead').hidden, 'Missing Mesh details')
+    el('sceneDetailHead').querySelector('[data-key="updated"]').click()
+    check(el('sceneSort').value === 'updated' && el('sortSpecies').value === 'default', 'Scene sort leaked')
+    el('sceneSort').value = 'default'
+    el('sceneSort').onchange()
+    view('list')
+    check(cards.classList.contains('compact') && cards.querySelector('em').clientHeight, 'Missing compact view')
+    view('grid')
+    el('sceneFilterToggle').click()
+    await ticks()
+    check(el('sceneFilters').clientWidth && el('sceneFilters').getBoundingClientRect().top >= 0, 'Filters not visible')
+    el('sceneCategory').value = 'Conifer'
+    el('sceneCategory').onchange()
+    check(cards.querySelector('[data-species="Scots Pine"]') &&
+      !cards.querySelector('[data-species="English Oak"]') && !el('category').value, 'Mesh and scene filters leaked')
+    el('sceneTags').querySelector('.clearFilters').click()
+    el('sceneFilters').hidePopover()
+    cards.scrollTop = cards.scrollHeight
+    await ticks()
+    check(cards.hasAttribute('data-before') && !cards.hasAttribute('data-after'), 'Scene did not scroll to the last row')
+    cards.scrollTop = 0
+    await ticks()
+    check(cards.firstElementChild === firstCard, 'Scene failed to reuse first card')
     el('sceneMax').click()
     check(!el('sceneHierarchy').clientWidth && !el('sceneInspector').clientWidth, 'Maximize did not hide panels')
     el('sceneMax').click()
     await ticks()
     const area = canvas.getBoundingClientRect()
     const x = area.left + area.width / 2, y = area.top + area.height / 2
-    const drop = (name, dx, dy) => {
+    const drag = (name) => {
       el('sceneAssetSearch').value = name
       el('sceneAssetSearch').oninput()
       const card = el('scenePrefabs').querySelector('[data-species="' + name + '"]')
       const dataTransfer = new DataTransfer()
       card.dispatchEvent(new DragEvent('dragstart', { dataTransfer }))
-      canvas.dispatchEvent(new DragEvent('drop', { dataTransfer, clientX: x + dx, clientY: y + dy, cancelable: true }))
+      return (type, dx = 0, dy = 0) => {
+        const target = type === 'dragend' ? card : canvas
+        target.dispatchEvent(new DragEvent(type, { dataTransfer, clientX: x + dx, clientY: y + dy, cancelable: true }))
+      }
     }
+    const drop = (name, dx, dy) => drag(name)('drop', dx, dy)
     const pointer = (type, px, py) => {
       canvas.dispatchEvent(new PointerEvent(type, { clientX: px, clientY: py, pointerId: 1, button: 0,
         pointerType: 'mouse', buttons: type === 'pointerup' ? 0 : 1, bubbles: true, isPrimary: true }))
@@ -60,15 +99,40 @@ window.addEventListener('load', async () => {
     check(first.objects.length === 1 && first.objects[0].wind, 'A new scene has no breeze')
     el('sceneEntities').querySelector('[data-entity]').click()
     el('sceneDelete').click()
+    const cancel = drag('River Red Gum')
+    cancel('dragover')
+    await until(() => preview()?.visible && preview().children.some(m => m.visible && m.material.transparent),
+      'No visible placement preview')
+    const start = preview().position.clone()
+    cancel('dragover', 90, 10)
+    check(preview().position.distanceTo(start) > 1 && preview().position.y === 0, 'Preview did not follow terrain')
+    cancel('dragleave')
+    check(!preview().visible, 'Preview did not hide outside viewport')
+    cancel('dragover')
+    cancel('dragend')
+    check(!preview() && !(await save()).entities.length, 'Cancelling drag changed scene or left a preview')
+    el('sceneAssetSearch').value = ''
+    el('sceneAssetSearch').oninput()
     firstCard.click()
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }))
+    check(preview()?.visible, 'Click placement did not preview')
     pointer('pointerdown', x, y)
     pointer('pointerup', x, y)
     check((await save()).entities.length === 1, 'Clicking the ground did not place the picked tree')
     el('undo').click()
     firstCard.click()
-    drop('English Oak', 0, 0)
+    const oakDrag = drag('English Oak')
+    oakDrag('dragover')
+    await until(() => preview()?.children.length > 1, 'Preview did not warm tree model')
+    const warmGeometry = preview().children[1].geometry
+    const landing = preview().position.toArray()
+    oakDrag('drop')
     const placed = await save()
     check(placed.kind === 'treegen-scene' && placed.entities.length === 1, 'Drag did not place a tree')
+    check(JSON.stringify(placed.entities[0].position) === JSON.stringify(landing), 'Drop missed preview')
+    await until(() => !preview(), 'Preview survived final build')
+    check(world.getObjectByName('Forest').children.some(mesh => mesh.geometry === warmGeometry),
+      'Drop regenerated the preview tree')
     check(el('sceneEnvironment').hidden && el('sceneContext').hidden, 'Tree inspector shows global controls')
     el('sceneRoot').click()
     check(!el('sceneEnvironment').hidden && el('sceneContext').hidden && el('sceneTransform').hidden,
@@ -209,6 +273,16 @@ window.addEventListener('load', async () => {
     check((await save()).terrain.data === raised.terrain.data, 'Paint undo did not restore hill')
     el('landJoin').click()
     document.querySelector('[data-transform="translate"]').click()
+    folder('Asset Library')
+    const hill = drag('English Oak')
+    hill('dragover')
+    const onHill = preview().position.toArray()
+    check(preview().visible && onHill[1] > 0, 'Preview missed sculpted terrain')
+    hill('drop')
+    check(JSON.stringify((await save()).entities.at(-1).position) === JSON.stringify(onHill),
+      'Tree did not land on the preview after joining terrain')
+    el('undo').click()
+    check(!preview() && (await save()).entities.length === raised.entities.length, 'Undo left a pending tree')
     el('sceneEntities').querySelector('[data-entity]').click()
     el('rootBake').click()
     check((await save()).entities[0].rootBake.ground.heights.length === 121, 'No frozen root patch')
@@ -528,6 +602,20 @@ window.addEventListener('load', async () => {
     await ticks()
     check([...compass.querySelectorAll('circle')].every(c =>
       Math.hypot(c.getAttribute('cx') - 38, c.getAttribute('cy') - 38) > 5), 'Perspective reset failed')
+    // Exercise the synchronous drop and undo paths at the scene limit, before LOD baking finishes.
+    const dense = Array.from({ length: 19999 }, (_, i) => ({
+      ...placed.entities[0], id: 'oak-' + i, position: [i % 140 - 70, 0, Math.floor(i / 140) - 70],
+    }))
+    await reopen({ ...placed, entities: dense })
+    folder('Asset Library')
+    const finalTree = drag('English Oak')
+    finalTree('dragover')
+    check(preview()?.visible, 'No preview in dense scene')
+    finalTree('drop')
+    check((await save()).entities.length === 20000, 'Dense drop failed')
+    el('undo').click()
+    check((await save()).entities.length === dense.length, 'Dense undo failed')
+    await reopen(placed)
     el('openSettings').click()
     check(el('preferences').open && el('forest').textContent.includes('Legacy Terrain'), 'Legacy Terrain missing under Settings')
     await el('forest').onclick()

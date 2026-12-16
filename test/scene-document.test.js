@@ -1,10 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newScene, packScene, sceneHistory, selectEntities } from '../editor/scene-document.js'
+import { newScene, packForBudget, packScene, sceneHistory, selectEntities } from '../editor/scene-document.js'
 import { readProject } from '../editor/projects.js'
 
 const prefab = { id: 'oak', recipe: { species: 'English Oak' } }
 const oak = { id: 'tree-1', prefab: 'oak', position: [0, 0, 0], rotation: [0, 1, 0], scale: [1, 1, 1] }
+
+test('a dense recovered planting keeps its shared recipes and compact size', () => {
+  const scene = { ...newScene(), prefabs: [prefab] }
+  const recipes = [1, 2, 3].map((seed) => ({ ...prefab.recipe, seed }))
+  scene.entities = Array.from({ length: 20000 }, (_, i) => ({
+    ...oak, id: 'tree-' + i, override: recipes[i % recipes.length], independent: true,
+  }))
+  const recovered = readProject(structuredClone(scene))
+  assert.equal(packScene(recovered).overrides.length, recipes.length)
+  assert.equal(recovered.entities[0].override, recovered.entities[3].override)
+  assert.notEqual(recovered.entities[0].override, recovered.entities[1].override)
+})
+
+test('placement reuses compressed terrain until a terrain edit, including undo and redo', () => {
+  let scene = newScene()
+  const history = sceneHistory((change) => { scene = change(scene) })
+  const before = packForBudget(scene)
+  history.run({ prefabs: [[null, prefab]], entities: [[null, oak]] })
+  assert.equal(packForBudget(scene).terrain, before.terrain)
+  history.run({ terrain: [new Map([[0, 0]]), new Map([[0, 3]])] })
+  const after = packForBudget(scene)
+  assert.notEqual(after.terrain.data, before.terrain.data)
+  assert.deepEqual(after, packScene(scene))
+  history.undo()
+  assert.deepEqual(packForBudget(scene).terrain, before.terrain)
+  history.redo()
+  assert.deepEqual(packForBudget(scene), after)
+})
 
 test('duplicated recipe payloads serialize once and restore shared identity', () => {
   const item = { ...oak, override: prefab.recipe }

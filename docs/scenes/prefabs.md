@@ -10,7 +10,11 @@ Reuse trees and models across a scene from the **Project** panel.
 | Saved Trees | Trees saved from Mesh in this browser |
 | Imports | GLB models and TreeGen recipes you brought in |
 | In scene | Everything already placed |
-| Asset Library | All built-in species and scenery |
+| Asset Library | Built-in trees from the Mesh library |
+
+Use **Grid**, **List** or **Details** to browse trees. **Filters** opens collection, variant, tag, favourites and sorting controls. Scene filters don't change your Mesh results.
+
+Drag a tree onto the terrain. The translucent preview follows the ground, and the ring marks the planting point. Drop to plant, or press **Esc** to cancel. For repeated placement, select a card and click the ground. Each click varies the tree's size and rotation.
 
 Select assets and choose **+ Prefab**, or use **Save as prefab** in the Inspector. Prefabs keep recipe changes.
 
