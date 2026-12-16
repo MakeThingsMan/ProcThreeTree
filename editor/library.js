@@ -1,7 +1,7 @@
 import { isNature } from '../src/nature/catalog.js'
 import { setupFilters, titleCase } from './library-filters.js'
 import { svg } from './icons.js'
-import { syncPicker } from './picker.js'
+import { optionText, syncPicker } from './picker.js'
 import stats from './library-stats.json'
 import { virtualList } from './virtual-list.js'
 import './library.css'
@@ -115,6 +115,7 @@ function assetCards(trees, openAsset, bindCard) {
     const common = document.createElement('b'),
       latin = document.createElement('em')
     common.textContent = label
+    latin.translate = false
     latin.textContent = item.botanicalName
     text.append(common, latin)
     if (selected.has(name)) mark(button, true)
@@ -266,7 +267,7 @@ export function setupAssetList({
     header.hidden = view !== 'details'
     for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === view))
     const [field, desc] = select.value.split('-')
-    select.title = 'Sort assets · ' + select.selectedOptions[0].textContent
+    select.title = 'Sort assets · ' + optionText(select.selectedOptions[0])
     syncPicker(select)
     for (const button of header.children) {
       button.querySelector('svg')?.remove()

@@ -9,11 +9,21 @@ import { defaultAnimator } from './scene-animator.js'
 import { packForBudget, sceneByteLimit } from './scene-document.js'
 import { rules } from '../src/rules.js'
 import { svg } from './icons.js'
+import { sourceText } from './locales/index.js'
 
 const $ = (id) => document.getElementById(id)
 const library = 'Asset Library'
 export const prefabMime = 'application/x-treegen-prefab'
 export const assetName = (p) => p.name ?? p.recipe.species
+
+function copyChoice(choice) {
+  const copy = choice.cloneNode(false)
+  copy.removeAttribute('id')
+  if (choice.hasAttribute('label')) copy.label = sourceText(choice, 'label')
+  if (choice.tagName === 'OPTION') copy.textContent = sourceText(choice)
+  else copy.append(...Array.from(choice.children, copyChoice))
+  return copy
+}
 
 function placedSources(scene, entities, copySettings = false) {
   const prefabs = new Map(scene.prefabs.map((p) => [p.id, p]))
@@ -85,11 +95,7 @@ export function sceneProject({
   }
   // Reuse the populated Mesh choices, without its selected values or DOM ids.
   for (const key of ['category', 'addTag']) {
-    for (const child of $(key).children) {
-      const copy = child.cloneNode(true)
-      copy.removeAttribute('id')
-      controls[key].append(copy)
-    }
+    controls[key].append(...Array.from($(key).children, copyChoice))
     controls[key].value = ''
   }
   const params = new URLSearchParams()
@@ -253,6 +259,7 @@ export function sceneProject({
       const card = document.createElement('button')
       bind(card, key, item?.name)
       card.ariaPressed = String(chosen.has(key))
+      if (source.name) card.translate = false
       card.textContent = name
       card.title = [
         name,

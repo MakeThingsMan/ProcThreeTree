@@ -8,6 +8,12 @@
 - [Longstalk Holly](https://samg-coder.github.io/ProcThreeTree/?species=Longstalk+Holly&focus=fruit&v=2.17.1) (*Ilex pedunculosa*) has glossy evergreen leaves and red fruit on long, slender stalks. Adjust fruit size and frequency in the foliage controls.
 - Search **Japanese oak** to find the six existing Japanese *Quercus* species. The library now has 693 trees and 1,538 models, with existing IDs unchanged.
 
+## Studio languages
+
+- Studio follows your browser language. Choose **Workspace → Settings → Language** to save a different language or return to **Automatic**.
+- English, Spanish, Simplified Chinese, Japanese, German, Brazilian Portuguese, French, Korean, Italian and Polish are available offline.
+- Switching languages leaves library searches, scientific names and saved projects unchanged. Translations are machine-assisted, and some common names remain in English.
+
 [Changes since 2.17.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.17.0...v2.17.1) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.1/SHA256SUMS)
 
 # TreeGen Studio 2.17.0

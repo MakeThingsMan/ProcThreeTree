@@ -1,11 +1,13 @@
 import { svg } from './icons.js'
+import { sourceText } from './locales/index.js'
 import './picker.css'
 
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[’']/g, '')
 const titleFor = (s) =>
-  s.getAttribute('aria-label') ||
-  s.closest('label')?.firstChild?.textContent.trim() ||
+  sourceText(s, 'aria-label') ||
+  sourceText(s.closest('label')?.firstChild)?.trim() ||
   'Choose an option'
+export const optionText = (o) => o && (sourceText(o, 'label') || sourceText(o) || o.label)
 
 // Changing a select's value from code does not dispatch a change event.
 export function syncPicker(s) {
@@ -14,7 +16,7 @@ export function syncPicker(s) {
   if (!box?.classList.contains('choiceFace')) return
   box.tabIndex = s.disabled ? -1 : 0
   box.setAttribute('aria-disabled', String(s.disabled))
-  box.setAttribute('aria-label', titleFor(s) + ' · ' + (s.selectedOptions[0]?.label ?? ''))
+  box.setAttribute('aria-label', titleFor(s) + ' · ' + (optionText(s.selectedOptions[0]) ?? ''))
 }
 
 // Keep a single source of truth for changes made by undo, imported recipes,
@@ -91,6 +93,7 @@ export function setupPickers() {
       const row = document.createElement('div')
       row.setAttribute('role', 'option')
       row.id = 'opt-' + item.index
+      if (!item.translate) row.translate = false
       row.textContent = item.label
       row.dataset.index = item.index
       const selected = item.index === current.selectedIndex
@@ -149,13 +152,15 @@ export function setupPickers() {
     options = Array.from(s.options)
       .filter((o) => !o.hidden && !o.parentElement.hidden)
       .map((o) => {
-        const group = o.parentElement.label || ''
+        const group = sourceText(o.parentElement, 'label') || ''
+        const label = optionText(o)
         return {
           group,
-          label: o.label,
+          label,
+          translate: o.translate,
           index: o.index,
           disabled: o.disabled || o.parentElement.disabled,
-          search: fold(group + ' ' + o.label + ' ' + o.value),
+          search: fold(group + ' ' + label + ' ' + o.value),
         }
       })
     input.value = initial
@@ -206,7 +211,7 @@ export function setupPickers() {
   window.visualViewport?.addEventListener('resize', reposition)
   window.visualViewport?.addEventListener('scroll', reposition)
   function enhance(s) {
-    if (s.closest('#shaderDialog')) return
+    if (s.id === 'studioLanguage' || s.closest('#shaderDialog')) return
     if (s.closest('.scenePanel') || s.parentElement?.classList.contains('choiceFace')) return
     const box = document.createElement('span')
     box.className = 'choiceFace'

@@ -203,7 +203,10 @@ export function blueprintCanvas(area, { select, move, connect, message, zoomLabe
       if (!e.detail) pick(node.id)
     }, 'bp-title')
     title.insertAdjacentHTML('afterbegin', nodeIcon(node.type))
-    title.append(element('small', '', subtitle(node)))
+    const detail = element('small', '', subtitle(node))
+    const { machine, timer, event, key, variable } = node.params
+    if (machine || timer || event || key || variable) detail.translate = false
+    title.append(detail)
     title.title = 'Select or drag to move · Arrow keys to nudge'
     title.onkeydown = (e) => {
       const step = e.shiftKey ? 32 : 8

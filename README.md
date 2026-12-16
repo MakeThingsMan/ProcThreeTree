@@ -32,6 +32,11 @@ Every tree comes from a recipe, so you can change its height, age, branches, bar
 
 ## Start here
 
+Studio follows your browser language. Choose **Workspace → Settings → Language** to override it
+on this device or select **Automatic** to follow the browser again. English, Spanish, Simplified
+Chinese, Japanese and German are included offline. Library searches still use the original
+names, scientific names and tags, even when a different name is displayed.
+
 1. [Export your first tree](docs/tutorials/first-tree.md)
 2. [Build your first scene](docs/tutorials/first-scene.md)
 3. [Export a scene to a game engine](docs/tutorials/export-a-scene.md)

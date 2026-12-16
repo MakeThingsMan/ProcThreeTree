@@ -18,7 +18,7 @@ import {
 } from '../src/catalog.js'
 import { collections, natureCollections, countryPalettes } from './catalog.js'
 import { svg } from './icons.js'
-import { syncPicker } from './picker.js'
+import { optionText, syncPicker } from './picker.js'
 
 const $ = (id) => document.getElementById(id)
 export const titleCase = (tag) =>
@@ -218,7 +218,7 @@ export function setupFilters(params, refresh, controls) {
       const select = $(id)
       syncPicker(select)
       if (select.value)
-        summary(select.selectedOptions[0].label, () => {
+        summary(optionText(select.selectedOptions[0]), () => {
           select.value = ''
           select.onchange()
         })

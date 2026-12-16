@@ -1,4 +1,5 @@
 import { svg } from './icons.js'
+import { sourceText } from './locales/index.js'
 import './inspector.css'
 
 // Presentation state stays out of recipes, undo history and exports. Keys
@@ -49,7 +50,7 @@ export function summaryValue(box, read) {
 function switchGroup(panel) {
   const toggle = panel.querySelector('.growthToggle')
   const fold = document.createElement('button')
-  const label = toggle.textContent.trim() + ' settings'
+  const label = sourceText(toggle).trim() + ' settings'
   fold.type = 'button'
   fold.className = 'foldSettings'
   fold.innerHTML = svg('ChevronDown')

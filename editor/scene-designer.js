@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { assetCatalog } from '../src/catalog.js'
+import { sourceText } from './locales/index.js'
 import { assembleForest, forestAtlasOptions, needsForestAtlas } from '../src/forest/render.js'
 import { bakeTreeLevels, modelCache } from './forest/cache.js'
 import { levelForest } from './scene-levels.js'
@@ -185,7 +186,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     land:()=>land, invalidate, boxes, activate(tool) {
       stopPlacing()
       if (!tool) return transformMode('translate')
-      $('sceneHint').textContent = $('terrainHint').textContent
+      $('sceneHint').textContent = sourceText($('terrainHint'))
       hand = false
       controls.mouseButtons.LEFT = null
       canvas.style.cursor = 'crosshair'
@@ -367,6 +368,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     const hasTree = items.some(e => prefabs.get(e.prefab)?.recipe)
     $('sceneRoot').ariaPressed = String(rootSelected)
     $('sceneGround').ariaPressed = String(terrainSelected)
+    $('sceneTitle').translate = false
     $('sceneTitle').textContent = scene.name
     $('sceneTitleEdit').value = scene.name
     $('sceneSummary').textContent = `${scene.entities.length + scene.objects.length} objects · ${scene.prefabs.length} prefabs · ${chunks(scene.terrain).length} × ${chunkDimensions(scene.terrain).size} m terrain`
@@ -378,7 +380,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     $('rootFit').hidden = !rootSelected && !hasTree
     components.refresh()
     painter.refresh()
-    $('sceneHint').textContent = painter.tool ? $('terrainHint').textContent : armed().length ? placing() : items.length
+    $('sceneHint').textContent = painter.tool ? sourceText($('terrainHint')) : armed().length ? placing() : items.length
       ? items.length + ' selected  ·  Drag to move  ·  F to frame  ·  Delete to remove'
       : 'Pick a tree below, then click to place it  ·  Right-drag to look  ·  Hold right mouse + WASD to fly'
     for (const key of ['sceneFrame', 'sceneDuplicate', 'sceneDelete']) $(key).disabled = !items.length
@@ -412,6 +414,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
         else collapsed.add(prefab.id)
       })
       const title = document.createElement('summary')
+      if (prefab.id && prefab.name) title.translate = false
       title.textContent = name + ' · ' + rows.length
       title.insertAdjacentHTML('afterbegin', svg(prefab.id ? 'Trees' : 'Boxes'))
       group.append(title)
@@ -426,6 +429,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
           const row = document.createElement('div')
           row.className = 'sceneEntity'
           const pick = button(label)
+          if (e.name || (prefab.id && prefab.name)) pick.translate = false
           pick.insertAdjacentHTML(
             'afterbegin',
             svg(e.camera ? 'Camera' : e.wind ? 'Wind' : e.light ? 'Sun' : 'Box'),

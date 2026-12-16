@@ -10,6 +10,7 @@ import { join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'tree-test-'))
 // More specific fixtures take precedence over a shared viewport flag such as --mobile.
 const editorFixtures = [
+  ['--languages', 'languages'],
   ['--studies', 'studies'],
   ['--tools', 'tools'],
   ['--rig', 'rig'],
@@ -54,8 +55,8 @@ const bundle = (
     },
   })
 ).outputFiles
-// Browsers pause animation frames in a hidden tab, so a fixture would wait until the timeout.
-const visible = `document.addEventListener('visibilitychange', () => {
+// A reload in the language persistence test intentionally hides the first document.
+const visible = process.argv.includes('--languages') ? '' : `document.addEventListener('visibilitychange', () => {
   if (document.hidden) fetch('/result', { method: 'POST',
     body: 'FAIL The browser hid the test page, probably by opening another tab.' })
 });`

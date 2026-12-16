@@ -4,6 +4,27 @@
 
 Pages are markdown files in `docs/tutorials`, `guides`, `scenes`, `engines`, `library` and `reference`. Add a new page to `docs/site/pages.json` with a title, a description of 40 to 170 characters and its topics, then run `npm run docs:index` to refresh the folder list. Open `dist/docs/index.html` after `npm run docs` to preview the site. Put pictures in `docs/images` as WebP.
 
+## Studio languages
+
+`editor/locales/en-US.json` maps stable keys to the English source labels. Run
+`node scripts/studio-strings.js` after changing Studio text. For labels assembled from
+parts that the scanner cannot infer, add the complete phrase with numbered placeholders
+to the script. Update every other JSON pack with the same keys and placeholders.
+
+Studio includes English, Spanish, Simplified Chinese, Japanese, German, Brazilian
+Portuguese, French, Korean, Italian and Polish. **Workspace → Settings → Language**
+defaults to the first supported browser language, falling back to English. A saved
+selection overrides browser preferences until you choose **Automatic**.
+
+Studio translates text nodes and presentation attributes when rendering. Keep search terms,
+select values, filenames and project data in their original form. Set `translate="no"` on
+literal text such as a user-defined name. For native dialogs, import `t` from
+`editor/locales/index.js`: `t('ui.save')` follows the active language and
+`t('message.0_of_1', [2, 7], 'JP')` overrides it for one call.
+
+Run `node --test test/languages.test.js` for key and placeholder checks. Run
+`npm run build` followed by `npm run test:languages` for catalog and offline editor tests.
+
 ## Testing and deployment
 
 ![Mesh, depth-blended impostor and 100 instanced trees](../images/comparison.webp)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sourceText } from './locales/index.js'
 import { modelOptions } from './scene-lod-bake.js'
 import { createElement, Play, Pause, Square, EyeOff } from 'lucide'
 import {
@@ -350,7 +351,11 @@ export function install(ctx) {
     updateHelper(object)
     gameCamera.replaceChildren(new Option('Editor view', ''))
     for (const item of scene.objects) {
-      if (visibleCamera(item)) gameCamera.append(new Option(item.name, item.id))
+      if (visibleCamera(item)) {
+        const option = new Option(item.name, item.id)
+        option.translate = false
+        gameCamera.append(option)
+      }
     }
     gameCamera.value = cameraById(scene.cameraId)?.id ?? ''
     const q = quality()
@@ -390,7 +395,7 @@ export function install(ctx) {
           : `LOD 0 / 1 / 2: ${counts.join(' / ')} · Switches: ${ranges} px` +
             (mode.value === 'orbit' ? ` · Baked models: ${baked}` : '')
         : 'No tree levels'
-      if (stats.textContent !== text) stats.textContent = text
+      if (sourceText(stats) !== text) stats.textContent = text
     },
     exit() {
       controller?.abort()

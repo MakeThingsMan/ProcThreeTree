@@ -7,6 +7,7 @@ import { leafDocument } from './leaf-files.js'
 import { drawnLeaf, importLeaf } from './leaf-shape.js'
 import { meshPreview } from './mesh-preview.js'
 import { svg } from './icons.js'
+import { sourceText } from './locales/index.js'
 import './custom-leaves.css'
 
 const initialProfile = () =>
@@ -51,7 +52,7 @@ export function customLeaves(tree, options, filename) {
     canvas = el('outline'),
     ctx = canvas.getContext('2d')
   const hint = el('hint'),
-    initialHint = hint.textContent
+    initialHint = sourceText(hint)
   const plan = planTreeLODs(tree, options)
   const levels = plan.levels.filter((l) => !l.impostor)
   for (const { level } of levels) select.add(new Option('LOD ' + level, level))
