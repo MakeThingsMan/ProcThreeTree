@@ -1,3 +1,15 @@
+# TreeGen Studio 2.16.3
+
+[Open Studio](https://samg-coder.github.io/ProcThreeTree/?v=2.16.3) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.3/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.3/TreeGen-Engines.zip)
+
+## Procedural Michigan leaves
+
+- Sassafras, American Beech, Staghorn Sumac, Common Milkweed and Wild Geranium now always use procedural leaves. Studio generates their outlines, veins, colour and surface relief without embedded leaf images.
+- Older recipes that requested image textures still open and use the procedural leaves instead. The previous default appearance is unchanged.
+- Removing seven embedded textures shrinks the standalone editor by 2.58 MB. The Michigan collection, garden beds and seasonal calendar are unchanged.
+
+[Changes since 2.16.2](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.16.2...v2.16.3) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.3/SHA256SUMS)
+
 # TreeGen Studio 2.16.2
 
 [Open Studio](https://samg-coder.github.io/ProcThreeTree/?v=2.16.2) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.2/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.2/TreeGen-Engines.zip)

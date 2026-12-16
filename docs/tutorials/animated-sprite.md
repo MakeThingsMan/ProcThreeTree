@@ -22,7 +22,7 @@ Make an eight-frame wind loop for a 2D game.
 
 ## Open a finished project
 
-[Download the 2D projects](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.2/TreeGen-2D-projects.zip) and extract the ZIP. The River Red Gum examples use 16 frames at 8 fps.
+[Download the 2D projects](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.16.3/TreeGen-2D-projects.zip) and extract the ZIP. The River Red Gum examples use 16 frames at 8 fps.
 
 - **GameMaker:** open `TreeGenStrip.yyp` and press F5. Space switches between the sprite and the raw strip.
 - **GDevelop:** open `game.json` and preview Grove.
