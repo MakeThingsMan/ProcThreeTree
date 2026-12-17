@@ -26,6 +26,11 @@ test('branch cards replace wood and foliage, retaining the cutout on recipe relo
 test('crossed shoots stay paired at the wind pivot and survive LOD thinning', () => {
   for (const species of ['River Red Gum', 'Blue Spruce', 'Staghorn Sumac']) {
     const tree = createTree({ ...oak, species, branchCards: 'crossed', detail: 'closeup' })
+    const crown = tree.children[1].geometry
+    const { leafFocus, leafRange } = crown.userData
+    assert.ok(leafFocus.every(Number.isFinite) && leafFocus[3] > 0)
+    assert.equal(leafRange[1], 2 * crown.index.count / tree.stats.leaves)
+    assert.ok(leafRange[0] + leafRange[1] <= crown.index.count)
     const lod = createMeshLOD(tree, 0.035)
     for (const model of [tree, lod]) {
       const frames = getLeafTransforms(model)

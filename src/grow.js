@@ -1378,6 +1378,7 @@ function growBase(recipe) {
     }
     leaves++
   }
+  let cardFocus, focusScore = -Infinity
   function branchCard(line, tint, multiplier = 1) {
     const base = line[0]
     const dir = line.at(-1).clone().sub(base)
@@ -1391,6 +1392,7 @@ function growBase(recipe) {
     const blade = adultGumLength ? adultGumLength * (gumScale || 1) : scale * p.leafSize
     const size = length + blade * (1 + 0.4 * Math.min(density, 3))
     const w = Math.min(sprayWidth, (willow ? 0.04 : 0.11) + 1.45 * blade / size)
+    const first = foliage.triangles * 3
     for (let i = 0; i < (p.branchCards === 'crossed' ? 2 : 1); i++) {
       if (i) side.applyAxisAngle(dir, PI / 2)
       attachBlade(base)
@@ -1401,6 +1403,18 @@ function growBase(recipe) {
       color.setScalar(shade)
       if (turn) turn(base, roll, color, shade)
       bladeGrid(base, dir, side, size, w, 1, true, false, 0)
+      if (p.detail === 'closeup') {
+        const center = base.clone().addScaledVector(dir, size * 0.5)
+        const score = center.z + size * 0.5 + Math.abs(shootNormal.z) * h * 0.12
+        if (score > focusScore) {
+          focusScore = score
+          const view = shootNormal.clone().multiplyScalar(shootNormal.z < 0 ? -1 : 1)
+          cardFocus = {
+            leafFocus: [...center, size * 0.66, ...view],
+            leafRange: [first, 12 * (rows - 1) * (p.branchCards === 'crossed' ? 2 : 1)],
+          }
+        }
+      }
     }
   }
   const sprayBase = new V(),
@@ -2824,7 +2838,7 @@ function growBase(recipe) {
   crown.leafFrames = placements.finish()
   crown.rigLinks = Float32Array.from(blades)
   if (regions.length) crown.rigDetails = Uint32Array.from(regions)
-  if (detailData) crown.userData = detailData
+  if (detailData || cardFocus) crown.userData = detailData ?? cardFocus
   if (attached) {
     crown.userData.bladeStride = bladeStride / 3
     crown.userData.hostVertices = attached.base

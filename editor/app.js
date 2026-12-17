@@ -58,6 +58,7 @@ import {
   hasPatchMesh,
   isPatchMesh,
   isTreeMesh,
+  usesBranchCards,
   fruitShape,
   floweringShape,
 } from '../src/plants/catalog.js'
@@ -605,6 +606,10 @@ function focusName(key) {
         ? 'Fruit'
         : 'Bloom'
 }
+function canInspectFoliage() {
+  return isTreeMesh(recipe) ||
+    (plantFocus === 'leaf' && usesBranchCards(recipe) && recipe.detail === 'closeup')
+}
 function plantButtons() {
   for (const key of ['bloom', 'leaf', 'organ', 'frond']) {
     const button = $('inspect' + key[0].toUpperCase() + key.slice(1))
@@ -834,7 +839,7 @@ function rebuild(fit = false) {
           (focus.some((v, i) => v !== previousFocus?.[i]) && !siteEditor.editing)
         )
           focusBark()
-      } else if (plantFocus && (isPatchMesh(recipe) || isTreeMesh(recipe)) && lod.profile === 'full') {
+      } else if (plantFocus && (isPatchMesh(recipe) || canInspectFoliage()) && lod.profile === 'full') {
         if (fitRequested || result.changed.includes('geometry')) focusPlant()
       } else if (plantFocus || fitRequested || previousHeight !== tree.parameters.height) resetView()
       if (reference !== before && restorePose(camera, controls, reference, pose)) {
@@ -963,7 +968,7 @@ function openAsset(item) {
     ...(isCard(name) && { planes: recipe.planes ?? initialPlanes }),
     detail: specimenDetail(name),
     ...(item.kind === 'grass' && { resolution: 1024 }),
-    ...(item.kind === 'tree' && plantFocus && isTreeMesh(recipe) && { detail: 'closeup' }),
+    ...(item.kind === 'tree' && plantFocus && canInspectFoliage() && { detail: 'closeup' }),
     ...(barkView &&
       !isCard(name) && {
         ...(recipe.detail === 'closeup' && { detail: 'closeup' }),
@@ -1764,7 +1769,8 @@ function renderInspector() {
     if (kind === 'tree')
       inspection(
         leaves,
-        floweringShape(organShape(recipe)) || fruitShape(organShape(recipe)) || recipe.organ === 'cone'
+        !usesBranchCards(recipe) &&
+        (floweringShape(organShape(recipe)) || fruitShape(organShape(recipe)) || recipe.organ === 'cone')
           ? ['leaf', 'organ']
           : ['leaf'],
       )
@@ -2608,8 +2614,9 @@ if (assetKind[recipe.species] === 'tree' && lod.profile === 'full' && !startOnBa
   const focus = params.get('focus')
   if (
     focus === 'foliage' ||
-    (focus === 'bloom' && floweringShape(organShape(recipe)) && !hasFruit(recipe)) ||
-    (focus === 'fruit' && hasFruit(recipe))
+    (!usesBranchCards(recipe) && (
+      (focus === 'bloom' && floweringShape(organShape(recipe)) && !hasFruit(recipe)) ||
+      (focus === 'fruit' && hasFruit(recipe))))
   ) {
     recipe.detail = 'closeup'
     plantFocus = focus === 'foliage' ? 'leaf' : 'organ'
