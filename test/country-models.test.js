@@ -15,6 +15,16 @@ import { countryPlants } from '../src/plants/countries/index.js'
 import { specimenDetail } from '../editor/detail.js'
 import { collections, countryPalettes } from '../editor/catalog.js'
 
+test('ripe skirret replaces open florets in both geometry and cutouts', () => {
+  const [flower, seed] = ['natural', 'ripe'].map((variant) =>
+    createTree({ species: 'Skirret', variant, detail: 'closeup', resolution: 128 }),
+  )
+  assert.ok(seed.stats.triangles < flower.stats.triangles)
+  assert.notDeepEqual(seed.maps.leaf.albedo.image.data, flower.maps.leaf.albedo.image.data)
+  flower.dispose()
+  seed.dispose()
+})
+
 test('sparse marjoram keeps its stem count from buds through flowering', () => {
   const patch = (day, variant) =>
     grow({ species: 'Wild Marjoram', detail: 'closeup', variant, phenology: { day } }).leaves

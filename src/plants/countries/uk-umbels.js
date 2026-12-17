@@ -41,7 +41,8 @@ function draw(p, s, batch, rng) {
   const stage = p.farmStage ?? p.variant
   const dry = stage === 'dry',
     buds = stage === 'buds' || stage === 'young'
-  const fade = dry ? 0.9 : stage === 'faded' ? 0.48 : 0
+  const ripe = stage === 'ripe'
+  const fade = dry ? 0.9 : stage === 'faded' ? 0.48 : ripe ? 0.26 : 0
   const leaf = new Color(p.leaf).lerp(new Color('#b49351'), fade)
   const tips = new Color(p.tips).lerp(new Color('#e3bc8b'), fade)
   const core = new Color(s.core).lerp(new Color('#815632'), fade)
@@ -174,7 +175,7 @@ function draw(p, s, batch, rng) {
 
   function umbel(base, angle, r) {
     const rays = Math.round((s.count * r) / s.size)
-    const centre = dry ? core : buds ? stalk : tips
+    const centre = ripe ? new Color('#a18b45') : dry ? core : buds ? stalk : tips
     const length = r * (dry && cicely ? 0.18 : 0.08)
     for (let j = 0; j < rays; j++) {
       const a = angle + turn * j
@@ -187,7 +188,7 @@ function draw(p, s, batch, rng) {
         const b = a + turn * k
         const end = at(ray, b, 0.08 * r * Math.sqrt(k), r * (0.24 - 0.018 * k))
         tube(ray, end, 0.00055, 0.00035, stalk, 3)
-        if (dry || buds || k < 2) bead(end, up, r * 0.056, length, centre, 5, 3)
+        if (ripe || dry || buds || k < 2) bead(end, up, r * 0.056, length, centre, 5, 3)
         else floret(end, b, r * (fennel ? 0.082 : 0.105), 0.1 * k)
       }
     }
