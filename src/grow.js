@@ -1656,7 +1656,7 @@ function growBase(recipe) {
       const step = radial(a + (k % 2 ? -1 : 1) * (0.993 + 0.27 * r()))
         .addScaledVector(up, 0.42 + p.lift + 0.34 * r())
         .multiplyScalar(h * (0.044 + 0.068 * (1 - u)))
-      const tip = limb(start, step, p.radius * 0.065, 8, 5, 2, -0.19)
+      const tip = limb(start, step, p.radius * 0.065, 8, 5, cards && !sketchAxes ? 'terminal' : 2, -0.19)
       scales(tip, 0.93 + 0.17 * rng())
     }
   }
@@ -1697,7 +1697,7 @@ function growBase(recipe) {
           p.radius * (parana ? 0.057 : 0.036),
           5,
           4,
-          2,
+          cards && !sketchAxes && !parana ? 'terminal' : 2,
           parana ? -0.12 : 0.085,
         )
         if (parana) {

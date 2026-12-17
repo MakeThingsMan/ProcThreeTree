@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createMeshLOD, createTree, generateMaps, getLeafTransforms, rules } from '../src/index.js'
+import { createMeshLOD, createTree, generateMaps, getLeafTransforms, grow, rules } from '../src/index.js'
 import { partKey } from '../editor/parts.js'
 
 const oak = { species: 'English Oak', seed: 21, branches: 6, forks: 3, resolution: 128 }
+
+test('shallow Araucaria crowns replace second-order terminal forks, not the main arms', () => {
+  for (const species of ['Monkey Puzzle', 'Norfolk Island Pine']) {
+    const full = grow({ ...oak, species })
+    const cards = grow({ ...oak, species, branchCards: 'single' })
+    assert.ok(cards.wood.index.count < full.wood.index.count, species)
+    assert.ok(cards.leaves >= oak.branches, species)
+  }
+})
 
 test('summer branch cards include ripe fruit after flowering', () => {
   for (const [species, day] of [['Pagoda Dogwood', 200], ['Serviceberry', 183]]) {
