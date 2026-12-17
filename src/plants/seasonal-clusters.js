@@ -5,20 +5,22 @@ import { surfaces } from './surfaces.js'
 // subset without consuming either the wood or foliage random stream.
 export function seasonalClusters(batch, p, tips) {
   const s = p.season, id = s.woodyId
-  const { tube, bead, blade } = surfaces(batch, { height: 1 })
+  const grids = [], mounts = []
+  const { tube, bead, blade } = surfaces(batch, { height: 1 }, grids)
   const first = batch.count
   const up = new Vector3(0, 1, 0), twig = new Color('#75422a')
   const scale = Math.min(.26, p.height * .064)
   const spike = id === 1461
   const n = Math.min(tips.length, spike ? 48 : 160)
   for (let i = 0; i < n; i++) {
-    const base = tips[Math.floor(i * tips.length / n)]
+    const { base, branch } = tips[Math.floor(i * tips.length / n)]
+    mounts.push({ branch, start: batch.count, gridStart: grids.length })
     // Witch-hazel can carry last year's capsules beside new ribbons.
     const bloom = s.flowerOpen && (!s.seedFrac || i % 4 !== 0)
     const colour = new Color(bloom ? (id === 1527 ? '#eeeae0' : s.flower) : s.fruit)
     const size = scale * (.8 + .2 * Math.cos(i))
     const ripe = id === 1525 && s.day >= 244 && s.day <= 304
-    const rise = spike ? 1.45 : bloom ? .83 : -.65
+    const rise = spike ? 1.45 : id === 1702 ? -.24 : bloom ? .83 : -.65
     const tip = base.clone().addScaledVector(up, rise * size)
     tube(base, tip, size * .035, size * .02, twig, 4)
     if (id === 1522 && bloom) {
@@ -31,10 +33,25 @@ export function seasonalClusters(batch, p, tips) {
       }
       continue
     }
-    if (id === 1527 || id === 1528 || id === 1462) {
+    if (id === 1704 || id === 1720) {
+      if (bloom) {
+        const r = size * .145 * (.25 + .75 * s.flowerOpen)
+        for (let j = 0; j < 5; j++) {
+          const a = i + j * 2 * Math.PI / 5
+          const petal = tip.clone().add(new Vector3(Math.cos(a) * r, r * .2, Math.sin(a) * r))
+          bead(petal, up, r * .8, r * .23, colour, 6, 3)
+        }
+        bead(tip, up, r * .5, r * .43, new Color('#d9a642'), 6, 3)
+      } else {
+        const r = size * (id === 1704 ? .27 : .14) * (.6 + .4 * s.seedFrac)
+        bead(tip, up, r, r * 1.21, colour, 9, 6, 'apple')
+      }
+      continue
+    }
+    if (id === 1702 || id === 1527 || id === 1528 || id === 1462) {
       for (let j = 0; j < 7; j++) {
         const q = base.clone().lerp(tip, (j + 1) / 7)
-        const r = size * (id === 1527 ? .13 : .095)
+        const r = size * (id === 1702 ? (bloom ? .023 : .047) : id === 1527 ? .13 : .095)
         bead(q, up, r, r * 1.24, colour, 6, 4)
       }
       continue
@@ -51,4 +68,5 @@ export function seasonalClusters(batch, p, tips) {
     }
   }
   batch.uv.fill(.25, first * 2, batch.count * 2)
+  return { first, grids, mounts }
 }

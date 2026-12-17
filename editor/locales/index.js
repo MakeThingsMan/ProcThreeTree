@@ -102,6 +102,9 @@ function match(text, parts) {
 function phrase(text) {
   const key = lookup(text)
   if (key) return t(key)
+  const counted = text.match(/^(.+?)(\s*·\s*\d+)$/)
+  const collection = counted && lookup(counted[1])
+  if (collection) return t(collection) + counted[2]
   const compound = text.includes('·') || text.includes('\n')
   for (const initial of [text[0], '']) {
     for (const { key, parts } of messages.get(initial) ?? []) {

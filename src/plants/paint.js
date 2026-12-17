@@ -883,6 +883,6 @@ export function paintCover(p, field, tint, out) {
   padCutouts(out, preset.arrangement && (preset.stems ?? preset.count) <= 5)
   if (mesh) {
     flowerSurface(p, preset.form, out, plantKind[p.species] === 'grass')
-    if (plantKind[p.species] === 'crop') cropFinish(p, preset.form, field, out)
+    if (plantKind[p.species] === 'crop' && !countryFlowers[p.species]) cropFinish(p, preset.form, field, out)
   }
 }

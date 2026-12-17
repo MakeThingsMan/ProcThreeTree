@@ -48,6 +48,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   const h = p.height,
     profile = shrubs[p.species],
     kind = profile.bloom
+  const fruit = p.farmFruit ?? (profile.berries ? profile : null)
+  const overlap = p.farmFruit && p.season.flowerOpen
   const pendant = kind === 'pendant'
   const u = (i + 0.45) / p.branches
   const habit = ['natural', 'sparse', 'compact', 'spreading'].includes(p.variant)
@@ -374,7 +376,12 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         }
         continue
       }
-      if (!kind || p.shape !== 'bloom' || !p.density) continue
+      if (!kind || p.shape !== 'bloom' || !p.density || (fruit === false && !p.season.flowerOpen)) continue
+      if (kind === 'berries' && !fruit) {
+        // Sea buckthorn's petalless flowers sit tight against the shoot.
+        if (m >= 3) blade(tip, up, radial(angle), unit * 0.18, tip, light, 0.32, true, 0)
+        continue
+      }
       if (kind === 'lacecap') {
         if (m < 3 || leafRand() > 0.41 * p.density * (sparse ? 0.5 : 1)) continue
         // Guelder rose has a flat head with much larger marginal florets.
@@ -441,10 +448,11 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         }
         continue
       }
-      if (profile.berries) {
+      // Divide the two organ tiles between berries and late flowers on separate shoots.
+      if (fruit && !(overlap && (i + k + m) % 3 === 0)) {
         // Axillary whorls for beautyberries, or a single terminal corymb.
         if (m < 3 || leafRand() > 0.81 * p.density * (sparse ? 0.45 : 1)) continue
-        for (let n = 0; n < profile.nodes; n++) {
+        for (let n = 0; n < fruit.nodes; n++) {
           const joint = at(shoot, 1 - n * 0.205)
           // Fruits alternate along a hanging rachis rather than a terminal ball.
           const raceme = p.species === 'Chokecherry'
@@ -454,16 +462,16 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
             const axis = raceme[1].clone().sub(joint)
             blade(joint, axis.normalize(), radial(angle + n + Math.PI / 2), .128, tip, light, .016, true, 0)
           }
-          for (let k = 0; k < profile.berries; k++) {
+          for (let k = 0; k < fruit.berries; k++) {
             const bearing = angle + 2.4 * k + n
             const dir = radial(bearing)
-            dir.y = profile.nodes === 1 ? 0.78 - 0.087 * k : -0.36 + 0.22 * (k % 3)
+            dir.y = fruit.nodes === 1 ? 0.78 - 0.087 * k : -0.36 + 0.22 * (k % 3)
             dir.normalize()
-            const size = unit * (profile.fruitScale ?? 1) * (profile.berries < 4 ? 1.04 : 0.676) * (1 + 0.12 * j())
+            const size = unit * (profile.fruitScale ?? 1) * (fruit.berries < 4 ? 1.04 : 0.676) * (1 + 0.12 * j())
             const side = radial(bearing + Math.PI / 2)
             for (let plane = 0; plane < 2; plane++)
               blade(
-                raceme ? at(raceme, (k + 1) / profile.berries) : joint,
+                raceme ? at(raceme, (k + 1) / fruit.berries) : joint,
                 dir,
                 side.clone().applyAxisAngle(dir, (plane * Math.PI) / 2),
                 size,
@@ -471,7 +479,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
                 light * 1.29,
                 0.415,
                 true,
-                k % 2,
+                overlap ? 0 : k % 2,
               )
           }
         }
@@ -677,7 +685,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         const side = radial(bearing + Math.PI / 2).applyAxisAngle(dir, 0.46 * j())
         const length = scale * size * (1 + 0.19 * j())
         point.addScaledVector(up, 0.08 * scale)
-        blade(point, dir, side, length, tip, light * 1.24, width, true, tile)
+        blade(point, dir, side, length, tip, light * 1.24, width, true, overlap ? 1 : tile)
       }
     }
   }

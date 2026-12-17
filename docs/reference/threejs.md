@@ -53,10 +53,10 @@ scene.add(tree)
 
 | Export | Use |
 | --- | --- |
-| `assetCatalog`, `findAssets(query)` | All 1,538 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
+| `assetCatalog`, `findAssets(query)` | All 1,737 presets, including ISO timestamps `createdAt` and `updatedAt`. Sort by `created`, `created-desc`, `updated` or `updated-desc`. |
 | `sceneryCatalog` | 54 scenery records, including wood, fungi, landscaping, lichens, shoreline and reef models. Use `findAssets` to include these in searches. |
 | `rockCatalog`, `findRocks(query)`, `createRock(input)` | [Rock metadata, filters and generation](../library/rocks.md). |
-| `speciesCatalog` | All 1,459 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
+| `speciesCatalog` | All 1,658 plant records with name, botanical name, kind, isTree, variants, type, regions, habitats, traits, preset height in metres, leaf shape, bark type and tags. |
 | `madagascarCollections` | [Native baobabs and plants with native records only in Madagascar](../library/madagascar.md#range-data). |
 | `brazilBiomes`, `brazilSource(botanicalName)` | [Six overlapping Brazil biome filters and national flora records](../library/brazil.md). |
 | `countryCatalog`, `nativeCountries(botanicalName)`, `countrySource(botanicalName)` | [Country targets, all plants, native subset and Kew links](../library/countries.md). |

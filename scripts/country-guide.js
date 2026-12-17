@@ -178,7 +178,8 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
     const [provider, photo, note] = countryPhotos[name]
     const group = palette ?? palettes.find(([, g]) => g.names.includes(name))[0]
     const source = countrySource(latin)
-    if (!source) throw Error('Missing Kew identifier for ' + latin)
+    const horticultural = key === 'uk' && (latin.includes("'") || latin === 'Morus alba × rubra')
+    if (!source && !horticultural) throw Error('Missing Kew identifier for ' + latin)
     const display = alias ?? name
     const botany = palette
       ? ' · ' +
@@ -190,7 +191,7 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
     guides.push(
       row(
         link(display, url(group, display)),
-        link('*' + latin + '*', source),
+        source ? link('*' + latin + '*', source) : '*' + latin + '* (garden selection)',
         link(provider, photo) + botany,
         note,
       ),

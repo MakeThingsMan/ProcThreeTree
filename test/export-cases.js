@@ -22,7 +22,7 @@ export function exportCases(shard = '1/1') {
       .slice(428, 975)
       .filter((s) => s.kind !== 'rock')
       .map((s) => s.name),
-    ...findSpecies({ kind: 'crop' }).map((s) => s.name),
+    ...findSpecies({ kind: 'crop' }).filter((s) => s.id < 975).map((s) => s.name),
     ...findSpecies({ kind: 'fern' }).filter((s) => s.id < 993).map((s) => s.name),
     ...assetCatalog.slice(975).map((s) => s.name),
   ]

@@ -1,3 +1,35 @@
+# TreeGen Studio 2.18.0
+
+[Try English Oak](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&v=2.18.0) · [Browse UK wildlife farm](https://samg-coder.github.io/ProcThreeTree/?collection=uk-wildlife-farm&species=Early+Crocus&v=2.18.0) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.18.0/TreeGen.zip)
+
+## Branch cards
+
+Under **Mesh → Shape → Foliage**, set **Branch cards** to **Single** to replace fine twigs and their leaves with one folded, textured surface per shoot. **Crossed** adds a second surface for side views. **Off** keeps the original geometry and remains the default.
+
+| English Oak · Balanced · seed 334 | Triangles | Reduction |
+| --- | ---: | ---: |
+| Off | 216,196 | — |
+| Single | 41,920 | 80.6% |
+| Crossed | 47,968 | 77.8% |
+
+- Adjust **Leaves per card** from 5 to 33 without adding surfaces. The texture includes twig colour, foliage and seasonal accents. Conifers use needle clusters.
+- The cards share the foliage material, move with the shoot and persist in saved recipes, mesh LODs and GLB, glTF and OBJ exports. Inspect the whole shoot in close-up. Use Off for individual leaves.
+- Fixed visible gaps where reduced leaves met branches. Triangle savings vary by species and do not predict frame rate.
+
+## UK wildlife farm
+
+- All [199 requested plants](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.18.0/docs/library/countries.md#united-kingdom) are included: 166 flowering plants and herbs, 11 shrubs, 10 crops, 9 grasses and 3 orchard trees. IDs 1538–1736 bring the library to 1,737 models without renumbering existing recipes.
+- Search by common or scientific name, or choose **United Kingdom / Wildlife farm**. This palette includes introduced and cultivated plants. **Native range · Kew** matches 124 of the additions to native records for Great Britain, not to the provenance of individual cultivars.
+- Enable **Shape → Planting calendar** to compare winter crocuses, summer fennel and autumn quince or sea buckthorn. Dates are approximate, not site-specific forecasts. All new plants are procedural, with mobile cutouts and close-up geometry.
+
+Thanks to [tobyplowy](https://github.com/SamG-Coder/ProcThreeTree/issues/58) for requesting branch cards and [Sprhopco](https://github.com/SamG-Coder/ProcThreeTree/issues/59) for the planting lists and references.
+
+## Languages
+
+All 17 offline packs cover the new controls, farm labels, tags and botanical notes. Changing **Settings → Language** keeps the underlying search terms and recipe IDs unchanged. Translations are machine-assisted; uncommon plants may use their scientific names.
+
+[Branch card guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.18.0/docs/guides/foliage.md#branch-cards) · [Changes since 2.17.3](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.17.3...v2.18.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.18.0/SHA256SUMS)
+
 # TreeGen Studio 2.17.3
 
 [Language settings](https://samg-coder.github.io/ProcThreeTree/?view=settings&v=2.17.3) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.3/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.3/TreeGen-Engines.zip)

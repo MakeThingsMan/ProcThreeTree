@@ -58,7 +58,8 @@ export const countryNature = countryPlants
 export const countryTrees = select((p) => (p.crown || p.type === 'Palm') && p.recipe)
 export const countryFronds = select((p) => p.frond)
 export const countryShrubs = select((p) => p.type === 'Shrub' && p.recipe)
-export const countryFlowers = select((p) => p.type === 'Flower' && p.recipe)
+export const countryFlowers = select((p) => (p.type === 'Flower' || p.draw) && p.recipe)
+export const countryDraw = select((p) => p.draw)
 export const countryGrasses = select((p) => p.type === 'Grass' && p.recipe)
 export const countryLeaves = select((p) => p.profile)
 export const countryCrowns = select((p) => p.crown)
@@ -78,6 +79,21 @@ const photos = {
   'Alaska Yellow Cedar': 'Callitropsis_nootkatensis',
   'Chinese Quince': 'Pseudocydonia_sinensis',
 }
+// The farm list includes cultivars and hybrids without a species-level
+// category. A broader comparison is not an identification of the cultivar.
+const farmPhotos = new Map([
+  ['Cynara scolymus', 'Cynara_cardunculus_Scolymus_Group'],
+  ["Helenium 'Sahin’s Early Flowerer'", 'Helenium'],
+  ['Morus alba × rubra', 'Morus_alba'],
+  ["Chrysanthemum 'Spartan Canary'", 'Chrysanthemum_×_morifolium'],
+  ["Consolida 'Frosted Sky'", 'Consolida'],
+  ['Scabiosa atropurpurea', 'Sixalix_atropurpurea'],
+  ['Hylotelephium × mottramianum', "Hylotelephium_'Herbstfreude'"],
+  ['× Sorbopyrus auricularis', '×_Sorbopyrus_irregularis'],
+  ['Schedonorus pratensis', 'Lolium_pratense'],
+  ['Poterium sanguisorba', 'Sanguisorba_minor'],
+  ['Bromopsis erecta', 'Bromus_erectus'],
+])
 export const countryPhotos = select(({ name, latin, note }) => {
   if (name === 'Fuji Cherry')
     return ['Cardiff Parks', 'https://www.cardiffparks.org.uk/trees/bute/prunus-incisa.php', note]
@@ -91,7 +107,7 @@ export const countryPhotos = select(({ name, latin, note }) => {
   if (photos[name]) return ['Wikipedia', 'https://en.wikipedia.org/wiki/' + photos[name], note]
   return [
     'Wikimedia Commons',
-    'https://commons.wikimedia.org/wiki/Category:' + latin.replaceAll(' ', '_'),
+    'https://commons.wikimedia.org/wiki/Category:' + (farmPhotos.get(latin) ?? latin.replaceAll(' ', '_')),
     note,
   ]
 })

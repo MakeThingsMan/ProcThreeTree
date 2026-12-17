@@ -1,7 +1,6 @@
 import { shadeGeometry } from './shader/bake.js'
 import { seasonalClusters } from './plants/seasonal-clusters.js'
 import { surfaces } from './plants/surfaces.js'
-import { michiganCover } from './plants/michigan.js'
 import { nativeLeaf } from './plants/native-leaves.js'
 import { peelBark } from './peeling.js'
 import { leafRecorder } from './leaf-transforms.js'
@@ -34,7 +33,7 @@ import { seasonalRecipe } from './phenology.js'
 import { autumnLeaves } from './autumn.js'
 import { growFlowers } from './plants/flowers.js'
 import { growCards, emptyBark } from './plants/cards.js'
-import { plantKind, shrubs, isCard, isPatchMesh, isTreeMesh, usesBranchCards } from './plants/catalog.js'
+import { cover, plantKind, shrubs, isCard, isPatchMesh, isTreeMesh, usesBranchCards } from './plants/catalog.js'
 import { cane } from './plants/woody-shoots.js'
 import { woodyLeaves } from './plants/woody.js'
 import { shrubStem } from './plants/shrub.js'
@@ -185,11 +184,13 @@ function growBase(recipe) {
     return { wood: emptyBark(new Batch(1)), ...growNature(recipe, new Batch(8192), random(recipe.seed)) }
   if (recipe.asset === 'rock')
     return { wood: rockGeometry(recipe), foliage: new Batch(1).geometry(), leaves: 0 }
-  if (isPatchMesh(recipe))
+  if (isPatchMesh(recipe)) {
+    const draw = cover[recipe.species]?.tuft ? growFlowers : patchGrowers[plantKind[recipe.species]]
     return {
       wood: emptyBark(new Batch(1)),
-      ...(michiganCover[recipe.species]?.tuft ? growFlowers : patchGrowers[plantKind[recipe.species]])(recipe, new Batch(8192), random(recipe.seed)),
+      ...draw(recipe, new Batch(8192), random(recipe.seed)),
     }
+  }
   if (isCard(recipe.species)) return cardGeometry(recipe)
   const p = specimen(growthParameters(recipe))
   const drawnTrunk = p.branchSketch?.trunk
@@ -673,7 +674,8 @@ function growBase(recipe) {
       })
     }
     if (join) fitJunction(join, start, sides, points, tileHeight, joints)
-    if (cropTips && level >= 1 && axisPoints.at(-1).y > p.height * .34) cropTips.push(axisPoints.at(-1))
+    if (cropTips && level >= 1 && axisPoints.at(-1).y > p.height * .34)
+      cropTips.push({ base: axisPoints.at(-1), branch: id })
     return axisPoints
   }
   const bristle = p.species === 'Great Basin Bristlecone Pine',
@@ -1217,6 +1219,7 @@ function growBase(recipe) {
     blossom = false,
     flowerTile = leaves % 2,
   ) {
+    if (p.farmFruit && !blossom && !p.season.leafFrac) return
     if (p.season?.woodyId && (blossom || !p.season.leafFrac)) return
     if (blossom && (!reproductive || p.organ !== 'native')) return
     // Eucalypt flower heads gather at shoot tips and face out or up.
@@ -2829,7 +2832,7 @@ function growBase(recipe) {
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
   const attached = p.epiphytes ? attachPlants(p, trunkMesh, foliage, Batch, rootForks) : null
   // Detail replacement assumes a uniform triangle count per leaf. Append solids last.
-  if (cropTips) seasonalClusters(foliage, p, cropTips)
+  const clusters = cropTips?.length && seasonalClusters(foliage, p, cropTips)
   const crown = foliage.geometry()
   if (cymes) {
     crown.userData.fruitClusters = cymes.length
@@ -2839,6 +2842,11 @@ function growBase(recipe) {
   crown.rigLinks = Float32Array.from(blades)
   if (regions.length) crown.rigDetails = Uint32Array.from(regions)
   if (detailData || cardFocus) crown.userData = detailData ?? cardFocus
+  if (clusters) {
+    crown.userData.bladeStride = bladeStride / 3
+    crown.userData.hostVertices = clusters.first
+    crown.userData.seasonalClusters = clusters
+  }
   if (attached) {
     crown.userData.bladeStride = bladeStride / 3
     crown.userData.hostVertices = attached.base

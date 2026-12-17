@@ -6,6 +6,7 @@ import { bluebells, poker, troutLily } from './inflorescences.js'
 import { frame, surfaces } from './surfaces.js'
 import { Vector3, Color } from 'three'
 import { cover } from './catalog.js'
+import { countryDraw } from './countries/index.js'
 const { PI, cos, sin } = Math
 const up = new Vector3(0, 1, 0)
 const radial = (a) => new Vector3(cos(a), 0, sin(a))
@@ -515,6 +516,7 @@ function drawFlowers(p, batch, rng) {
   const wild = wildflowerProfile(p.species)
   const s = cover[p.species],
     form = s.form
+  if (countryDraw[p.species]) return countryDraw[p.species](p, s, batch, rng)
   if (p.season?.meadow && form === 'iris') return herb(p, { ...s, wetland: 'iris' }, batch, rng)
   if (p.season && p.species === 'Wild Bergamot') {
     return herb(p, { ...s, arrangement: 'opposite', nodes: 10, length: .115, width: .036,

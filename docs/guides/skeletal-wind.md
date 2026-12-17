@@ -1,6 +1,6 @@
 # Skeletal meshes, wind and contact
 
-[Open a rigged oak](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.17.3) · [Download the Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.3/threejs-tree-gen-2.17.3.tgz) · [Editor guide](workspace.md)
+[Open a rigged oak](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.18.0) · [Download the Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.18.0/threejs-tree-gen-2.18.0.tgz) · [Editor guide](workspace.md)
 
 ![A 64-bone oak with the skeleton visible in the export preview](../images/rig.webp)
 
@@ -18,7 +18,7 @@ Each file contains **one model** with embedded materials, joint hierarchy, inver
 
 The generator records the parent and attachment point as it grows each limb. The trunk and major branches get joints first. Smaller twigs inherit their parent’s weights. Branch collars blend into their parent, and foliage, fruit and blossoms follow their own shoots even where the crown overlaps. Base roots stay fixed. TreeGen builds the hierarchy before reducing mesh detail, so changing the export profile on the same tree preserves the joints.
 
-Other flexible plants use one six-bone stem for the plant or patch. Flat cards gain five vertical sections so their centres can bend. A clump shares one response across its stems. The current catalogue supports 1,383 of 1,538 models. The control is disabled for rigid assets such as rocks, debris, mosses and cacti.
+Other flexible plants use one six-bone stem for the plant or patch. Flat cards gain five vertical sections so their centres can bend. A clump shares one response across its stems. The current catalogue supports 1,582 of 1,737 models. The control is disabled for rigid assets such as rocks, debris, mosses and cacti.
 
 ## Instance an exported GLB with Three.js
 

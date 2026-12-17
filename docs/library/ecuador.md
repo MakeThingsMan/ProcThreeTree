@@ -1,8 +1,8 @@
 # Ecuador
 
-[190 native plants](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador-native) · [177 mainland](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador-mainland-native) · [34 Galápagos](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador-galapagos-native) · [All countries](countries.md)
+[194 native plants](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador-native) · [181 mainland](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador-mainland-native) · [34 Galápagos](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador-galapagos-native) · [All countries](countries.md)
 
-The collection includes 70 earlier presets and 120 new species at asset IDs 1321–1440. Kew records 21 of the species in both areas. The national total counts each once. Use **All categories → Ecuador** to separate the two areas or **Country additions** to browse the 12 groups of new models.
+The collection includes 70 earlier presets, 120 species at asset IDs 1321–1440 and four subsequent mainland records: American Elderberry, Cinnamon Fern, Broad-leaved Arrowhead and Amaranth ‘Love Lies Bleeding’. Kew records 21 of the species in both areas. The national total counts each once. Use **All categories → Ecuador** to separate the two areas or **Country additions** to browse the 12 groups of new models.
 
 [Browse all 120 models and reference photos](#coverage) · [Attach plants to a tree](#attach-plants-to-a-tree) · [Plant a cloud forest](#plant-a-cloud-forest) · [JavaScript](#javascript) · [Export checks](#export-checks)
 

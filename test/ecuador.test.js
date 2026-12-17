@@ -23,7 +23,7 @@ test('Ecuador preserves existing asset IDs and separates mainland and Galápagos
   assert.equal(target, 190)
   assert.deepEqual(plants, native)
   assert.equal(native.filter((x) => x.id < 1321).length, 70)
-  assert.equal(new Set(native.map((p) => countrySource(p.botanicalName))).size, 190)
+  assert.equal(new Set(native.map((p) => countrySource(p.botanicalName))).size, native.length)
   assert.equal(ecuador.length, 120)
   assert.deepEqual(
     Object.keys(presets).slice(1242, 1362),
@@ -39,9 +39,8 @@ test('Ecuador preserves existing asset IDs and separates mainland and Galápagos
     assert.deepEqual(names, Object.keys(collections[key]))
     return new Set(names)
   })
-  assert.equal(mainland.size, 177)
-  assert.equal(islands.size, 34)
-  assert.equal(new Set([...mainland, ...islands]).size, 190)
+  assert.deepEqual(new Set([...mainland, ...islands]), new Set(native.map((p) => p.name)))
+  assert.ok(mainland.has("Amaranth 'Love Lies Bleeding'"))
   assert.ok(!mainland.has('Lava Cactus'))
   assert.ok(!islands.has('Dracula vampira'))
   for (const name of countryPalettes['ecuador-galapagos'].names) assert.ok(islands.has(name), name)

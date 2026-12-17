@@ -1,6 +1,6 @@
 # Browse the library
 
-Studio has 1,538 models: **693 trees, 192 shrubs, 98 grasses, 160 wildflowers, 32 crops, 19 ferns, 265 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
+Studio has 1,737 models: **696 trees, 203 shrubs, 107 grasses, 326 wildflowers, 42 crops, 19 ferns, 265 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
 
 ## Find species for a scene
 
@@ -42,7 +42,7 @@ Open [**LODs**](https://samg-coder.github.io/ProcThreeTree/?view=lod) and expand
 
 Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The original 20 stones use 588 triangles at the first Mobile level. Formations have individual mesh budgets.
 
-## 1,459 plant presets
+## 1,658 plant presets
 
 [Michigan Natives](michigan.md) groups 92 new presets with 76 existing plants. Try a [garden bed](michigan.md#forest-garden-beds) or preview flowering and winter colour with the [Detroit planting calendar](calendar.md).
 
@@ -54,7 +54,7 @@ To plant a grove, choose [Japan / Mountain forest](https://samg-coder.github.io/
 
 [![Japanese mountain forest and woodland edge presets](../images/country-japan.webp)](countries.md#japan)
 
-[**Ecuador**](ecuador.md) has 190 native presets, including 120 new models. Open [the cloud forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&collection=ecuador-andean-cloud-forest&seed=734&count=36&epiphytes=Mixed&epiphyteScale=1.65) or [a tree with nine bromeliads](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador&species=Polylepis+reticulata&epiphytes=Guzmania+conifera&epiphyteScale=1.32&epiphyteDensity=0.75&epiphyteMaxAngle=63). In **Shape → Epiphytes**, choose an attached species and set density, minimum height, branch angle and scale. The [attachment guide](ecuador.md#attach-plants-to-a-tree) covers the mesh, forest and JavaScript controls.
+[**Ecuador**](ecuador.md) has 194 native presets, including 120 new models. Open [the cloud forest](https://samg-coder.github.io/ProcThreeTree/?view=forest&collection=ecuador-andean-cloud-forest&seed=734&count=36&epiphytes=Mixed&epiphyteScale=1.65) or [a tree with nine bromeliads](https://samg-coder.github.io/ProcThreeTree/?collection=ecuador&species=Polylepis+reticulata&epiphytes=Guzmania+conifera&epiphyteScale=1.32&epiphyteDensity=0.75&epiphyteMaxAngle=63). In **Shape → Epiphytes**, choose an attached species and set density, minimum height, branch angle and scale. The [attachment guide](ecuador.md#attach-plants-to-a-tree) covers the mesh, forest and JavaScript controls.
 
 [![Polylepis reticulata with nine Guzmania conifera plants in the editor](../images/ecuador-epiphytes.jpg)](ecuador.md)
 
@@ -62,7 +62,7 @@ To plant a grove, choose [Japan / Mountain forest](https://samg-coder.github.io/
 
 [![Madagascar baobabs and bottle trees in the editor](../images/madagascar-grove.jpg)](madagascar.md)
 
-[**Brazil**](brazil.md) has 234 presets, including 128 new models. Open **All categories → Brazil biomes** for Amazon, Atlantic Forest, Cerrado, Caatinga, Pantanal or Pampa. The [habitat guide](brazil.md#choose-a-plant-or-a-grove) shows how to build a floodplain grove and compare full and reduced meshes.
+[**Brazil**](brazil.md) has 235 presets, including 128 new models. Open **All categories → Brazil biomes** for Amazon, Atlantic Forest, Cerrado, Caatinga, Pantanal or Pampa. The [habitat guide](brazil.md#choose-a-plant-or-a-grove) shows how to build a floodplain grove and compare full and reduced meshes.
 
 [![Pantanal floodplain woodland in the editor](../images/brazil-grove.jpg)](brazil.md)
 
@@ -80,7 +80,7 @@ To plant a grove, choose [Japan / Mountain forest](https://samg-coder.github.io/
 
 [![Sixteen procedural ferns grouped by frond structure](../images/ferns.webp)](ferns.md)
 
-[Browse 32 crops](https://samg-coder.github.io/ProcThreeTree/?collection=crops) · [Filter by Edible](https://samg-coder.github.io/ProcThreeTree/?tags=edible) · [Crop guide and code](crops.md)
+[Browse 42 crops](https://samg-coder.github.io/ProcThreeTree/?collection=crops) · [Filter by Edible](https://samg-coder.github.io/ProcThreeTree/?tags=edible) · [Crop guide and code](crops.md)
 
 [![Grains, pulses and oilseeds, fruiting crops, and leaf and root crops](../images/crops.webp)](crops.md)
 
@@ -132,7 +132,7 @@ The 10 spruces and 44 true pines now follow their supporting branches. Spruces c
 
 [![Procedural oak, spruce, acacia, ginkgo and palm foliage with cherry, magnolia, pōhutukawa, wattle and apple details](../images/shoots-highlights-preview.webp)](shoots.md)
 
-The flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Foliage → Inspect foliage** on any of the 693 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse the first 105 foliage renders, 15 blooms, two fruits and reference notes](shoots.md).
+The flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Foliage → Inspect foliage** on any of the 696 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse the first 105 foliage renders, 15 blooms, two fruits and reference notes](shoots.md).
 
 [Monterey Cypress](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress) has its own [coastal growth controls](species.md#monterey-cypress). Hold the seed constant and change exposure to compare upright growth with sweeping, wind-pruned limbs.
 

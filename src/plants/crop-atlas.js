@@ -1,7 +1,7 @@
 // Rasterise the same surface stream as the close-up model. Project once per
 // angle directly into the atlas, sharing a small rolling vertex buffer across
 // all organs. Surface quads reference the current and previous rows only.
-export function projectedAtlas({ albedo, orm, height, n }, p, spread, views, surface = null) {
+export function projectedAtlas({ albedo, orm, height, n }, p, spread, views, surface = null, heightScale = 1) {
   const cell = n / 2
   const stride = surface ? 8 : 6
   const depth = new Float32Array(n * n).fill(-Infinity)
@@ -17,7 +17,7 @@ export function projectedAtlas({ albedo, orm, height, n }, p, spread, views, sur
     }
   })
   const scale = ((cell - 4) * 0.49) / spread
-  const h = (cell - 4) * (p.variant === 'young' ? 0.66 : 0.95)
+  const h = (cell - 4) * 0.95 * heightScale
   const buf = {
     count: 0,
     vertex(pos, normal, u, v, col) {

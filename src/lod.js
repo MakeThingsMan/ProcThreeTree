@@ -6,6 +6,7 @@ import { proceduralModel, reducedLeafWriter } from './leaf-transforms.js'
 import * as T from 'three'
 import { isPatchMesh, cardLayouts } from './plants/catalog.js'
 import { cardGeometry } from './grow.js'
+import { seasonalRecipe } from './phenology.js'
 import { createImpostor, impostorSystems } from './impostor.js'
 
 // A reduced twig can lose its arch, or disappear altogether on Mobile.
@@ -110,6 +111,7 @@ function grids(tree, factor, emit, emitLeaf) {
   const supports = emit && crown.userData?.epiphytes ? [] : null
   const step = Math.sqrt(factor)
   const distant = factor < 0.03
+  const keepBranch = (index) => !distant || wood[index * 3 + 2] < 3 || hosts.has(index)
   // Two segments turn the crooked Polylepis forks into straight poles.
   const forkRows = tree.recipe.species?.startsWith('Polylepis') ? 6 : distant ? 2 : 3
   const minRows = [distant ? 5 : 9, forkRows]
@@ -129,7 +131,7 @@ function grids(tree, factor, emit, emitLeaf) {
       tipFace = woodGeometry.attributes.position.count - tipSources.length + tipCursor
       tipCursor += cols + 1
     }
-    if (!distant || level < 3 || host) {
+    if (keepBranch(i / 3)) {
       // The six rock charts share edges even where a row meets a column.
       const stone = tree.recipe.asset === 'rock'
       let h = Math.min(rows, Math.max(stone ? 2 : (minRows[level] ?? 1), Math.round(rows * step)))
@@ -166,8 +168,7 @@ function grids(tree, factor, emit, emitLeaf) {
   vertices = triangles = 0
   const total =
     isPatchMesh(tree.recipe) && tree.stats.leaves ? cardLayouts[tree.recipe.planes] : tree.stats.leaves
-  function patchesAt(offset, first, end, translation, host) {
-    const patches = crown.lodGrids
+  function patchesAt(offset, first, end, translation, host, patches = crown.lodGrids) {
     // Thin small details at mobile distances. Closed stems still need three sides,
     // and an arched blade or sphere needs a middle row to retain its silhouette.
     const sampling = factor < 0.009 ? 0.48 : factor < 0.065 ? 0.7 : 1
@@ -239,6 +240,14 @@ function grids(tree, factor, emit, emitLeaf) {
         grid(offset + 10, 4, 6, 3, 4)
         offset += 45
       }
+    }
+  }
+  const clusters = crown.userData?.seasonalClusters
+  if (clusters) {
+    const { mounts, grids } = clusters
+    for (const [i, site] of mounts.entries()) {
+      if (keepBranch(site.branch))
+        patchesAt(site.start, site.gridStart, mounts[i + 1]?.gridStart ?? grids.length, null, false, grids)
     }
   }
   // Move each entire plant with its support when a branch loses bends.
@@ -344,7 +353,7 @@ export function createMeshLOD(tree, factor) {
   const bark = writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
   // Detailed petals are not a regular card grid. Reconstruct the patch
   // from its seed and use the cutouts in the same material.
-  const cards = isPatchMesh(tree.recipe) ? cardGeometry(tree.recipe) : null
+  const cards = isPatchMesh(tree.recipe) ? cardGeometry(seasonalRecipe(tree.recipe)) : null
   if (cards && tree.recipe.shader) shadeGeometry(tree.recipe.shader, cards)
   if (cards) leafWind(cards.foliage, cards.leaves, tree.recipe)
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)

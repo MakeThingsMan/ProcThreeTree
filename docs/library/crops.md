@@ -1,10 +1,10 @@
 # Crops
 
-[Open all 32 crops](https://samg-coder.github.io/ProcThreeTree/?collection=crops) · [Browse Edible](https://samg-coder.github.io/ProcThreeTree/?tags=edible) · [Start with a strawberry](https://samg-coder.github.io/ProcThreeTree/?species=Garden+Strawberry)
+[Open all 42 crops](https://samg-coder.github.io/ProcThreeTree/?collection=crops) · [Browse Edible](https://samg-coder.github.io/ProcThreeTree/?tags=edible) · [Start with a strawberry](https://samg-coder.github.io/ProcThreeTree/?species=Garden+Strawberry)
 
 ![Four rows of eight crops in the order listed below](../images/crops.webp)
 
-Each thumbnail shows a separate fitted view. Use **Compare → True scale** in the editor to see the size difference between two models.
+Each thumbnail shows a separate fitted view. Use **Compare → True scale** in the editor to see the size difference between two models. The [UK wildlife farm](countries.md#uk-wildlife-farm) adds Skirret, Tree Spinach, Chinese Artichoke, Asparagus, Horseradish, Rhubarb, Cardoon, Globe Artichoke, Fibre Flax and Scorzonera beyond the 32 crops pictured here. Fibre Flax is grown for fibre and does not carry the Edible tag.
 
 | Collection | Models from left to right |
 | --- | --- |
