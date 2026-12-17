@@ -942,7 +942,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
           if (ulmo && pollen) colour = [0.98, 0.59, 0.12][c] * (0.78 + 0.36 * speck)
           if (longstalk) colour = v < 0.763 ? tint[c] : tip[c] * (0.67 + 0.33 * vein)
-          if (dogwoodFruit) colour = f < .54 || (x < .23 && f < .67) ? [.66, .034, .02][c] : tip[c]
+          if (dogwoodFruit) colour = f < .54 || (x < .23 && f < .67) ? [.66, .034, .02][c] :
+            usesBranchCards(p) ? [.094, .153, .322][c] : tip[c]
           if (head) colour = tip[c] * (0.84 + 0.31 * speck)
           if (berry) colour = tip[c] * (variant === 2 ? 0.85 : 1.12)
           if (profile.bracts && Math.hypot(signed, (f - 0.5) * 1.74) < 0.166)

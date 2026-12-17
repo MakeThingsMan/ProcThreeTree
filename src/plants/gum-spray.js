@@ -126,7 +126,9 @@ export function paintBranchCard(p, profile, buffers, flowering) {
   for (const blade of leaves) stamp(...blade)
   stamp(lean, tip, -lean, length)
   if (flowering) {
-    const fraction = p.organ === 'native' ? (p.season ? p.season.flowerOpen * 0.45 : profile.bloom ?? 0.14) : p.organDensity
+    const fraction = p.organ !== 'native' ? p.organDensity : p.season
+      ? 0.45 * Math.max(p.season.flowerOpen, p.season.seedFrac)
+      : profile.bloom ?? 0.14
     const scale = p.organ === 'native' ? 0.7 : Math.min(1, p.organSize * 0.7)
     for (const [x, y, dx, dy] of leaves)
       if (rand() < fraction) stamp(x, y, dx * scale, dy * scale, false, 2 + (rand() < 0.5 ? 0 : 1))

@@ -1,9 +1,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createMeshLOD, createTree, getLeafTransforms, rules } from '../src/index.js'
+import { createMeshLOD, createTree, generateMaps, getLeafTransforms, rules } from '../src/index.js'
 import { partKey } from '../editor/parts.js'
 
 const oak = { species: 'English Oak', seed: 21, branches: 6, forks: 3, resolution: 128 }
+
+test('summer branch cards include ripe fruit after flowering', () => {
+  for (const [species, day] of [['Pagoda Dogwood', 200], ['Serviceberry', 183]]) {
+    const { data, width } = generateMaps({
+      species, resolution: 256, branchCards: 'single', phenology: { day },
+    }, 'leaf').albedo.image
+    let fruit = 0
+    for (let y = 0; y < width / 2; y++)
+      for (let x = width / 2; x < width; x++) {
+        const i = 4 * (y * width + x)
+        if (data[i + 3] > 128 && data[i + 2] > data[i + 1] * 1.4) fruit++
+      }
+    assert.ok(fruit > 10, species)
+  }
+})
 
 test('branch cards replace wood and foliage, retaining the cutout on recipe reload', () => {
   const original = createTree(oak)
