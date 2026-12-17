@@ -7,14 +7,14 @@
     <a href="https://samg-coder.github.io/ProcThreeTree/docs/index.html"><strong>Docs</strong></a> &nbsp;·&nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/docs/tutorials/first-tree.html">First tutorial</a> &nbsp;·&nbsp;
     <a href="docs/reference/downloads.md">Downloads</a> &nbsp;·&nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.17.3">v2.17.3</a>
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.18.0">v2.18.0</a>
   </p>
   <a href="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml"><img alt="Build and deployment status" src="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml/badge.svg?branch=main"></a>
 </div>
 
 [![A scene with trees, terrain and a path in Scene Designer](docs/images/scene-designer.webp)](https://samg-coder.github.io/ProcThreeTree/?view=scene)
 
-Every tree comes from a recipe, so you can change its height, age, branches, bark and leaves and keep the result editable. Geometry and textures are generated on your computer. Nothing is uploaded, and there is an [offline version](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.3/TreeGen.zip).
+Every tree comes from a recipe, so you can change its height, age, branches, bark and leaves and keep the result editable. Geometry and textures are generated on your computer. Nothing is uploaded, and there is an [offline version](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.18.0/TreeGen.zip).
 
 ## What you can do
 
@@ -56,7 +56,7 @@ Bengali, Russian and Ukrainian. The same Bengali pack works for India and Bangla
 | Blender | [Add-on](docs/engines/blender.md) | `.blend` for 5.2+ |
 | Three.js | [Module](docs/tutorials/threejs-tree.md) | Web player |
 
-[What transfers in a scene export](docs/engines/scene-projects.md) · [Engine kit download](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.3/TreeGen-Engines.zip)
+[What transfers in a scene export](docs/engines/scene-projects.md) · [Engine kit download](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.18.0/TreeGen-Engines.zip)
 
 [![The same 100 trees in Unity, Unreal Engine, Godot and Blender](docs/images/screens/grove.webp)](https://youtu.be/YPlR0Tr0738)
 
@@ -65,7 +65,7 @@ Bengali, Russian and Ukrainian. The same Bengali pack works for India and Bangla
 ## Three.js
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.17.3/threejs-tree-gen-2.17.3.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.18.0/threejs-tree-gen-2.18.0.tgz
 ```
 
 ```js
