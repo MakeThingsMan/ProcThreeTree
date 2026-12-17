@@ -39,9 +39,10 @@ function draw(p, s, batch, rng) {
   const crocus = s.form === 'goblet', fritillary = s.form === 'fritillary'
   const harebell = s.form === 'harebell', comfrey = s.form === 'comfrey'
   const forget = s.form === 'forget'
-  const dry = p.variant === 'dry', buds = p.variant === 'buds'
+  const stage = p.farmStage ?? p.variant
+  const dry = stage === 'dry', buds = stage === 'buds'
   const stature = dry && crocus ? .14 : dry && fritillary ? .9 : s.stature
-  const fade = dry ? .91 : p.variant === 'faded' ? .53 : 0
+  const fade = dry ? .91 : stage === 'faded' ? .53 : 0
   const leaf = new Color(p.leaf).lerp(new Color('#b99b59'), fade)
   const tips = new Color(p.tips).lerp(new Color('#eac9a9'), fade)
   const core = new Color(s.core)

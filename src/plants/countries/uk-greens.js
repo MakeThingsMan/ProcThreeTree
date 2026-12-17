@@ -35,8 +35,9 @@ function drawGreen(p, s, batch, rng) {
   const { tube, blade, bead } = surfaces(batch, p)
   const mantle = s.form === 'mantle', mustard = s.form === 'mustard'
   const spinach = s.form === 'goosefoot', mint = s.form === 'stachys'
-  const dry = p.variant === 'dry', buds = p.variant === 'buds' || p.variant === 'young'
-  const fade = dry ? .94 : p.variant === 'faded' ? .5 : p.variant === 'ripe' ? .26 : 0
+  const stage = p.farmStage ?? p.variant
+  const dry = stage === 'dry', buds = stage === 'buds' || stage === 'young'
+  const fade = dry ? .94 : stage === 'faded' ? .5 : stage === 'ripe' ? .26 : 0
   const leaf = new Color(p.leaf).lerp(new Color('#a67d46'), fade)
   const tips = new Color(p.tips).lerp(new Color('#d6af74'), fade)
   const core = new Color(s.core).lerp(tips, fade)

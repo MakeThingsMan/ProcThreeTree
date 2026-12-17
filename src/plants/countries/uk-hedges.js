@@ -35,8 +35,9 @@ function agrimony(p, s, batch, rng) {
   const { tube, bead, blade } = surfaces(batch, p)
   const up = new Vector3(0, 1, 0)
   const ray = frame(up)
-  const dry = p.variant === 'dry'
-  const fade = dry ? 1 : p.variant === 'faded' ? .53 : 0
+  const stage = p.farmStage ?? p.variant
+  const dry = stage === 'dry'
+  const fade = dry ? 1 : stage === 'faded' ? .53 : 0
   const leaf = new Color(p.leaf).lerp(new Color('#a98a50'), fade)
   const yellow = new Color(p.tips).lerp(new Color('#e3bc75'), fade)
   const pollen = new Color(s.core)
@@ -90,8 +91,8 @@ function agrimony(p, s, batch, rng) {
       const t = j / 28
       const base = stem(.65 + .35 * t * (1.7 - .7 * t))
       const dir = ray(angle + j * 2.4)
-      const spent = dry || (p.variant !== 'buds' && t < first)
-      const bud = p.variant === 'buds' || t > .74
+      const spent = dry || (stage !== 'buds' && t < first)
+      const bud = stage === 'buds' || t > .74
       const axis = dir.addScaledVector(up, spent ? -.54 : bud ? 1.4 : .46).normalize()
       const size = s.size * (1 - .39 * t * t)
       const head = base.clone().addScaledVector(axis, size)

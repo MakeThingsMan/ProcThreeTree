@@ -158,9 +158,9 @@ export function seasonalRecipe(p) {
       if (s.seedFrac) q.tips = farm.fruitColour
       else if (s.flowerOpen) q.tips = s.flower
     } else {
-      q.variant = s.resting || s.day > farm.bloom_end ? 'dry' : !s.flowerOpen ? 'buds' :
+      q.farmStage = s.resting || s.day > farm.bloom_end ? 'dry' : !s.flowerOpen ? 'buds' :
         s.stage === 'fading' && s.flowerOpen < .35 ? 'faded' : p.variant
-      if (q.variant === 'buds') q.tips = q.leaf
+      if (q.farmStage === 'buds') q.tips = q.leaf
     }
     return q
   }

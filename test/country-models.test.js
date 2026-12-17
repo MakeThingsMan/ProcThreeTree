@@ -15,6 +15,13 @@ import { countryPlants } from '../src/plants/countries/index.js'
 import { specimenDetail } from '../editor/detail.js'
 import { collections, countryPalettes } from '../editor/catalog.js'
 
+test('sparse marjoram keeps its stem count from buds through flowering', () => {
+  const patch = (day, variant) =>
+    grow({ species: 'Wild Marjoram', detail: 'closeup', variant, phenology: { day } }).leaves
+  assert.equal(patch(155, 'sparse'), patch(200, 'sparse'))
+  assert.ok(patch(155, 'sparse') < patch(155, 'natural'))
+})
+
 test('sea buckthorn carries small spring blooms, then leaves alone, then fruit clusters', () => {
   const [spring, summer, autumn] = [105, 160, 270].map((day) => {
     const { foliage, leaves } = grow({ species: 'Sea Buckthorn', phenology: { day } })

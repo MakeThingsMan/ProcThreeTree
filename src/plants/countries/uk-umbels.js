@@ -38,9 +38,10 @@ function draw(p, s, batch, rng) {
     cicely = p.species === 'Sweet Cicely'
   const marjoram = s.form === 'lip',
     cress = s.form === 'raceme'
-  const dry = p.variant === 'dry',
-    buds = p.variant === 'buds' || p.variant === 'young'
-  const fade = dry ? 0.9 : p.variant === 'faded' ? 0.48 : 0
+  const stage = p.farmStage ?? p.variant
+  const dry = stage === 'dry',
+    buds = stage === 'buds' || stage === 'young'
+  const fade = dry ? 0.9 : stage === 'faded' ? 0.48 : 0
   const leaf = new Color(p.leaf).lerp(new Color('#b49351'), fade)
   const tips = new Color(p.tips).lerp(new Color('#e3bc8b'), fade)
   const core = new Color(s.core).lerp(new Color('#815632'), fade)

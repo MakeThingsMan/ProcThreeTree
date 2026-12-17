@@ -142,17 +142,18 @@ function draw(p, s, batch, rng) {
   const ivy = s.form === 'groundIvy', pea = s.form === 'vetch'
   const spike = s.form === 'mullein', burr = s.form === 'teasel'
   const mint = ivy || s.form === 'deadNettle'
-  const sparse = p.variant === 'sparse', dry = p.variant === 'dry'
+  const stage = p.farmStage ?? p.variant
+  const sparse = p.variant === 'sparse', dry = stage === 'dry'
   const wind = p.variant === 'windswept'
   const density = p.density * (sparse ? .5 : p.variant === 'peak' ? 1.55 : 1)
   const count = density ? Math.max(1, Math.round(s.stems * density)) : 0
   // A projected stem should cover at least one texel on the small phone cards.
   const minimum = p.detail === 'closeup' ? 0 : 2.4 * p.spread / p.resolution
   const girth = Math.max(minimum, ivy ? .011 : spike ? .009 : pea ? .004 : .006)
-  const fade = dry ? .92 : p.variant === 'faded' ? .49 : 0
+  const fade = dry ? .92 : stage === 'faded' ? .49 : 0
   const leaf = new Color(p.leaf).lerp(new Color('#af894d'), fade)
   const tips = new Color(p.tips).lerp(new Color('#d0a56d'), fade)
-  const colours = { leaf, tips, core: new Color(s.core), dry, buds: p.variant === 'buds' }
+  const colours = { leaf, tips, core: new Color(s.core), dry, buds: stage === 'buds' }
   const phase = rng() * 2 * PI
   let bloomFocus, best = -Infinity
   function focus(point, radius, angle) {

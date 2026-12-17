@@ -36,8 +36,9 @@ function draw(p, s, batch, rng) {
   const ragged = s.form === 'ragged', silene = ragged || s.form === 'campion'
   const chicory = s.form === 'chicory', foam = s.form === 'meadowfoam'
   const mallow = s.form === 'mallow'
-  const dry = p.variant === 'dry'
-  const fade = dry ? .93 : p.variant === 'faded' ? .53 : 0
+  const stage = p.farmStage ?? p.variant
+  const dry = stage === 'dry'
+  const fade = dry ? .93 : stage === 'faded' ? .53 : 0
   const leaf = new Color(p.leaf).lerp(new Color('#b59455'), fade)
   const tips = new Color(p.tips).lerp(new Color('#e7bc91'), fade)
   const core = new Color(s.core)
@@ -59,7 +60,7 @@ function draw(p, s, batch, rng) {
     const axis = off(up, dir, (foam ? .43 : .7) + rng()).normalize()
     const phase = rng() * 2 * Math.PI
     const around = frame(axis)
-    const closed = !dry && (bud || p.variant === 'buds')
+    const closed = !dry && (bud || stage === 'buds')
     const neck = silene ? .76 : chicory ? .52 : .25
     const centre = off(base, axis, r * neck)
     bead(base.clone().lerp(centre, .5), axis, r * (silene ? .24 : .2), r * neck * .58,
