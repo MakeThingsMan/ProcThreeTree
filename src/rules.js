@@ -2412,6 +2412,12 @@ function baseRecipe(input) {
   const species = Object.hasOwn(presets, name) ? name : 'English Oak'
   const woody = !presets[species].planes
   const r = { ...base, ...(woody ? designerDefaults : {}), ...presets[species], species }
+  // Palms, tree ferns and succulent rosettes don't have twig splits.
+  if (woody && !plantKind[species] &&
+    !['frond', 'pleated', 'sword', 'paddle', 'succulent', 'fern'].includes(r.shape)) {
+    r.branchCards = 'off'
+    r.cardLeaves = 17
+  }
   // Depth-writing alpha cutout is the default. Explicit values below one
   // still select blended foliage in the viewer and glTF exports.
   if (woody && (!plantKind[species] || pinePreset(species))) r.leafOpacity = 1

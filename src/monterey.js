@@ -40,7 +40,7 @@ export function montereyBranch(p, trunk, wind, angle, u, { at, limb, spray, r, r
       const span = h * (0.067 + 0.032 * r()) * (0.22 + 0.78 * vigour)
       shoot.multiplyScalar(span).addScaledVector(wind, span * exposure * 0.52)
       shoot.y = span * (0.55 + r() * 0.63 - 0.32 * exposure)
-      const twig = limb(anchor, shoot, radius * 0.053, 4, 3, 3, 0.08)
+      const twig = limb(anchor, shoot, radius * 0.053, 4, 3, 'terminal', 0.08)
       spray(twig, cluster, tint, vigour * 1.14)
     }
   }

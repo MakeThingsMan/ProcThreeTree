@@ -4,7 +4,7 @@ import { conditionMaterial } from '../src/conditions.js'
 import { autumnMix } from '../src/autumn.js'
 import { growthParameters } from '../src/growth.js'
 import * as T from 'three'
-import { meshAtlas } from '../src/plants/catalog.js'
+import { meshAtlas, usesBranchCards } from '../src/plants/catalog.js'
 import { grow } from '../src/grow.js'
 import { generateMaps, createMaps } from '../src/maps.js'
 
@@ -83,6 +83,8 @@ function sourceKey(part, recipe) {
     values.push(recipe.frondWidth, recipe.frondArch, recipe.unfurl)
   if (part === 'leaf' && recipe.planes) values.push(recipe.variant, recipe.density, recipe.variation)
   if (part === 'leaf' && meshAtlas(recipe)) values.push(recipe.detail)
+  if (part === 'leaf' && usesBranchCards(recipe))
+    values.push(recipe.detail, recipe.youngBark, recipe.organDensity, recipe.organSize)
   return (
     values.join('|') +
     (part === 'geometry' && recipe.branchSketch
