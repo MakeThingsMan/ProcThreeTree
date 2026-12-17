@@ -32,7 +32,8 @@ export function leafWind(g, leaves, p) {
   function fill(start, end, id, width, rows, detail = false) {
     const root = ((detail ? id * stride : start) + (width >> 1)) * 3
     const span = Math.max(0.0001, distance(root, root + (rows - 1) * width * 3))
-    const hash = Math.imul(id + 1, 0x9e3779b1) ^ Math.imul(p.seed, 0x27d4eb2d)
+    const shoot = g.userData.branchCards === 'crossed' ? Math.floor(id / 2) : id
+    const hash = Math.imul(shoot + 1, 0x9e3779b1) ^ Math.imul(p.seed, 0x27d4eb2d)
     const phase = hash >>> 24,
       flex = (hash >>> 12) & 255,
       size = Math.min(255, Math.round(span * 255))

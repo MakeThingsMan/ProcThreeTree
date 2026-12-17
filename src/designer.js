@@ -61,6 +61,7 @@ export const designerDefaults = {
   youngBark: '#b9aa8c',
 }
 export const designerLimits = {
+  cardLeaves: [5, 33],
   leafWidth: [0.03, 0.86],
   leafBend: [0, 0.36],
   leafRibs: [2, 36],
@@ -102,6 +103,7 @@ export const designerLimits = {
   twigSmooth: [0, 1],
 }
 export const integers = new Set([
+  'cardLeaves',
   'seed',
   'branches',
   'forks',
@@ -116,6 +118,7 @@ export const integers = new Set([
   'whorlSize',
 ])
 export const designerOptions = {
+  branchCards: ['off', 'single', 'crossed'],
   barkType: [
     'furrowed',
     'paper',
@@ -185,6 +188,8 @@ export const coarse = new Set([
   'scaly',
 ])
 export const leafMapKeys = [
+  'branchCards',
+  'cardLeaves',
   ...Object.keys(profileDefaults),
   'leafSource',
   'leafForm',

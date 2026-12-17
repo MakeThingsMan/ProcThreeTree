@@ -3,7 +3,7 @@ import { shadeMaps } from './shader/bake.js'
 import { nativeLeaf, leafPanels } from './plants/native-leaves.js'
 import { customOrgan, organShape } from './designer.js'
 import { gumBlossom } from './plants/australian-trees.js'
-import { paintGumSpray } from './plants/gum-spray.js'
+import { paintGumSpray, paintBranchCard } from './plants/gum-spray.js'
 import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
 import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
@@ -12,7 +12,7 @@ import { seasonalRecipe } from './phenology.js'
 import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
-import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs, plantKind } from './plants/catalog.js'
+import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs, plantKind, usesBranchCards } from './plants/catalog.js'
 import { paintCover } from './plants/paint.js'
 import * as T from 'three'
 import { noiseSource } from './noise.js'
@@ -62,6 +62,12 @@ export function generateMaps(input = {}, kind = 'bark') {
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
   const spec = !wood && nativeLeaf(p)
   if (spec) leafPanels(spec, buffers, tint)
+  if (!wood && usesBranchCards(p)) {
+    const organ = organShape(p)
+    paintBranchCard(p, foliageProfile(p), buffers,
+      (p.development == null || p.development > 0.16) &&
+      (floweringShape(organ) || fruitShape(organ) || organ === 'cone'))
+  }
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
       const dx =
@@ -176,7 +182,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const organTint = extra ? new T.Color(p.organColour).convertLinearToSRGB().toArray() : null
   const gumFlowers = gumBlossom(p)
   const rng = random(p.seed)
-  const tip = new T.Color(p.tips).convertLinearToSRGB().toArray()
+  const cluster = mixed && !extra && usesBranchCards(p) && p.season?.woodyId
+  const accent = cluster ? (p.season.flowerOpen ? p.season.flower : p.season.fruit) : p.tips
+  const tip = new T.Color(accent).convertLinearToSRGB().toArray()
   const conifer = profile.spruce || profile.pine || profile.branchlet
   if (conifer) {
     paintConifer(p, profile, tint, tip, { albedo, orm, height, n }, mixed ? 2 : isTreeMesh(p) ? 3 : 4)
@@ -936,7 +944,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
           if (ulmo && pollen) colour = [0.98, 0.59, 0.12][c] * (0.78 + 0.36 * speck)
           if (longstalk) colour = v < 0.763 ? tint[c] : tip[c] * (0.67 + 0.33 * vein)
-          if (dogwoodFruit) colour = f < .54 || (x < .23 && f < .67) ? [.66, .034, .02][c] : tip[c]
+          if (dogwoodFruit) colour = f < .54 || (x < .23 && f < .67) ? [.66, .034, .02][c] :
+            usesBranchCards(p) ? [.094, .153, .322][c] : tip[c]
           if (head) colour = tip[c] * (0.84 + 0.31 * speck)
           if (berry) colour = tip[c] * (variant === 2 ? 0.85 : 1.12)
           if (profile.bracts && Math.hypot(signed, (f - 0.5) * 1.74) < 0.166)
@@ -998,7 +1007,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       orm[i * 4 + 1] = rough * 255
       orm[i * 4 + 3] = 255
     }
-  if (profile.adultLength) paintGumSpray(p, profile, { albedo, orm, height, n })
+  if (profile.adultLength && !usesBranchCards(p)) paintGumSpray(p, profile, { albedo, orm, height, n })
 }
 
 export function createMaps({ albedo, normal, orm, mips, tree }, n, kind) {

@@ -16,44 +16,8 @@ export function paintGumSpray(p, profile, { albedo, orm, height, n }) {
   const scale = gumSprayScale(p, profile)
   if (!scale) return
   const rand = random(p.seed + 419)
-  const side = n / 2
-  const span = 2 * sprayWidth
   const length = 1 / scale
-  for (let y = 0; y < side; y++) {
-    for (let i = y * n + side; i < (y + 1) * n; i++) {
-      albedo[i * 4 + 3] = 0
-      height[i] = 0
-    }
-  }
-  function stamp(x, y, dx, dy, stem = false) {
-    const len = Math.hypot(dx, dy)
-    const radius = stem ? Math.max(0.6 / side, length * 0.018) : len * profile.width
-    const shade = stem ? 0.68 : 0.78 + 0.36 * rand()
-    const column = (u) => Math.floor((0.5 + u / span) * side)
-    const left = Math.max(1, column(x + Math.min(0, dx) - radius))
-    const right = Math.min(side - 2, column(x + Math.max(0, dx) + radius))
-    const low = Math.max(1, Math.floor((y - radius) * side))
-    const high = Math.min(side - 2, Math.ceil((y + dy + radius) * side))
-    for (let row = low; row <= high; row++) {
-      const v = (row + 0.5) / side - y
-      for (let col = left; col <= right; col++) {
-        const u = ((col + 0.5) / side - 0.5) * span - x
-        const along = (u * dx + v * dy) / (len * len)
-        const across = 0.5 + (u * dy - v * dx) / (2 * len * radius)
-        if (along < 0 || along >= 1 || across < 0 || across >= 1) continue
-        const src = Math.floor(along * side) * n + Math.floor(across * side)
-        const alpha = stem ? 255 : albedo[4 * src + 3]
-        if (!alpha) continue
-        const dst = row * n + side + col
-        for (let c = 0; c < 3; c++) {
-          albedo[4 * dst + c] = albedo[4 * src + c] * shade
-          orm[4 * dst + c] = orm[4 * src + c]
-        }
-        albedo[4 * dst + 3] = alpha
-        height[dst] = stem ? 0.04 : height[src] * length
-      }
-    }
-  }
+  const stamp = sprayStamp({ albedo, orm, height, n }, profile.width, length, rand)
   const tip = 1 - length
   const lean = (rand() - 0.5) * 0.12
   stamp(0, 0, lean, tip, true)
@@ -78,5 +42,96 @@ export function paintGumSpray(p, profile, { albedo, orm, height, n }) {
       const lateral = Math.min(limit, Math.max(-limit, size * Math.sin(angle)))
       stamp(base, y + dy * a, lateral, Math.sqrt(size * size - lateral * lateral))
     }
+  }
+}
+
+function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark) {
+  const side = n / 2
+  const span = 2 * sprayWidth
+  for (let y = 0; y < side; y++) {
+    for (let i = y * n + side; i < (y + 1) * n; i++) {
+      albedo[i * 4 + 3] = 0
+      height[i] = 0
+    }
+  }
+  return function stamp(x, y, dx, dy, stem = false, tile = 0) {
+    const len = Math.hypot(dx, dy)
+    if (!len) return
+    const radius = stem ? Math.max(0.6 / side, length * 0.018) : len * (tile ? 0.5 : width)
+    const shade = stem ? 0.68 : 0.78 + 0.36 * rand()
+    const column = (u) => Math.floor((0.5 + u / span) * side)
+    const left = Math.max(1, column(x + Math.min(0, dx) - radius))
+    const right = Math.min(side - 2, column(x + Math.max(0, dx) + radius))
+    const low = Math.max(bark && stem ? 0 : 1, Math.floor((y - radius) * side))
+    const high = Math.min(side - 2, Math.ceil((y + dy + radius) * side))
+    for (let row = low; row <= high; row++) {
+      const v = (row + 0.5) / side - y
+      for (let col = left; col <= right; col++) {
+        const u = ((col + 0.5) / side - 0.5) * span - x
+        const along = (u * dx + v * dy) / (len * len)
+        const across = 0.5 + (u * dy - v * dx) / (2 * len * radius)
+        if (along < 0 || along >= 1 || across < 0 || across >= 1) continue
+        if (stem && bark && radius * (1 - 0.46 * along) > 0.6 / side &&
+          Math.abs(across - 0.5) > 0.5 - 0.23 * along) continue
+        const src = (Math.floor(along * side) + (tile >> 1) * side) * n +
+          Math.floor(across * side) + (tile % 2) * side
+        const alpha = stem ? 255 : albedo[4 * src + 3]
+        if (!alpha) continue
+        const dst = row * n + side + col
+        for (let c = 0; c < 3; c++) {
+          albedo[4 * dst + c] = (stem && bark ? bark[c] : albedo[4 * src + c]) * shade
+          orm[4 * dst + c] = stem && bark ? [230, 190, 0][c] : orm[4 * src + c]
+        }
+        albedo[4 * dst + 3] = alpha
+        height[dst] = stem ? 0.04 : height[src] * length
+      }
+    }
+  }
+}
+
+// Tile 0 remains the source blade. The upper row stays available to flowers
+// and fruit, so all three surfaces still fit in the same material.
+export function paintBranchCard(p, profile, buffers, flowering) {
+  const rand = random(p.seed + 73129)
+  const gum = gumSprayScale(p, profile)
+  const needles = profile.branchlet || profile.spruce || profile.pine
+  const width = needles ? 0.42 : Math.min(0.65, (profile.width ?? 0.36) * (gum ? 1.55 : 1))
+  const count = p.cardLeaves
+  const length = Math.min(0.36, (gum || needles ? 1.43 : 0.93) / Math.sqrt(count)) * (width < 0.18 ? 1.12 : 1)
+  const bark = [1, 3, 5].map((i) => parseInt(p.youngBark.slice(i, i + 2), 16))
+  const stamp = sprayStamp(buffers, width, length, rand, bark)
+  const tip = 0.98 - length
+  const lean = (rand() - 0.5) * 0.12
+  const forks = Math.min(10, Math.ceil((count - 1) / (gum ? 2 : 3)))
+  const leaves = []
+  stamp(0, 0, lean, tip, true)
+  for (let i = 0; i < forks; i++) {
+    const sign = i % 2 ? 1 : -1
+    const t = 0.1 + 0.78 * (i + rand() * 0.5) / forks
+    const x = lean * t, y = tip * t
+    const dx = sign * (0.21 - 0.13 * t) * (0.78 + rand() * 0.28) * (gum || needles ? 0.75 : 1)
+    const dy = Math.min(0.18, (tip - y) * 0.76)
+    stamp(x, y, dx, dy, true)
+    const sites = Math.ceil((count - 1 - i) / forks)
+    for (let k = 0; k < sites; k++) {
+      const a = (k + 1) / sites
+      const angle = sign * ((k % 2 ? 0.06 : 0.91) + 0.52 * (rand() - 0.5))
+      const base = x + dx * a, start = y + dy * a
+      const size = Math.min(length * (0.78 + rand() * 0.3), 0.98 - start,
+        (sprayWidth - Math.abs(base) - 0.01) / Math.hypot(Math.sin(angle), width))
+      leaves.push([base, start, size * Math.sin(angle), size * Math.cos(angle)])
+    }
+  }
+  // Some source tiles leave a gutter below the petiole.
+  for (const [x, y, dx, dy] of leaves) stamp(x, y, dx * 0.19, dy * 0.19, true)
+  for (const blade of leaves) stamp(...blade)
+  stamp(lean, tip, -lean, length)
+  if (flowering) {
+    const fraction = p.organ !== 'native' ? p.organDensity : p.season
+      ? 0.45 * Math.max(p.season.flowerOpen, p.season.seedFrac)
+      : profile.bloom ?? 0.14
+    const scale = p.organ === 'native' ? 0.7 : Math.min(1, p.organSize * 0.7)
+    for (const [x, y, dx, dy] of leaves)
+      if (rand() < fraction) stamp(x, y, dx * scale, dy * scale, false, 2 + (rand() < 0.5 ? 0 : 1))
   }
 }

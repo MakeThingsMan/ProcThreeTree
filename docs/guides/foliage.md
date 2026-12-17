@@ -1,5 +1,15 @@
 # Leaf shapes and botanical references
 
+## Branch cards
+
+In **Mesh → Foliage → Branch cards**, select **Single** to replace the final twig and its leaves with one folded, cutout surface. **Crossed** adds a second surface at right angles for silhouettes seen from the side. **Leaves per card** changes the procedural texture, not the number of surfaces. Conifers group needle sprays rather than individual needles.
+
+For example, `createTree({ species: 'English Oak', branchCards: 'single', cardLeaves: 17 })` uses the tree's own foliage and young bark colours. The cards share the leaf material and export with the mesh. Reduced mesh levels simplify the fold. Leaf transforms identify each surface as a `shoot`, not each painted leaf.
+
+The option applies to the entire recipe, including Close-up. Leave it **Off** for individual foliage or detailed flower geometry. Bare trees retain their twigs, and hand-drawn branches retain their support wood. Plants without branching shoots, such as palms, have no card control.
+
+## Reference galleries
+
 The [evergreen comparison gallery](../library/evergreen-comparisons.md) shows 23 revised trees. Switch to Close-up to inspect the scale pairs on Italian Cypress and Monterey Cypress, the lateral needles on Siberian Fir and the flat sprays of English Yew. Balanced uses a projection of the same shoot. The galleries below the Monterey Cypress sample are historical examples.
 
 The [broadleaf gallery](../library/broadleaf-comparisons.md) compares the crowns, bark and leaves of 78 trees and four shrubs. The first foliage tile is shown at its model proportions.

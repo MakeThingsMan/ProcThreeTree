@@ -8,7 +8,7 @@ import { conditionMaterial } from './conditions.js'
 import { isRock } from './rocks/catalog.js'
 import { growthParameters } from './growth.js'
 import * as T from 'three'
-import { meshAtlas } from './plants/catalog.js'
+import { meshAtlas, usesBranchCards } from './plants/catalog.js'
 import { createSpeciesPicker } from './catalog.js'
 import { applyBarkShader } from './bark-shader.js'
 import { grow } from './grow.js'
@@ -120,6 +120,7 @@ export class ThreeJSTreeGen extends T.Group {
           ...(Boolean(spec.epiphytes) !== Boolean(this.recipe.epiphytes) ? ['epiphytes'] : []),
           ...(meshAtlas(spec) !== meshAtlas(this.recipe) ? ['detail'] : []),
           ...leafMapKeys,
+          ...(usesBranchCards(spec) ? ['detail', 'youngBark', 'organDensity', 'organSize'] : []),
           'prairieMesh',
           ...barkMapKeys,
           'seed',

@@ -159,7 +159,9 @@ export const isPatchMesh = (p) =>
   (p.detail === 'closeup' || (!!p.phenology && !countryDraw[p.species])) &&
   (p.prairieMesh || hasPatchMesh(p.species))
 export const isTreeMesh = (p) =>
-  !p.asset && p.detail === 'closeup' && (!plantKind[p.species] || Object.hasOwn(woodyShrubs, p.species))
+  !p.asset && p.detail === 'closeup' && !usesBranchCards(p) &&
+  (!plantKind[p.species] || Object.hasOwn(woodyShrubs, p.species))
+export const usesBranchCards = (p) => p.branchCards === 'single' || p.branchCards === 'crossed'
 export const meshAtlas = (p) => isPatchMesh(p) || isTreeMesh(p)
 export const fruitShape = (s) => s === 'apple' || s === 'citrus'
 export const floweringShape = (s) =>

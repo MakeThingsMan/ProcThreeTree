@@ -2,6 +2,7 @@ import { Color, Vector3 } from 'three'
 import { branchletShoot } from './branchlet.js'
 import { spruceShoot } from './spruce.js'
 import { pineShoot } from './pine.js'
+import { usesBranchCards } from './plants/catalog.js'
 
 const { min, max } = Math
 const point = (a, axis, distance) => a.clone().addScaledVector(axis, distance)
@@ -111,6 +112,8 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
           ? 0.00148
           : 0.0025
   const side = n / 2
+  // Needles are sampled a second time when packed into a branch card.
+  const minWidth = usesBranchCards(p) ? max(1.5, side * 0.007) : 0.78
   const z = new Float32Array(side * side)
   const wood = [0.46, 0.3, 0.18]
   for (let tile = 0; tile < tiles; tile++) {
@@ -141,7 +144,7 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
       const dx = (b.x - a.x) * sx,
         dy = (b.y - a.y) * sy
       const inv = 1 / max(0.00001, dx * dx + dy * dy)
-      const size = max(stem ? 1.26 : 0.78, radius * sy, side * (stem ? 0.0037 : strokeWidth))
+      const size = max(stem ? 1.26 : minWidth, radius * sy, side * (stem ? 0.0037 : strokeWidth))
       const loX = max(1, Math.ceil(x0 + min(0, dx) - size)),
         hiX = min(side - 2, Math.floor(x0 + max(0, dx) + size))
       const loY = max(1, Math.ceil(y0 + min(0, dy) - size)),
