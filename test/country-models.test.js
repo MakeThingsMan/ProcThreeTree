@@ -43,6 +43,15 @@ test('orchard LODs preserve both the leaf grid and the seasonal clusters', () =>
       assert.ok(uv.count > 4 * lod.stats.leaves)
       assert.equal(uv.getX(uv.count - 1), .25)
       assert.equal(uv.getY(uv.count - 1), .25)
+      const { mounts } = tree.children[1].geometry.userData.seasonalClusters
+      const { lodGrids } = tree.children[0].geometry
+      const retained = mounts.filter(({ branch }) => lodGrids[branch * 3 + 2] < 3)
+      assert.ok(retained.length > 0 && retained.length < mounts.length)
+      // Each retained stalk starts at the original tip; no other stalks survive.
+      const source = tree.children[1].geometry.attributes.position
+      const starts = new Set(position.array.subarray(12 * lod.stats.leaves))
+      for (const mount of mounts)
+        assert.equal(starts.has(source.getX(mount.start)), retained.includes(mount))
       lod.dispose()
       tree.dispose()
     }

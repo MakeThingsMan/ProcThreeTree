@@ -111,6 +111,7 @@ function grids(tree, factor, emit, emitLeaf) {
   const supports = emit && crown.userData?.epiphytes ? [] : null
   const step = Math.sqrt(factor)
   const distant = factor < 0.03
+  const keepBranch = (index) => !distant || wood[index * 3 + 2] < 3 || hosts.has(index)
   // Two segments turn the crooked Polylepis forks into straight poles.
   const forkRows = tree.recipe.species?.startsWith('Polylepis') ? 6 : distant ? 2 : 3
   const minRows = [distant ? 5 : 9, forkRows]
@@ -130,7 +131,7 @@ function grids(tree, factor, emit, emitLeaf) {
       tipFace = woodGeometry.attributes.position.count - tipSources.length + tipCursor
       tipCursor += cols + 1
     }
-    if (!distant || level < 3 || host) {
+    if (keepBranch(i / 3)) {
       // The six rock charts share edges even where a row meets a column.
       const stone = tree.recipe.asset === 'rock'
       let h = Math.min(rows, Math.max(stone ? 2 : (minRows[level] ?? 1), Math.round(rows * step)))
@@ -242,7 +243,13 @@ function grids(tree, factor, emit, emitLeaf) {
     }
   }
   const clusters = crown.userData?.seasonalClusters
-  if (clusters) patchesAt(clusters.first, 0, clusters.grids.length, null, false, clusters.grids)
+  if (clusters) {
+    const { mounts, grids } = clusters
+    for (const [i, site] of mounts.entries()) {
+      if (keepBranch(site.branch))
+        patchesAt(site.start, site.gridStart, mounts[i + 1]?.gridStart ?? grids.length, null, false, grids)
+    }
+  }
   // Move each entire plant with its support when a branch loses bends.
   for (const site of crown.userData?.epiphytes ?? []) {
     const sampled = supports?.[site.branch],

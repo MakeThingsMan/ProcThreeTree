@@ -14,7 +14,7 @@ export function seasonalClusters(batch, p, tips) {
   const n = Math.min(tips.length, spike ? 48 : 160)
   for (let i = 0; i < n; i++) {
     const { base, branch } = tips[Math.floor(i * tips.length / n)]
-    mounts.push({ branch, start: batch.count })
+    mounts.push({ branch, start: batch.count, gridStart: grids.length })
     // Witch-hazel can carry last year's capsules beside new ribbons.
     const bloom = s.flowerOpen && (!s.seedFrac || i % 4 !== 0)
     const colour = new Color(bloom ? (id === 1527 ? '#eeeae0' : s.flower) : s.fruit)
