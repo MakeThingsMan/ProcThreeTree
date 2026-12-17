@@ -337,7 +337,7 @@ function draw(p, s, batch, rng) {
             .0006 * sign, leaf, { shape: .2, rows: 3, cols: 2 })
       }
       last = node
-      if (woody && t < .16) continue
+      if (woody && (t < .16 || p.season?.resting)) continue
       const scale = (1 - .31 * t ** 5) * vary()
       foliage(node, a, scale)
       if (opposite) foliage(node, a + PI, scale)

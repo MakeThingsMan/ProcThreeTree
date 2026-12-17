@@ -90,10 +90,10 @@ const windows = {
   1732: [182, 273], 1733: [121, 212], 1734: [152, 304], 1735: [152, 212], 1736: [152, 243],
 }
 const orchardBloom = { 1702: '#c9d59b', 1704: '#ffdfeb', 1720: '#fffaf0' }
-export const farmCalendar = Object.fromEntries(wildlifeFarm.map(({ id, name, recipe, type, crown }) => {
+export const farmCalendar = Object.fromEntries(wildlifeFarm.map(({ id, name, recipe, type, crown, traits }) => {
   const [start, end, fruit, until, colour] = windows[id]
   const bulb = [1538, 1555, 1574, 1677, 1706].includes(id)
-  const woody = type === 'Shrub' || crown
+  const woody = type === 'Shrub' || crown || traits.split(' ').includes('woody')
   const emerge = woody ? 68 : Math.max(1, start - 70)
   const senesce = bulb ? end + 54 : Math.max(321, end + 7)
   const winter = id === 1680 ? 'woody-evergreen' : woody ? 'woody-deciduous' :

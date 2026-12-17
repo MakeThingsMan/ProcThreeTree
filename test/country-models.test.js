@@ -66,6 +66,21 @@ test('sparse marjoram keeps its stem count from buds through flowering', () => {
   assert.ok(patch(155, 'sparse') < patch(155, 'natural'))
 })
 
+test('deciduous climbers retain bare stems over winter, unlike annual sweet peas', () => {
+  for (const species of ['Wild Honeysuckle', "Hardy Kiwi 'Issai'", "Old Man's Beard", "Sweet Pea 'Cathy'"]) {
+    const [winter, summer] = [12, 190].map((day) =>
+      grow({ species, detail: 'closeup', phenology: { day } }).foliage)
+    winter.computeBoundingBox()
+    summer.computeBoundingBox()
+    const ratio = winter.boundingBox.max.y / summer.boundingBox.max.y
+    if (species.startsWith('Sweet Pea')) assert.ok(ratio < .1)
+    else {
+      assert.ok(ratio > .75, species)
+      assert.ok(winter.index.count < summer.index.count, species)
+    }
+  }
+})
+
 test('sea buckthorn carries small spring blooms, then leaves alone, then fruit clusters', () => {
   const [spring, summer, autumn] = [105, 160, 270].map((day) => {
     const { foliage, leaves } = grow({ species: 'Sea Buckthorn', phenology: { day } })
