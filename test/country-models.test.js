@@ -33,6 +33,22 @@ test('quince adds distinct blossom and fruit geometry to its summer canopy', () 
   assert.notEqual(bloom, harvest)
 })
 
+test('orchard LODs preserve both the leaf grid and the seasonal clusters', () => {
+  for (const detail of ['balanced', 'closeup']) {
+    for (const day of [136, 262]) {
+      const tree = createTree({ species: "Quince 'Vranja'", detail, resolution: 128, phenology: { day } })
+      const lod = createMeshLOD(tree, .028)
+      const { uv, position } = lod.children[1].geometry.attributes
+      assert.ok(position.array.every(Number.isFinite))
+      assert.ok(uv.count > 4 * lod.stats.leaves)
+      assert.equal(uv.getX(uv.count - 1), .25)
+      assert.equal(uv.getY(uv.count - 1), .25)
+      lod.dispose()
+      tree.dispose()
+    }
+  }
+})
+
 test('ripe skirret replaces open florets in both geometry and cutouts', () => {
   const [flower, seed] = ['natural', 'ripe'].map((variant) =>
     createTree({ species: 'Skirret', variant, detail: 'closeup', resolution: 128 }),

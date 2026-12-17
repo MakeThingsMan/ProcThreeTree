@@ -5,14 +5,16 @@ import { surfaces } from './surfaces.js'
 // subset without consuming either the wood or foliage random stream.
 export function seasonalClusters(batch, p, tips) {
   const s = p.season, id = s.woodyId
-  const { tube, bead, blade } = surfaces(batch, { height: 1 })
+  const grids = [], mounts = []
+  const { tube, bead, blade } = surfaces(batch, { height: 1 }, grids)
   const first = batch.count
   const up = new Vector3(0, 1, 0), twig = new Color('#75422a')
   const scale = Math.min(.26, p.height * .064)
   const spike = id === 1461
   const n = Math.min(tips.length, spike ? 48 : 160)
   for (let i = 0; i < n; i++) {
-    const base = tips[Math.floor(i * tips.length / n)]
+    const { base, branch } = tips[Math.floor(i * tips.length / n)]
+    mounts.push({ branch, start: batch.count })
     // Witch-hazel can carry last year's capsules beside new ribbons.
     const bloom = s.flowerOpen && (!s.seedFrac || i % 4 !== 0)
     const colour = new Color(bloom ? (id === 1527 ? '#eeeae0' : s.flower) : s.fruit)
@@ -66,4 +68,5 @@ export function seasonalClusters(batch, p, tips) {
     }
   }
   batch.uv.fill(.25, first * 2, batch.count * 2)
+  return { first, grids, mounts }
 }

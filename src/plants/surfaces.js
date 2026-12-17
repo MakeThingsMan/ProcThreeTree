@@ -13,7 +13,7 @@ export function frame(axis) {
   return (a) => u.clone().multiplyScalar(cos(a)).addScaledVector(v, sin(a))
 }
 
-export function surfaces(batch, p) {
+export function surfaces(batch, p, grids) {
   function vertex(pos, panel, u, v, c) {
     if (!panel && nativeLeaf(p)?.herb) v *= 0.025
     batch.vertex(
@@ -28,6 +28,7 @@ export function surfaces(batch, p) {
     batch.quad(i - w - 2, i - w - 1, i, i - 1)
   }
   function tube(from, to, radius, tip, colour, sides = 6) {
+    grids?.push(1, sides, 8192)
     const normal = to.clone().sub(from).normalize(),
       dir = frame(normal)
     for (let j = 0; j <= 1; j++)
@@ -38,6 +39,7 @@ export function surfaces(batch, p) {
       }
   }
   function bead(center, axis, width, height, colour, sides = 7, rows = 4, fruit) {
+    grids?.push(rows, sides, 8192)
     const dir = frame(axis)
     for (let j = 0; j <= rows; j++) {
       const a = PI * ((j + 0.016) / (rows + 0.032) - 0.5)
@@ -94,6 +96,7 @@ export function surfaces(batch, p) {
       tipColour = null,
     } = {},
   ) {
+    grids?.push(rows, cols, 0)
     const across = dir.clone().cross(axis).normalize()
     for (let j = 0; j <= rows; j++) {
       const t = j / rows

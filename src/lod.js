@@ -167,8 +167,7 @@ function grids(tree, factor, emit, emitLeaf) {
   vertices = triangles = 0
   const total =
     isPatchMesh(tree.recipe) && tree.stats.leaves ? cardLayouts[tree.recipe.planes] : tree.stats.leaves
-  function patchesAt(offset, first, end, translation, host) {
-    const patches = crown.lodGrids
+  function patchesAt(offset, first, end, translation, host, patches = crown.lodGrids) {
     // Thin small details at mobile distances. Closed stems still need three sides,
     // and an arched blade or sphere needs a middle row to retain its silhouette.
     const sampling = factor < 0.009 ? 0.48 : factor < 0.065 ? 0.7 : 1
@@ -242,6 +241,8 @@ function grids(tree, factor, emit, emitLeaf) {
       }
     }
   }
+  const clusters = crown.userData?.seasonalClusters
+  if (clusters) patchesAt(clusters.first, 0, clusters.grids.length, null, false, clusters.grids)
   // Move each entire plant with its support when a branch loses bends.
   for (const site of crown.userData?.epiphytes ?? []) {
     const sampled = supports?.[site.branch],

@@ -674,7 +674,8 @@ function growBase(recipe) {
       })
     }
     if (join) fitJunction(join, start, sides, points, tileHeight, joints)
-    if (cropTips && level >= 1 && axisPoints.at(-1).y > p.height * .34) cropTips.push(axisPoints.at(-1))
+    if (cropTips && level >= 1 && axisPoints.at(-1).y > p.height * .34)
+      cropTips.push({ base: axisPoints.at(-1), branch: id })
     return axisPoints
   }
   const bristle = p.species === 'Great Basin Bristlecone Pine',
@@ -2831,7 +2832,7 @@ function growBase(recipe) {
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
   const attached = p.epiphytes ? attachPlants(p, trunkMesh, foliage, Batch, rootForks) : null
   // Detail replacement assumes a uniform triangle count per leaf. Append solids last.
-  if (cropTips) seasonalClusters(foliage, p, cropTips)
+  const clusters = cropTips?.length && seasonalClusters(foliage, p, cropTips)
   const crown = foliage.geometry()
   if (cymes) {
     crown.userData.fruitClusters = cymes.length
@@ -2841,6 +2842,11 @@ function growBase(recipe) {
   crown.rigLinks = Float32Array.from(blades)
   if (regions.length) crown.rigDetails = Uint32Array.from(regions)
   if (detailData || cardFocus) crown.userData = detailData ?? cardFocus
+  if (clusters) {
+    crown.userData.bladeStride = bladeStride / 3
+    crown.userData.hostVertices = clusters.first
+    crown.userData.seasonalClusters = clusters
+  }
   if (attached) {
     crown.userData.bladeStride = bladeStride / 3
     crown.userData.hostVertices = attached.base
