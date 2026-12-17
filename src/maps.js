@@ -182,7 +182,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const organTint = extra ? new T.Color(p.organColour).convertLinearToSRGB().toArray() : null
   const gumFlowers = gumBlossom(p)
   const rng = random(p.seed)
-  const tip = new T.Color(p.tips).convertLinearToSRGB().toArray()
+  const cluster = mixed && !extra && usesBranchCards(p) && p.season?.woodyId
+  const accent = cluster ? (p.season.flowerOpen ? p.season.flower : p.season.fruit) : p.tips
+  const tip = new T.Color(accent).convertLinearToSRGB().toArray()
   const conifer = profile.spruce || profile.pine || profile.branchlet
   if (conifer) {
     paintConifer(p, profile, tint, tip, { albedo, orm, height, n }, mixed ? 2 : isTreeMesh(p) ? 3 : 4)
