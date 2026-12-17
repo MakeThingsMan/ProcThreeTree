@@ -5,6 +5,7 @@ import {
   assetCatalog,
   createTree,
   createMeshLOD,
+  findAssets,
   grow,
   nativeCountries,
   planForest,
@@ -14,6 +15,23 @@ import {
 import { countryPlants } from '../src/plants/countries/index.js'
 import { specimenDetail } from '../editor/detail.js'
 import { collections, countryPalettes } from '../editor/catalog.js'
+
+test('farm searches preserve recipe names when taxonomic names change', () => {
+  for (const search of ['Scorzonera', 'Scorzonera hispanica', 'Pseudopodospermum hispanicum']) {
+    assert.ok(findAssets({ search }).includes(assetCatalog[1690]), search)
+  }
+  assert.equal(assetCatalog[1690].name, 'Scorzonera')
+})
+
+test('quince adds distinct blossom and fruit geometry to its summer canopy', () => {
+  const [winter, bloom, summer, harvest] = [10, 136, 190, 262].map((day) => {
+    const { foliage } = grow({ species: "Quince 'Vranja'", phenology: { day } })
+    return foliage.index.count
+  })
+  assert.equal(winter, 0)
+  assert.ok(summer > 0 && bloom > summer && harvest > summer)
+  assert.notEqual(bloom, harvest)
+})
 
 test('ripe skirret replaces open florets in both geometry and cutouts', () => {
   const [flower, seed] = ['natural', 'ripe'].map((variant) =>
@@ -85,7 +103,7 @@ test('new country collections append unique presets and retain the original 993 
   for (const [key, group] of Object.entries(countryPalettes)) {
     const species = Object.keys(collections[key])
     assert.deepEqual(species, group.names)
-    const plan = planForest({}, { species, speciesLimit: species.length, count: 36, seed: 273 })
+    const plan = planForest({}, { species, speciesLimit: species.length, count: Math.max(36, species.length), seed: 273 })
     assert.deepEqual(new Set(plan.models.map((m) => m.species)), new Set(species))
     seen.push(...species)
   }

@@ -24,9 +24,9 @@ test('crops have four disjoint collections and edible is independent of type', (
     names,
   )
   const foods = findAssets('edible').map((s) => s.name)
-  for (const name of [...names, 'Apple Tree', 'Highbush Blueberry', 'Lingonberry'])
+  for (const name of [...names.filter((n) => n !== 'Fibre Flax'), 'Apple Tree', 'Highbush Blueberry', 'Lingonberry'])
     assert.ok(foods.includes(name))
-  for (const name of ['Mountain Snowberry', 'English Oak', 'River Basalt'])
+  for (const name of ['Fibre Flax', 'Mountain Snowberry', 'English Oak', 'River Basalt'])
     assert.ok(!foods.includes(name))
   const query = { kind: 'crop', tags: ['grain', 'edible'], variant: 'ripe' }
   assert.equal(findSpecies(query).length, 8)

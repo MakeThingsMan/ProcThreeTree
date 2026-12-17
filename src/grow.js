@@ -1,7 +1,6 @@
 import { shadeGeometry } from './shader/bake.js'
 import { seasonalClusters } from './plants/seasonal-clusters.js'
 import { surfaces } from './plants/surfaces.js'
-import { michiganCover } from './plants/michigan.js'
 import { nativeLeaf } from './plants/native-leaves.js'
 import { peelBark } from './peeling.js'
 import { leafRecorder } from './leaf-transforms.js'
@@ -34,7 +33,7 @@ import { seasonalRecipe } from './phenology.js'
 import { autumnLeaves } from './autumn.js'
 import { growFlowers } from './plants/flowers.js'
 import { growCards, emptyBark } from './plants/cards.js'
-import { plantKind, shrubs, isCard, isPatchMesh, isTreeMesh, usesBranchCards } from './plants/catalog.js'
+import { cover, plantKind, shrubs, isCard, isPatchMesh, isTreeMesh, usesBranchCards } from './plants/catalog.js'
 import { cane } from './plants/woody-shoots.js'
 import { woodyLeaves } from './plants/woody.js'
 import { shrubStem } from './plants/shrub.js'
@@ -185,11 +184,13 @@ function growBase(recipe) {
     return { wood: emptyBark(new Batch(1)), ...growNature(recipe, new Batch(8192), random(recipe.seed)) }
   if (recipe.asset === 'rock')
     return { wood: rockGeometry(recipe), foliage: new Batch(1).geometry(), leaves: 0 }
-  if (isPatchMesh(recipe))
+  if (isPatchMesh(recipe)) {
+    const draw = cover[recipe.species]?.tuft ? growFlowers : patchGrowers[plantKind[recipe.species]]
     return {
       wood: emptyBark(new Batch(1)),
-      ...(michiganCover[recipe.species]?.tuft ? growFlowers : patchGrowers[plantKind[recipe.species]])(recipe, new Batch(8192), random(recipe.seed)),
+      ...draw(recipe, new Batch(8192), random(recipe.seed)),
     }
+  }
   if (isCard(recipe.species)) return cardGeometry(recipe)
   const p = specimen(growthParameters(recipe))
   const drawnTrunk = p.branchSketch?.trunk

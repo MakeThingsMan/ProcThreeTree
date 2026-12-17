@@ -4,7 +4,7 @@ import { createReadStream, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
 import { speciesCatalog } from '../src/catalog.js'
-import { countryPlans } from '../src/plants/countries.js'
+import { countryPlans, farmTaxa } from '../src/plants/countries.js'
 
 const folder = process.argv[2]
 if (!folder) throw Error('Pass the extracted WCVP v16 folder as the first argument.')
@@ -36,6 +36,9 @@ const country = new Map(Object.entries(areas).flatMap(([k, s]) => s.split(' ').m
 // Acer floridanum (Chapm.) Pax and the homonym of Prunus dulcis resolving to
 // sweet cherry are deliberately excluded. Do not infer a species from a section.
 const synonyms = {
+  ...farmTaxa,
+  'Hepatica acutiloba': 'Hepatica americana var. acuta',
+  'Coreopsis tripteris': 'Anacis tripteris',
   'Coreopsis palmata': 'Anacis palmata',
   'Picea glauca': 'Picea laxa',
   'Morella pensylvanica': 'Myrica pensylvanica',
@@ -67,7 +70,8 @@ const accepted = new Map(),
 for await (const line of lines('names')) {
   const v = line.split('|'),
     n = v[21]
-  if (v[2] !== 'Species' || v[5] || v[7]) continue
+  if (v[5] || v[7]) continue
+  if (v[2] !== 'Species' && !(wanted.has(n) && ['Subspecies', 'Variety'].includes(v[2]))) continue
   if (v[3] === 'Synonym' && synonyms[n]) redirects.set(n, v[23])
   if (v[3] !== 'Accepted' || !wanted.has(n)) continue
   if (accepted.has(n)) throw Error('Ambiguous accepted name ' + n)

@@ -151,7 +151,13 @@ export function seasonalRecipe(p) {
   const { hex, mix: amount } = s.foliageColour
   const farm = farmCalendar[calendarId]
   if (farm) {
-    if (farm.fruitColour) {
+    if (farm.type === 'Tree') {
+      s.woodyId = calendarId
+      s.fruit = mix('#8eab44', farm.fruitColour, ramp(s.day, farm.seed_start, farm.seed_start + 25))
+      q.density *= s.leafFrac
+      q.leafSize *= .26 + .74 * s.leafFrac
+      q.leaf = mix(p.leaf, hex, amount)
+    } else if (farm.type === 'Shrub') {
       q.leaf = mix(p.leaf, hex, amount)
       q.density *= Math.max(s.leafFrac, s.seedFrac)
       q.farmFruit = s.seedFrac ? farm.fruit : false
