@@ -94,9 +94,10 @@ function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark) {
 export function paintBranchCard(p, profile, buffers, flowering) {
   const rand = random(p.seed + 73129)
   const gum = gumSprayScale(p, profile)
-  const width = Math.min(0.65, (profile.width ?? 0.36) * (gum ? 1.55 : 1))
+  const needles = profile.branchlet || profile.spruce || profile.pine
+  const width = needles ? 0.42 : Math.min(0.65, (profile.width ?? 0.36) * (gum ? 1.55 : 1))
   const count = p.cardLeaves
-  const length = Math.min(0.36, (gum ? 1.43 : 0.93) / Math.sqrt(count)) * (width < 0.18 ? 1.12 : 1)
+  const length = Math.min(0.36, (gum || needles ? 1.43 : 0.93) / Math.sqrt(count)) * (width < 0.18 ? 1.12 : 1)
   const bark = [1, 3, 5].map((i) => parseInt(p.youngBark.slice(i, i + 2), 16))
   const stamp = sprayStamp(buffers, width, length, rand, bark)
   const tip = 0.98 - length
@@ -108,7 +109,7 @@ export function paintBranchCard(p, profile, buffers, flowering) {
     const sign = i % 2 ? 1 : -1
     const t = 0.1 + 0.78 * (i + rand() * 0.5) / forks
     const x = lean * t, y = tip * t
-    const dx = sign * (0.21 - 0.13 * t) * (0.78 + rand() * 0.28) * (gum ? 0.75 : 1)
+    const dx = sign * (0.21 - 0.13 * t) * (0.78 + rand() * 0.28) * (gum || needles ? 0.75 : 1)
     const dy = Math.min(0.18, (tip - y) * 0.76)
     stamp(x, y, dx, dy, true)
     const sites = Math.ceil((count - 1 - i) / forks)
