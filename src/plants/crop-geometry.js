@@ -693,6 +693,8 @@ function draw(brush, p, s, rng) {
   return count
 }
 
+const cropHeightScale = (p) => p.variant === 'young' ? 0.69 : 1
+
 export function growCrop(p, batch, rng) {
   if (countryDraw[p.species]) return growFlowers(p, batch, rng)
   const s = cropCover[p.species]
@@ -701,7 +703,7 @@ export function growCrop(p, batch, rng) {
   const position = foliage.attributes.position
   const width = p.spread / s.spread
   for (let i = 0; i < position.count; i++) {
-    const y = position.getY(i) * (p.variant === 'young' ? 0.69 : 1)
+    const y = position.getY(i) * cropHeightScale(p)
     position.setXYZ(i, position.getX(i) * width + p.lean * y, y, position.getZ(i) * width)
   }
   foliage.computeVertexNormals()
@@ -710,6 +712,6 @@ export function growCrop(p, batch, rng) {
 }
 
 export function paintCrop(out, p, s, rng, views) {
-  const batch = projectedAtlas(out, p, s.spread, views)
+  const batch = projectedAtlas(out, p, s.spread, views, null, cropHeightScale(p))
   draw(cropSurfaces(batch, { height: 1 }), p, s, rng)
 }
