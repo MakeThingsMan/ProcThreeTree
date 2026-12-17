@@ -14,6 +14,18 @@ import { countryPlants } from '../src/plants/countries/index.js'
 import { specimenDetail } from '../editor/detail.js'
 import { collections, countryPalettes } from '../editor/catalog.js'
 
+test('a dormant crocus stays below ground cover height when reduced to cutouts', () => {
+  const tree = createTree({ species: 'Early Crocus', detail: 'closeup', phenology: { day: 180 }, resolution: 128 })
+  const lod = createMeshLOD(tree, 0.025)
+  for (const model of [tree, lod]) {
+    const { geometry } = model.children[1]
+    geometry.computeBoundingBox()
+    assert.ok(geometry.boundingBox.max.y < tree.recipe.height * 0.03)
+  }
+  lod.dispose()
+  tree.dispose()
+})
+
 test('new country collections append unique presets and retain the original 993 thumbnail and recipe keys', () => {
   const historic = assetCatalog.slice(0, 993).map((s) => [s.id, s.name, s.botanicalName])
   assert.equal(

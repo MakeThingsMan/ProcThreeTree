@@ -6,6 +6,7 @@ import { proceduralModel, reducedLeafWriter } from './leaf-transforms.js'
 import * as T from 'three'
 import { isPatchMesh, cardLayouts } from './plants/catalog.js'
 import { cardGeometry } from './grow.js'
+import { seasonalRecipe } from './phenology.js'
 import { createImpostor, impostorSystems } from './impostor.js'
 
 // A reduced twig can lose its arch, or disappear altogether on Mobile.
@@ -344,7 +345,7 @@ export function createMeshLOD(tree, factor) {
   const bark = writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
   // Detailed petals are not a regular card grid. Reconstruct the patch
   // from its seed and use the cutouts in the same material.
-  const cards = isPatchMesh(tree.recipe) ? cardGeometry(tree.recipe) : null
+  const cards = isPatchMesh(tree.recipe) ? cardGeometry(seasonalRecipe(tree.recipe)) : null
   if (cards && tree.recipe.shader) shadeGeometry(tree.recipe.shader, cards)
   if (cards) leafWind(cards.foliage, cards.leaves, tree.recipe)
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)
