@@ -49,6 +49,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     profile = shrubs[p.species],
     kind = profile.bloom
   const fruit = p.farmFruit ?? (profile.berries ? profile : null)
+  const overlap = p.farmFruit && p.season.flowerOpen
   const pendant = kind === 'pendant'
   const u = (i + 0.45) / p.branches
   const habit = ['natural', 'sparse', 'compact', 'spreading'].includes(p.variant)
@@ -447,7 +448,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         }
         continue
       }
-      if (fruit) {
+      // Divide the two organ tiles between berries and late flowers on separate shoots.
+      if (fruit && !(overlap && (i + k + m) % 3 === 0)) {
         // Axillary whorls for beautyberries, or a single terminal corymb.
         if (m < 3 || leafRand() > 0.81 * p.density * (sparse ? 0.45 : 1)) continue
         for (let n = 0; n < fruit.nodes; n++) {
@@ -477,7 +479,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
                 light * 1.29,
                 0.415,
                 true,
-                k % 2,
+                overlap ? 0 : k % 2,
               )
           }
         }
@@ -683,7 +685,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         const side = radial(bearing + Math.PI / 2).applyAxisAngle(dir, 0.46 * j())
         const length = scale * size * (1 + 0.19 * j())
         point.addScaledVector(up, 0.08 * scale)
-        blade(point, dir, side, length, tip, light * 1.24, width, true, tile)
+        blade(point, dir, side, length, tip, light * 1.24, width, true, overlap ? 1 : tile)
       }
     }
   }

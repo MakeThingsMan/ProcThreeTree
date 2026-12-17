@@ -81,6 +81,29 @@ test('deciduous climbers retain bare stems over winter, unlike annual sweet peas
   }
 })
 
+test('Goji uses both its purple flower and red berry tiles during their overlap', () => {
+  for (const day of [190, 232, 280]) {
+    const tree = createTree({ species: 'Goji', phenology: { day }, resolution: 128 })
+    const { uv } = tree.children[1].geometry.attributes
+    const { data, width } = tree.maps.leaf.albedo.image
+    const sampled = new Set()
+    for (let i = 0; i < uv.count; i++) {
+      if (uv.getY(i) > .5) sampled.add(Math.floor(uv.getX(i) * 2))
+    }
+    assert.equal(sampled.size, 2)
+    for (const tile of sampled) {
+      let redMinusBlue = 0
+      for (let y = width / 2; y < width; y++)
+        for (let x = tile * width / 2; x < (tile + 1) * width / 2; x++) {
+          const k = 4 * (y * width + x)
+          if (data[k + 3]) redMinusBlue += data[k] - data[k + 2]
+        }
+      assert.equal(Math.sign(redMinusBlue), day === 190 || (day === 232 && tile === 1) ? -1 : 1)
+    }
+    tree.dispose()
+  }
+})
+
 test('sea buckthorn carries small spring blooms, then leaves alone, then fruit clusters', () => {
   const [spring, summer, autumn] = [105, 160, 270].map((day) => {
     const { foliage, leaves } = grow({ species: 'Sea Buckthorn', phenology: { day } })

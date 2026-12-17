@@ -165,7 +165,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
     extra = customOrgan(p)
   const shrubBloom = shrubs[p.species]?.bloom
   const funnel = shrubs[p.species]?.funnel
-  const berry = !extra && organ === 'bloom' && !!(p.farmFruit ?? shrubs[p.species]?.berries)
+  const berries = !extra && organ === 'bloom' && !!(p.farmFruit ?? shrubs[p.species]?.berries)
+  const simultaneousBloom = berries && p.farmFruit && p.season.flowerOpen
+    ? new T.Color(p.season.flower).convertLinearToSRGB().toArray() : null
   const fruit = fruitShape(organ),
     mixed = fruit || floweringShape(organ) || organ === 'cone'
   const head =
@@ -184,10 +186,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
   const rng = random(p.seed)
   const cluster = mixed && !extra && usesBranchCards(p) && p.season?.woodyId
   const accent = cluster ? (p.season.flowerOpen ? p.season.flower : p.season.fruit) : p.tips
-  const tip = new T.Color(accent).convertLinearToSRGB().toArray()
+  const tipTint = new T.Color(accent).convertLinearToSRGB().toArray()
   const conifer = profile.spruce || profile.pine || profile.branchlet
   if (conifer) {
-    paintConifer(p, profile, tint, tip, { albedo, orm, height, n }, mixed ? 2 : isTreeMesh(p) ? 3 : 4)
+    paintConifer(p, profile, tint, tipTint, { albedo, orm, height, n }, mixed ? 2 : isTreeMesh(p) ? 3 : 4)
     if (!mixed) return
   }
   for (let j = 0, i = 0; j < n; j++)
@@ -199,6 +201,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       let t = 0
       // Four independently shaped and blemished leaves share an atlas.
       const variant = floor(2 * u) + 2 * floor(2 * v)
+      const berry = berries && !(simultaneousBloom && variant === 3)
+      const tip = simultaneousBloom && variant === 3 ? simultaneousBloom : tipTint
       const mottled = noise(u, v, 25, 28),
         speck = noise(u, v, 151, 167),
         mottling = noise(u, v, 64, 51)
