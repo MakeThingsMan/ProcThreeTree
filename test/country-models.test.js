@@ -86,6 +86,11 @@ test('deciduous climbers retain bare stems over winter, unlike annual sweet peas
     else {
       assert.ok(ratio > .75, species)
       assert.ok(winter.index.count < summer.index.count, species)
+      const bare = winter.attributes.position.array
+      let matched = 0
+      for (const value of summer.attributes.position.array)
+        if (value === bare[matched]) matched++
+      assert.equal(matched, bare.length, species)
     }
   }
 })

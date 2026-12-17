@@ -1,4 +1,5 @@
 import { Color, Vector3 } from 'three'
+import { random } from '../../random.js'
 import { frame, surfaces } from '../surfaces.js'
 import { flower, plant } from './recipe.js'
 
@@ -52,7 +53,7 @@ const turn = PI * (3 - Math.sqrt(5))
 const offset = (base, dir, reach, rise = 0) =>
   base.clone().addScaledVector(dir, reach).addScaledVector(up, rise)
 
-function draw(p, s, batch, rng) {
+function draw(p, s, batch, stemRand) {
   const { tube, blade, bead } = surfaces(batch, p)
   const vetch = s.form === 'vetch', sweet = s.form === 'sweetPea'
   const pea = sweet || s.form === 'everlasting', legume = pea || vetch
@@ -61,6 +62,9 @@ function draw(p, s, batch, rng) {
   const bryony = s.form === 'bryony'
   const opposite = hop || honey || clematis
   const woody = honey || kiwi || clematis
+  const dormant = woody && p.season?.resting
+  // Seasonal organs must not advance the random stream of the permanent stems.
+  const rng = woody ? random(p.seed ^ 0x7519) : stemRand
   const stage = p.farmStage ?? p.variant
   const buds = stage === 'buds' || stage === 'young', dry = stage === 'dry'
   const fade = dry ? .87 : stage === 'faded' ? .37 : stage === 'ripe' ? .18 : 0
@@ -71,7 +75,7 @@ function draw(p, s, batch, rng) {
   const bark = woody ? new Color('#755036') : stalk
   const density = p.density * (p.variant === 'sparse' ? .5 : p.variant === 'peak' ? 1.4 : 1)
   const count = density ? Math.max(1, Math.round(s.stems * density)) : 0
-  const vary = (amount = .56) => 1 + (rng() - .5) * amount * p.variation
+  const vary = (amount = .56, sample = rng) => 1 + (sample() - .5) * amount * p.variation
   // Thicken the winding scaffold to one texel for projected cards, including close-up LODs.
   const line = batch.geometry ? 0 : 2.55 * s.spread / p.resolution
   const twig = stalk.clone().lerp(bark, woody ? .64 : 0)
@@ -305,16 +309,16 @@ function draw(p, s, batch, rng) {
     }
   }
 
-  const phase = rng() * 2 * PI
+  const phase = stemRand() * 2 * PI
   const drift = p.variant === 'windswept' ? .22 * p.spread : 0
   const nodes = legume ? 18 : woody ? 26 : 23
   const girth = woody ? .0038 : hop ? .0023 : .0015
   for (let i = 0; i < count; i++) {
-    const angle = phase + i * turn + .4 * rng()
-    const height = s.stature * (i ? .64 + .35 * rng() : 1)
-    const spread = (p.spread - drift) * (.23 + .32 * rng())
-    const twist = (hop ? 29 : honey ? 22 : kiwi ? 16 : 11) * vary()
-    const sweep = (rng() - .5) * (hop ? .56 : 1.7)
+    const angle = phase + i * turn + .4 * stemRand()
+    const height = s.stature * (i ? .64 + .35 * stemRand() : 1)
+    const spread = (p.spread - drift) * (.23 + .32 * stemRand())
+    const twist = (hop ? 29 : honey ? 22 : kiwi ? 16 : 11) * vary(.56, stemRand)
+    const sweep = (stemRand() - .5) * (hop ? .56 : 1.7)
     const stem = (t) => {
       const arch = (pea ? .38 : hop ? .065 : .16) * sin(PI * t)
       const point = offset(new Vector3(), radial(angle + sweep * t), spread * (.08 + .78 * t + arch), height * t)
@@ -324,12 +328,12 @@ function draw(p, s, batch, rng) {
     }
     let last = stem(0)
     for (let j = 1; j <= nodes; j++) {
-      const t = j === nodes ? 1 : (j + .42 * (rng() - .5)) / nodes
+      const t = j === nodes ? 1 : (j + .42 * (stemRand() - .5)) / nodes
       const node = stem(t)
       const radius = Math.max(line, girth * (1 - .78 * t))
       tube(last, node, Math.max(line, girth * (1 - .78 * (j - 1) / nodes)), radius,
         bark.clone().lerp(stalk, t * t), 6)
-      const a = angle + j * (opposite ? PI / 2 : turn) + .61 * rng()
+      const a = angle + j * (opposite ? PI / 2 : turn) + .61 * stemRand()
       if (pea) {
         const axis = node.clone().sub(last)
         for (const sign of [-1, 1])
@@ -337,19 +341,22 @@ function draw(p, s, batch, rng) {
             .0006 * sign, leaf, { shape: .2, rows: 3, cols: 2 })
       }
       last = node
-      if (woody && (t < .16 || p.season?.resting)) continue
-      const scale = (1 - .31 * t ** 5) * vary()
-      foliage(node, a, scale)
-      if (opposite) foliage(node, a + PI, scale)
+      if (woody && t < .16) continue
+      if (!dormant) {
+        const scale = (1 - .31 * t ** 5) * vary()
+        foliage(node, a, scale)
+        if (opposite) foliage(node, a + PI, scale)
+      }
       if (t < .3 || (j !== nodes && j % (woody ? 4 : 3))) continue
       const direction = j === nodes ? angle + sweep : a
       let base = node
       if (j !== nodes) {
-        const length = p.spread * (legume ? .23 : .34) * vary()
-        const elbow = offset(node, radial(direction), .52 * length, .034 * vary(1.6))
-        base = offset(elbow, radial(direction + .53), .48 * length, woody || hop ? .04 * (rng() - .58) : .027)
+        const length = p.spread * (legume ? .23 : .34) * vary(.56, stemRand)
+        const elbow = offset(node, radial(direction), .52 * length, .034 * vary(1.6, stemRand))
+        base = offset(elbow, radial(direction + .53), .48 * length, woody || hop ? .04 * (stemRand() - .58) : .027)
         branch(node, elbow, .0011)
         branch(elbow, base)
+        if (dormant) continue
         foliage(elbow, direction - 1.34, .84)
         if (opposite) foliage(elbow, direction + 1.8, .84)
         if (woody) {
@@ -357,7 +364,7 @@ function draw(p, s, batch, rng) {
           if (opposite) foliage(base, direction + 1.62, .71)
         }
       }
-      cluster(base, direction, dry || stage === 'ripe' || (stage === 'faded' && t < .8))
+      if (!dormant) cluster(base, direction, dry || stage === 'ripe' || (stage === 'faded' && t < .8))
     }
   }
   return { count, bloomFocus }
