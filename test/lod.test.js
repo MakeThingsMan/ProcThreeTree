@@ -4,6 +4,7 @@ import * as T from 'three'
 import {
   createTree,
   createMeshLOD,
+  getLeafTransforms,
   createTreeLODChain,
   planTreeLODs,
   selectTreeLOD,
@@ -66,6 +67,27 @@ test('mesh levels match planned sizes, share materials and preserve valid buffer
       }
       assert.equal(tris, level.triangles)
       reduced.dispose()
+    }
+    tree.dispose()
+  }
+})
+test('single-quad leaves keep their base centered on the recorded attachment', () => {
+  for (const species of ['European Beech', 'Andean Oak']) {
+    const tree = createTree({ species, seed: 67, branches: 6, forks: 3, resolution: 128 })
+    for (const factor of [0.12, 0.028]) {
+      const lod = createMeshLOD(tree, factor)
+      const leaves = getLeafTransforms(lod, { includeOrgans: true })
+      const grid = lod.children[1].geometry.attributes.position
+      assert.ok(leaves.length > 0)
+      assert.equal(grid.count, leaves.length * 4)
+      for (const [i, leaf] of leaves.entries()) {
+        const left = new T.Vector3().fromBufferAttribute(grid, i * 4)
+        const right = new T.Vector3().fromBufferAttribute(grid, i * 4 + 1)
+        assert.ok(Math.abs(left.distanceTo(right) - leaf.size[0]) < 1e-5)
+        const gap = left.lerp(right, 0.5).distanceTo(new T.Vector3().fromArray(leaf.position))
+        assert.ok(gap < 1e-5, `${species} ${factor}, leaf ${leaf.id} missed its base by ${gap} m`)
+      }
+      lod.dispose()
     }
     tree.dispose()
   }

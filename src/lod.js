@@ -279,6 +279,7 @@ function writer(source, counts, stone = false) {
     vertex = 0
   function write(start, rows, cols, h, w, scale, support, translation, cap, stations, tipFace) {
     const anchor = (start + 1) * 3
+    const folded = cols === 2 && w === 1 && !source.userData.coniferShoots
     for (let y = 0; y <= h; y++) {
       const sample = stations ? stations[y] : stone ? gridIndex(y, rows, h) : Math.round((y * rows) / h)
       const row = start + sample * (cols + 1)
@@ -293,7 +294,10 @@ function writer(source, counts, stone = false) {
         if (scale !== 1 || support)
           for (let k = 0; k < 3; k++) {
             const base = src[anchor + k]
-            pos[id * 3 + k] = base + (pos[id * 3 + k] - base) * scale
+            // A single quad loses the crease vertex. Center the two raised
+            // corners on that attachment while keeping their scaled span.
+            const pivot = folded && !y ? (src[anchor + k - 3] + src[anchor + k + 3]) / 2 : base
+            pos[id * 3 + k] = base + (pos[id * 3 + k] - pivot) * scale
             if (support) pos[id * 3 + k] += (support.getComponent(k) - base) * (1 - (0.35 * y) / h)
           }
         if (x && y) {
