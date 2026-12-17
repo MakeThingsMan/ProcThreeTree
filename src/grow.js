@@ -34,7 +34,7 @@ import { seasonalRecipe } from './phenology.js'
 import { autumnLeaves } from './autumn.js'
 import { growFlowers } from './plants/flowers.js'
 import { growCards, emptyBark } from './plants/cards.js'
-import { plantKind, shrubs, isCard, isPatchMesh, isTreeMesh } from './plants/catalog.js'
+import { plantKind, shrubs, isCard, isPatchMesh, isTreeMesh, usesBranchCards } from './plants/catalog.js'
 import { cane } from './plants/woody-shoots.js'
 import { woodyLeaves } from './plants/woody.js'
 import { shrubStem } from './plants/shrub.js'
@@ -195,6 +195,7 @@ function growBase(recipe) {
   const drawnTrunk = p.branchSketch?.trunk
   if (drawnTrunk) p.radius *= drawnTrunk.width
   const sketchAxes = p.branchSketch ? [] : null
+  const cards = usesBranchCards(p) && p.density > 0 && p.season?.leafFrac !== 0
   const form = p.habit === 'pollarded' ? null : australianCrowns[p.species]
   const gumCrown = !drawnTrunk && !!form?.adultLength
   const gumRadius = (radius, t, level, endRatio = 0) => {
@@ -291,6 +292,8 @@ function growBase(recipe) {
     guide,
     landing,
   ) {
+    const terminal = level === 'terminal'
+    if (terminal) level = 3
     const curve = p.curveRes ?? 1,
       ring = p.ringRes ?? 1
     sides = max(3, Math.round(sides * ring))
@@ -352,6 +355,9 @@ function growBase(recipe) {
       points.push(pt)
     }
     if (root) return root(points)
+    // Grow the original centreline (and advance its RNG), but not the tube.
+    // Drawn strokes can address these grids, so keep their supports intact.
+    if (terminal && cards && !sketchAxes) return points
     // Smooth the control polygon without moving either attachment.
     // pathSmooth 0 keeps the raw crooks; 1 matches the previous Laplacian.
     if (!guide && level < 3 && pathSmooth > 0) {
@@ -1195,7 +1201,8 @@ function growBase(recipe) {
   const turn = autumnLeaves(p, surfaceNoise.noise, organAtlas && !extra)
   const organRand = random(p.seed + 4127)
   const gumFlowers = reproductive && p.organDensity > 0 && gumBlossom(p)
-  const sprayScale = gumSprayScale(p, profile)
+  const gumScale = gumSprayScale(p, profile)
+  const sprayScale = !cards && gumScale
   const sprayRand = sprayScale && random(p.seed + 93133)
   const sprayFraction = min(0.65, h / 45)
   const cymes = p.species === 'Pagoda Dogwood' && p.season?.seedFrac ? [] : null
@@ -1262,7 +1269,6 @@ function growBase(recipe) {
       color[c] = organAtlas
         ? shade * (1 + (ratio - 0.3) * 0.45)
         : min(4.2, color[c] / max(0.012, leafColor[c] * 0.7 + tipColor[c] * 0.3)) * shade
-    const b = foliage.count
     const roll = rand()
     const curl = (roll * 2 - 1) * 0.12 + 0.085
     let variant =
@@ -1312,6 +1318,7 @@ function growBase(recipe) {
         w = sprayWidth
       }
     }
+    if (cards && variant === 1) variant = 0
     const organTile = variant >= 2 && organAtlas && p.organ === 'native'
     if (turn && !blossom && !organTile) turn(base, roll, color, shade)
     placements.add(
@@ -1323,6 +1330,10 @@ function growBase(recipe) {
       blossom || organTile ? 'organ' : twig || sprayCard ? 'shoot' : 'leaf',
     )
 
+    bladeGrid(base, dir, side, size, w, variant, twig, blossom, curl)
+  }
+  function bladeGrid(base, dir, side, size, w, variant, twig, blossom, curl) {
+    const b = foliage.count, n = smoothNormal
     // The crease, rachis and leaf tip remain connected to the supporting twig.
     for (let row = 0; row < rows; row++)
       for (let x = -1; x <= 1; x++) {
@@ -1367,9 +1378,35 @@ function growBase(recipe) {
     }
     leaves++
   }
+  function branchCard(line, tint, multiplier = 1) {
+    const base = line[0]
+    const dir = line.at(-1).clone().sub(base)
+    const length = dir.length()
+    const density = p.density * multiplier * response.spacing / p.leafSpacing
+    const roll = leafRand(), shade = tint * (0.91 + leafRand() * 0.25)
+    if (!length || leafRand() >= density) return
+    dir.divideScalar(length)
+    const side = dir.clone().cross(Math.abs(dir.y) > 0.95 ? forward : up).normalize()
+    side.applyAxisAngle(dir, PI * roll)
+    const blade = adultGumLength ? adultGumLength * (gumScale || 1) : scale * p.leafSize
+    const size = length + blade * (1 + 0.4 * Math.min(density, 3))
+    const w = Math.min(sprayWidth, (willow ? 0.04 : 0.11) + 1.45 * blade / size)
+    for (let i = 0; i < (p.branchCards === 'crossed' ? 2 : 1); i++) {
+      if (i) side.applyAxisAngle(dir, PI / 2)
+      attachBlade(base)
+      placements.add(base, dir, side, size * w * 2, size, 'shoot')
+      shootNormal.crossVectors(side, dir).normalize()
+      smoothNormal.copy(shootNormal).multiplyScalar(0.45).addScaledVector(up, 0.81)
+        .addScaledVector(dir, 0.24).normalize()
+      color.setScalar(shade)
+      if (turn) turn(base, roll, color, shade)
+      bladeGrid(base, dir, side, size, w, 1, true, false, 0)
+    }
+  }
   const sprayBase = new V(),
     tangent = new V()
   function spray(line, cluster, tint, multiplier = 1, start = 0) {
+    if (cards) return branchCard(line, tint, multiplier)
     const count = Math.round(
       (p.density / p.leafSpacing) *
         response.spacing *
@@ -1571,6 +1608,7 @@ function growBase(recipe) {
   }
   // Araucaria carries tightly overlapping leaves around the entire branch.
   function scales(line, tint) {
+    if (cards) return branchCard(line, tint)
     const count = Math.round(p.density * response.spacing * (line.length - 1) * (puzzle ? 8 : 6))
     for (let m = 0; m < count; m++) {
       const t = (m + leafRand()) / count
@@ -1656,7 +1694,7 @@ function growBase(recipe) {
               h * (0.041 + 0.016 * r()),
             )
             twig.y = h * (0.025 + 0.015 * r())
-            const tip = limb(at(line, turn === 0 ? 1 : 0.7), twig, p.radius * 0.022, 3, 3, 3, -0.095)
+            const tip = limb(at(line, turn === 0 ? 1 : 0.7), twig, p.radius * 0.022, 3, 3, 'terminal', -0.095)
             if (conifer) spray(tip, tip[0], 0.82 + 0.36 * f)
             else scales(tip, 0.82 + 0.36 * f)
           }
@@ -1794,7 +1832,7 @@ function growBase(recipe) {
     const u = (i + 0.5 + r() * 0.32) / p.branches
     let a = tiers ? tiers[i].angle + offset + r() * 0.22 : i * 2.39996 + offset + r() * 0.44
     if (canes) {
-      cane(p, trunk, i, a, { at, limb, blade, r, j })
+      cane(p, trunk, i, a, { at, limb, blade, r, j, card: cards && branchCard })
       continue
     }
     const fork = bough && bough(i, a)
@@ -1827,7 +1865,7 @@ function growBase(recipe) {
             0.037 * p.radius,
             4,
             4,
-            3,
+            'terminal',
           )
           spray(twig, tip, 1.05, 0.93)
         }
@@ -2330,7 +2368,7 @@ function growBase(recipe) {
         light = 0.68 + 0.39 * rng() + 0.27 * u
       // Fruit uses the same atlas layout but grows once per fruiting shoot.
       // A flower whorl here would scatter extra fruit images around each node.
-      if (mixedFlowers && !fruit) flowers(branch, cluster, light + 0.18)
+      if (!cards && mixedFlowers && !fruit) flowers(branch, cluster, light + 0.18)
       // Append buds after all original shoots so their attachment paths
       // remain stable. Give additions their own streams: activating one
       // must not rotate any existing branches or consume their random draws.
@@ -2438,10 +2476,14 @@ function growBase(recipe) {
           shootRad,
           willow || silverBirch ? 8 : 3,
           3,
-          3,
+          'terminal',
           willow ? 0.024 : silverBirch ? 0.21 : nativeBoughs ? -0.055 : 0.16,
           conifer ? 0.49 : 0,
         )
+        if (cards) {
+          branchCard(shoot, light)
+          continue
+        }
         if (p.species === 'Trumpet Tree' && p.shape === 'maple' && p.organ === 'native') {
           // Large peltate leaves radiate from the apex of each pioneer shoot.
           const point = shoot.at(-1)
@@ -2790,7 +2832,9 @@ function growBase(recipe) {
     crown.lodGrids = attached.grids
   }
   if (conifer) crown.userData.coniferShoots = true
+  if (cards) crown.userData.branchCards = p.branchCards
   if (
+    cards ||
     bush?.anchorShoots ||
     waxPalm ||
     feather ||

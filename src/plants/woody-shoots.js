@@ -5,7 +5,7 @@ const turn = 2.39996
 
 // One basal cane per branch. All blades, including the LOD source for a
 // reproductive cluster, inherit a sampled point on the actual parent path.
-export function cane(p, trunk, i, a, { at, limb, blade, r, j }) {
+export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
   const h = p.height,
     name = p.species
   const elder = name === 'American Elderberry',
@@ -102,7 +102,7 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j }) {
     const display = p.detail === 'closeup' && (choke || name === 'Common Ninebark')
     if (j() < (display ? 0.97 : sumac ? 0.77 : choke ? 0.62 : elder ? -0.08 : 0.71)) head(path, 1, angle)
   }
-  if (!sumac && !choke && !bare) dress(stem, a)
+  if (!card && !sumac && !choke && !bare) dress(stem, a)
   for (let k = 0; k < p.forks; k++) {
     const t = (sumac ? 0.58 : 0.22) + ((sumac ? 0.4 : 0.76) * (k + 0.5)) / p.forks
     const angle = a + (k % 2 ? 1 : -1) * (1.02 + 0.75 * r())
@@ -118,7 +118,7 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j }) {
       elder ? 0.23 : sumac ? 0.32 : 0.08,
       0.21,
     )
-    dress(fork, angle)
+    if (!card) dress(fork, angle)
     const shoots = sumac ? 3 : service ? 7 : elder ? 3 : bare ? 2 : 4
     for (let m = 0; m < shoots; m++) {
       const az = angle + turn * m + r()
@@ -129,10 +129,11 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j }) {
         radius * (sumac ? 0.27 : 0.105),
         4,
         4,
-        3,
+        'terminal',
         sumac ? 0.32 : 0.045,
       )
-      dress(twig, az)
+      if (card) card(twig, 1.12)
+      else dress(twig, az)
     }
   }
 }

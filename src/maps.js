@@ -3,7 +3,7 @@ import { shadeMaps } from './shader/bake.js'
 import { nativeLeaf, leafPanels } from './plants/native-leaves.js'
 import { customOrgan, organShape } from './designer.js'
 import { gumBlossom } from './plants/australian-trees.js'
-import { paintGumSpray } from './plants/gum-spray.js'
+import { paintGumSpray, paintBranchCard } from './plants/gum-spray.js'
 import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
 import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
@@ -12,7 +12,7 @@ import { seasonalRecipe } from './phenology.js'
 import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
-import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs, plantKind } from './plants/catalog.js'
+import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs, plantKind, usesBranchCards } from './plants/catalog.js'
 import { paintCover } from './plants/paint.js'
 import * as T from 'three'
 import { noiseSource } from './noise.js'
@@ -62,6 +62,12 @@ export function generateMaps(input = {}, kind = 'bark') {
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
   const spec = !wood && nativeLeaf(p)
   if (spec) leafPanels(spec, buffers, tint)
+  if (!wood && usesBranchCards(p)) {
+    const organ = organShape(p)
+    paintBranchCard(p, foliageProfile(p), buffers,
+      (p.development == null || p.development > 0.16) &&
+      (floweringShape(organ) || fruitShape(organ) || organ === 'cone'))
+  }
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
       const dx =
@@ -998,7 +1004,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       orm[i * 4 + 1] = rough * 255
       orm[i * 4 + 3] = 255
     }
-  if (profile.adultLength) paintGumSpray(p, profile, { albedo, orm, height, n })
+  if (profile.adultLength && !usesBranchCards(p)) paintGumSpray(p, profile, { albedo, orm, height, n })
 }
 
 export function createMaps({ albedo, normal, orm, mips, tree }, n, kind) {

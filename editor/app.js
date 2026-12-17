@@ -1769,6 +1769,19 @@ function renderInspector() {
           : ['leaf'],
       )
     field(leaves, 'Density', 'density')
+    if (recipe.branchCards) {
+      choice(leaves, 'Branch cards', recipe.branchCards, [
+        ['off', 'Off'],
+        ['single', 'Single'],
+        ['crossed', 'Crossed'],
+      ], (mode) => {
+        record()
+        recipe.branchCards = mode
+        inspector()
+        rebuild()
+      })
+      if (recipe.branchCards !== 'off') field(leaves, 'Leaves per card', 'cardLeaves', 1)
+    }
     if (recipe.leafOpacity != null) field(leaves, 'Leaf opacity', 'leafOpacity', 1, '%')
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
