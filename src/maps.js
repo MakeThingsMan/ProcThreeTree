@@ -165,7 +165,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
     extra = customOrgan(p)
   const shrubBloom = shrubs[p.species]?.bloom
   const funnel = shrubs[p.species]?.funnel
-  const berry = !extra && organ === 'bloom' && !!(shrubs[p.species]?.berries || p.farmFruit)
+  const berry = !extra && organ === 'bloom' && !!(p.farmFruit ?? shrubs[p.species]?.berries)
   const fruit = fruitShape(organ),
     mixed = fruit || floweringShape(organ) || organ === 'cone'
   const head =

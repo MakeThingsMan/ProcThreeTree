@@ -48,7 +48,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   const h = p.height,
     profile = shrubs[p.species],
     kind = profile.bloom
-  const fruit = profile.berries ? profile : p.farmFruit
+  const fruit = p.farmFruit ?? (profile.berries ? profile : null)
   const pendant = kind === 'pendant'
   const u = (i + 0.45) / p.branches
   const habit = ['natural', 'sparse', 'compact', 'spreading'].includes(p.variant)
@@ -375,7 +375,12 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         }
         continue
       }
-      if (!kind || p.shape !== 'bloom' || !p.density) continue
+      if (!kind || p.shape !== 'bloom' || !p.density || (fruit === false && !p.season.flowerOpen)) continue
+      if (kind === 'berries' && !fruit) {
+        // Sea buckthorn's petalless flowers sit tight against the shoot.
+        if (m >= 3) blade(tip, up, radial(angle), unit * 0.18, tip, light, 0.32, true, 0)
+        continue
+      }
       if (kind === 'lacecap') {
         if (m < 3 || leafRand() > 0.41 * p.density * (sparse ? 0.5 : 1)) continue
         // Guelder rose has a flat head with much larger marginal florets.

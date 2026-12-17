@@ -38,6 +38,7 @@ export const farmCalendar = Object.fromEntries(wildlifeFarm.map(({ id, name, rec
     bloom_start: start, bloom_peak: Math.round((start + end) / 2), bloom_end: end,
     flower_colour_hex: id === 1560 ? '#aba15c' : recipe.tips,
     seed_start: fruit, seed_persist_until: until, fruitColour: colour,
+    fruit: colour && { berries: recipe.berries ?? (id === 1543 ? 2 : 3), nodes: recipe.nodes ?? 3 },
     fall_colour_start: senesce - 42, fall_colour_peak: senesce - 16,
     fall_colour_hex: id === 1558 ? '#be3238' : '#c79b44', senesce,
     winter_habit: fruit ? 'woody-deciduous' : id === 1567 ? 'standing' : 'collapses',

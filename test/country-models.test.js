@@ -5,6 +5,7 @@ import {
   assetCatalog,
   createTree,
   createMeshLOD,
+  grow,
   nativeCountries,
   planForest,
   rules,
@@ -13,6 +14,15 @@ import {
 import { countryPlants } from '../src/plants/countries/index.js'
 import { specimenDetail } from '../editor/detail.js'
 import { collections, countryPalettes } from '../editor/catalog.js'
+
+test('sea buckthorn carries small spring blooms, then leaves alone, then fruit clusters', () => {
+  const [spring, summer, autumn] = [105, 160, 270].map((day) => {
+    const { foliage, leaves } = grow({ species: 'Sea Buckthorn', phenology: { day } })
+    assert.ok(foliage.attributes.position.array.every(Number.isFinite))
+    return leaves
+  })
+  assert.ok(summer < spring && spring < autumn)
+})
 
 test('a dormant crocus stays below ground cover height when reduced to cutouts', () => {
   const tree = createTree({ species: 'Early Crocus', detail: 'closeup', phenology: { day: 180 }, resolution: 128 })

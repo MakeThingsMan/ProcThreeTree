@@ -154,11 +154,9 @@ export function seasonalRecipe(p) {
     if (farm.fruitColour) {
       q.leaf = mix(p.leaf, hex, amount)
       q.density *= Math.max(s.leafFrac, s.seedFrac)
-      if (s.seedFrac) {
-        q.tips = farm.fruitColour
-        q.farmFruit = { berries: calendarId === 1543 ? 2 : 3, nodes: 3 }
-      } else if (s.flowerOpen) q.tips = s.flower
-      else q.shape = 'ellipse'
+      q.farmFruit = s.seedFrac ? farm.fruit : false
+      if (s.seedFrac) q.tips = farm.fruitColour
+      else if (s.flowerOpen) q.tips = s.flower
     } else {
       q.variant = s.resting || s.day > farm.bloom_end ? 'dry' : !s.flowerOpen ? 'buds' :
         s.stage === 'fading' && s.flowerOpen < .35 ? 'faded' : p.variant
