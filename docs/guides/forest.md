@@ -70,7 +70,7 @@ Use a lit, Y-up scene in metres. Pass a tag string, an array of required tags or
 | --- | --- | --- |
 | seed | 734 | Integer 0–999999. Each block of 100 shares a layout. |
 | count | 96 | 1–100,000 placements |
-| speciesLimit | 4 | 1–1,568 assets, capped by matches and count |
+| speciesLimit | 4 | 1–1,737 assets, capped by matches and count |
 | species | All matches | Optional array of allowed species names |
 | epiphytes | Off | [Attach plants to branches](../library/ecuador.md#javascript) on each shared tree model |
 | variant | Species default | Use a compatible [growth variant](../library/plants.md) |

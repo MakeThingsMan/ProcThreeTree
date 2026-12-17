@@ -2,7 +2,7 @@
 
 [Browse Brazil](https://samg-coder.github.io/ProcThreeTree/?collection=brazil) · [Kew native range](https://samg-coder.github.io/ProcThreeTree/?collection=brazil-native) · [All countries](countries.md)
 
-The collection contains **234 presets**. The country review found 24 existing models to add to the original 30 and introduced **128 new presets** at IDs 1093–1220. These include 67 trees and palms, 18 shrubs, 9 grasses, 6 wildflowers and 28 other plants. The [Madagascar collection](madagascar.md) added Black Speargrass, which also occurs in Brazil. Another 51 species from [Ecuador](ecuador.md) have native records in Brazil. Earlier IDs and seeds are unchanged.
+The collection contains **235 presets**. The country review found 24 existing models to add to the original 30 and introduced **128 new presets** at IDs 1093–1220. These include 67 trees and palms, 18 shrubs, 9 grasses, 6 wildflowers and 28 other plants. The [Madagascar collection](madagascar.md) added Black Speargrass, which also occurs in Brazil. Another 51 species from [Ecuador](ecuador.md) and Cinnamon Fern from [Michigan](michigan.md) have native records in Brazil. Earlier IDs and seeds are unchanged.
 
 ## Choose a plant or a grove
 
@@ -15,7 +15,7 @@ The collection contains **234 presets**. The country review found 24 existing mo
 
 With the default two variants per asset, the example places 10 Caranday Palms, 10 *Vochysia divergens*, 9 *Pseudobombax longiflorum* and 7 Silver Trumpet Trees. The eight shared models shown in the inspector are the two variants of each of these four species.
 
-**Countries → Brazil** includes Sweet Orange and Sulphur Cosmos. **Native range · Kew → Brazil** returns the other 232 presets. The six biome filters require both a native Kew range and a native record with a named domain in Brazil's national flora. They include 223 distinct plants. A species may occur in several biomes. Each new model is shown once below in a selected habitat.
+**Countries → Brazil** includes Sweet Orange and Sulphur Cosmos. **Native range · Kew → Brazil** returns the other 233 presets. The six biome filters require both a native Kew range and a native record with a named domain in Brazil's national flora. They include 223 distinct plants. A species may occur in several biomes. Each new model is shown once below in a selected habitat.
 
 ## Export checks
 

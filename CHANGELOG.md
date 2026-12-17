@@ -18,9 +18,11 @@ Under **Mesh → Shape → Foliage**, set **Branch cards** to **Single** to repl
 
 ## UK wildlife farm
 
-- The [30 priority plants](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.18.0/docs/library/countries.md#united-kingdom) add 23 wildflowers and herbs, four shrubs and three crops. The library now has 1,568 models. IDs 1538–1567 leave existing recipes intact.
-- Search by English or scientific name, or choose **United Kingdom / Wildlife farm**. This planting palette includes cultivated and introduced species. **Native range · Kew** includes only the 16 with UK native-range evidence.
-- Enable **Shape → Planting calendar** to compare flowering windows and hedgerow fruit. Dates are approximate, not site-specific forecasts. All new plants are procedural, with mobile cutouts and close-up geometry.
+- All [199 requested plants](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.18.0/docs/library/countries.md#united-kingdom) are included: 166 flowering plants and herbs, 11 shrubs, 10 crops, 9 grasses and 3 orchard trees. IDs 1538–1736 bring the library to 1,737 models without renumbering existing recipes.
+- Search by common or scientific name, or choose **United Kingdom / Wildlife farm**. This palette includes introduced and cultivated plants. **Native range · Kew** matches 124 of the additions to native records for Great Britain, not to the provenance of individual cultivars.
+- Enable **Shape → Planting calendar** to compare winter crocuses, summer fennel and autumn quince or sea buckthorn. Dates are approximate, not site-specific forecasts. All new plants are procedural, with mobile cutouts and close-up geometry.
+
+Thanks to [tobyplowy](https://github.com/SamG-Coder/ProcThreeTree/issues/58) for requesting branch cards and [Sprhopco](https://github.com/SamG-Coder/ProcThreeTree/issues/59) for the planting lists and references.
 
 ## Languages
 
