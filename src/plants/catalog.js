@@ -6,6 +6,7 @@ import {
   countryTrees,
   countryShrubs,
   countryFlowers,
+  countryDraw,
 } from './countries/index.js'
 import { bushRows, bushes } from './bushes.js'
 import { meadowGrasses } from './meadow.js'
@@ -155,7 +156,8 @@ export const plantKind = Object.fromEntries(
 )
 export const hasPatchMesh = (name) => ['flower', 'crop', 'fern', 'grass'].includes(plantKind[name])
 export const isPatchMesh = (p) =>
-  (p.detail === 'closeup' || !!p.phenology) && (p.prairieMesh || hasPatchMesh(p.species))
+  (p.detail === 'closeup' || (!!p.phenology && !countryDraw[p.species])) &&
+  (p.prairieMesh || hasPatchMesh(p.species))
 export const isTreeMesh = (p) =>
   !p.asset && p.detail === 'closeup' && (!plantKind[p.species] || Object.hasOwn(woodyShrubs, p.species))
 export const meshAtlas = (p) => isPatchMesh(p) || isTreeMesh(p)

@@ -4,6 +4,30 @@
 // Botanical name -> accepted POWO identifier and space-separated country tags.
 // prettier-ignore
 export const ranges = {
+  // UK wildlife planting palette; only verified native areas.
+  "Origanum vulgare": ["453395-1","china india uk"],
+  "Sium sisarum": ["849059-1","china"],
+  "Alchemilla vulgaris": ["721079-1","uk"],
+  "Lonicera caerulea": ["148657-1","usa canada japan china"],
+  "Myosotis sylvatica": ["119282-1","japan uk"],
+  "Silene flos-cuculi": ["911444-1","uk"],
+  "Limnanthes douglasii": ["30052665-2","usa"],
+  "Chenopodium giganteum": ["164949-1","china"],
+  "Vicia sativa": ["525117-1","japan china india uk"],
+  "Silene dioica": ["157239-1","uk"],
+  "Stachys affinis": ["459268-1","china"],
+  "Glechoma hederacea": ["447338-1","china uk"],
+  "Lamium album": ["448792-1","japan china"],
+  "Euonymus europaeus": ["160876-1","uk"],
+  "Frangula alnus": ["717344-1","china uk"],
+  "Hippophae rhamnoides": ["323851-1","china uk"],
+  "Alliaria petiolata": ["1176324-2","china uk"],
+  "Agrimonia eupatoria": ["316550-2","china uk"],
+  "Verbascum thapsus": ["770183-1","china uk"],
+  "Campanula rotundifolia": ["30036649-2","china uk"],
+  "Malva moschata": ["561790-1","uk"],
+  "Dipsacus fullonum": ["319260-1","uk"],
+
   "Thuja occidentalis": ["263956-1","usa canada"],
   "Hamamelis virginiana": ["430697-1","usa canada mexico"],
   "Cornus alternifolia": ["271502-1","usa canada"],

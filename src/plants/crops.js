@@ -406,6 +406,9 @@ export const cropCover = Object.fromEntries(
 )
 // Deliberately explicit. A berry-shaped ornament is not a food tag.
 export const foodPlants = new Set([
+  'Skirret',
+  'Tree Spinach',
+  'Chinese Artichoke',
   'Apple Tree',
   'Sweet Orange',
   'Mango',

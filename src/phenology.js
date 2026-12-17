@@ -1,8 +1,10 @@
 import { Color } from 'three'
-import calendar from '../docs/phenology/michigan-phenology.json' with { type: 'json' }
+import michigan from '../docs/phenology/michigan-phenology.json' with { type: 'json' }
+import { farmCalendar } from './plants/countries/uk.js'
 import { supportsAutumn } from './autumn.js'
 import { resolveSpecies } from './plants/names.js'
 
+const calendar = { ...michigan, ...farmCalendar }
 const ids = new Map(Object.entries(calendar).map(([id, row]) => [row.name, Number(id)]))
 export const phenologyId = name => ids.get(resolveSpecies(name))
 const ramp = (x, a, b) => Math.max(0, Math.min(1, (x - a) / Math.max(1, b - a)))
@@ -142,10 +144,28 @@ function meadowRecipe(p, q, id, habit) {
 // Never bake the overrides back into the saved adult recipe.
 export function seasonalRecipe(p) {
   if (!p.phenology) return p
-  const s = phenology(ids.get(p.species), p.phenology.day)
+  const calendarId = ids.get(p.species)
+  const s = phenology(calendarId, p.phenology.day)
   if (!s) return p
   const q = { ...p, season: s, height: p.height * s.heightFrac }
   const { hex, mix: amount } = s.foliageColour
+  const farm = farmCalendar[calendarId]
+  if (farm) {
+    if (farm.fruitColour) {
+      q.leaf = mix(p.leaf, hex, amount)
+      q.density *= Math.max(s.leafFrac, s.seedFrac)
+      if (s.seedFrac) {
+        q.tips = farm.fruitColour
+        q.farmFruit = { berries: calendarId === 1543 ? 2 : 3, nodes: 3 }
+      } else if (s.flowerOpen) q.tips = s.flower
+      else q.shape = 'ellipse'
+    } else {
+      q.variant = s.resting || s.day > farm.bloom_end ? 'dry' : !s.flowerOpen ? 'buds' :
+        s.stage === 'fading' && s.flowerOpen < .35 ? 'faded' : p.variant
+      if (q.variant === 'buds') q.tips = q.leaf
+    }
+    return q
+  }
   if (s.winter.endsWith('evergreen')) {
     const cold = s.day < 175 ? 1 - ramp(s.day, 86, 145) : ramp(s.day, 266, 322)
     q.leaf = mix(p.leaf, s.dry, cold * .48)
@@ -256,7 +276,7 @@ export function seasonalRecipe(p) {
     }
     q.tips = s.flowerOpen ? p.tips : s.seedFrac ? mix(p.tips, s.dry, s.seedFrac) : q.leaf
   }
-  const id = ids.get(p.species)
+  const id = calendarId
   const fruits = {
     1458: '#27142e', 954: '#c82315', 1459: '#23152b', 1460: '#ef2414', 1461: '#a31620',
     1522: '#6b442b', 1524: '#d62916', 1525: '#242036', 1526: '#966439',

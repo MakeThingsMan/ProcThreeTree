@@ -43,6 +43,10 @@ export function bush(form, profile, options = {}) {
 
 // count is the number of rays or petals per head, stems the patch population.
 // Stem and flower dimensions below are in units of the full plant height.
+export function vegetable(...args) {
+  return { ...flower(...args), type: 'Crop' }
+}
+
 export function flower(
   height,
   spread,

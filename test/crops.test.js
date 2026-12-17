@@ -18,7 +18,6 @@ const crops = findSpecies({ kind: 'crop' })
 const digest = (a) => createHash('sha256').update(a).digest('hex')
 test('crops have four disjoint collections and edible is independent of type', () => {
   const names = crops.map((s) => s.name)
-  assert.equal(names.length, 32)
   assert.deepEqual(Object.keys(collections.crops), names)
   assert.deepEqual(
     ['grains', 'pulses', 'fruiting', 'vegetables'].flatMap((key) => Object.keys(collections[key])),
@@ -75,8 +74,8 @@ test('crop models have distinct repeatable 3D structures and populated distant c
     reduced.dispose()
     tree.dispose()
   }
-  assert.equal(structures.size, 32)
-  assert.equal(tiles.size, 32)
+  assert.equal(structures.size, crops.length)
+  assert.equal(tiles.size, crops.length)
 })
 
 test('root crowns stay at the soil line and the same seed produces matching atlas views at both quality settings', () => {

@@ -3,6 +3,8 @@ import { Vector3, Color } from 'three'
 import { cropSurfaces } from './crop-surfaces.js'
 import { frame } from './surfaces.js'
 import { cropCover } from './crops.js'
+import { countryDraw } from './countries/index.js'
+import { growFlowers } from './flowers.js'
 
 const up = new Vector3(0, 1, 0),
   origin = new Vector3()
@@ -692,6 +694,7 @@ function draw(brush, p, s, rng) {
 }
 
 export function growCrop(p, batch, rng) {
+  if (countryDraw[p.species]) return growFlowers(p, batch, rng)
   const s = cropCover[p.species]
   const leaves = draw(cropSurfaces(batch, p), p, s, rng)
   const foliage = batch.geometry()

@@ -35,7 +35,19 @@ export function nativeCountries(botanicalName) {
   return lookup(botanicalName)?.[1].split(' ') ?? []
 }
 
+// Accepted taxa with no confirmed native area in the supported countries.
+const sources = new Map([
+  ['Crocus tommasinianus', '436740-1'],
+  ['Symphytum × uplandicum', '120843-1'],
+  ['Blitum bonus-henricus', '30117327-2'],
+  ['Peltaria alliacea', '288039-1'],
+  ['Cichorium intybus', '194533-1'],
+  ['Foeniculum vulgare', '842680-1'],
+  ['Fritillaria meleagris', '535213-1'],
+  ['Myrrhis odorata', '845120-1'],
+])
+
 export function countrySource(botanicalName) {
-  const id = lookup(botanicalName)?.[0]
+  const id = lookup(botanicalName)?.[0] ?? sources.get(botanicalName)
   return id ? 'https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:' + id : undefined
 }

@@ -159,7 +159,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
     extra = customOrgan(p)
   const shrubBloom = shrubs[p.species]?.bloom
   const funnel = shrubs[p.species]?.funnel
-  const berry = !extra && organ === 'bloom' && !!shrubs[p.species]?.berries
+  const berry = !extra && organ === 'bloom' && !!(shrubs[p.species]?.berries || p.farmFruit)
   const fruit = fruitShape(organ),
     mixed = fruit || floweringShape(organ) || organ === 'cone'
   const head =
@@ -962,7 +962,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
             colour = [0.98, 0.68, 0.075][c]
           if (shrubBloom === 'trumpets') colour = tip[c] * (0.75 + 0.39 * f)
           if (p.species === 'Andean Fuchsia') colour = tip[c] * (variant === 3 ? 0.67 : 1.1)
-          else if (funnel && shrubBloom === 'pendant')
+          else if (!berry && funnel && shrubBloom === 'pendant')
             colour = mix(
               p.species === 'Red Angel’s Trumpet' ? [0.98, 0.745, 0.092][c] : tip[c] * 0.65,
               tip[c],

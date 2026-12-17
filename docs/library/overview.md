@@ -1,6 +1,6 @@
 # Browse the library
 
-Studio has 1,538 models: **693 trees, 192 shrubs, 98 grasses, 160 wildflowers, 32 crops, 19 ferns, 265 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
+Studio has 1,568 models: **693 trees, 196 shrubs, 98 grasses, 183 wildflowers, 35 crops, 19 ferns, 265 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
 
 ## Find species for a scene
 
@@ -42,7 +42,7 @@ Open [**LODs**](https://samg-coder.github.io/ProcThreeTree/?view=lod) and expand
 
 Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The original 20 stones use 588 triangles at the first Mobile level. Formations have individual mesh budgets.
 
-## 1,459 plant presets
+## 1,489 plant presets
 
 [Michigan Natives](michigan.md) groups 92 new presets with 76 existing plants. Try a [garden bed](michigan.md#forest-garden-beds) or preview flowering and winter colour with the [Detroit planting calendar](calendar.md).
 
@@ -80,7 +80,7 @@ To plant a grove, choose [Japan / Mountain forest](https://samg-coder.github.io/
 
 [![Sixteen procedural ferns grouped by frond structure](../images/ferns.webp)](ferns.md)
 
-[Browse 32 crops](https://samg-coder.github.io/ProcThreeTree/?collection=crops) · [Filter by Edible](https://samg-coder.github.io/ProcThreeTree/?tags=edible) · [Crop guide and code](crops.md)
+[Browse 35 crops](https://samg-coder.github.io/ProcThreeTree/?collection=crops) · [Filter by Edible](https://samg-coder.github.io/ProcThreeTree/?tags=edible) · [Crop guide and code](crops.md)
 
 [![Grains, pulses and oilseeds, fruiting crops, and leaf and root crops](../images/crops.webp)](crops.md)
 
