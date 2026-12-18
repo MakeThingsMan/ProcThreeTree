@@ -33,6 +33,17 @@ test('Bohemian winter preserves evergreen needles, not catkins or spring flowers
   assert.ok(height(195) < height(77) * .1)
 })
 
+test('leaves only suppresses seasonal catkins, flowers and fruit without losing leaves', () => {
+  for (const [species, day] of [['Basket Willow', 92], ['Bohemian Whitebeam', 134], ['Bohemian Whitebeam', 270]]) {
+    const options = { species, phenology: { day } }
+    const native = grow(options).foliage
+    const leaves = grow({ ...options, organ: 'none' }).foliage
+    assert.ok(native.userData.seasonalClusters.mounts.length)
+    assert.equal(leaves.userData.seasonalClusters, undefined)
+    assert.ok(leaves.index.count > 0 && leaves.index.count < native.index.count)
+  }
+})
+
 test('mezereon blossoms on bare stems before the spring leaves emerge', () => {
   const { foliage } = grow({ species: 'Mezereon', phenology: { day: 64 } })
   const { uv } = foliage.attributes
