@@ -8,6 +8,7 @@ The plugins import `.treegen` files with mesh LODs, materials, wind and optional
    - [Unreal Engine and Nanite](unreal.md)
    - [Godot](godot.md)
    - [Blender](blender.md)
+   - [GIANTS Engine (Farming Simulator 25)](giants.md)
 3. Export your own tree with **Export → Engine plugins**, or [download the sample oak](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen-Oak.zip).
 
 Importing a file works without the server. To pull edits from an open Studio tab, set up the [live bridge](live-bridge.md).

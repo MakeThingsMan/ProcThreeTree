@@ -21,7 +21,7 @@ To work live, extract **TreeGen-Engines.zip** and run `node scripts/bridge.js` f
 | Misc → USD package | USDZ | Mesh and bundled textures. |
 | Misc → Vertex colours | Binary PLY | Geometry, vertex colour, UVs and normals. Material bindings and cutout masks are omitted. |
 | Misc → Triangle mesh | Binary STL | Unitless triangles. Transparent areas become solid faces. Thin cards and branches can be open surfaces. |
-| Engine plugins | Unity, Unreal and Godot | Native assets with runtime wind and mesh LODs, plus an editable Blender import. |
+| Engine plugins | Unity, Unreal and Godot | Native assets with runtime wind and mesh LODs, plus an editable Blender import. Convert the same file to a [GIANTS .i3d](giants.md) for Farming Simulator 25. |
 | Unreal Nanite | Unreal Editor | A full-resolution `-nanite.treegen` source for building a Nanite-enabled Static Mesh. |
 | Misc → BlenderCLI | PTT1 | One zlib-compressed mesh level for Blender and existing SmartImposter workflows. |
 

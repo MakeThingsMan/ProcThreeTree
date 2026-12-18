@@ -11,6 +11,7 @@ Current release: [v2.19.1](https://github.com/SamG-Coder/ProcThreeTree/releases/
 | [Unreal plugin](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen-Unreal.zip) | C++ source for the runtime and editor modules. Compile it for your engine build. |
 | [Godot add-on](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen-Godot.zip) | Import plugin, material shader and scene driver. |
 | [Blender add-on](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen-Blender.zip) | Python add-on and the compatible BlenderCLI generator. |
+| GIANTS converter (`TreeGen-Giants.zip`) | Python converter and Blender add-on for Farming Simulator 25 `.i3d` files. Included from the next release. |
 | [2D sprite projects](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen-2D-projects.zip) | GameMaker, GDevelop and Construct 3 projects, plus an RPG Maker MZ map and PNG. |
 | [Three.js module](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/threejs-tree-gen-2.19.1.tgz) | Install it with Three.js r187 in your own project. |
 | [Offline docs](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen-Guide.zip) | These pages with search. |

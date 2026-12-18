@@ -64,7 +64,7 @@ for (const [file, bytes] of Object.entries(guide))
 const readme = { 'README.md': readFileSync('docs/engines/plugins.md'), LICENSE: readFileSync('LICENSE') }
 archive('TreeGen-Guide.zip', { ...guide, ...readme })
 
-// This kit runs with just Node. Include the four source plugins, never a
+// This kit runs with just Node. Include the five source plugins, never a
 // developer's local build products, editor project or Python caches.
 await import('./blender-bridge.js')
 const kit = {
@@ -100,6 +100,7 @@ const plugins = {
   Unreal: 'unreal/TreeGen/TreeGen.uplugin',
   Godot: 'godot/addons/treegen/plugin.cfg',
   Blender: 'blender/treegen.py',
+  Giants: 'giants/treegen_giants.py',
 }
 for (const [platform, entry] of Object.entries(plugins)) {
   if (!kit['plugins/' + entry]) throw Error('Missing plugin entry ' + entry)
