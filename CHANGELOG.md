@@ -1,3 +1,17 @@
+# TreeGen Studio 2.19.0
+
+[Browse Czechia](https://samg-coder.github.io/ProcThreeTree/?collection=czechia&species=Bohemian+Whitebeam&v=2.19.0) · [Download the offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.0/TreeGen.zip)
+
+## Bohemian flora
+
+- Search **Bohemia** for 100 new procedural plants: 10 trees, 20 shrubs, 20 grasses, sedges and rushes, and 50 wildflowers and herbs.
+- Choose **Czechia** for all 309 matching species. The collection reuses 209 existing presets, preserves their IDs and checks new species against accepted Kew records to avoid duplicates under synonyms.
+- Find Bohemian Whitebeam by **jeřáb český**, **jerab cesky**, **Aria bohemica** or **Sorbus bohemica**. Exact Czech names rank ahead of partial matches.
+- Move the planting calendar from early Mezereon blossoms to autumn whitebeam fruit. Seasonal windows are approximate. **Leaves only** hides seasonal tree blossoms, catkins and fruit.
+- New plant labels and botanical notes are available in all 17 offline languages. The library now has 1,837 models.
+
+[Species list and references](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.19.0/docs/library/countries.md#czechia) · [Changes since 2.18.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.18.0...v2.19.0)
+
 # TreeGen Studio 2.18.0
 
 [Try English Oak](https://samg-coder.github.io/ProcThreeTree/?species=English+Oak&v=2.18.0) · [Browse UK wildlife farm](https://samg-coder.github.io/ProcThreeTree/?collection=uk-wildlife-farm&species=Early+Crocus&v=2.18.0) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.18.0/TreeGen.zip)
