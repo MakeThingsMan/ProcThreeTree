@@ -3,6 +3,7 @@ import { madagascarOnly, ecuadorAreas } from './plants/country-ranges.js'
 import { brazilDomains } from './plants/brazil-domains.js'
 import { countryRegular, countryRows } from './plants/countries/index.js'
 import { countryPlans, countryRegions, farmTaxa, nativeCountries } from './plants/countries.js'
+import { czechNames } from './plants/czech-names.js'
 import { bushRows } from './plants/bushes.js'
 import { colombiaRows, withColombia } from './plants/colombia.js'
 import { kutchRows } from './plants/kutch.js'
@@ -1068,8 +1069,10 @@ function searchFields(item) {
     // A collective common name is searchable, not a unique recipe key.
     const japaneseOak = latin.startsWith('quercus-') && nativeCountries(item.botanicalName).includes('japan')
     const alternative = item.alias ?? farmTaxa[item.botanicalName]
-    const alias = japaneseOak ? 'japanese-oak' : alternative ? normalise(alternative) : ''
-    fields = { name, latin, alias }
+    const aliases = japaneseOak ? ['japanese-oak'] : alternative ? [normalise(alternative)] : []
+    const czech = czechNames.get(item.botanicalName)
+    if (czech) aliases.push(...czech.split(', ').map(normalise), 'czech-republic')
+    fields = { name, latin, aliases }
     searchIndex.set(item, fields)
   }
   return fields
@@ -1091,16 +1094,16 @@ function searchRecords(records, query = {}) {
   function matchesText(item) {
     if (!text) return true
     const fields = searchFields(item)
-    const { name, latin, alias } = fields
+    const { name, latin, aliases } = fields
     if (
       name.includes(text) ||
-      alias.includes(text) ||
+      aliases.some((alias) => alias.includes(text)) ||
       latin.includes(text) ||
       item.tags.some((tag) => tag.includes(text))
     )
       return true
     if (terms.length < 2) return false
-    fields.words ??= [name, alias, latin, ...item.tags].join('-').split('-')
+    fields.words ??= [name, ...aliases, latin, ...item.tags].join('-').split('-')
     return terms.every((term) => fields.words.some((word) => word.startsWith(term)))
   }
   const matches = records.filter((item) => {
@@ -1119,8 +1122,8 @@ function searchRecords(records, query = {}) {
   // incidental substring such as "ulmo" in Lobaria pulmonaria.
   if (text && matches.length > 1) {
     const exact = (item) => {
-      const { name, latin, alias } = searchFields(item)
-      return name === text || latin === text || alias === text
+      const { name, latin, aliases } = searchFields(item)
+      return name === text || latin === text || aliases.includes(text)
     }
     matches.sort((a, b) => Number(exact(b)) - Number(exact(a)))
   }

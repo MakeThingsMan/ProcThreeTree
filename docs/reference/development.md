@@ -10,9 +10,12 @@ Pages are markdown files in `docs/tutorials`, `guides`, `scenes`, `engines`, `li
 `node scripts/studio-strings.js` after changing Studio text. For labels assembled from
 parts that the scanner cannot infer, add the complete phrase with numbered placeholders
 to the script. Update every other JSON pack with the same keys and placeholders.
+From catalog ID 1737 onward, new plant labels use `asset.<id>.name` and
+`asset.<id>.note`. A shared phrase keeps its existing key.
 
 Studio includes English, Spanish, Simplified Chinese, Japanese, German, Brazilian
-Portuguese, French, Korean, Italian and Polish. **Workspace → Settings → Language**
+Portuguese, French, Korean, Italian, Polish, Filipino, Hindi, Indonesian, Vietnamese,
+Bengali, Russian and Ukrainian. **Workspace → Settings → Language**
 defaults to the first supported browser language, falling back to English. A saved
 selection overrides browser preferences until you choose **Automatic**.
 

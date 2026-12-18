@@ -16,6 +16,41 @@ import { countryPlants } from '../src/plants/countries/index.js'
 import { specimenDetail } from '../editor/detail.js'
 import { collections, countryPalettes } from '../editor/catalog.js'
 
+test('Bohemian winter preserves evergreen needles, not catkins or spring flowers', () => {
+  const model = (id, day, density) =>
+    grow({ species: assetCatalog[id].name, detail: 'closeup', phenology: { day }, density })
+  for (const id of [1745, 1746]) assert.ok(model(id, 10).foliage.index.count)
+  for (const id of [1741, 1742]) {
+    assert.equal(model(id, 10).foliage.index.count, 0)
+    assert.ok(model(id, 108).foliage.userData.seasonalClusters.mounts.length)
+    assert.equal(model(id, 108, 0).foliage.index.count, 0)
+  }
+  const height = (day) => {
+    const { foliage } = model(1798, day)
+    foliage.computeBoundingBox()
+    return foliage.boundingBox.max.y
+  }
+  assert.ok(height(195) < height(77) * .1)
+})
+
+test('leaves only suppresses seasonal catkins, flowers and fruit without losing leaves', () => {
+  for (const [species, day] of [['Basket Willow', 92], ['Bohemian Whitebeam', 134], ['Bohemian Whitebeam', 270]]) {
+    const options = { species, phenology: { day } }
+    const native = grow(options).foliage
+    const leaves = grow({ ...options, organ: 'none' }).foliage
+    assert.ok(native.userData.seasonalClusters.mounts.length)
+    assert.equal(leaves.userData.seasonalClusters, undefined)
+    assert.ok(leaves.index.count > 0 && leaves.index.count < native.index.count)
+  }
+})
+
+test('mezereon blossoms on bare stems before the spring leaves emerge', () => {
+  const { foliage } = grow({ species: 'Mezereon', phenology: { day: 64 } })
+  const { uv } = foliage.attributes
+  assert.ok(uv.count)
+  for (let i = 0; i < uv.count; i++) assert.ok(uv.getY(i) > .5)
+})
+
 test('farm searches preserve recipe names when taxonomic names change', () => {
   for (const search of ['Scorzonera', 'Scorzonera hispanica', 'Pseudopodospermum hispanicum']) {
     assert.ok(findAssets({ search }).includes(assetCatalog[1690]), search)

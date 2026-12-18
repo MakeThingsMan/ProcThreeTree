@@ -1,6 +1,6 @@
 # Browse the library
 
-Studio has 1,737 models: **696 trees, 203 shrubs, 107 grasses, 326 wildflowers, 42 crops, 19 ferns, 265 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
+Studio has 1,837 models: **706 trees, 223 shrubs, 127 grasses, 376 wildflowers, 42 crops, 19 ferns, 265 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
 
 ## Find species for a scene
 
@@ -42,11 +42,13 @@ Open [**LODs**](https://samg-coder.github.io/ProcThreeTree/?view=lod) and expand
 
 Choose a finish, cut fractures into the surface, adjust the mineral colours and inspect the normal and height maps. Each rock uses one visible mesh and one draw call. The original 20 stones use 588 triangles at the first Mobile level. Formations have individual mesh budgets.
 
-## 1,658 plant presets
+## 1,758 plant presets
 
 [Michigan Natives](michigan.md) groups 92 new presets with 76 existing plants. Try a [garden bed](michigan.md#forest-garden-beds) or preview flowering and winter colour with the [Detroit planting calendar](calendar.md).
 
-[**Browse the 14 country collections**](countries.md) for 453 new plants in 69 groups. Each entry links to its model, visual reference and native range. **All categories → Countries** includes cultivated and introduced plants. Choose **Native range · Kew** for a recorded native distribution, or **Country additions** to isolate a habitat.
+[**Browse the 15 country collections**](countries.md) for model links, visual references and native ranges. **All categories → Countries** includes cultivated and introduced plants. Choose **Native range · Kew** for a recorded native distribution, or **Country additions** to isolate a habitat.
+
+Explore [Bohemian flora](countries.md#bohemian-flora) in ten groups, from whitebeams and thorny hedges to woodland flowers and sedges. Search **Bohemia** for the 100 additions or open [Czechia](https://samg-coder.github.io/ProcThreeTree/?collection=czechia) to include existing species.
 
 Open [**Southern Chile**](https://samg-coder.github.io/ProcThreeTree/?collection=southern-chile&species=Coig%C3%BCe) under **Regional palettes** for Alerce, Coigüe, Canelo, Ulmo, Avellano chileno and Tepa. [Compare the six models with their botanical references](countries.md#chile).
 
@@ -58,7 +60,7 @@ To plant a grove, choose [Japan / Mountain forest](https://samg-coder.github.io/
 
 [![Polylepis reticulata with nine Guzmania conifera plants in the editor](../images/ecuador-epiphytes.jpg)](ecuador.md)
 
-[**Madagascar**](madagascar.md) has 136 presets, including 100 new models in 12 groups. Compare the [six native baobabs](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-baobabs) or open [Madagascar only](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-only) for 80 species with native records confined to Madagascar in the range data. The [grove tutorial](madagascar.md#reproduce-the-grove) uses seed 734 and 36 trees.
+[**Madagascar**](madagascar.md) has 137 presets, including 100 new models in 12 groups. Compare the [six native baobabs](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-baobabs) or open [Madagascar only](https://samg-coder.github.io/ProcThreeTree/?collection=madagascar-only) for 80 species with native records confined to Madagascar in the range data. The [grove tutorial](madagascar.md#reproduce-the-grove) uses seed 734 and 36 trees.
 
 [![Madagascar baobabs and bottle trees in the editor](../images/madagascar-grove.jpg)](madagascar.md)
 
@@ -132,7 +134,7 @@ The 10 spruces and 44 true pines now follow their supporting branches. Spruces c
 
 [![Procedural oak, spruce, acacia, ginkgo and palm foliage with cherry, magnolia, pōhutukawa, wattle and apple details](../images/shoots-highlights-preview.webp)](shoots.md)
 
-The flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Foliage → Inspect foliage** on any of the 696 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse the first 105 foliage renders, 15 blooms, two fruits and reference notes](shoots.md).
+The flowering trees, [Apple Tree](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree) and Sweet Orange open with 3D blossoms or fruit throughout the crown. Use **Shape → Foliage → Inspect foliage** on any of the 706 trees. Orbit a [spruce shoot](https://samg-coder.github.io/ProcThreeTree/?species=Blue%20Spruce&focus=foliage), open a [cherry blossom](https://samg-coder.github.io/ProcThreeTree/?species=Cherry%20Bloom&focus=bloom) or inspect an [apple](https://samg-coder.github.io/ProcThreeTree/?species=Apple%20Tree&focus=fruit). Turn off **Isolate selection** to see the branch. [Browse the first 105 foliage renders, 15 blooms, two fruits and reference notes](shoots.md).
 
 [Monterey Cypress](https://samg-coder.github.io/ProcThreeTree/?species=Monterey%20Cypress) has its own [coastal growth controls](species.md#monterey-cypress). Hold the seed constant and change exposure to compare upright growth with sweeping, wind-pruned limbs.
 

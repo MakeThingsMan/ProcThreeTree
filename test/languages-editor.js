@@ -84,6 +84,7 @@ window.addEventListener('load', async () => {
     )
     check(el('search').value === query && values() === categories, 'Changed input or filter values')
     check(el('sceneCategory').options[0].label === el('category').options[0].label, 'Scene filters')
+    check((await search('jerab cesky')).includes('Aria bohemica'), 'Czech search: ' + locale)
     check((await search(query)).join() === names.join(), 'Changed results or order')
   }
   await select('ja-JP')

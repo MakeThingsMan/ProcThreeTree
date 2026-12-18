@@ -5,6 +5,7 @@ import { createInterface } from 'node:readline'
 import { join } from 'node:path'
 import { speciesCatalog } from '../src/catalog.js'
 import { countryPlans, farmTaxa } from '../src/plants/countries.js'
+import { czechNames } from '../src/plants/czech-names.js'
 
 const folder = process.argv[2]
 if (!folder) throw Error('Pass the extracted WCVP v16 folder as the first argument.')
@@ -90,6 +91,10 @@ for await (const line of lines('distribution')) {
   // Check every WCVP area, including countries without an editor collection.
   // An uncertain or historical record elsewhere also rules out this narrower filter.
   if (v[6] !== 'MDG') row.outsideMadagascar = true
+  // CZE also covers Slovakia. Require independent Czech checklist and
+  // occurrence evidence, not just a native record in the shared area.
+  if (v[6] === 'CZE' && v[9] === '0' && v[10] === '0' && czechNames.has(row.original))
+    row.tags.add('czechia')
   if (country.has(v[6]) && v[9] === '0' && v[10] === '0') {
     row.tags.add(country.get(v[6]))
     if (country.get(v[6]) === 'ecuador') (row.ecuador ??= new Set()).add(v[6])

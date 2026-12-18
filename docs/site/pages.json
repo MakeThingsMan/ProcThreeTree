@@ -492,12 +492,12 @@
   {
    "id": "library",
    "title": "Plant library",
-   "summary": "1,737 models by habitat, country and type.",
+   "summary": "1,837 models by habitat, country and type.",
    "pages": [
     {
      "path": "overview",
      "title": "Browse the library",
-     "description": "Find your way around 1,737 procedural trees, shrubs, flowers, crops, ferns and rocks.",
+     "description": "Find your way around 1,837 procedural trees, shrubs, flowers, crops, ferns and rocks.",
      "tags": [
       "beginner"
      ]
@@ -553,7 +553,7 @@
     {
      "path": "madagascar",
      "title": "Madagascar",
-     "description": "136 plants, including six native baobabs and spiny thicket species.",
+     "description": "137 plants, including six native baobabs and spiny thicket species.",
      "tags": []
     },
     {

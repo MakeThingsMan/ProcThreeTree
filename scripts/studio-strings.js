@@ -281,10 +281,13 @@ for (const groups of [
 for (const [name] of Object.values(treeGroups)) add(name, 'library')
 for (const [, label] of [...regions, ...palettes]) add(label, 'library')
 for (const asset of assetCatalog) {
-  add(asset.name, 'asset')
+  // Keep pre-Bohemia keys stable. New names and notes stay together even
+  // when their English wording changes.
+  const key = asset.id >= 1737 ? `asset.${asset.id}` : null
+  add(asset.name, key ? `${key}.name` : 'asset')
   add(asset.alias, 'asset')
   add(asset.type, 'library')
-  add(studyReference(asset.name).note, 'reference')
+  add(studyReference(asset.name).note, key ? `${key}.note` : 'reference')
   for (const variant of asset.variants) add(title(variant), 'library')
 }
 for (const tag of assetTags) add(title(tag), 'tag')
@@ -303,7 +306,7 @@ for (const [s, group] of strings) {
     ?.slice(0, 8)
     .join('_')
   if (!slug) continue
-  let key = group + '.' + slug
+  let key = group.includes('.') ? group : group + '.' + slug
   if (pack[key]) key += '_' + createHash('sha256').update(s).digest('hex').slice(0, 8)
   pack[key] = s
 }

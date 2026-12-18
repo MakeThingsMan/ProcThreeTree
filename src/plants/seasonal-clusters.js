@@ -48,10 +48,10 @@ export function seasonalClusters(batch, p, tips) {
       }
       continue
     }
-    if (id === 1702 || id === 1527 || id === 1528 || id === 1462) {
+    if (id === 1702 || id === 1527 || id === 1528 || id === 1462 || id === 1741 || id === 1742) {
       for (let j = 0; j < 7; j++) {
         const q = base.clone().lerp(tip, (j + 1) / 7)
-        const r = size * (id === 1702 ? (bloom ? .023 : .047) : id === 1527 ? .13 : .095)
+        const r = size * (id === 1702 ? (bloom ? .023 : .047) : id === 1527 ? .13 : id === 1741 ? .058 : .095)
         bead(q, up, r, r * 1.24, colour, 6, 4)
       }
       continue

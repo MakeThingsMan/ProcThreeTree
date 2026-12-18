@@ -16,6 +16,7 @@ export const countryPlans = {
   madagascar: ['Madagascar', 'africa', 130],
   ecuador: ['Ecuador', 'south-america', 190],
   chile: ['Chile', 'south-america', 50],
+  czechia: ['Czechia', 'europe', 300],
 }
 
 const lookup = (name) => (Object.hasOwn(ranges, name) ? ranges[name] : undefined)

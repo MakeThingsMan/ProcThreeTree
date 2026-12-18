@@ -19,6 +19,7 @@ const starting = {
   madagascar: 5,
   ecuador: 1,
   chile: 25,
+  czechia: 0,
 }
 const url = (key, species) =>
   'https://samg-coder.github.io/ProcThreeTree/?' +
