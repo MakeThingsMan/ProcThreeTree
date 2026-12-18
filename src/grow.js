@@ -1219,7 +1219,7 @@ function growBase(recipe) {
     blossom = false,
     flowerTile = leaves % 2,
   ) {
-    if (p.farmFruit && !blossom && !p.season.leafFrac) return
+    if (p.farmFruit !== undefined && !blossom && !p.season.leafFrac) return
     if (p.season?.woodyId && (blossom || !p.season.leafFrac)) return
     if (blossom && (!reproductive || p.organ !== 'native')) return
     // Eucalypt flower heads gather at shoot tips and face out or up.

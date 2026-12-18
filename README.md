@@ -20,7 +20,7 @@ Every tree comes from a recipe, so you can change its height, age, branches, bar
 
 | | |
 | --- | --- |
-| **[Pick from 1,737 models](docs/library/overview.md)** | 696 trees plus shrubs, flowers, crops, ferns, fungi and rocks, including [Michigan native plants](docs/library/michigan.md). |
+| **[Pick from 1,837 models](docs/library/overview.md)** | 706 trees plus shrubs, flowers, crops, ferns, fungi and rocks, including [Michigan native plants](docs/library/michigan.md). |
 | **[Shape and draw trees](docs/tutorials/draw-a-tree.md)** | Draw branches, grow a tree over time, or [describe it in English](docs/tutorials/describe-a-tree.md). |
 | **[Paint bark and leaves](docs/guides/materials.md)** | Project strokes onto a tree or edit shared textures in 2D with automatic material maps. |
 | **[Style materials](docs/tutorials/cel-shaded-tree.md)** | Procedural bark and leaves, with a shader graph for anything from PBR to anime. |

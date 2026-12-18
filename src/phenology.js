@@ -1,10 +1,12 @@
 import { Color } from 'three'
 import michigan from '../docs/phenology/michigan-phenology.json' with { type: 'json' }
 import { farmCalendar } from './plants/countries/uk.js'
+import { czechCalendar } from './plants/countries/czechia.js'
 import { supportsAutumn } from './autumn.js'
 import { resolveSpecies } from './plants/names.js'
 
-const calendar = { ...michigan, ...farmCalendar }
+const planting = { ...farmCalendar, ...czechCalendar }
+const calendar = { ...michigan, ...planting }
 const ids = new Map(Object.entries(calendar).map(([id, row]) => [row.name, Number(id)]))
 export const phenologyId = name => ids.get(resolveSpecies(name))
 const ramp = (x, a, b) => Math.max(0, Math.min(1, (x - a) / Math.max(1, b - a)))
@@ -149,22 +151,24 @@ export function seasonalRecipe(p) {
   if (!s) return p
   const q = { ...p, season: s, height: p.height * s.heightFrac }
   const { hex, mix: amount } = s.foliageColour
-  const farm = farmCalendar[calendarId]
+  const farm = planting[calendarId]
   if (farm) {
     if (farm.type === 'Tree') {
-      s.woodyId = calendarId
-      s.fruit = mix('#8eab44', farm.fruitColour, ramp(s.day, farm.seed_start, farm.seed_start + 25))
+      if (s.winter !== 'woody-evergreen' && p.density) s.woodyId = calendarId
+      if (farm.fruitColour)
+        s.fruit = mix('#8eab44', farm.fruitColour, ramp(s.day, farm.seed_start, farm.seed_start + 25))
       q.density *= s.leafFrac
       q.leafSize *= .26 + .74 * s.leafFrac
       q.leaf = mix(p.leaf, hex, amount)
     } else if (farm.type === 'Shrub') {
       q.leaf = mix(p.leaf, hex, amount)
-      q.density *= Math.max(s.leafFrac, s.seedFrac)
+      q.density *= Math.max(s.leafFrac, s.seedFrac, s.flowerOpen)
       q.farmFruit = s.seedFrac ? farm.fruit : false
       if (s.seedFrac) q.tips = farm.fruitColour
       else if (s.flowerOpen) q.tips = s.flower
     } else {
-      q.farmStage = s.resting || s.day > farm.bloom_end ? 'dry' : !s.flowerOpen ? 'buds' :
+      q.farmStage = s.winter === 'evergreen' && !s.flowerOpen ? 'buds' :
+        s.resting || s.day > farm.bloom_end ? 'dry' : !s.flowerOpen ? 'buds' :
         s.stage === 'fading' && s.flowerOpen < .35 ? 'faded' : p.variant
       if (q.farmStage === 'buds') q.tips = q.leaf
     }

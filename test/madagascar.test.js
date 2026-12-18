@@ -21,8 +21,9 @@ test('Madagascar preserves previous IDs and adds a hundred distinct native plant
   )
   const { plants, native, target } = countryCatalog.madagascar
   assert.equal(target, 130)
-  assert.equal(plants.length, 136)
-  assert.equal(native.length, 135)
+  assert.equal(plants.length, 137)
+  assert.equal(native.length, 136)
+  assert.ok(native.some((p) => p.botanicalName === 'Phalaris arundinacea'))
   assert.equal(native.filter((p) => p.id < 1221).length, 31)
   assert.deepEqual(
     plants.filter((p) => !native.includes(p)).map((p) => p.name),
@@ -48,7 +49,7 @@ test('Madagascar preserves previous IDs and adds a hundred distinct native plant
     for (const p of plants) assert.ok(native.includes(p))
   }
   assert.equal(Object.keys(collections['madagascar-only']).length, 80)
-  // A species recorded outside our twelve editor countries must still be excluded.
+  // A species recorded outside the editor countries must still be excluded.
   assert.ok(!collections['madagascar-only']['Madagascar Cycad'])
   assert.ok(collections['madagascar-only']['Madagascar Ocotillo'])
   const baobabs = Object.keys(collections['madagascar-baobabs'])

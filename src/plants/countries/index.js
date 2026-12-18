@@ -13,6 +13,7 @@ import { brazil, brazilPhotos } from './brazil/index.js'
 import { ecuador, ecuadorPhotos } from './ecuador/index.js'
 import { madagascar, madagascarPhotos } from './madagascar/index.js'
 import { chile, chilePhotos } from './chile.js'
+import { czechia } from './czechia.js'
 
 const groups = {
   usa,
@@ -29,6 +30,7 @@ const groups = {
   madagascar,
   ecuador,
   chile,
+  czechia,
 }
 export const countryPlants = Object.entries(groups)
   .flatMap(([key, list]) => list.map((p) => ({ ...p, country: key })))
@@ -81,7 +83,10 @@ const photos = {
 }
 // The farm list includes cultivars and hybrids without a species-level
 // category. A broader comparison is not an identification of the cultivar.
-const farmPhotos = new Map([
+const photoCategories = new Map([
+  ['Aria danubialis', 'Sorbus_danubialis'],
+  ['Pulsatilla pratensis', 'Anemone_pratensis'],
+  ['Pinus uncinata', 'Pinus_mugo_subsp._uncinata'],
   ['Cynara scolymus', 'Cynara_cardunculus_Scolymus_Group'],
   ["Helenium 'Sahin’s Early Flowerer'", 'Helenium'],
   ['Morus alba × rubra', 'Morus_alba'],
@@ -95,6 +100,8 @@ const farmPhotos = new Map([
   ['Bromopsis erecta', 'Bromus_erectus'],
 ])
 export const countryPhotos = select(({ name, latin, note }) => {
+  if (latin === 'Aria bohemica')
+    return ['Pladias', 'https://pladias.cz/en/taxon/pictures/Sorbus%20bohemica', note]
   if (name === 'Fuji Cherry')
     return ['Cardiff Parks', 'https://www.cardiffparks.org.uk/trees/bute/prunus-incisa.php', note]
   if (name === 'Longstalk Holly')
@@ -107,7 +114,7 @@ export const countryPhotos = select(({ name, latin, note }) => {
   if (photos[name]) return ['Wikipedia', 'https://en.wikipedia.org/wiki/' + photos[name], note]
   return [
     'Wikimedia Commons',
-    'https://commons.wikimedia.org/wiki/Category:' + (farmPhotos.get(latin) ?? latin.replaceAll(' ', '_')),
+    'https://commons.wikimedia.org/wiki/Category:' + (photoCategories.get(latin) ?? latin.replaceAll(' ', '_')),
     note,
   ]
 })

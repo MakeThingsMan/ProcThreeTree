@@ -8,9 +8,31 @@ import {
   findSpecies,
 } from '../src/index.js'
 import { collections } from '../editor/catalog.js'
+import { czechNames } from '../src/plants/czech-names.js'
+
+test('Bohemian additions have distinct accepted taxa and reuse earlier Czech species', () => {
+  const additions = findSpecies('bohemia')
+  assert.equal(additions.length, 100)
+  const sources = speciesCatalog.map((s) => countrySource(s.botanicalName))
+  for (const [i, plant] of additions.entries()) {
+    assert.equal(plant.id, 1737 + i)
+    const source = countrySource(plant.botanicalName)
+    assert.ok(source && sources.indexOf(source) === sources.lastIndexOf(source), plant.name)
+    assert.ok(countryCatalog.czechia.native.includes(plant))
+  }
+  for (const plant of countryCatalog.czechia.native)
+    assert.ok(czechNames.has(plant.botanicalName), plant.name)
+  for (const [search, id] of [
+    ['dub letni', 0], ['jeřáb český', 1737], ['jerab cesky', 1737],
+    ['Sorbus bohemica', 1737], ['Aria bohemica', 1737], ['Sorbus danubialis', 1738],
+    ['Crataegus levigata', 1739],
+  ]) {
+    assert.deepEqual(findSpecies({ search, tags: 'czechia' }).map((p) => p.id), [id], search)
+  }
+})
 
 test('country filters count plant presets once and keep native-range evidence separate from scene tags', () => {
-  assert.equal(Object.keys(countryCatalog).length, 14)
+  assert.equal(Object.keys(countryCatalog).length, 15)
   const names = (items) => items.map((x) => x.name)
   for (const [key, { plants, native, target }] of Object.entries(countryCatalog)) {
     assert.ok(Number.isInteger(target) && target > 0)

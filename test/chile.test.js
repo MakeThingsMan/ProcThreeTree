@@ -43,7 +43,7 @@ test('southern Chile preserves the original 1441 IDs and resolves six distinct a
     assert.equal(item.alias ?? item.name, local)
     assert.equal(findAssets({ search: local })[0], item)
     for (const search of [local, latin, item.name])
-      assert.deepEqual(findSpecies({ search }), [item], search)
+      assert.deepEqual(findSpecies({ search }), search === 'Ulmo' ? [item, assetCatalog[1794]] : [item], search)
     assert.ok(nativeCountries(latin).includes('chile'))
     assert.ok(countrySource(latin).endsWith(':' + key))
     assert.equal(
@@ -59,7 +59,7 @@ test('southern Chile preserves the original 1441 IDs and resolves six distinct a
   assert.deepEqual(findSpecies({ search: 'Coigue' }), [assetCatalog[1441]])
   assert.deepEqual(
     findAssets({ search: 'ulmo' }).map((a) => a.id),
-    [1442, 607],
+    [1442, 607, 1794], // Ulmo precedes both infix matches for "pulmonaria".
   )
   assert.equal(findAssets({ search: 'ulmo', sort: 'name' })[0].name, 'Lungwort Lichen')
   assert.equal(rules({ species: 'Coigue' }).species, 'Coigüe')

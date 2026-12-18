@@ -1,4 +1,4 @@
-import { plant, canopy, bush, flower, grass } from './recipe.js'
+import { plant, canopy, bush, flower, grass, plantingCalendar } from './recipe.js'
 import { crown } from '../regions.js'
 import { simple } from '../profiles.js'
 import { plants as bells } from './uk-bells.js'
@@ -46,7 +46,7 @@ const wildlifeFarm = [
 // prettier-ignore
 const windows = {
   1538: [1, 59], 1539: [182, 273], 1540: [121, 243], 1541: [182, 212], 1542: [152, 273],
-  1543: [91, 151, 152, 212, '#394584'], 1544: [121, 212], 1545: [91, 212], 1546: [121, 212],
+  1543: [91, 151, 152, 212, '#394584', 2], 1544: [121, 212], 1545: [91, 212], 1546: [121, 212],
   1547: [121, 243], 1548: [121, 243], 1549: [182, 273], 1550: [182, 304], 1551: [213, 304],
   1552: [121, 273], 1553: [121, 212], 1554: [182, 243], 1555: [91, 151], 1556: [60, 151],
   1557: [91, 334], 1558: [121, 181, 244, 314, '#d63363'], 1559: [121, 181, 213, 290, '#322441'],
@@ -89,28 +89,9 @@ const windows = {
   1727: [152, 243], 1728: [121, 181], 1729: [91, 181], 1730: [152, 243], 1731: [152, 273],
   1732: [182, 273], 1733: [121, 212], 1734: [152, 304], 1735: [152, 212], 1736: [152, 243],
 }
-const orchardBloom = { 1702: '#c9d59b', 1704: '#ffdfeb', 1720: '#fffaf0' }
-export const farmCalendar = Object.fromEntries(wildlifeFarm.map(({ id, name, recipe, type, crown, traits }) => {
-  const [start, end, fruit, until, colour] = windows[id]
-  const bulb = [1538, 1555, 1574, 1677, 1706].includes(id)
-  const woody = type === 'Shrub' || crown || traits.split(' ').includes('woody')
-  const emerge = woody ? 68 : Math.max(1, start - 70)
-  const senesce = bulb ? end + 54 : Math.max(321, end + 7)
-  const winter = id === 1680 ? 'woody-evergreen' : woody ? 'woody-deciduous' :
-    id === 1684 ? 'evergreen' : type === 'Grass' || id === 1567 ? 'standing' : 'collapses'
-  return [id, {
-    name, type: crown ? 'Tree' : type, emerge, leafout_full: emerge + 30, bud_start: start - 14,
-    bloom_start: start, bloom_peak: Math.round((start + end) / 2), bloom_end: end,
-    flower_colour_hex: id === 1560 ? '#aba15c' : orchardBloom[id] ?? recipe.tips,
-    seed_start: fruit, seed_persist_until: until, fruitColour: colour,
-    fruit: colour && { berries: recipe.berries ?? (id === 1543 ? 2 : 3), nodes: recipe.nodes ?? 3 },
-    fall_colour_start: senesce - 42, fall_colour_peak: senesce - 16,
-    fall_colour_hex: id === 1558 ? '#be3238' : '#c79b44', senesce,
-    winter_habit: winter,
-    winter_colour_hex: '#94774a',
-    height_progression: { emerge_plus_14: bulb ? .92 : .31, emerge_plus_30: 1, bloom_start: 1 },
-  }]
-}))
+export const farmCalendar = plantingCalendar(wildlifeFarm, windows, {
+  1560: '#aba15c', 1702: '#c9d59b', 1704: '#ffdfeb', 1720: '#fffaf0',
+})
 
 // prettier-ignore
 export const uk = [
