@@ -82,6 +82,9 @@ const nativeBark = {
   'European Larch': 'scaly',
   'Japanese Larch': 'scaly',
   Tamarack: 'scaly',
+  'Western Redcedar': 'fibrous',
+  'Douglas Fir': 'furrowed',
+  'Aleppo Pine': 'plate',
   'Bald Cypress': 'fibrous',
   'Dawn Redwood': 'fibrous',
   'Coast Redwood': 'fibrous',
@@ -103,6 +106,8 @@ const nativeFinish = {
 // Across and along are whole periods. Width is a fraction of the distance
 // between splits, and checks controls the strength of transverse cracks.
 const fracturesByType = {
+  'Douglas Fir': { across: 10, along: 3, forks: 26, width: 0.29, checks: 0.16, rough: 1.18 },
+  'Aleppo Pine': { across: 11, along: 5, forks: 28, width: 0.2, checks: 0.66, rough: 1.05 },
   furrowed: { across: 18, along: 5, forks: 32, width: 0.235, checks: 0.24, rough: 0.83 },
   reticulate: { across: 16, along: 6, forks: 23, width: 0.245, checks: 0.28, rough: 0.93 },
   diamond: { across: 13, along: 5, forks: 16, width: 0.29, checks: 0.24, rough: 0.83 },
@@ -120,7 +125,7 @@ function fractures(type, pattern, noise, period, depth) {
   const shag = type === 'shaggy'
   const net = type === 'reticulate'
   const diamond = type === 'diamond'
-  const profile = fracturesByType[type]
+  const profile = fracturesByType[pattern] ?? fracturesByType[type]
   const { width: splitWidth, checks, rough } = profile
   const columns = period(profile.across)
   const forks = period(profile.forks)
@@ -162,6 +167,12 @@ function fractures(type, pattern, noise, period, depth) {
       (redOak ? 0.34 * lip : ginkgo ? 0.21 * bend : 0.12 * splinter) +
       (block ? 0.23 * (cross - 0.5) : 0)
     sample.fleck = shag ? lip : check * checks
+    if (pattern === 'Douglas Fir') {
+      // Wide cork ridges, with cinnamon-coloured breaks along their lips.
+      sample.relief += depth * (0.17 * lip - 0.21 * seam)
+      sample.fleck = clamp(lip + 0.45 * branch)
+      sample.stain += 0.17 * lip - 0.18 * seam
+    }
   }
 }
 
@@ -445,6 +456,18 @@ export function structure(type, field, settings) {
         channel = 0.74 * cut(line - 0.52, 0.16) * clamp(0.52 + 1.68 * grain + chip)
         lift = 0.085 * grain + 0.14 * chip
         stain = 0.21 * drift - 0.13 * channel
+        break
+      }
+      case 'Western Redcedar': {
+        // Long, torn strips of inner bark with finer fibres inside each strip.
+        const strand = x + 0.009 * grain + 0.002 * grit
+        const split = cells(strand, y, period(21), period(2))
+        const fibre = noise(strand, y, period(108), period(6)) - 0.5
+        const loose = cut(fibre + 0.09 * grit, 0.12) * clamp(0.62 + grain + 0.6 * chip)
+        channel = clamp(0.84 * cut(split, 0.18) + 0.42 * loose)
+        lift = 0.56 * fibre + 0.16 * cut(split - 0.22, 0.21)
+        stain = 0.33 * drift + 0.22 * grain + 0.28 * fibre
+        fleck = clamp(0.47 + 1.45 * fibre - 0.6 * drift)
         break
       }
       case 'ironbark':

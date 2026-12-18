@@ -210,7 +210,30 @@ export function cactus(b) {
         const t = (j + 0.4 * (k % 2)) / areoles,
           a = (tau * k) / ribs
         const pos = path(t).addScaledVector(polar(a), rad(t))
-        if (lava || jointed || f === 'wool' || f === 'finger' || f === 'torch' || close)
+        if (f === 'finger') {
+          // Radiating combs of pale spines. Narrow tapered ribbons keep large clumps inexpensive.
+          const side = polar(a + pi / 2)
+          const out = polar(a)
+          const radius = r * (0.35 + 0.11 * rng())
+          for (let z = 0; z < (close ? 12 : 7); z++) {
+            const q = z * turn + j
+            const dir = shift(polar(a + pi / 2, cos(q), sin(q)), out, 0.36)
+            const normal = shift(side.clone().multiplyScalar(-sin(q)), up, cos(q))
+            patch(
+              1,
+              1,
+              0,
+              (x, y) => [
+                shift(pos, dir, y * radius).addScaledVector(
+                  normal,
+                  (x - 0.5) * radius * (0.21 - 0.2 * y),
+                ),
+                shade(accent, 0.78 + y * 0.86),
+              ],
+              { fine: true },
+            )
+          }
+        } else if (lava || jointed || f === 'wool' || f === 'torch' || close)
           areole(pos, a, r * (f === 'wool' ? 0.44 : 0.195), f === 'wool' ? 4 : close ? 2 : 1)
       }
     if (f === 'torch' || f === 'cereus')
@@ -310,16 +333,17 @@ export function cactus(b) {
     for (let i = 0; i < count; i++) {
       const a = i * turn + phase,
         r = sqrt(i / count),
-        h = i ? 0.99 - r * 0.24 + random() * 0.188 : 1
+        h = i ? 0.99 - r * (f === 'finger' ? 0.53 : 0.24) + random() * 0.188 : 1
       column(
         (t) =>
           polar(
             a,
-            r * (w * sqrt(count) * 0.91 + t * (f === 'pipe' ? 0.275 : 0.128)) + 0.026 * t * t,
+            r * (w * sqrt(count) * 0.91 + t * (f === 'pipe' ? 0.275 : f === 'finger' ? 0.32 : 0.128)) +
+              0.026 * t * t,
             h * t,
           ),
         w * (1 + 0.17 * random()),
-        f === 'wool' ? 17 : 10,
+        f === 'wool' ? 17 : f === 'finger' ? 16 : 10,
         !i,
       )
     }
@@ -430,18 +454,27 @@ export function succulent(b) {
       const a = phase + i * turn,
         pt = polar(a, sqrt(i) * 0.545, 0.28 + rng() * 0.056)
       for (const side of [-1, 1]) {
-        const core = shift(pt, polar(a), side * w * 0.69)
-        b.sweep(
-          (t) => shift(core, up, t * 0.51),
-          (t) => w * (1 + 0.163 * sin(pi * t)) * sqrt(1 - 0.999 * t ** 38),
-          varied(base),
-          {
-            rows: 18,
-            cols: 15,
-            minRows: 5,
-            sculpt: (p, c) => p.addScaledVector(polar(a), -0.36 * p.clone().sub(c).dot(polar(a))),
-            paint: (t, x, c) => shade(c, 0.7 + 0.43 * t + 0.13 * cos(7 * x + 9 * t)),
+        const forward = polar(a, side),
+          sideways = polar(a + pi / 2, side)
+        const tint = varied(mix(base, colour('#afb183'), 0.18 + rng() * 0.28))
+        // Two halves of one rounded body, facing across a shadowed cleft.
+        patch(
+          close ? 26 : 18,
+          close ? 40 : 26,
+          3,
+          (u, t) => {
+            const x = cos(tau * u),
+              z = sin(tau * u)
+            const r = (0.76 + 0.265 * sin(pi * t)) * sqrt(max(0, 1 - t ** 6))
+            const d = (0.47 + 0.52 * x + 0.095 * x * x) * r + 0.44 * (1 - r)
+            const h = 0.51 * sin(1.57 * t) - 0.032 * r ** 2 - 0.056 * (1 - clamp(d * 5))
+            const p = shift(pt, up, h)
+              .addScaledVector(forward, d * w)
+              .addScaledVector(sideways, z * r * w)
+            const face = clamp((t - 0.52) * 6)
+            return [p, shade(tint, (0.71 + 0.44 * t + 0.14 * face) * (0.41 + 0.59 * clamp(d * 5)))]
           },
+          { wrap: true, minRows: 5, minCols: 10 },
         )
       }
       if (i === 0) bloom(shift(pt, up, 0.51), 0.306, accent, 19, 2, 0.21)
@@ -476,6 +509,7 @@ export function succulent(b) {
     branch(origin, phase, 0.41, 0.056, 3)
     return
   }
+  const victoria = f === 'victoriaAgave'
   const long = ['agave', 'aloe', 'blueAgave'].includes(f)
   const stems = f === 'aeonium' ? 5 : f === 'chicks' ? 6 : 1
   for (let j = 0; j < stems; j++) {
@@ -489,8 +523,10 @@ export function succulent(b) {
       const t = i / count,
         a = phase + i * turn + j,
         l = s * (1 - 0.48 * t ** 3) * (0.94 + rng() * 0.12),
-        h = l * (0.09 + 1.23 * t + 0.055 * random()),
-        r = l * (1 - t * 0.87)
+        h = victoria
+          ? (0.23 + 0.87 * sin(t * 1.55)) * (1 - 0.16 * t ** 5) + 0.025 * random()
+          : l * (0.09 + 1.23 * t + 0.055 * random()),
+        r = victoria ? (0.96 - 0.9 * t ** 1.45) * (0.98 + random() * 0.04) : l * (1 - t * 0.87)
       const c = varied(base)
       const wide = ['chicks', 'aeonium', 'echeveria'].includes(f)
       const mid = (u) =>
@@ -502,15 +538,36 @@ export function succulent(b) {
         s *
         w *
         (0.012 +
-          (wide ? sin(pi * u) ** 0.54 * (0.65 + u) : (0.7 + 0.48 * sin(u * pi)) * (1 - u) ** 0.52))
+          (victoria
+            ? 2.28 * (0.57 + 0.51 * sin(u * pi)) * (1 - u ** 8) ** 0.5
+            : wide
+              ? sin(pi * u) ** 0.54 * (0.65 + u)
+              : (0.7 + 0.48 * sin(u * pi)) * (1 - u) ** 0.52))
       const side = polar(a + pi / 2)
+      const columns = victoria ? (close ? 32 : 24) : close ? 18 : 12
       patch(
-        close ? 16 : 10,
-        close ? 12 : 8,
+        close ? 24 : 16,
+        columns,
         1,
         (x, u) => {
-          const theta = x * tau,
-            q = cos(theta),
+          let theta = x * tau
+          let stripe = 0
+          if (victoria) {
+            // Steer a column of vertices along each white bud imprint.
+            // Sampling the stripe on a fixed grid breaks it into isolated dots.
+            const section = Math.floor(x * 4)
+            const offset = x * 4 - section
+            const rank = section % 2 ? 1 - offset : offset
+            const line = 1.31 - 1.04 * clamp((u - 0.41) * 1.97)
+            const spread = max(0, (abs(rank - 0.5) - 4 / columns) / (0.5 - 4 / columns))
+            const angle =
+              line +
+              Math.sign(rank - 0.5) *
+                ((rank < 0.5 ? line : pi / 2 - line) * spread + 0.049 * (1 - spread))
+            theta = ((section + (section % 2)) * pi) / 2 + (section % 2 ? -angle : angle)
+            if (abs(rank - 0.5) < 0.001) stripe = 0.88 * clamp((u - 0.37) * 10)
+          }
+          const q = cos(theta),
             y = sin(theta)
           const point = shift(mid(u), side, width(u) * q)
             .addScaledVector(up, width(u) * (0.27 * q * q + 0.27 * y))
@@ -518,12 +575,13 @@ export function succulent(b) {
           let amount =
             f === 'zebra'
               ? 0.81 * max(0, cos(53 * u + 5 * q)) ** 6
-              : f === 'victoria'
-                ? abs(q) ** 16 * 0.91
+              : victoria
+                ? max(abs(q) ** 56, stripe)
                 : wide
                   ? clamp(u ** 5 + 0.39 * abs(q) ** 8)
                   : 0.25 * u
           if (f === 'aeonium') amount = 0.63 * t ** 5
+          if (victoria && u > 0.98) return [point, colour('#402f26')]
           return [point, shade(mix(c, accent, amount), 0.62 + 0.49 * u + 0.12 * y)]
         },
         { wrap: true, minRows: 4, minCols: 5 },

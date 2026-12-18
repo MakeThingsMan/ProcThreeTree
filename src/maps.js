@@ -407,7 +407,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         const gap = cos(line * 14.9 + variant + side * 1.87)
         const tear = profile.blade
           ? gap > 0.14 && x > 0.18 + 0.46 * (1 - gap) && abs(cut - line) < (0.053 + 0.28 * x * x) * gap
-          : abs(cut - line) < 0.057 && x > 0.28 + 0.51 * cos(line * 14.9 + variant)
+          : gap > 0.12 && x > 0.19 + 0.52 * (1 - gap) &&
+            abs(cut - line) < (0.048 + 0.34 * x * x) * gap
         alpha =
           (v > 0 && v < 0.83 && x < 0.058) || (f > 0 && f < 1 && x < edge && (x < 0.17 || !tear)) ? 1 : 0
         vein = 1.45 * rib + 0.47 * exp(-abs(sin(cut * PI)) * 8)

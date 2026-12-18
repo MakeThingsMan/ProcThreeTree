@@ -19,7 +19,7 @@ const offset = (p, axis, distance) => p.clone().addScaledVector(axis, distance)
 // The original grid stays at the front of the vertex buffer for LOD sampling.
 // Only the index buffer changes for the selected sprays. This also avoids a
 // second material, a second draw, or advancing either of the growth RNGs.
-export function detailCanopy(p, crown, count, stride, Batch, regions = [], bladeTriangles = crown.triangles) {
+export function detailCanopy(p, crown, count, stride, Batch, regions = [], bladeTriangles = crown.triangles, cols = 2) {
   const data = { bladeStride: stride }
   const form = organShape(p)
   const profile = foliageProfile(p)
@@ -29,12 +29,13 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     : form === 'bloom' && profile.axillary
       ? { ...p, shape: profile.axillary }
       : p
-  const fan = stride !== 9,
+  const fan = cols > 2,
     fruit = !customOrgan(p) && fruitShape(form),
     mixed = customOrgan(p) || fruit || floweringShape(form)
   const season = autumnMix(p)
   const point = (i) => new V().fromArray(crown.pos, i * 3)
-  const root = fan ? 48 : 1
+  const root = cols / 2
+  const half = Math.floor(root / 2)
   const tipOffset = stride - 1 - root
   const tileAt = (k) =>
     Math.floor(crown.uv[2 * (k + 1)] * 2) + 2 * Math.floor(crown.uv[2 * (k + 1) + 1] * 2)
@@ -57,7 +58,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
       tip = k + tipOffset
     b.fromArray(crown.pos, 3 * base)
     d.fromArray(crown.pos, 3 * tip).sub(b)
-    if (fan) s.fromArray(crown.pos, 3 * (tip + 24)).sub(point(tip - 24))
+    if (fan) s.fromArray(crown.pos, 3 * (tip + half)).sub(point(tip - half))
     else s.fromArray(crown.pos, 3 * (k + 2)).sub(edge.fromArray(crown.pos, 3 * k))
     normal.crossVectors(s, d).normalize()
     const lobed = nativeLeaf(p)?.veins === 'trinerved' && tile === 2
@@ -77,7 +78,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     const len = dir.length()
     dir.normalize()
     const side = fan
-      ? point(end + 24).sub(point(end - 24))
+      ? point(end + half).sub(point(end - half))
       : point(k + 2).sub(edge.fromArray(crown.pos, 3 * k))
     const width = side.length() * 0.5
     const axis = side.clone().cross(dir).normalize()

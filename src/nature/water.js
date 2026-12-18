@@ -1,5 +1,4 @@
 import { origin, up, polar, shift, shade, mix, colour, turn, pi, tau } from './brush.js'
-import { tropical } from './canopy.js'
 const { sqrt, sin, cos, max } = Math
 export function water(b) {
   const {
@@ -18,7 +17,35 @@ export function water(b) {
     varied,
     m: { form: f, count, width: w },
   } = b
-  if (f === 'waterLettuce') return tropical(b)
+  if (f === 'waterLettuce') {
+    // Overlapping spoon-shaped leaves, pleated from the socket to a scalloped rim.
+    for (let i = 0; i < count; i++) {
+      const rank = i / count,
+        a = phase + turn * i
+      const length = (1 - 0.59 * rank) * (0.92 + rng() * 0.15)
+      const tilt = 0.13 + 1.32 * rank + 0.06 * random()
+      const axis = polar(a, cos(tilt), sin(tilt))
+      const normal = polar(a, -sin(tilt), cos(tilt))
+      const side = polar(a + pi / 2)
+      const tint = varied(mix(base, accent, 0.17 + 0.38 * rank))
+      patch(
+        close ? 28 : 18,
+        close ? 36 : 24,
+        1,
+        (u, t) => {
+          const x = 2 * u - 1,
+            rib = cos(6 * pi * x)
+          const wide = w * (1.64 - 0.8 * rank) * Math.pow(t, 0.73) * (1.15 - 0.32 * t ** 5)
+          const pt = shift(origin, axis, length * t * (1 - (0.185 * x ** 2 + 0.012 * rib) * t ** 3))
+            .addScaledVector(side, wide * x)
+            .addScaledVector(normal, wide * (0.45 * x * x - 0.38 * t * t + 0.055 * rib))
+          return [pt, shade(tint, 0.52 + 0.64 * t + 0.12 * rib)]
+        },
+        { minRows: 5, minCols: 8 },
+      )
+    }
+    return
+  }
   const starLily = f === 'nouchali',
     whiteLily = f === 'whiteLotus'
   if (starLily || whiteLily || f === 'lily' || f === 'lotus' || f === 'duckweed') {
@@ -36,7 +63,7 @@ export function water(b) {
       if (!floating) stem(shift(center, up, -center.y), center, 0.008, 0.006, base)
       patch(
         tiny ? 4 : close ? 19 : 10,
-        tiny ? 12 : whiteLily ? 72 : close ? 48 : 24,
+        tiny ? 16 : whiteLily || close ? 72 : 48,
         1,
         (u, t) => {
           const theta = (tiny || !floating ? tau : tau - 0.365) * u + a
@@ -75,16 +102,39 @@ export function water(b) {
       shift(foot, up, l * t)
         .addScaledVector(polar(a), 0.21 * t * t)
         .addScaledVector(polar(phase), 0.063 * sin(t * 7 + i) * t)
-    if (f === 'lettuce' || f === 'eelgrass') {
+    if (f === 'lettuce') {
+      // A thin, ruffled sheet around a narrow holdfast. The successive
+      // folds turn out of plane and continue right across the free edge.
+      const side = polar(a + pi / 2),
+        out = polar(a),
+        dir = 0.43 + 0.41 * rng()
+      const tint = varied(mix(base, accent, rng() * 0.57))
+      patch(
+        close ? 32 : 22,
+        close ? 32 : 20,
+        1,
+        (u, t) => {
+          const x = 2 * u - 1
+          const fold = sin(8 * x + i + 5 * t) + 0.39 * cos(14 * x - 8 * t)
+          const fringe = 0.068 * sin(12 * x + i) + 0.075 * cos(5 * x + 1.4 * i)
+          const h = l * t * (1 + (fringe - 0.17 * x * x) * t ** 4)
+          const width = w * (0.042 + 1.52 * sin(2.25 * t) ** 0.75)
+          const pt = shift(foot, side, width * (x + 0.28 * sin(7 * t + i)))
+            .addScaledVector(up, h * (1 - 0.32 * dir * t ** 2))
+            .addScaledVector(out, h * dir * t + width * (0.38 * fold + 0.23 * sin(17 * t + 7 * x)))
+          return [pt, shade(tint, 0.59 + 0.62 * t + 0.072 * fold)]
+        },
+        { minRows: 6, minCols: 8 },
+      )
+    } else if (f === 'eelgrass') {
       blade(foot, a, 0.28, l, w, base, {
         mid: path,
         twist: random() * 2.74,
         fold: 0.26,
-        ripple: f === 'lettuce' ? 0.51 : 0.1,
+        ripple: 0.1,
         rows: close ? 24 : 16,
-        cols: f === 'lettuce' ? 10 : 2,
+        cols: 4,
         power: 0.32,
-        flare: f === 'lettuce' ? 1.06 : 0,
         minRows: 5,
       })
     } else if (f === 'kelp' || f === 'hornwort') {
@@ -181,41 +231,75 @@ export function carnivores(b) {
       side = polar(a + pi / 2),
       l = 0.65 + 0.35 * rng()
     if (f === 'pitcher') {
-      const path = (t) => polar(a, (0.05 + (0.33 * i) / count) * t, l * t)
-      const radius = (t) => w * (0.22 + 0.62 * t + 0.22 * t ** 14)
+      const rank = (i + 0.5) / count
+      const tilt = 0.039 + 0.33 * rank
+      const path = (t) =>
+        polar(a, 0.047 * rank + tilt * t * (1.84 - 0.84 * t), l * t).addScaledVector(
+          side,
+          0.029 * sin(i + 2.7 * t) * t,
+        )
+      const radius = (t) => w * (0.21 + 0.46 * t + 0.32 * t ** 13 - 0.081 * sin(t * pi))
       sweep(path, radius, base, {
-        rows: 18,
-        cols: close ? 24 : 12,
+        rows: close ? 38 : 26,
+        cols: close ? 40 : 26,
         minRows: 6,
         minCols: 7,
         paint: (t, q) =>
-          mix(base, accent, 0.51 * max(0, sin(q * 13 + sin(33 * t))) ** 8 * t + 0.31 * t ** 9),
+          mix(base, accent, 0.41 * max(0, sin(q * 9 + sin(12 * t))) ** 6 * t + 0.23 * t ** 9),
       })
       sweep(
         (t) => path(0.79 + 0.21 * t),
         (t) => 0.89 * radius(0.79 + 0.21 * t),
         shade(accent, 0.28),
-        { rows: 6, cols: 12 },
+        { rows: 6, cols: close ? 40 : 26 },
       )
       const top = path(1)
       patch(
         7,
-        18,
+        close ? 40 : 26,
         2,
         (u, t) => [
-          shift(top, polar(u * tau), w * (1 + 0.13 * cos(t * tau))).addScaledVector(
+          shift(top, polar(u * tau), w * (1 + 0.085 * cos(t * tau))).addScaledVector(
             up,
             w * 0.13 * sin(t * tau),
           ),
-          accent,
+          mix(base, accent, 0.18 + 0.19 * sin(t * pi)),
         ],
         { wrap: true, minRows: 4, minCols: 7 },
       )
-      blade(shift(top, d, -w), d, w * 1.91, w * 0.66, w * 1.19, base, {
-        arch: w * 0.65,
-        fold: -0.26,
-        ripple: 0.12,
+      // Short, unfurling leaves fill the basal rosette between mature tubes.
+      blade(origin, a + 0.38, 0.09 + 0.19 * rank, l * (0.43 - 0.29 * rank), 0.38 * w, base, {
+        power: 0.63,
+        fold: 0.52,
+        arch: 0.065,
+        twist: 0.34 * sin(a),
       })
+      // A leaf wing descends from the mouth. Lift the hood clear of the opening.
+      patch(
+        19,
+        3,
+        1,
+        (u, t) => [
+          shift(path(t), d, radius(t) * (0.93 + u * 0.77 * (1 - t ** 6))),
+          shade(base, 0.74 + 0.36 * u),
+        ],
+        { minRows: 5 },
+      )
+      patch(
+        close ? 26 : 19,
+        close ? 24 : 16,
+        1,
+        (u, t) => {
+          const x = u * 2 - 1
+          const neck = Math.min(1, t / 0.39)
+          const hood = max(0, (t - 0.39) / 0.61)
+          const point = shift(top, d, w * (-0.94 + hood * 2.24 * (1 - 0.36 * x * x)))
+            .addScaledVector(up, w * (neck + 0.41 * sin(hood * pi) - hood * (0.19 + 0.2 * x * x)))
+            .addScaledVector(side, w * x * (0.34 + 0.93 * sin(t * pi) ** 2))
+          return [point, mix(base, accent, 0.76 * (1 - t) ** 3 * (1 - x * x))]
+        },
+        { minRows: 6, minCols: 6 },
+      )
       continue
     }
     const tip = blade(origin, d, l, l * (0.39 + 0.63 * random()), w * 0.87, base, {

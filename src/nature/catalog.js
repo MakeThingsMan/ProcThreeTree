@@ -104,7 +104,7 @@ group('cacti','Cacti','cactus','north-america mexico usa','desert dry',[
 // prettier-ignore
 group('succulents','Succulents','succulent','north-america mexico','dry garden',[
  ['Century Plant','Agave americana','agave',1.79,'59857b','c4d689',31,.081,undefined,'rosette spiny'],
- ['Queen Victoria Agave','Agave victoriae-reginae','victoria',.38,'376739','e1ecce',62,.060,undefined,'rosette white'],
+ ['Queen Victoria Agave','Agave victoriae-reginae','victoriaAgave',.38,'376739','e1ecce',62,.060,undefined,'rosette white'],
  ['Blue Agave','Agave tequilana','blueAgave',1.33,'68969b','adcfbb',46,.049],
  ['Aloe Vera','Aloe vera','aloe',.61,'60955d','ed8135',23,.099,'asia arabia','spiny flowering'],
  ['Zebra Haworthia','Haworthiopsis fasciata','zebra',.14,'305f41','edf4cf',35,.087,'africa south-africa','striped'],

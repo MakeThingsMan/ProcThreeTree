@@ -298,6 +298,10 @@ function growBase(recipe) {
     if (terminal) level = 3
     const curve = p.curveRes ?? 1,
       ring = p.ringRes ?? 1
+    // Only thicken the sampling of exposed support limbs. Preserve the
+    // path samples, small terminal shoots and the user's ring multiplier.
+    if (level === 1 && radius > 0.006 * h) sides = max(sides, rows === 3 ? 32 : 16)
+    if (level === 2 && rows === 3 && radius > 0.002 * h) sides = max(sides, 16)
     sides = max(3, Math.round(sides * ring))
     let points = guide ?? [origin]
     const rough = p.twist * (level === 0 ? 0.017 : 0.075)
@@ -1148,6 +1152,9 @@ function growBase(recipe) {
   // pleated tile as a radial grid with a short petiole at its centre.
   const detail = isTreeMesh(p)
   const curvedFans = fanPalm && p.shape === 'pleated' && !extra
+  const paddle = traveller && p.shape === 'paddle' && !extra && !cards
+  const bladeRows = paddle ? (rows === 3 ? 33 : 17) : rows
+  const bladeCols = paddle ? (rows === 3 ? 12 : 8) : 2
   const ribs = rows === 3 ? 96 : 48
   const fanRows = rows === 3 ? 9 : 6
   function fanBlade(base, dir, side, size, shade, dry = false) {
@@ -1339,9 +1346,9 @@ function growBase(recipe) {
   function bladeGrid(base, dir, side, size, w, variant, twig, blossom, curl) {
     const b = foliage.count, n = smoothNormal
     // The crease, rachis and leaf tip remain connected to the supporting twig.
-    for (let row = 0; row < rows; row++)
-      for (let x = -1; x <= 1; x++) {
-        const y = row / (rows - 1)
+    for (let row = 0; row < bladeRows; row++)
+      for (let col = 0; col <= bladeCols; col++) {
+        const y = row / (bladeRows - 1), x = 2 * col / bladeCols - 1
         pt.copy(base)
           .addScaledVector(dir, size * y)
           .addScaledVector(side, size * w * x)
@@ -1355,6 +1362,13 @@ function growBase(recipe) {
             w * (p.leafFold * Math.abs(x) + p.leafCup * x * x * (0.5 + y) + p.leafTwist * x * y) -
             p.leafCurl * y * y
           pt.addScaledVector(n, lift * size)
+        }
+        if (paddle) {
+          // Keep the central rib pinned. The outer lamina twists, corrugates
+          // and hangs away from the central fan in long, torn strips.
+          const wave = sin(y * 26 + variant * 1.71 + x * 3)
+          pt.z += size * w * (0.16 * wave * x * x + x * y * 0.36)
+          pt.y -= size * (0.14 * y ** 3 + 0.044 * x * x * y)
         }
         if (!twig)
           pt.y +=
@@ -1375,10 +1389,11 @@ function growBase(recipe) {
           color,
         )
       }
-    for (let r = 0; r < rows - 1; r++) {
-      const i = b + r * 3
-      foliage.quad(i, i + 1, i + 4, i + 3)
-      foliage.quad(i + 1, i + 2, i + 5, i + 4)
+    for (let r = 0; r < bladeRows - 1; r++) {
+      for (let col = 0; col < bladeCols; col++) {
+        const i = b + r * (bladeCols + 1) + col
+        foliage.quad(i, i + 1, i + bladeCols + 2, i + bladeCols + 1)
+      }
     }
     leaves++
   }
@@ -1920,14 +1935,14 @@ function growBase(recipe) {
       // Two opposing ranks of long petioles open like a fan. The blades
       // turn about the rachis, with irregular tears supplied by the atlas.
       const sign = i % 2 === 0 ? 1 : -1
-      const angle = sign * (0.025 + 1.46 * u + 0.016 * r())
+      const angle = sign * (0.025 + 1.41 * u + 0.043 * r())
       const base = at(trunk, 0.992 - 0.083 * u)
       const dir = new V(sin(angle), cos(angle), r() * 0.14).normalize()
       const length = (h * (0.359 - 0.147 * u + 0.019 * r()) * p.spread) / 0.568
       const step = dir.clone().multiplyScalar(length)
       const line = limb(base, step, p.radius * (0.31 - 0.09 * u), 10, 7, 1, 0.041, 0.51)
       const tip = line.at(-1)
-      const bend = angle + sign * (u * p.droop + 0.105 * r())
+      const bend = angle + sign * (u * p.droop + 0.15 * r())
       const bladeDir = new V(sin(bend), cos(bend), r() * 0.21).normalize()
       const side = new V(cos(bend), -sin(bend), 0.85 * r()).normalize()
       if (i < Math.round(p.branches * Math.min(1, p.density / 1.45)))
@@ -1935,7 +1950,7 @@ function growBase(recipe) {
           tip,
           bladeDir,
           side,
-          scale * p.leafSize * (10.54 - 3.15 * u + 0.59 * j()),
+          scale * p.leafSize * (10.54 - 2.56 * u + 1.18 * j()),
           base,
           1.06 + 0.18 * j(),
         )
@@ -2300,7 +2315,9 @@ function growBase(recipe) {
             : oak || gum || olive || banyan
               ? 0.35
               : 0.17
-      const forkStart = fork?.gum ? (form.fill ? 0.42 : 0.56) : fork ? (form.fill ? 0.19 : 0.43) : p.species === 'Black Cherry' ? 0.66 : p.species === 'Sassafras' ? 0.57 : begin
+      const forkStart = fork?.gum ? (form.fill ? 0.42 : 0.56) : fork ? (form.fill ? 0.19 : 0.43)
+        : p.species === 'Black Cherry' ? 0.66 : p.species === 'Sassafras' ? 0.57
+          : crownForm?.forkStart ?? begin
       const tAttach = forkStart + (1 - forkStart) * v
       const anchor = at(main, tAttach)
       // The last fork continues the parent axis. The others grow out to either side.
@@ -2444,6 +2461,12 @@ function growBase(recipe) {
           step.y *= 0.73
           step.y += len * (0.21 * q - (pineShoots ? 0 : 0.19))
         }
+        if (nativeBoughs && p.species === 'Rimu') {
+          step.multiplyScalar(0.62)
+          step.y = -len * p.droop * (0.72 + 0.83 * q + 0.32 * v)
+        }
+        if (nativeBoughs && p.species === 'Western Redcedar')
+          step.y -= len * p.droop * (0.87 - 0.54 * v)
         if (patula) step.y = -h * p.droop * (0.026 + 0.134 * rng()) * (1 - 0.77 * u)
         if (p.species === 'Norway Spruce') step.y -= len * (0.77 - 0.61 * v)
         if (deodar) step.y -= len * (0.36 + v * 0.47)
@@ -2735,7 +2758,7 @@ function growBase(recipe) {
     stride = N * N
   const cell = (v, shift) => min(N - 1, max(0, Math.floor(((v / h + shift) * N) / 1.7)))
   const index = (a, i) => cell(a[i], 0.85) + N * cell(a[i + 2], 0.85) + stride * cell(a[i + 1], 0.08)
-  const bladeStride = curvedFans ? 3 * (ribs + 1) * fanRows : 9 * rows
+  const bladeStride = curvedFans ? 3 * (ribs + 1) * fanRows : 3 * (bladeCols + 1) * bladeRows
   const canopyLeafScale = adultGumLength ? adultGumLength / scale : p.leafSize
   for (let i = 0; i < foliage.count * 3; i += bladeStride)
     vox[index(foliage.pos, i)] += canopyLeafScale ** 2 * 0.48
@@ -2747,7 +2770,7 @@ function growBase(recipe) {
         vox[i] += 0.86 * (vox[j] * 0.4 + 0.15 * (vox[j - 1] + vox[j + 1] + vox[j - N] + vox[j + N]))
       }
   const detailData =
-    detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch, regions, bladeTriangles) : null
+    detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch, regions, bladeTriangles, curvedFans ? ribs : bladeCols) : null
   const strips = peelBark(p, wood, grids, branches)
   // Tip faces after every grid: planar UV / tip normals, side ring untouched.
   const tipFaceColor = new T.Color()
@@ -2874,6 +2897,7 @@ function growBase(recipe) {
     crown.userData.anchorShoots = true
   if (waxPalm || feather) crown.userData.pairedLeaflets = true
   if (traveller) crown.userData.keepBlades = true
+  if (paddle) crown.userData.bladeCols = bladeCols
   if (joshua || dragon || quiver) crown.userData.rosettes = true
   deposit(p, trunkMesh, false)
   deposit(p, crown, true)

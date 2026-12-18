@@ -137,9 +137,10 @@ export function makeBrush(batch, p, m, rng) {
   // The midvein is independent of the lamina. Positive arch curves a drooping blade
   // up and then down. An explicit edge function supports lobes and deep sinuses.
   function blade(at, a, length, rise, width, c, opts = {}) {
+    const broad = width >= 0.044 && !opts.fine
     const {
-      rows = close ? 12 : 7,
-      cols = close ? 6 : 4,
+      rows = broad ? (close ? 16 : 10) : close ? 12 : 7,
+      cols = broad ? (close ? 8 : 6) : close ? 6 : 4,
       tile = 1,
       arch = 0.1 * length,
       fold = 0.18,
@@ -180,7 +181,11 @@ export function makeBrush(batch, p, m, rng) {
         const pt = path(t)
           .addScaledVector(side, x * w * cos(t * twist))
           .addScaledVector(n, w * (fold * x * x + x * sin(t * twist) + ripple * sin(17 * t + 5 * x) * b))
-        const col = shade(tint, (0.59 + 0.54 * sqrt(t)) * (1 - 0.095 * b + 0.05 * cos(7 * x + 6 * t)))
+        const ridge = tile === 1 && cols >= 6 ? 0.11 * (1 - b) ** 12 : 0
+        const col = shade(
+          tint,
+          (0.59 + 0.54 * sqrt(t)) * (1 - 0.095 * b + ridge + 0.05 * cos(7 * x + 6 * t)),
+        )
         return [pt, paint ? paint(t, x, col) : col]
       },
       { minRows, minCols, fine, flutter: opts.flutter },
@@ -196,6 +201,7 @@ export function makeBrush(batch, p, m, rng) {
       for (let i = 0; i < n; i++) {
         const a = phase + ((i + 0.04 * random()) * tau) / n + l * turn
         const radius = r * (1 - 0.73 * k) * (0.97 + 0.055 * random())
+        const wide = n <= 6 && !small
         blade(
           shift(at, axis, k * r * 0.13),
           dir(a),
@@ -212,8 +218,8 @@ export function makeBrush(batch, p, m, rng) {
             flare: 0.37,
             twist: random() * 0.28,
             ripple: 0.055,
-            cols: small ? 2 : close ? 6 : 4,
-            rows: small ? 4 : close ? 9 : 6,
+            cols: small ? 2 : wide ? (close ? 12 : 8) : close ? 6 : 4,
+            rows: small ? 4 : wide ? (close ? 16 : 12) : close ? 9 : 6,
             flutter: options.flutter,
             fine: l >= 2,
             minRows: 2,

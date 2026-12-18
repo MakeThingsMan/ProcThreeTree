@@ -14,10 +14,10 @@ const designs = {
   'Atlas Cedar': ['spur', 0.65, 26, 0.94, 0.91, 10],
   'Deodar Cedar': ['spur', 0.75, 41, 0.94, 0.9, 8],
   'Cedar of Lebanon': ['spur', 0.73, 32, 0.95, 0.89, 10],
-  'Douglas Fir': ['fir', 0.57, 28, 0.98, 0.92, 8],
-  'Western Hemlock': ['fir', 0.372, 18, 0.87, 1.14, 9],
+  'Douglas Fir': ['fir', 0.71, 28, 0.98, 1.05, 12],
+  'Western Hemlock': ['fir', 0.62, 18, 0.87, 1.17, 15],
   'European Silver Fir': ['fir', 0.515, 27, 1.04, 1.03, 8],
-  'Eastern Hemlock': ['fir', 0.348, 15, 0.83, 1.16, 10],
+  'Eastern Hemlock': ['fir', 0.51, 15, 0.83, 1.16, 14],
   'Subalpine Fir': ['fir', 0.504, 32, 0.96, 0.92, 9],
   'Balsam Fir': ['fir', 0.545, 24, 1.03, 0.95, 8],
   'Grand Fir': ['fir', 0.57, 44, 1.22, 0.98, 7],
@@ -35,10 +35,10 @@ const designs = {
   'Western Larch': ['larch', 0.63, 35, 0.72, 0.96, 7],
   'Siberian Larch': ['larch', 0.58, 31, 0.62, 0.93, 8],
   'Northern White Cedar': ['fan', 0.34, 4.7, 1.2, 1.07, 11],
-  'Western Redcedar': ['fan', 0.39, 6, 1.25, 1.08, 10],
-  'Japanese Cedar': ['awl', 0.38, 14, 1.55, 1.05, 12],
+  'Western Redcedar': ['fan', 0.63, 6, 1.25, 1.14, 14],
+  'Japanese Cedar': ['awl', 0.64, 14, 1.55, 1.13, 16],
   'Rocky Mountain Juniper': ['cypress', 0.31, 3.1, 0.91, 1.14, 10],
-  'Hinoki Cypress': ['fan', 0.32, 3.2, 1.02, 1.04, 11],
+  'Hinoki Cypress': ['fan', 0.48, 3.2, 1.02, 1.04, 15],
   'Chilean Cedar': ['cypress', 0.33, 5.1, 1.36, 1.11, 11],
   'Italian Cypress': ['cypress', 0.342, 4.7, 1.06, 0.97, 10],
   'Monterey Cypress': ['cypress', 0.486, 5.5, 1.22, 1.22, 12],
@@ -48,15 +48,15 @@ const designs = {
   'Sacred Fir': ['fir', 0.538, 28, 0.991, 0.954, 8],
   'Pacific Silver Fir': ['fir', 0.468, 24, 1.056, 0.92, 9],
   'Eastern Redcedar': ['cypress', 0.361, 4.4, 1.2, 1.12, 11],
-  'Atlantic White Cedar': ['fan', 0.347, 4.3, 1.14, 0.953, 9],
+  'Atlantic White Cedar': ['fan', 0.49, 4.3, 1.14, 1.06, 12],
   'Alaska Yellow Cedar': ['fan', 0.41, 5.9, 1.18, 1.24, 13],
   'Siberian Fir': ['fir', 0.53, 26, 0.855, 0.9, 9],
-  'African Pencil Cedar': ['cypress', 0.34, 2.9, 0.83, 1.13, 11],
-  Rimu: ['awl', 0.33, 4.9, 0.76, 1.14, 10],
-  Kahikatea: ['awl', 0.31, 5.8, 0.79, 1.07, 9],
+  'African Pencil Cedar': ['cypress', 0.52, 2.9, 0.83, 1.13, 15],
+  Rimu: ['awl', 0.69, 4.9, 0.76, 1.14, 17],
+  Kahikatea: ['awl', 0.63, 5.8, 0.79, 1.07, 17],
   Tōtara: ['yew', 0.38, 26, 1.73, 1.13, 9],
-  Mataī: ['yew', 0.31, 14, 0.99, 1.08, 8],
-  'Chilean Plum Yew': ['yew', 0.36, 19, 1.24, 1.07, 7],
+  Mataī: ['yew', 0.57, 14, 0.99, 1.08, 16],
+  'Chilean Plum Yew': ['yew', 0.53, 19, 1.24, 1.07, 13],
   'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
 }
 
@@ -96,6 +96,7 @@ export function branchletShoot(p, profile, tile) {
     ranks = layout === 'ranks'
   const sequoia = layout === 'sequoia'
   const awl = layout === 'awl' || sequoia
+  const shortScales = awl && size < 0.007
   const opposite = layout === 'opposite'
   const feather = opposite || layout === 'alternate' || layout === 'coastal' || layout === 'yew'
   const density = (profile.pairs ?? 10) / (whorl || spur ? 6 : 14)
@@ -374,7 +375,7 @@ export function branchletShoot(p, profile, tile) {
           end.x += flank * (tip.y - node.y) * (0.135 + 0.08 * rand())
           end.y -= flank * (tip.x - node.x) * 0.16
           end.z += (cypress ? 0.24 : fan ? 0.048 : 0.31) * span * jitter()
-          if (sequoia) {
+          if (sequoia || shortScales) {
             // Short, thick sprays carry the overlapping awl leaves. Split
             // their support at each socket to avoid a detached outer tip.
             let base = fork

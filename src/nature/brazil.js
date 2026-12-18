@@ -98,6 +98,8 @@ function heliconia({ blade, stem, phase, base, accent, rng, random, m: { count, 
     stem(foot, at, 0.011, 0.007, base)
     blade(at, a, 0.21 + 0.18 * rng(), 0.24 + 0.23 * random(), width, base, {
       power: 0.43,
+      rows: 22,
+      cols: 10,
       minRows: 5,
       twist: 0.42 * random(),
       ripple: 0.086,
@@ -112,6 +114,8 @@ function heliconia({ blade, stem, phase, base, accent, rng, random, m: { count, 
       const start = shift(tip, up, -0.043 * j)
       blade(start, a + j * pi, 0.048 + 0.015 * j, 0.075, 0.036, accent, {
         arch: -0.018,
+        rows: 14,
+        cols: 8,
         fold: 0.79,
         flare: -0.66,
         paint: (t, x, c) => (t > 0.88 ? mix(c, base, 0.77) : shade(c, 1 + 0.22 * x)),
@@ -134,8 +138,11 @@ function bromeliad({ stem, blade, bead, phase, base, accent, rng, random, m: { f
     const length = scale * (0.642 - 0.528 * t + 0.043 * random())
     const col = mix(base, accent, blush ? clamp(4.6 * (t - 0.56)) : giant ? 0.34 * t : 0.117 * t)
     blade(at, angle, length, rise, width, col, {
-      power: 0.29,
+      power: 0.39,
+      rows: 24,
+      cols: 10,
       flare: -0.25,
+      ripple: 0.034,
       arch: 0.32 * length,
       fold: 0.391,
       twist: 0.273 * random(),
@@ -151,6 +158,8 @@ function bromeliad({ stem, blade, bead, phase, base, accent, rng, random, m: { f
       const at = shift(end, up, -0.036 * i)
       blade(at, phase + i * pi, 0.047 + 0.009 * i, 0.132 - 0.004 * i, 0.051, accent, {
         power: 0.68,
+        rows: 14,
+        cols: 8,
         fold: 0.652,
         arch: -0.028,
         paint: (t, x, c) => mix(c, golden, clamp(2.4 * t - 1.54)),
@@ -413,18 +422,42 @@ function wetland({
     }
   }
 }
-function waterPoppy({ blade, bloom, stem, base, accent, phase, rng, m: { count, width } }) {
+function waterPoppy({
+  patch,
+  bloom,
+  stem,
+  base,
+  accent,
+  phase,
+  rng,
+  close,
+  varied,
+  m: { count, width },
+}) {
   for (let i = 0; i < count; i++) {
     const d = phase + i * turn
     const at = polar(d, 0.116 + 0.335 * rng(), 0.023 * rng())
     stem(origin, at, 0.008, 0.007, base)
-    blade(at, d, width, 0.018, 0.173, base, {
-      power: 0.459,
-      fold: 0.078,
-      arch: 0.021,
-      minRows: 6,
-      minCols: 4,
-    })
+    const forward = polar(d),
+      side = polar(d + pi / 2)
+    const tint = varied(mix(base, colour('#83ae35'), 0.25 + 0.29 * rng()))
+    patch(
+      close ? 18 : 12,
+      close ? 64 : 40,
+      1,
+      (u, t) => {
+        const a = tau * u,
+          x = Math.cos(a),
+          z = Math.sin(a)
+        const rib = Math.cos(9 * a + 1.2 * t)
+        const r = t * (1 - 0.44 * Math.max(0, -x) ** 15 + 0.019 * rib)
+        const p = shift(at, forward, width * (0.42 + 0.58 * x) * r)
+          .addScaledVector(side, 0.174 * r * z)
+          .addScaledVector(up, t * (0.016 + 0.012 * Math.sin(3 * a + i) - 0.01 * t ** 4))
+        return [p, shade(tint, 0.82 + 0.33 * t + 0.058 * rib)]
+      },
+      { wrap: true, minRows: 4, minCols: 12 },
+    )
     if (i % 3) continue
     const top = shift(at, up, 0.166)
     stem(at, top, 0.008, 0.006, base)

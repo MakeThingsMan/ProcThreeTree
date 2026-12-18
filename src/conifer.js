@@ -103,14 +103,18 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
   // Scale leaves lie against the twig. Keep the fan's edge thick enough to
   // survive mip filtering at the same cutout threshold as individual needles.
   const layout = profile.branchlet?.layout
+  // Tiny appressed leaves cover a green shoot even when individual scales
+  // are smaller than a texel. Keep the geometric blade dimensions unchanged.
   const strokeWidth =
-    layout === 'trimerous'
-      ? 0.007
-      : layout === 'fan' || layout === 'cypress' || layout === 'sequoia'
-        ? 0.0048
-        : layout === 'alternate' || layout === 'opposite'
-          ? 0.00148
-          : 0.0025
+    layout === 'awl' && profile.branchlet.size < 0.007
+      ? 0.0068
+      : layout === 'trimerous'
+        ? 0.007
+        : layout === 'fan' || layout === 'cypress' || layout === 'sequoia'
+          ? 0.0048
+          : layout === 'alternate' || layout === 'opposite'
+            ? 0.00148
+            : 0.0025
   const side = n / 2
   // Needles are sampled a second time when packed into a branch card.
   const minWidth = usesBranchCards(p) ? max(1.5, side * 0.007) : 0.78

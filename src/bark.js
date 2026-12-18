@@ -118,6 +118,13 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const skin = gumSkin(type, p.species)
   const snakebark = type === 'fibrous' && p.species === 'Red Snakebark Maple'
   const cherry = type === 'plate' && p.species === 'Black Cherry'
+  const aleppo = type === 'plate' && p.species === 'Aleppo Pine'
+  const dogwood =
+    (type === 'satin' && p.species === 'Red Osier Dogwood') ||
+    (type === 'smooth' && p.species === 'Common Dogwood')
+  const willow =
+    (type === 'smooth' && ['Purple Willow', 'Creeping Willow'].includes(p.species)) ||
+    (type === 'fine' && p.species === 'Pussy Willow')
   const ninebark = type === 'paper' && p.species === 'Common Ninebark'
   const fineSkin =
     snakebark ||
@@ -341,6 +348,18 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         exposed *= 1 - mix
         ash *= 1 - mix
       }
+      if (aleppo && juvenile < 1) {
+        // Bleached outer plates split to expose rusty inner bark. Use the
+        // same periodic coordinates for colour, occlusion and relief.
+        const fissure = field.cells(x + 0.014 * streak, y + 0.012 * grain, 11, 5)
+        const broken = smooth((0.104 + 0.071 * chip + 0.087 * grit - fissure) * 15)
+        const skin = smooth(0.68 + 1.9 * mottling + 1.2 * fibre + 0.73 * flake - 1.27 * broken)
+        const mature = 1 - juvenile
+        h += (0.12 * skin - 0.22 * broken) * mature * (p.grooveDepth ?? 1)
+        cavity = max(cavity, 0.69 * broken * mature)
+        ash += 0.42 * skin * mature
+        exposed += 0.89 * (1 - skin) * mature
+      }
       // Pale crust around smaller islands of green growth. Their broken margins
       // are raised, with pores and cracks surviving in the exposed centre.
       const island = 0.61 * noise(u, v, 11, 13) + 0.24 * noise(u, v, 34, 39) + 0.15 * noise(u, v, 71, 85)
@@ -359,13 +378,23 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         const peel = field.cells(x + 0.008 * thread, y, 13, 1)
         contrast = 0.57 + 0.45 * smooth(peel * 9) + 0.49 * Math.exp(-abs(peel - 0.105) * 52)
       }
+      // Small, pale lenticels interrupt the coloured skin of young stems.
+      let lenticels = 0
+      if (dogwood || willow) {
+        const pore = noise(u + 0.008 * chip, v, dogwood ? 26 : 39, dogwood ? 48 : 64)
+        lenticels = smooth((pore + 0.047 * grit - 0.824) * 13) * (dogwood ? 0.84 : 0.48)
+        h += 0.14 * lenticels
+        value += 0.24 * streak + 0.21 * drift
+        if (willow) exposed += 0.43 * smooth(0.51 + 1.6 * grain + drift)
+      }
       const index = i * 4
       for (let c = 0; c < 3; c++) {
         const base = tint[c] * (1 + (1 - c) * warmth) * (layerTint ? layerTint[c] : 1)
         const lichen = (c === 0 ? 0.28 : c === 1 ? 0.34 : 0.18) + 0.43 * chalk
         const crust = (c === 2 ? 0.625 : 0.71) + 0.13 * fine
         const colour = tone * base * (1 - 0.89 * colony) + 0.89 * colony * (lichen + texture)
-        albedo[index + c] = 255 * (colour + (crust - colour) * margin * 0.76) * contrast
+        const surface = (colour + (crust - colour) * margin * 0.76) * contrast
+        albedo[index + c] = 255 * (surface + lenticels * (0.89 - 0.074 * c - surface))
       }
       albedo[index + 3] = 255
       const elevation = h + 0.14 * texture + 0.084 * margin + 0.138 * colony

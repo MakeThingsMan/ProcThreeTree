@@ -197,7 +197,7 @@ function grids(tree, factor, emit, emitLeaf) {
     leaves = keep
   } else if (total) {
     const stride = crown.userData.bladeStride ?? crown.attributes.position.count / total
-    const cols = stride === 294 ? 48 : stride === 873 ? 96 : 2
+    const cols = crown.userData.bladeCols ?? (stride === 294 ? 48 : stride === 873 ? 96 : 2)
     const rows = stride / (cols + 1) - 1
     const fan = cols > 2
     // A thin palm leaflet occupies a single rank along the frond. Keeping
@@ -288,7 +288,8 @@ function writer(source, counts, stone = false) {
   let cursor = 0,
     vertex = 0
   function write(start, rows, cols, h, w, scale, support, translation, cap, stations, tipFace) {
-    const anchor = (start + 1) * 3
+    // The petiole meets the midrib, including on multi-column paddle grids.
+    const anchor = (start + (cols >> 1)) * 3
     const folded = cols === 2 && w === 1 && !source.userData.coniferShoots
     for (let y = 0; y <= h; y++) {
       const sample = stations ? stations[y] : stone ? gridIndex(y, rows, h) : Math.round((y * rows) / h)

@@ -14,6 +14,7 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
   const parallel =
     ['bamboo', 'marine', 'succulent', 'epiphyte', 'marsh'].includes(kind) ||
     ['banana', 'ti', 'cane', 'tulip', 'cattail', 'espeletia'].includes(form)
+  const broad = kind === 'tropical' || kind === 'plantation' || form === 'waterLettuce'
   const ribs = 6 + (p.seed % 8)
   for (let y = 0, k = 0; y < n; y++)
     for (let x = 0; x < n; x++, k++) {
@@ -31,16 +32,38 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const crack = max(0, 0.35 - fibre)
         elevation += 0.24 * fibre - (timber ? 1.16 : 0.36) * crack
         shade += (timber ? 0.21 : 0.11) * (fibre - 0.55) - crack * (timber ? 1.18 : 0.3)
+        if (timber) {
+          const tear = cells(u + 0.014 * cloud + 0.023 * warp, v, 22, 5)
+          const split = exp(-13 * tear) * (0.76 + warp + 0.46 * grain)
+          const splinter = noise(u + 0.009 * cloud, v, 113, 12) - 0.5
+          elevation += 0.42 * splinter - 0.57 * split
+          shade += 0.43 * splinter - 0.58 * split + 0.25 * warp
+        }
+      } else if (tile === 1 && form === 'lettuce') {
+        const fleck = noise(u, v, 42, 41) - 0.5
+        elevation += 0.13 * fleck
+        shade += 0.11 * fleck + 0.16 * warp
       } else if (tile === 1) {
         const coord = parallel ? u * 18 + 0.13 * sin(7 * v) : v * ribs - q * 0.98 - q * q * 0.42
         const rib = exp(-q * 58) + max(0, cos(2 * PI * coord)) ** 12 * 0.54
         const network = exp(-cells(u, v, 27, 33) * 16)
         elevation += 0.74 * (0.26 * rib + 0.108 * network)
         shade += p.veins * (0.124 * rib + 0.047 * network - 0.032)
+        if (broad) {
+          const midrib = exp(-q * (25 + 36 * v))
+          const vein = midrib + rib * 0.67 * (1 - q * 0.72) + 0.42 * network
+          shade += p.veins * (0.19 * vein + 0.13 * warp - 0.054)
+          elevation += 0.18 * vein
+        }
       } else if (tile === 2) {
         const pleat = sin(u * 95 + 5 * v + warp)
         elevation += pleat * 0.097 + grain * 0.07
         shade += 0.045 * pleat - 0.048 * (1 - v) ** 3
+      } else if (form === 'lithops') {
+        const channel = cells(u + 0.019 * cloud, v, 28, 9)
+        const spot = min(1, 4 * channel) * min(1, max(0, (v - 0.53) * 6))
+        shade += 0.11 * cloud - spot * (0.33 - 0.18 * grain)
+        elevation -= 0.054 * spot
       } else if (coral) {
         const cell = cells(u, v, 21, 29)
         const pores = exp(-cell * 17)
@@ -64,6 +87,10 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const pit = form === 'morel' ? min(1, d * 4) : 0.29 * max(0, cloud)
         elevation -= 0.41 * pit
         shade -= 0.46 * pit
+      } else if (form === 'acorns') {
+        const stripe = noise(u + 0.014 * warp, v, 29, 4) - 0.5
+        elevation += 0.084 * stripe
+        shade += 0.21 * stripe
       } else if (timber) {
         const ring = sin(112 * v + 1.6 * warp + sin(u * PI * 6))
         elevation += ring * 0.17

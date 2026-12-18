@@ -128,7 +128,6 @@ export function timber(b) {
   const {
     patch,
     sweep,
-    stem,
     base,
     accent,
     bead,
@@ -148,30 +147,40 @@ export function timber(b) {
   const radius = log ? 0.43 : root ? 0.21 : w,
     length = log ? w : root ? 0.24 : 1
   const start = log ? v(-w / 2, radius, 0) : root ? v(0, 0.54, 0) : origin
+  // Match the cut faces and outer/inner rings, including the broken rim.
+  const columns = close ? 144 : 88
+  const fissure = (a, t) => {
+    const phase = 17 * a + 1.7 * sin(4 * a + t * 2) + 0.53 * sin(11 * a - 9 * t)
+    return (0.5 + 0.5 * cos(phase)) ** 4 * (0.78 + 0.22 * sin(8 * a + 9 * t))
+  }
   const edge = (a, t) =>
     radius *
     (1 +
-      0.046 * sin(7 * a + 2 * t) +
-      0.032 * sin(15 * a) +
-      0.017 * cos(41 * a + t) +
-      (!log ? 0.41 * (1 - t) ** 4 : 0))
+      0.054 * sin(7 * a + 2 * t) +
+      0.028 * sin(15 * a) -
+      0.074 * fissure(a, t) +
+      (!log ? (0.36 + 0.22 * sin(5 * a)) * (1 - t) ** 4 : 0))
   function ring(a, t, s = 1) {
     const tear = rough ? 0.37 : log ? 0.09 : 0.012
-    const end = length * t + tear * (sin(9 * a) + 0.48 * cos(21 * a)) * t ** 9 * s
+    const jagged = (sin(5 * a) + 0.38 * cos(17 * a) + 0.26 * sin(27 * a)) * s
+    const end = length * t + tear * (jagged * t ** 7 + (log ? sin(13 * a) * (1 - t) ** 6 * s : 0))
     return shift(start, axis, end)
       .addScaledVector(across, edge(a, t) * s * cos(a))
       .addScaledVector(other, edge(a, t) * s * sin(a))
   }
   if (!root) {
     patch(
-      close ? 30 : 17,
-      close ? 80 : 44,
+      close ? 43 : 26,
+      columns,
       0,
       (u, t) => {
         const a = u * tau
         return [
           ring(a, t),
-          shade(base, 0.93 + 0.142 * sin(19 * a + 4 * t) + 0.094 * sin(37 * a - 6 * t)),
+          shade(
+            base,
+            1.11 + 0.19 * sin(9 * a + 3 * t) + 0.13 * sin(31 * a - 6 * t) - 0.66 * fissure(a, t),
+          ),
         ]
       },
       { wrap: true, minRows: 5, minCols: 14 },
@@ -179,16 +188,16 @@ export function timber(b) {
     const inner = f === 'hollow' ? 0.656 : 0.006
     if (f === 'hollow')
       patch(
-        11,
-        36,
+        close ? 24 : 14,
+        columns,
         0,
         (u, t) => [ring(tau * u, t, inner), shade(base, 0.34 + 0.45 * abs(2 * t - 1) ** 4)],
-        { wrap: true, minRows: 4, minCols: 10 },
+        { wrap: true, minRows: 4, minCols: 14 },
       )
     for (const t of [0, 1])
       patch(
-        close ? 28 : 17,
-        close ? 80 : 44,
+        close ? 36 : 22,
+        columns,
         3,
         (u, y) => {
           const r = inner + (1 - inner) * y,
@@ -198,7 +207,10 @@ export function timber(b) {
             ring(a, t, r),
             shade(
               mix(c, base, r ** 13),
-              0.81 + 0.132 * sin(87 * r + sin(5 * a) * r) + 0.082 * sin(33 * r),
+              0.92 +
+                0.12 * sin(64 * r + sin(5 * a) * r) +
+                0.062 * sin(33 * r) -
+                0.51 * r ** 3 * max(0, cos(6 * a + 2 * sin(3 * a) + 0.56 * r)) ** 15,
             ),
           ]
         },
@@ -207,37 +219,67 @@ export function timber(b) {
   }
   for (let i = 0; i < count; i++) {
     const a = i * turn + phase,
-      t = log ? 0.11 + 0.78 * rng() : 0.1
+      t = log ? 0.11 + 0.78 * rng() : 0.21 + rng() * 0.15
     const pt = root ? start : ring(a, t, 0.66)
     const end = root
       ? v(cos(a) * (0.53 + 0.48 * rng()), 0.56 + 0.51 * sin(a), 0.5 * random())
       : log
-        ? shift(pt, polar(a), 0.23 * random()).addScaledVector(up, 0.18 + 0.56 * rng())
-        : polar(a, radius * (1.55 + rng()), 0.02)
+        ? ring(a, t + 0.046 * random(), 1.2 + 0.48 * rng()).addScaledVector(up, 0.28 + 0.43 * rng())
+        : polar(a + 0.19 * random(), radius * (1.65 + rng()), 0.005)
+    const bend = random() * 0.105
+    const side = polar(a + pi / 2)
     const path = (u) =>
       mix(pt, end, u)
-        .addScaledVector(across, 0.053 * sin(u * 8) * u)
-        .addScaledVector(up, (root ? 0.087 : 0.06) * sin(u * pi))
-    sweep(path, (u) => radius * (root ? 0.56 : 0.28) * (1.03 - 0.96 * u), varied(base), {
-      rows: 11,
-      minRows: 4,
+        .addScaledVector(side, bend * sin(u * 7) * u)
+        .addScaledVector(up, (root ? 0.087 : log ? 0.041 : -0.071) * sin(u * pi))
+    const width = radius * (root ? 0.61 : log ? 0.23 : 0.39)
+    const thickness = (u) => width * ((1 - u) ** 1.37 + (log ? 0.17 : 0.043))
+    sweep(path, thickness, varied(base), {
+      rows: close ? 22 : 16,
+      cols: close ? 20 : 13,
+      sculpt: (p, c, u, x) => p.lerp(c, 0.083 * sin(5 * x + 4 * u)),
+      minRows: 5,
+      minCols: 5,
     })
+    if (log) bead(path(1), thickness(1), 0.012, shade(base, 1.45), { cols: 10, rows: 5 })
     if (root || log)
       for (let k = 0; k < 3; k++) {
-        const fork = path(0.48 + 0.17 * k)
-        stem(
-          fork,
-          shift(fork, polar(a + k * turn), 0.23).addScaledVector(up, 0.22 * random()),
-          0.031,
-          0.003,
+        const u = 0.33 + 0.19 * k
+        const fork = path(u)
+        const tip = shift(path(u + 0.26), polar(a + k * turn), 0.12 + 0.15 * rng()).addScaledVector(
+          up,
+          0.18 * random(),
+        )
+        const arch = 0.071 * random()
+        sweep(
+          (v) =>
+            mix(fork, tip, v)
+              .addScaledVector(up, arch * sin(5 * v) * v)
+              .addScaledVector(side, bend * sin(pi * v)),
+          (v) => thickness(u) * (0.46 - 0.43 * v),
           base,
+          { rows: 9, cols: close ? 9 : 6 },
         )
       }
   }
   if (f === 'mossLog')
     for (let i = 0; i < 130; i++) {
       const pt = ring(-pi / 2 + random() * 0.72, rng())
-      bead(pt, 0.073 + 0.09 * rng(), 0.046, varied(accent), { cols: 7, rows: 4, fine: i % 3 !== 0 })
+      const r = 0.083 + 0.087 * rng()
+      const c = varied(mix(accent, base, rng() * 0.37))
+      bead(pt, r, 0.037, c, {
+        tile: 1,
+        cols: close ? 16 : 11,
+        rows: close ? 8 : 6,
+        fine: i % 3 !== 0,
+        shape: (z, a) => 1 + 0.126 * sin(4 * a + 6 * z + i),
+        paint: (t, a) => shade(c, 0.59 + 0.53 * t + 0.18 * sin(6 * a + 7 * t)),
+      })
+      for (let j = 0; j < 7; j++) {
+        const a = j * turn + i
+        const foot = shift(pt, polar(a), r * sqrt(j / 8)).addScaledVector(up, 0.02)
+        b.blade(foot, a, 0.022, 0.019 + 0.022 * rng(), 0.012, c, { rows: 3, cols: 2, fine: true })
+      }
     }
 }
 export function litter(b) {
@@ -266,17 +308,67 @@ export function litter(b) {
       l = 0.65 + rng() * 0.44
     if (f === 'cones' || f === 'husks' || f === 'acorns') {
       const cone = f === 'cones'
-      const axis = polar(dir, i % 2 ? 0.94 : 0.45, i % 2 ? 0.341 : 0.89).normalize()
+      const axis = polar(
+        f === 'acorns' ? a + 0.38 * sin(dir) : dir,
+        i % 2 ? 0.94 : 0.45,
+        i % 2 ? 0.341 : 0.89,
+      ).normalize()
       const tip = shift(pt, axis, l)
-      stem(pt, tip, 0.15, 0.086, base)
+      stem(pt, f === 'husks' ? mix(pt, tip, 0.22) : tip, cone ? 0.067 : 0.056, 0.027, base, { cols: 10 })
       if (f === 'acorns') {
-        bead(shift(pt, axis, 0.54 * l), 0.31, 0.449 * l, base, { axis })
-        bead(shift(pt, axis, 0.25 * l), 0.351, 0.212 * l, accent, {
+        bead(shift(pt, axis, 0.54 * l), 0.27, 0.449 * l, varied(base), {
           axis,
-          shape: (z, a) => 1 + 0.028 * cos(26 * a + 54 * z),
+          rows: close ? 22 : 14,
+          cols: close ? 36 : 22,
+          shape: (z, a) => 1 - 0.19 * z + 0.015 * cos(9 * a),
         })
+        bead(shift(pt, axis, 0.25 * l), 0.309, 0.212 * l, accent, {
+          axis,
+          rows: close ? 27 : 16,
+          cols: close ? 48 : 32,
+          shape: (z, a) => 1 + 0.057 * cos(13 * a + 19 * z) * cos(19 * z),
+          paint: (t, a, c) => shade(c, 0.94 + 0.24 * sin(13 * a + 32 * t) * cos(31 * t)),
+        })
+      } else if (!cone) {
+        // Four curved valves around the nut, bristled on the outer face.
+        const side = axis.clone().cross(up).normalize()
+        const other = axis.clone().cross(side)
+        const basePoint = mix(pt, tip, 0.14)
+        for (let k = 0; k < 4; k++) {
+          const a = dir + (pi * k) / 2
+          const spread = 0.38 + 0.25 * rng()
+          const tint = varied(mix(base, accent, 0.37))
+          function valve(x, t) {
+            const angle = a + x * (0.78 - 0.62 * t ** 4)
+            const r = 0.04 + t * spread + 0.12 * sin(t * pi)
+            return shift(basePoint, axis, 0.63 * t - 0.091 * x * x * t)
+              .addScaledVector(side, r * cos(angle))
+              .addScaledVector(other, r * sin(angle))
+          }
+          b.patch(
+            close ? 18 : 12,
+            close ? 14 : 8,
+            0,
+            (u, t) => [valve(2 * u - 1, t), shade(tint, 0.67 + 0.56 * t + 0.12 * cos(15 * u))],
+            { minRows: 4, minCols: 3 },
+          )
+          for (let j = 0; j < (close ? 48 : 29); j++) {
+            const x = random(),
+              t = 0.18 + 0.79 * rng()
+            const ang = a + 0.67 * x
+            const d = side.clone().multiplyScalar(cos(ang)).addScaledVector(other, sin(ang))
+            blade(valve(x, t), d, 0.048 + 0.047 * rng(), -0.026, 0.012, tint, {
+              axis,
+              arch: 0.022,
+              rows: 4,
+              cols: 2,
+              fine: true,
+              tile: 0,
+            })
+          }
+        }
       } else {
-        const n = cone ? 71 : 6
+        const n = 71
         for (let k = 0; k < n; k++) {
           const t = k / n,
             side = axis.clone().cross(up).normalize(),
@@ -285,23 +377,42 @@ export function litter(b) {
               .multiplyScalar(cos(k * turn))
               .addScaledVector(axis.clone().cross(side), sin(k * turn))
           blade(
-            mix(pt, tip, cone ? t * 0.94 : 0.1),
+            mix(pt, tip, t * 0.94),
             d,
-            (cone ? 0.244 : 0.51) * (0.54 + 0.46 * sin((t + 0.2) * pi * 0.85)),
-            cone ? 0.21 : 0.63,
-            cone ? 0.068 : 0.23,
+            0.275 * (0.31 + 0.69 * sin((t + 0.15) * pi * 0.852)),
+            0.111 + 0.133 * t,
+            0.081 - 0.032 * t ** 3,
             varied(mix(base, accent, 0.15 + t * 0.53)),
-            { axis, power: 0.5, flare: 0.71, fold: 0.57, cols: 4, rows: 5, tile: 2 },
+            {
+              axis,
+              power: 0.35,
+              flare: 0.88,
+              fold: 0.54,
+              cols: close ? 10 : 6,
+              rows: close ? 12 : 8,
+              arch: -0.036,
+              tile: 0,
+              paint: (s, x, c) => shade(c, 0.65 + 0.6 * s + 0.16 * cos(7 * x)),
+            },
           )
         }
       }
     } else if (f === 'twigs' || f === 'needles') {
       const r = f === 'twigs' ? 0.047 : 0.012,
         tip = shift(pt, polar(dir), l * 2.15).addScaledVector(up, r * random())
-      stem(pt, tip, r, r * 0.24, c, { cols: 5, fine: f === 'needles' && i % 3 === 0 })
+      const side = polar(dir + pi / 2)
+      const path = (t) =>
+        mix(pt, tip, t)
+          .addScaledVector(side, r * 1.6 * sin(7 * t + i) * sin(pi * t))
+          .addScaledVector(up, r * sin(t * pi))
+      b.sweep(path, (t) => r * (1 - t * 0.76), c, {
+        rows: f === 'twigs' ? 12 : 5,
+        cols: f === 'twigs' ? 9 : 4,
+        fine: f === 'needles' && i % 3 === 0,
+      })
       if (f === 'twigs')
         for (let j = 0; j < 3; j++) {
-          const fork = mix(pt, tip, 0.31 + 0.22 * j)
+          const fork = path(0.31 + 0.22 * j)
           stem(
             fork,
             shift(fork, polar(dir + random()), l * 0.73).addScaledVector(up, rng() * 0.31),
@@ -314,6 +425,9 @@ export function litter(b) {
     } else if (f === 'ribbons') {
       blade(pt, dir, l * 2.8, 0.053, 0.188, c, {
         power: 0.27,
+        rows: close ? 36 : 24,
+        cols: 8,
+        edge: (t, x) => 1 + 0.13 * sin(31 * t + 3 * x),
         tile: 0,
         arch: 0.14,
         twist: random() * 4,

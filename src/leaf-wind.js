@@ -61,7 +61,13 @@ export function leafWind(g, leaves, p) {
     }
     if (p.asset === 'nature' || !leaves) return
   }
-  const width = stride === 294 ? 49 : stride === 873 ? 97 : 3
+  const width = g.userData.bladeCols
+    ? g.userData.bladeCols + 1
+    : stride === 294
+      ? 49
+      : stride === 873
+        ? 97
+        : 3
   const rows = stride / width
   for (let id = 0; id < leaves; id++) fill(id * stride, (id + 1) * stride, id, width, rows)
   const detail = g.rigDetails

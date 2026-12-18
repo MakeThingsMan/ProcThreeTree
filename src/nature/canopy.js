@@ -175,8 +175,8 @@ export function tropical(b) {
       flare: heart ? -0.84 : 0.035,
       ripple: 0.074,
       power: heart ? 0.58 : 0.75,
-      rows: close ? 24 : 14,
-      cols: close ? 10 : 6,
+      rows: close ? 30 : 20,
+      cols: close ? 14 : 10,
       paint: (u, x, col) => {
         if (f === 'vase') return shade(col, 1 + 0.25 * max(0, cos(59 * u + sin(x * 6))) ** 3)
         if (f === 'prayer')
@@ -190,7 +190,37 @@ export function tropical(b) {
         return col
       },
     }
-    if (f === 'monstera' || f === 'split' || banana) {
+    if (heart && f !== 'monstera') {
+      // The two basal lobes extend behind the petiole. Shape the blade in its own
+      // inclined plane so a standing leaf has a cupped section too.
+      const span = len * (1 - 0.48 * t)
+      const normal = shift(up.clone().multiplyScalar(span), d, -rise).normalize()
+      const side = polar(a + pi / 2)
+      const width = w * l
+      const back = f === 'anthurium' ? 0.47 : f === 'ear' ? 0.81 : 0.63
+      b.patch(
+        close ? 40 : 26,
+        close ? 24 : 16,
+        1,
+        (u, y) => {
+          const x = 2 * u - 1,
+            q = abs(x)
+          const rim = sqrt(max(0, 1 - y ** 1.6)) * (0.64 + 0.46 * sin(pi * y ** 0.55))
+          const ribs = cos(43 * y - 3.8 * q - 2.4 * q * q)
+          const groove = max(0, ribs) ** 5
+          const pt = shift(at, d, span * y - width * back * (1 - y) ** 6 * sin(q * 2.32))
+            .addScaledVector(up, rise * y + opts.arch * 3 * y * (1 - y))
+            .addScaledVector(side, width * rim * x * (1 + 0.024 * ribs) + opts.curve * y * y)
+            .addScaledVector(
+              normal,
+              width * rim * (0.36 * q * q + opts.twist * x * y - 0.054 * q * groove),
+            )
+          const rib = (1 - q) ** 24 + 0.32 * groove * (1 - q)
+          return [pt, shade(opts.paint(y, x, c), 0.89 + 0.42 * y + rib * 0.51 - 0.11 * q)]
+        },
+        { minRows: 7, minCols: 6 },
+      )
+    } else if (f === 'monstera' || f === 'split' || banana) {
       const cuts = f === 'monstera' ? 7 : f === 'split' ? 12 : 5
       // Split the margin into individual pinnae. Connected tissue along the rib
       // remains visible through the slits, even at lower levels of detail.

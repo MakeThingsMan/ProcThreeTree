@@ -247,31 +247,43 @@ export function plantations(b) {
     const end = polar(
       a,
       (tea ? 0.57 : cotton ? 0.34 : 0.486) * (1 - 0.58 * t ** 3),
-      tea ? 0.81 + 0.14 * rng() : start.y + 0.106 + 0.131 * rng(),
+      tea ? 0.54 + 0.29 * t + 0.18 * rng() : start.y + 0.106 + 0.131 * rng(),
     )
-    stem(start, end, tea ? 0.016 : 0.012, 0.003, bark)
-    for (let j = 1; j <= 9; j++) {
-      const p = mix(start, end, j / 9)
-      for (const sign of [1, -1]) {
-        const ang = a + sign * (1.16 - (0.48 * j) / 9)
+    const sway = random() * 0.069
+    const path = (u) =>
+      mix(start, end, u)
+        .addScaledVector(polar(a + pi / 2), sway * sin(pi * u))
+        .addScaledVector(up, (tea ? -0.07 : 0.048) * sin(pi * u))
+    b.sweep(path, (u) => 0.003 + (tea ? 0.013 : 0.009) * (1 - u), bark, { rows: 9, cols: 7 })
+    const nodes = tea ? 16 : 9
+    for (let j = 1; j <= nodes; j++) {
+      const u = j / nodes
+      const p = path(tea ? 0.19 + 0.81 * u : u)
+      for (const sign of coffee ? [1, -1] : [j % 2 ? 1 : -1]) {
+        const ang = a + sign * (1.43 - 0.66 * u) + random() * (tea ? 0.89 : 0.36)
+        const size = (0.84 + rng() * 0.32) * (1 - 0.23 * u ** 4)
         blade(
           p,
           ang,
-          w * (cotton ? 1.62 : 3.4),
-          tea ? 0.12 : -0.083 + 0.05 * random(),
-          w,
-          tea ? mix(base, accent, (j / 9) ** 4 * 0.67) : base,
+          size * w * (cotton ? 1.76 : cocoa ? 4.2 : tea ? 4.08 : 3.35),
+          (tea ? 0.062 : cocoa ? -0.089 : -0.034) + 0.069 * random(),
+          w * size * (coffee ? 0.74 : tea ? 1.14 : 1),
+          tea ? mix(base, accent, u ** 4 * 0.64) : shade(base, 0.71 + 0.43 * u),
           {
-            arch: 0.082,
-            ripple: coffee ? 0.116 : 0.057,
-            rows: cotton ? 13 : 7,
-            edge: cotton ? (u) => 0.83 + 0.17 * sin(15 * u) : undefined,
+            arch: (0.021 + 0.029 * rng()) * size,
+            twist: random() * 0.49,
+            curve: random() * w * 0.43,
+            ripple: coffee ? 0.139 : 0.073,
+            rows: b.close ? 20 : cotton ? 16 : 11,
+            cols: b.close ? 10 : 6,
+            power: tea ? 0.64 : 0.78,
+            edge: cotton ? (u) => 0.82 + 0.32 * sin(15 * u - 0.65) : undefined,
           },
         )
         if (coffee && j < 8)
           for (let k = 0; k < 3; k++) {
             const berry = shift(p, polar(ang + k), 0.021).addScaledVector(up, 0.011 * random())
-            bead(berry, 0.014, 0.016, rng() < 0.74 ? accent : base, { cols: 6, rows: 4 })
+            bead(berry, 0.014, 0.016, rng() < 0.74 ? accent : base, { cols: 9, rows: 6 })
           }
       }
     }

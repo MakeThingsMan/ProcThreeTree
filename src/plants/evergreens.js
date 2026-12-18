@@ -149,7 +149,7 @@ export const evergreenPresets = {
     colour('#397336', '#87af50', '#92b483', 0.32),
     {
       branches: 22,
-      leafSize: 0.358,
+      leafSize: 0.382,
       twist: 0.05,
       droop: 0.43,
       youngBark: '#8d9b46',
