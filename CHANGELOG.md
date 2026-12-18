@@ -1,3 +1,24 @@
+# TreeGen Studio 2.19.1
+
+[Try Aleppo Pine](https://samg-coder.github.io/ProcThreeTree/?species=Aleppo+Pine&seed=81623&v=2.19.1) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen-Engines.zip)
+
+## Tree crowns, bark and foliage
+
+- **Aleppo Pine** has a taller exposed trunk, ascending forks, tight clusters of needles and pale bark with warm fissures.
+- **[Rimu](https://samg-coder.github.io/ProcThreeTree/?species=Rimu&v=2.19.1)** and **Kahikatea** retain more foliage at a distance. Western Redcedar, Douglas Fir, hemlocks and other conifers have fuller sprays.
+- Western Redcedar bark now shows long fibres, Douglas Fir has deeper furrows, and dogwoods and willows have pale lenticels.
+- **Traveller’s Tree** has curved, torn leaf blades that stay attached to their stalks in Game and Mobile. Thick limbs and close-up branches have smoother contours.
+
+## Plant and forest floor details
+
+- **[Queen Victoria Agave](https://samg-coder.github.io/ProcThreeTree/?species=Queen+Victoria+Agave&v=2.19.1)** now grows as a compact rosette with white leaf markings. It previously generated the Amazon Water Lily model.
+- Elephant Ear, Giant Water Taro, plantation crops, cacti, pitcher plants and aquatic plants have more detailed leaves, stems and flowers.
+- Logs and stumps have irregular bark and curved roots. Pinecones, acorns and beech husks have more detailed surfaces.
+
+The catalogue keeps all 1,837 model IDs. Regenerating an affected recipe can change its appearance and triangle count. Across one default specimen of each model, total triangles increased by 2.06% at library detail, 0.89% for Game and 0.36% for Mobile. Individual changes vary.
+
+[Changes since 2.19.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.19.0...v2.19.1) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/SHA256SUMS)
+
 # TreeGen Studio 2.19.0
 
 [Browse Czechia](https://samg-coder.github.io/ProcThreeTree/?collection=czechia&species=Bohemian+Whitebeam&v=2.19.0) · [Download the offline editor](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.0/TreeGen.zip)

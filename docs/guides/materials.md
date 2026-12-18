@@ -2,7 +2,7 @@
 
 ## Paint bark and leaves
 
-[Open Mesh Paint](https://samg-coder.github.io/ProcThreeTree/?view=paint&v=2.19.0) or select **Paint** in Mesh. Choose the surface according to where you want a stroke to appear.
+[Open Mesh Paint](https://samg-coder.github.io/ProcThreeTree/?view=paint&v=2.19.1) or select **Paint** in Mesh. Choose the surface according to where you want a stroke to appear.
 
 | Surface | Where the stroke appears |
 | --- | --- |

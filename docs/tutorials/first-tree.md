@@ -33,7 +33,7 @@ Scroll to **Collision → Trunk + limbs** to add capsules. Adjust sway and flutt
 
 The sample oak has 216,384 triangles at full detail and 11,496 at the first Mobile level. An edited recipe gives different counts. If the colours or leaves look wrong in your engine, see [Troubleshooting](../reference/troubleshooting.md).
 
-**Prefer a ready-made test?** [Download the sample oak](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.0/TreeGen-Oak.zip). It includes a three-level Mobile tree, the Nanite source, a recipe, OBJ and FBX.
+**Prefer a ready-made test?** [Download the sample oak](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen-Oak.zip). It includes a three-level Mobile tree, the Nanite source, a recipe, OBJ and FBX.
 
 ## Next
 
