@@ -22,6 +22,11 @@ test('Bohemian additions have distinct accepted taxa and reuse earlier Czech spe
   }
   for (const plant of countryCatalog.czechia.native)
     assert.ok(czechNames.has(plant.botanicalName), plant.name)
+  for (const search of ['psineček psí', 'psinecek psi']) {
+    const matches = findSpecies({ search })
+    assert.equal(matches[0].name, 'Velvet Bent')
+    assert.ok(matches.some((plant) => plant.name === 'Creeping Bent'))
+  }
   for (const [search, id] of [
     ['dub letni', 0], ['jeřáb český', 1737], ['jerab cesky', 1737],
     ['Sorbus bohemica', 1737], ['Aria bohemica', 1737], ['Sorbus danubialis', 1738],

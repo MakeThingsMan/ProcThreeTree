@@ -1,6 +1,6 @@
 // Czech checklist (Danihelka, Chrtek & Kaplan, 2012), cross-checked
 // against Bohemian occurrence records. See docs/library/countries.md.
-// Key by accepted name; the checklist uses Sorbus for both whitebeams.
+// Key by accepted name. Separate alternate search names with a comma.
 export const czechNames = new Map([
   ['Abies alba', 'jedle bělokorá'],
   ['Acer campestre', 'javor babyka'],
@@ -32,8 +32,8 @@ export const czechNames = new Map([
   ['Aquilegia vulgaris', 'orlíček obecný'],
   ['Arctium minus', 'lopuch menší'],
   ['Arctostaphylos uva-ursi', 'medvědice lékařská'],
-  ['Aria bohemica', 'jeřáb český Sorbus bohemica'],
-  ['Aria danubialis', 'jeřáb dunajský Sorbus danubialis'],
+  ['Aria bohemica', 'jeřáb český, Sorbus bohemica'],
+  ['Aria danubialis', 'jeřáb dunajský, Sorbus danubialis'],
   ['Asarum europaeum', 'kopytník evropský'],
   ['Asplenium scolopendrium', 'jelení jazyk celolistý'],
   ['Aster alpinus', 'hvězdnice alpská'],
@@ -83,7 +83,7 @@ export const czechNames = new Map([
   ['Corydalis cava', 'dymnivka dutá'],
   ['Corylus avellana', 'líska obecná'],
   ['Cotoneaster integerrimus', 'skalník celokrajný'],
-  ['Crataegus laevigata', 'hloh obecný Crataegus levigata'],
+  ['Crataegus laevigata', 'hloh obecný, Crataegus levigata'],
   ['Crataegus monogyna', 'hloh jednosemenný'],
   ['Crataegus rhipidophylla', 'hloh křivokališný'],
   ['Cruciata laevipes', 'svízelka chlupatá'],
@@ -203,7 +203,7 @@ export const czechNames = new Map([
   ['Pimpinella saxifraga', 'bedrník obecný'],
   ['Pinus mugo', 'borovice kleč'],
   ['Pinus sylvestris', 'borovice lesní'],
-  ['Pinus uncinata', 'borovice pyrenejská blatka'],
+  ['Pinus uncinata', 'borovice pyrenejská, blatka'],
   ['Plantago lanceolata', 'jitrocel kopinatý'],
   ['Poa nemoralis', 'lipnice hajní'],
   ['Poa palustris', 'lipnice bahenní'],
