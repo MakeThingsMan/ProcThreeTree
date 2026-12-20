@@ -66,6 +66,7 @@ Unity, Unreal, Godot, Blender and file formats.
 - [Unreal Engine and Nanite](engines/unreal.md): Import procedural trees into Unreal Engine 5 as Nanite static meshes with wind.
 - [Godot](engines/godot.md): Import procedural trees with LODs and Area3D wind into Godot 4.
 - [Blender](engines/blender.md): Import editable procedural trees with packed materials into Blender.
+- [GIANTS Engine](engines/giants.md): Convert trees to Farming Simulator 25 .i3d files with LODs, collision and DDS textures.
 - [Scene exports](engines/scene-projects.md): What transfers when a scene is exported as a Unity, Unreal, Godot, Blender or web project.
 - [Live bridge and local API](engines/live-bridge.md): Send trees straight from Studio to an open engine editor and script Studio over HTTP.
 - [Export formats and Roblox](engines/formats.md): Compare GLB, glTF, FBX, OBJ, USDZ, PLY, STL and Roblox exports of the same tree.

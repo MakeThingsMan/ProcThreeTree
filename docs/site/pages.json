@@ -431,6 +431,14 @@
      ]
     },
     {
+     "path": "giants",
+     "title": "GIANTS Engine",
+     "description": "Convert trees to Farming Simulator 25 .i3d files with LODs, collision and DDS textures.",
+     "tags": [
+      "export"
+     ]
+    },
+    {
      "path": "scene-projects",
      "title": "Scene exports",
      "description": "What transfers when a scene is exported as a Unity, Unreal, Godot, Blender or web project.",

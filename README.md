@@ -54,6 +54,7 @@ Bengali, Russian and Ukrainian. The same Bengali pack works for India and Bangla
 | Unreal Engine | [Plugin with Nanite](docs/engines/unreal.md) | Project for 5.9 |
 | Godot | [Add-on](docs/engines/godot.md) | Project for 4.5+ |
 | Blender | [Add-on](docs/engines/blender.md) | `.blend` for 5.2+ |
+| GIANTS Engine (Farming Simulator 25) | [Converter to .i3d](docs/engines/giants.md) | — |
 | Three.js | [Module](docs/tutorials/threejs-tree.md) | Web player |
 
 [What transfers in a scene export](docs/engines/scene-projects.md) · [Engine kit download](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen-Engines.zip)
