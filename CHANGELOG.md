@@ -1,3 +1,19 @@
+# TreeGen Studio 2.20.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.20.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.20.0/TreeGen-Engines.zip) · [GIANTS converter](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.20.0/TreeGen-Giants.zip)
+
+## Branch cards and forest colliders
+
+- Single and Crossed branch cards now vary fork spacing, side and leaf placement across two or three seeded layouts within the existing atlas, keeping older 2D leaf-painted projects on their original layout (#64).
+- Added `createForestColliders(forest, mode?)` to query nearby trunk and branch collision capsules in instanced forests using a spatial index without rebuilding on camera movement or LOD changes (#57).
+
+## Engine plugins and fixes
+
+- Added the **GIANTS Engine (Farming Simulator 25)** `.i3d` converter (`plugins/giants/treegen_giants.py`) with LODs, static collision, BC1 DDS textures, and an optional Blender add-on, now packaged as `TreeGen-Giants.zip` (#65).
+- Fixed a crash in the Blender 5.2.3 add-on (`plugins/blender/treegen.py`) when `Principled BSDF` could not be found by name in `surface()` (#66).
+
+[Changes since 2.19.1](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.19.1...v2.20.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.20.0/SHA256SUMS)
+
 # TreeGen Studio 2.19.1
 
 [Try Aleppo Pine](https://samg-coder.github.io/ProcThreeTree/?species=Aleppo+Pine&seed=81623&v=2.19.1) · [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/TreeGen-Engines.zip)

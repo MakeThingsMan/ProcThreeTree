@@ -7,7 +7,7 @@ Generate trees at runtime in your own Three.js scene.
 Use the release archive with Three.js r187.
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.19.1/threejs-tree-gen-2.19.1.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.20.0/threejs-tree-gen-2.20.0.tgz
 ```
 
 ## 2. Create a tree
