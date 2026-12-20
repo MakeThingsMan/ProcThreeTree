@@ -288,6 +288,26 @@ The version 1 object has `mode`, `units` (metres), `space` (local), `up` (Y) and
 
 GLB and glTF store the data in the root node's `extras.treegenCollision` field. Three.js GLTFLoader exposes that field in node.userData. OBJ and LOD archives include `collision.json` when enabled. The LOD manifest gives its filename under `collision`. Physics integration is up to the application.
 
+### Nearby forest colliders
+
+```js
+import { createForestColliders } from 'threejs-tree-gen'
+
+const index = createForestColliders(forest, 'trunk') // build once at load time
+const nearby = []
+function checkPlayer(x, z, radius) {
+  index.query(x, z, radius, nearby)
+  for (const shape of nearby) {
+    const tree = forest.plan.instances[shape.instance]
+    // Check vertical clearance and resolve movement in your game.
+  }
+}
+```
+
+Pass a forest returned by `createForest` or `assembleForest`. The index stores a snapshot of the placements. Rebuild it after moving trees or changing their shapes. Camera movement and LOD changes need no rebuild. For reduced models, construction regenerates the original growth grids once per model on the CPU.
+
+The index exposes `mode`, `count` (capsules) and `query(x, z, radius, out?)`. Use forest-local metres, transforming the player into forest space first. The query fills and returns the supplied array, or a fresh array if omitted. Results are read-only capsules in forest space with the original plan index in `instance`. Each horizontal capsule projection intersects the search circle. Check height in the application. Nonuniform scales use the largest axis for a conservative radius. The default `trunk` and optional `branches` modes ignore non-tree plants. The `none` mode returns an empty index.
+
 ## Rendering limits
 
 The default oak has 38,277 leaf cards and 216,196 triangles. At four nominal tree heights in a 256² framebuffer, five views gave silhouette intersection-over-union of 0.750–0.903 and mean absolute RGB differences of 13.0–19.2 on the 0–255 scale over overlapping pixels. The fixture also checks an intersecting plane, sun changes, atlas reload, LOD transitions and one 200-triangle draw for 100 instances. These are correctness checks on one specimen. Hardware timing and quality comparisons with SmartImposter remain unmeasured.
