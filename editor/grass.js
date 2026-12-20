@@ -118,10 +118,18 @@ export function grassDesigner() {
   }
   const resize = new ResizeObserver(() => {
     if (!popup.open || !renderer || !host.clientHeight) return
-    camera.aspect = host.clientWidth / host.clientHeight
+    const w = host.clientWidth,
+      h = host.clientHeight
+    const ratio = renderer.getPixelRatio()
+    const sizeChanged =
+      renderer.domElement.width !== Math.round(w * ratio) ||
+      renderer.domElement.height !== Math.round(h * ratio)
+    if (!sizeChanged) return
+    camera.aspect = w / h
     camera.updateProjectionMatrix()
-    renderer.setSize(host.clientWidth, host.clientHeight, false)
-    invalidate()
+    renderer.setSize(w, h, false)
+    if (tile) renderer.render(scene, camera)
+    else invalidate()
   })
   function clearCopies() {
     for (const mesh of copies) {

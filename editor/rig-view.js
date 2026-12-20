@@ -100,7 +100,11 @@ export function rigView(host, options) {
     const w = host.clientWidth,
       h = host.clientHeight
     if (!bounds || !w || !h) return
-    renderer.setSize(w, h, false)
+    const ratio = renderer.getPixelRatio()
+    const sizeChanged =
+      renderer.domElement.width !== Math.round(w * ratio) ||
+      renderer.domElement.height !== Math.round(h * ratio)
+    if (sizeChanged) renderer.setSize(w, h, false)
     const size = bounds.getSize(new T.Vector3())
     const aspect = w / h
     const vertical =
@@ -114,7 +118,9 @@ export function rigView(host, options) {
     camera.far = size.length() * 10
     camera.updateProjectionMatrix()
     orbit.update()
-    invalidate()
+    dirty = true
+    if (sizeChanged && batch) render(performance.now(), 0)
+    else invalidate()
   }
   const observer = new ResizeObserver(fit)
   observer.observe(host)

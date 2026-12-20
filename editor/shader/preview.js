@@ -138,13 +138,19 @@ export function shaderPreview(canvas, tree, report) {
   const reset = () => {
     const { clientWidth: w, clientHeight: h } = canvas
     if (!w || !h) return
-    renderer.setSize(w, h, false)
+    const ratio = renderer.getPixelRatio()
+    const sizeChanged =
+      canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)
+    if (sizeChanged) renderer.setSize(w, h, false)
     orbited = false
     const target = frame(original ? tree : framed, camera, w / h)
     controls.target.copy(target)
     camera.position.sub(target).multiplyScalar(1.07).add(target)
     controls.update()
-    render()
+    if (sizeChanged && !disposed) {
+      renderer.render(scene, camera)
+      if (!failed) report(original ? 'Original model' : 'GPU preview', false)
+    } else render()
   }
   const observer = new ResizeObserver(reset)
   observer.observe(canvas)

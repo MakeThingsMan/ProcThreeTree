@@ -2528,8 +2528,13 @@ function resize() {
     h = host.clientHeight
   if (!w || !h) return
   const ratio = Math.min(devicePixelRatio, 2)
-  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
-  renderer.setSize(w, h, false)
+  const pixelChanged = renderer.getPixelRatio() !== ratio
+  if (pixelChanged) renderer.setPixelRatio(ratio)
+  const sizeChanged =
+    pixelChanged ||
+    renderer.domElement.width !== Math.round(w * ratio) ||
+    renderer.domElement.height !== Math.round(h * ratio)
+  if (sizeChanged) renderer.setSize(w, h, false)
   const changed = camera.aspect !== w / h
   camera.aspect = w / h
   camera.updateProjectionMatrix()
@@ -2550,7 +2555,13 @@ function resize() {
     controls.update()
     rememberView('model')
   }
-  invalidate()
+  dirty = true
+  // Repaint in the same frame after setSize clears the drawing buffer so the view never flashes blank.
+  if (sizeChanged && !document.hidden && (tree || designer?.active)) {
+    render(performance.now(), 0)
+  } else {
+    invalidate()
+  }
 }
 new ResizeObserver(resize).observe(host)
 controls.addEventListener('change', () => {

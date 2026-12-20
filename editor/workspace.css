@@ -448,9 +448,6 @@ main.clean .reopen {
   header .brand {
     width: auto;
   }
-  #workspaceButton span {
-    display: inline;
-  }
 }
 @media (max-width: 880px) {
   .top button.mobile {

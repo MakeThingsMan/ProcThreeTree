@@ -81,7 +81,9 @@ export function setupWorkspace(main, library) {
       const docked = !mobile.matches && isDocked(panel)
       let w = size(name)
       if (docked) {
-        w = Math.min(w, available)
+        const sibling = state[other(name)]
+        const reserve = name === first && isDocked(sibling) ? minWidth[other(name)] : 0
+        w = Math.min(w, Math.max(0, available - reserve))
         widths[side] = w
         available -= w
       }
@@ -162,7 +164,7 @@ export function setupWorkspace(main, library) {
     if (!mobile.matches && isDocked(panel)) {
       const sibling = other(name)
       if (isDocked(state[sibling]) && panel.width + size(sibling) > dockBudget())
-        state[sibling].width = dockBudget() - panel.width
+        state[sibling].width = Math.max(minWidth[sibling], dockBudget() - panel.width)
     }
   }
   function start(event, name, mode) {
