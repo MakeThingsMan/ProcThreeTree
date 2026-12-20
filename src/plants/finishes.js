@@ -213,7 +213,7 @@ const local = {
   'European Larch': { bark: '#78513d', grooveDepth: 1.26, lichen: 0.19 },
   'Japanese Larch': { bark: '#805141', grooveDepth: 0.84, lichen: 0.14 },
   Tamarack: { bark: '#816858', lichen: 0.21, grooveDepth: 0.92 },
-  'Dawn Redwood': { bark: '#98694e', lichen: 0.11, grooveDepth: 1.09 },
+  'Dawn Redwood': { branches: 48, bark: '#98694e', lichen: 0.11, grooveDepth: 1.09 },
   'Bald Cypress': { bark: '#897662', grooveDepth: 0.76, lichen: 0.23, peelAmount: 0.59 },
   'Coast Redwood': { bark: '#8c4f3a', lichen: 0.13, grooveDepth: 1.32 },
   'Giant Sequoia': { bark: '#895640', lichen: 0.08, grooveDepth: 1.47 },
