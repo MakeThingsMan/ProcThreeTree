@@ -42,7 +42,13 @@ def surface(name, images, opacity):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nodes, connect = mat.node_tree.nodes, mat.node_tree.links.new
-    bsdf = nodes.get("Principled BSDF")
+    bsdf = next((node for node in nodes if node.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+        output = next((node for node in nodes if node.type == "OUTPUT_MATERIAL"), None)
+        if output is None:
+            output = nodes.new("ShaderNodeOutputMaterial")
+        connect(bsdf.outputs["BSDF"], output.inputs["Surface"])
 
     def add(kind, x, y):
         node = nodes.new("ShaderNode"+kind)
