@@ -4,7 +4,7 @@ import { pinnate, shrub, simple } from './profiles.js'
 // Open-grown specimens; see docs/library/michigan.md for habit and seasonal cues.
 // prettier-ignore
 export const woodyTrees = {
-  'Northern White Cedar': tree(95001,[12,.19,.04,.155,.28,56,9,.095,.17,.055],['scale',.34,1.56,'#284f36','#80974e'],['furrowed','#866252',1.65,.72,.08]),
+  'Northern White Cedar': tree(95001,[12,.19,.04,.155,.28,42,7,.095,.17,.055],['scale',.38,1.56,'#284f36','#80974e'],['furrowed','#866252',1.65,.72,.08]),
   'Pagoda Dogwood': tree(95003,[5.5,0.12,0.19,0.56,.15,12,8,.16,.24,.1],['bloom',0.16,1.36,'#456a32','#fff8d5'],['furrowed','#766053',1.1,.9,.11]),
   Serviceberry: tree(93107,[6,.103,.11,.475,.86,6,10,.41,.58,.13],['bloom',.119,1.24,'#a58052','#fffdf2'],['fine','#595752',.78,.86,.18]),
   'Staghorn Sumac': tree(93113,[4.5,.149,.29,.48,.76,6,4,.59,.79,.12],['bloom',.4,.94,'#609439','#c71834'],['fine','#625749',.97,.74,.08]),
