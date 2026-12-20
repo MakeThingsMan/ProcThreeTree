@@ -189,6 +189,7 @@ export const coarse = new Set([
 ])
 export const leafMapKeys = [
   'branchCards',
+  'legacyBranchCards',
   'cardLeaves',
   ...Object.keys(profileDefaults),
   'leafSource',

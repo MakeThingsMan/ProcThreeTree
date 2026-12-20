@@ -71,6 +71,13 @@ export function applyLeafLighting(shader, p) {
       )
 }
 
+export function nativePanel(p) {
+  const native = nativeLeaf(p)
+  if (!native) return ''
+  if (native.herb) return 'vMapUv.x > .5 && vMapUv.x < .75 && vMapUv.y > .525 && vMapUv.y < .75'
+  return usesBranchCards(p) && !p.legacyBranchCards ? 'true' : 'vMapUv.y < .5 || vMapUv.x < .5'
+}
+
 export class ThreeJSTreeGen extends T.Group {
   constructor(input = {}, prepared = {}) {
     super()
@@ -166,6 +173,7 @@ export class ThreeJSTreeGen extends T.Group {
       ['leaf', foliage],
     ]) {
       const isLeaf = kind === 'leaf'
+      const panel = isLeaf ? nativePanel(p) : ''
       const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(this.recipe, kind))
       const material = new T.MeshStandardMaterial({
         name: kind,
@@ -178,7 +186,7 @@ export class ThreeJSTreeGen extends T.Group {
         aoMap: maps.orm,
         side: T.DoubleSide,
         alphaTest: isLeaf ? 0.43 : 0,
-        alphaToCoverage: Boolean(isLeaf && nativeLeaf(p)),
+        alphaToCoverage: Boolean(panel),
         vertexColors: true,
       })
       material.onBeforeCompile = (shader) => {
@@ -196,8 +204,7 @@ export class ThreeJSTreeGen extends T.Group {
             'if(graphUnlit>0.5) outgoingLight=diffuseColor.rgb;\n#include <opaque_fragment>',
           )
         if (p.asset === 'rock') return
-        if (isLeaf && nativeLeaf(p)) {
-          const panel = nativeLeaf(p).herb ? 'vMapUv.x > .5 && vMapUv.x < .75 && vMapUv.y > .525 && vMapUv.y < .75' : 'vMapUv.y < .5 || vMapUv.x < .5'
+        if (panel) {
           shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>',
             `#include <color_fragment>
              if (!gl_FrontFacing && (${panel})) diffuseColor.rgb = diffuseColor.rgb * vec3(1.27,1.19,1.32) + vec3(.026,.029,.015);`)
@@ -208,7 +215,7 @@ export class ThreeJSTreeGen extends T.Group {
           applyLeafLighting(shader, p)
         }
       }
-      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + (isLeaf && nativeLeaf(p) ? (nativeLeaf(p).herb ? 'herb' : 'twig') : ''))
+      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel)
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)
       mesh.name = kind

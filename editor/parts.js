@@ -52,6 +52,12 @@ const natureFields = {
   leaf: 'species seed resolution roughness veins'.split(' '),
 }
 export const parts = Object.keys(fields)
+// Workers need the original layer targets to select the atlas, not their pixel data.
+export function workerRecipe({ paint, ...source }) {
+  if (source.legacyBranchCards)
+    source.paint = { cardAtlas: paint.cardAtlas, textures: paint.textures.map(({ target }) => ({ target })) }
+  return source
+}
 export function partKey(part, recipe) {
   const base =
     sourceKey(part, recipe) +

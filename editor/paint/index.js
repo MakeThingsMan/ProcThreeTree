@@ -662,7 +662,9 @@ export function paintEditor({
     finish()
     const previous = model().recipe.paint
     remember()
-    const paint = apply && dirty ? savePaint(stacks[''], optimized, textures()) : previous
+    const paint = apply && dirty
+      ? savePaint(stacks[''], optimized, textures(), model().recipe.legacyBranchCards)
+      : previous
     if (paint && JSON.stringify(paint).length > 28 * 1024 * 1024)
       return notify('Paint exceeds 28 MiB. Remove some layers before applying.', true)
     if (!apply || !dirty) surface.restore(previous)

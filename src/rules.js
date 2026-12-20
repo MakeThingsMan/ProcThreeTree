@@ -2399,6 +2399,15 @@ export function rules(input = {}) {
   }
   if (input.shader != null && input.shader !== false) result.shader = shaderGraph(input.shader)
   if (input.paint != null && !result.asset) result.paint = input.paint
+  // The layout belongs to the 2D paint, even while cards are switched off.
+  const paint = result.paint
+  if (
+    result.branchCards &&
+    (paint?.cardAtlas ?? 1) === 1 &&
+    Array.isArray(paint?.textures) &&
+    paint.textures.some((layer) => layer?.target === 'leaf')
+  )
+    result.legacyBranchCards = true
   return result
 }
 function baseRecipe(input) {

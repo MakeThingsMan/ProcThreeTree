@@ -1,8 +1,9 @@
 import { leafWind } from '../src/leaf-wind.js'
+import { nativePanel } from '../src/tree.js'
 import { paintSurface } from './paint/projection.js'
 import { partCache } from './part-cache.js'
 import TreeWorker from './worker.js?worker&inline'
-import { parts, partKey, prepare, hydrate } from './parts.js'
+import { parts, partKey, prepare, hydrate, workerRecipe } from './parts.js'
 import { ThreeJSTreeGen } from '../src/index.js'
 
 // One in-flight calculation and one replaceable request per independent part.
@@ -76,7 +77,7 @@ export function generator() {
     const id = ++revision
     const keys = Object.fromEntries(parts.map((p) => [p, partKey(p, recipe)]))
     const changed = parts.filter((p) => cache[p]?.key !== keys[p])
-    const { paint, ...source } = recipe
+    const source = workerRecipe(recipe)
     const incoming = await Promise.all(
       changed.map((part) => recent.get(part + ':' + keys[part]) ?? workers[part](keys[part], source)),
     )
@@ -89,7 +90,7 @@ export function generator() {
       const i = changed.indexOf(part)
       prepared[part] = i < 0 ? cache[part].resource : hydrate(part, recipe, incoming[i])
     }
-    if (!tree || tree.recipe.asset !== recipe.asset) {
+    if (!tree || tree.recipe.asset !== recipe.asset || nativePanel(tree.recipe) !== nativePanel(recipe)) {
       tree?.paintSurface?.dispose()
       if (tree)
         for (const mesh of tree.children) {
@@ -135,7 +136,7 @@ export function generator() {
       }
       cache[part] = { key: keys[part], resource: prepared[part], data: incoming[changed.indexOf(part)] }
     }
-    tree.paintSurface.load(paint)
+    tree.paintSurface.load(recipe.paint)
     return { tree, changed }
   }
 }

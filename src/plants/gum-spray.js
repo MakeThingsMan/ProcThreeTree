@@ -1,4 +1,5 @@
 import { presetHeight, random } from '../rules.js'
+import { floweringShape, fruitShape } from './catalog.js'
 
 export const sprayWidth = 0.42
 
@@ -45,11 +46,13 @@ export function paintGumSpray(p, profile, { albedo, orm, height, n }) {
   }
 }
 
-function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark) {
+function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark, target = 1) {
   const side = n / 2
+  const offset = ((target >> 1) * n + target % 2) * side
   const span = 2 * sprayWidth
   for (let y = 0; y < side; y++) {
-    for (let i = y * n + side; i < (y + 1) * n; i++) {
+    const start = y * n + offset
+    for (let i = start; i < start + side; i++) {
       albedo[i * 4 + 3] = 0
       height[i] = 0
     }
@@ -77,7 +80,7 @@ function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark) {
           Math.floor(across * side) + (tile % 2) * side
         const alpha = stem ? 255 : albedo[4 * src + 3]
         if (!alpha) continue
-        const dst = row * n + side + col
+        const dst = row * n + offset + col
         for (let c = 0; c < 3; c++) {
           albedo[4 * dst + c] = (stem && bark ? bark[c] : albedo[4 * src + c]) * shade
           orm[4 * dst + c] = stem && bark ? [230, 190, 0][c] : orm[4 * src + c]
@@ -89,28 +92,40 @@ function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark) {
   }
 }
 
-// Tile 0 remains the source blade. The upper row stays available to flowers
-// and fruit, so all three surfaces still fit in the same material.
-export function paintBranchCard(p, profile, buffers, flowering) {
-  const rand = random(p.seed + 73129)
+// Keep the source blade in 0 and reserve 2 for separate blossoms, cones and fruit.
+const hasOrgans = (organ) => floweringShape(organ) || fruitShape(organ) || organ === 'cone'
+export function branchCardTiles(p, organ) {
+  if (p.legacyBranchCards) return [1]
+  return hasOrgans(organ) ? [1, 3] : [1, 2, 3]
+}
+
+export function paintBranchCards(p, profile, buffers, organ) {
+  const tiles = branchCardTiles(p, organ)
+  const flowering = hasOrgans(organ) && (p.development == null || p.development > 0.16)
+  for (const tile of tiles) paintBranchCard(p, profile, buffers, flowering, tile)
+}
+
+function paintBranchCard(p, profile, buffers, flowering, tile) {
+  const rand = random(p.seed + 73129 * tile)
   const gum = gumSprayScale(p, profile)
   const needles = profile.branchlet || profile.spruce || profile.pine
   const width = needles ? 0.42 : Math.min(0.65, (profile.width ?? 0.36) * (gum ? 1.55 : 1))
   const count = p.cardLeaves
   const length = Math.min(0.36, (gum || needles ? 1.43 : 0.93) / Math.sqrt(count)) * (width < 0.18 ? 1.12 : 1)
   const bark = [1, 3, 5].map((i) => parseInt(p.youngBark.slice(i, i + 2), 16))
-  const stamp = sprayStamp(buffers, width, length, rand, bark)
+  const stamp = sprayStamp(buffers, width, length, rand, bark, tile)
   const tip = 0.98 - length
   const lean = (rand() - 0.5) * 0.12
-  const forks = Math.min(10, Math.ceil((count - 1) / (gum ? 2 : 3)))
+  const ranks = Math.min(10, Math.ceil((count - 1) / (gum ? 2 : 3)))
+  const forks = tile === 2 ? ranks + 1 : tile === 3 ? Math.max(2, ranks - 1) : ranks
   const leaves = []
   stamp(0, 0, lean, tip, true)
   for (let i = 0; i < forks; i++) {
-    const sign = i % 2 ? 1 : -1
-    const t = 0.1 + 0.78 * (i + rand() * 0.5) / forks
+    const sign = (i % 2 ? 1 : -1) * (tile === 3 ? -1 : 1)
+    const t = 0.1 + 0.78 * (i + rand() * (tile === 1 ? 0.5 : 0.9)) / forks
     const x = lean * t, y = tip * t
     const dx = sign * (0.21 - 0.13 * t) * (0.78 + rand() * 0.28) * (gum || needles ? 0.75 : 1)
-    const dy = Math.min(0.18, (tip - y) * 0.76)
+    const dy = Math.min(tile === 2 ? 0.11 : 0.18, (tip - y) * 0.76)
     stamp(x, y, dx, dy, true)
     const sites = Math.ceil((count - 1 - i) / forks)
     for (let k = 0; k < sites; k++) {
@@ -131,7 +146,8 @@ export function paintBranchCard(p, profile, buffers, flowering) {
       ? 0.45 * Math.max(p.season.flowerOpen, p.season.seedFrac)
       : profile.bloom ?? 0.14
     const scale = p.organ === 'native' ? 0.7 : Math.min(1, p.organSize * 0.7)
+    // Tile 3 is still an organ source while drawing 1, but never sample a card into itself.
     for (const [x, y, dx, dy] of leaves)
-      if (rand() < fraction) stamp(x, y, dx * scale, dy * scale, false, 2 + (rand() < 0.5 ? 0 : 1))
+      if (rand() < fraction) stamp(x, y, dx * scale, dy * scale, false, tile === 1 && rand() >= 0.5 ? 3 : 2)
   }
 }

@@ -94,9 +94,11 @@ function sample(s, tile, x, y, pixel) {
   }
   return [sat(0.5 + edge / pixel), rib, vein]
 }
-export function leafPanels(s, { n, albedo, orm, height }, tint) {
+export function leafPanels(s, { n, albedo, orm, height }, tint, cards = false) {
   const size = n / (s.herb ? 4 : 2)
-  for (let tile = 0; tile < (s.herb ? 1 : s.veins === 'trinerved' ? 3 : 2); tile++) {
+  // Branch cards need only the source blade; keep both organ tiles intact for stamping.
+  const panels = cards || s.herb ? 1 : s.veins === 'trinerved' ? 3 : 2
+  for (let tile = 0; tile < panels; tile++) {
     const panel = s.leaflets && tile === 1 ? { ...s, leaflets: 0, petiole: 0.055 } : s
     const ox = s.herb ? n / 2 : (tile % 2) * size,
       oy = s.herb ? n / 2 : (tile >> 1) * size

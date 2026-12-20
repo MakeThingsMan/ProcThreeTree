@@ -2360,10 +2360,9 @@ painter = paintEditor({
   exit(paint, changed) {
     if (changed) {
       record()
-      recipe = { ...recipe }
-      if (paint) recipe.paint = paint
-      else delete recipe.paint
-      tree.syncRecipe(recipe)
+      recipe = rules({ ...recipe, paint })
+      if (tree.recipe.legacyBranchCards !== recipe.legacyBranchCards) rebuild()
+      else tree.syncRecipe(recipe)
       $('paintMesh').classList.toggle('lit', !!paint)
       projects.remember()
       inspector()

@@ -3,7 +3,7 @@ import { shadeMaps } from './shader/bake.js'
 import { nativeLeaf, leafPanels } from './plants/native-leaves.js'
 import { customOrgan, organShape } from './designer.js'
 import { gumBlossom } from './plants/australian-trees.js'
-import { paintGumSpray, paintBranchCard } from './plants/gum-spray.js'
+import { paintGumSpray, paintBranchCards } from './plants/gum-spray.js'
 import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
 import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
@@ -61,13 +61,8 @@ export function generateMaps(input = {}, kind = 'bark') {
   paint(p, field, tint, buffers)
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
   const spec = !wood && nativeLeaf(p)
-  if (spec) leafPanels(spec, buffers, tint)
-  if (!wood && usesBranchCards(p)) {
-    const organ = organShape(p)
-    paintBranchCard(p, foliageProfile(p), buffers,
-      (p.development == null || p.development > 0.16) &&
-      (floweringShape(organ) || fruitShape(organ) || organ === 'cone'))
-  }
+  if (spec) leafPanels(spec, buffers, tint, usesBranchCards(p) && !p.legacyBranchCards)
+  if (!wood && usesBranchCards(p)) paintBranchCards(p, foliageProfile(p), buffers, organShape(p))
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
       const dx =

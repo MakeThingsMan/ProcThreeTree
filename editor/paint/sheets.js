@@ -21,11 +21,12 @@ function pack(layer) {
   return btoa(text)
 }
 
-export function savePaint(layers, optimized, textures = []) {
+export function savePaint(layers, optimized, textures = [], legacyBranchCards = false) {
   if (!layers.length && !textures.length) return
   return {
     version: 1,
     optimized,
+    ...(textures.some((layer) => layer.target === 'leaf') && { cardAtlas: legacyBranchCards ? 1 : 2 }),
     ...(textures.length && {
       textures: textures.map(({ name, visible, target, opacity, blend, ink, relief = 1 }) => ({
         name,
@@ -56,6 +57,7 @@ export function loadPaint(paint, texture = false) {
   const items = texture ? (paint.textures ?? []) : paint.layers
   if (
     paint.version !== 1 ||
+    ![undefined, 1, 2].includes(paint.cardAtlas) ||
     !Array.isArray(items) ||
     items.length > limit ||
     typeof paint.optimized !== 'boolean'

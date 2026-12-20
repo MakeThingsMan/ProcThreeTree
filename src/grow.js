@@ -19,7 +19,7 @@ import { fronds, featherFrond } from './plants/fronds.js'
 import { countryTrees } from './plants/countries/index.js'
 import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
-import { gumSprayScale, sprayWidth } from './plants/gum-spray.js'
+import { branchCardTiles, gumSprayScale, sprayWidth } from './plants/gum-spray.js'
 import {
   australianCrowns,
   boleRadius,
@@ -1136,6 +1136,8 @@ function growBase(recipe) {
   const reproductive = p.development === undefined || p.development > 0.16
   const extra = customOrgan(p)
   const organ = organShape(p)
+  const cardTiles = usesBranchCards(p) && branchCardTiles(p, organ)
+  const cardRand = cards && random(p.seed + 31847)
   const fruit = !extra && (organ === 'apple' || organ === 'citrus')
   const plumes =
     p.organ === 'native' &&
@@ -1329,7 +1331,9 @@ function growBase(recipe) {
         w = sprayWidth
       }
     }
-    if (cards && variant === 1) variant = 0
+    if (p.legacyBranchCards) {
+      if (cards && variant === 1) variant = 0
+    } else if (cardTiles) variant = variant >= 2 && !cardTiles.includes(2) ? 2 : 0
     const organTile = variant >= 2 && organAtlas && p.organ === 'native'
     if (turn && !blossom && !organTile) turn(base, roll, color, shade)
     placements.add(
@@ -1412,6 +1416,7 @@ function growBase(recipe) {
     const size = length + blade * (1 + 0.4 * Math.min(density, 3))
     const w = Math.min(sprayWidth, (willow ? 0.04 : 0.11) + 1.45 * blade / size)
     const first = foliage.triangles * 3
+    const layout = Math.floor(cardRand() * cardTiles.length)
     for (let i = 0; i < (p.branchCards === 'crossed' ? 2 : 1); i++) {
       if (i) side.applyAxisAngle(dir, PI / 2)
       attachBlade(base)
@@ -1421,7 +1426,7 @@ function growBase(recipe) {
         .addScaledVector(dir, 0.24).normalize()
       color.setScalar(shade)
       if (turn) turn(base, roll, color, shade)
-      bladeGrid(base, dir, side, size, w, 1, true, false, 0)
+      bladeGrid(base, dir, side, size, w, cardTiles[(layout + i) % cardTiles.length], true, false, 0)
       if (p.detail === 'closeup') {
         const center = base.clone().addScaledVector(dir, size * 0.5)
         const score = center.z + size * 0.5 + Math.abs(shootNormal.z) * h * 0.12
