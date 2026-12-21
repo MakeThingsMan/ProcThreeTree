@@ -43,6 +43,19 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
   const skin = gumSkin(type, settings.species)
   const special = shedBark(skin, { noise }, settings) ?? evergreenBark(type, settings, { noise, cells })
   const sculpt = special ?? structure(type, { noise, cells }, settings)
+  // Persistent thorn bases stand proud of the surrounding cork. Jitter each
+  // centre inside its cell so even the raised outer collar tiles seamlessly.
+  const knobs = type === 'cork' && {
+    'Knob Thorn': 5,
+    'Small Knobwood': 7,
+    'Sacred Coral Tree': 9,
+  }[settings.species]
+  const bases = knobs && Array.from({ length: knobs * knobs }, (_, index) => {
+    const rand = (k) => noise(index / 97, k / 59, 97, 59)
+    const size = rand(1) < 0.3 ? 0 : 0.105 + 0.143 * rand(2)
+    const pad = 1.23 * size
+    return { x: pad + (1 - 2 * pad) * rand(3), y: pad + (1 - 2 * pad) * rand(4), size }
+  })
   const sample = {}
   const aspen = type === 'lenticel' && settings.species === 'Quaking Aspen'
   const sites = scars && type !== 'ringed' ? sockets(noise, scars) : null
@@ -106,6 +119,23 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
     sample.groove = 0
     sample.relief = sample.scar
     sculpt(sample, u, v)
+    if (knobs) {
+      const a = (u + drift * 0.084 + chip * 0.006) * knobs
+      const b = (v + grain * 0.047) * knobs
+      const col = floor(a) - knobs * floor(a / knobs)
+      const row = floor(b) - knobs * floor(b / knobs)
+      const site = bases[row * knobs + col]
+      if (site.size > 0) {
+        const d = Math.hypot(a - floor(a) - site.x, b - floor(b) - site.y) / site.size
+        const boss = max(0, 1 - d)
+        const collar = 1 - smooth(abs(d - 0.87) * 5)
+        const rim = 1 - smooth(abs(d - 1.02) * 5)
+        const cover = smooth(boss * 4)
+        sample.relief = sample.relief * (1 - cover) + 0.91 * boss + 0.17 * collar
+        sample.groove = max(sample.groove * (1 - cover), 0.86 * rim)
+        sample.stain += 0.21 * collar - 0.36 * smooth((boss - 0.66) * 4)
+      }
+    }
     return sample
   }
 }

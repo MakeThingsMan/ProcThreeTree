@@ -796,7 +796,7 @@ function growBase(recipe) {
     ginkgo = p.species === 'Ginkgo',
     olive = p.species === 'Mediterranean Olive',
     puzzle = p.species === 'Monkey Puzzle',
-    dragon = p.species === "Dragon's Blood Tree",
+    dragon = p.species === "Dragon's Blood Tree" || crownForm?.rosette,
     banyan = p.species === 'Indian Banyan',
     poinciana = p.species === 'Royal Poinciana' || p.species === 'Golden Trumpet Tree',
     bald = p.species === 'Bald Cypress',
@@ -1784,7 +1784,10 @@ function growBase(recipe) {
   // Repeated Y forks carry dense terminal rosettes on a domed crown.
   function dragonBranch(base, a, u) {
     const reach = h * p.spread * (1 - 0.794 * u) * (0.704 + 0.094 * r() * p.irregularity)
-    const rise = h * (0.418 + 0.384 * u ** 0.913 + (p.lift - 0.5) * 0.24) - base.y
+    // Cabbage trees carry a few large leaves on each upright branch end.
+    const rise = crownForm?.rosette
+      ? h * (0.58 + 0.22 * u) - base.y
+      : h * (0.418 + 0.384 * u ** 0.913 + (p.lift - 0.5) * 0.24) - base.y
     const delta = radial(a).multiplyScalar(reach)
     delta.y = rise
     if (swept) delta.x += reach * 0.52
@@ -1798,7 +1801,7 @@ function growBase(recipe) {
         fork(tip, angle + 0.99 + r() * 0.55, depth + 1, count - left, radius * 0.68)
         return
       }
-      const blades = Math.round(38 * p.density)
+      const blades = Math.round((crownForm?.rosette ?? 38) * p.density)
       const phase = leafRand() * 2 * PI
       for (let k = 0; k < blades; k++) {
         const v = k / blades,

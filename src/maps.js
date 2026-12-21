@@ -908,7 +908,16 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           alpha = stem || (f > 0.023 + 0.117 * exp(-x * 6) && x < (f < narrow ? width : tip)) ? 1 : 0
         }
         if (!stem && f < p.basalNotch * exp(-x * 5)) alpha = 0
-        const split = p.splitTip || (form === 'bilobed' ? 0.27 : 0)
+        // A single blade with two rounded lobes and ribs radiating from the petiole.
+        if (profile.cleft && form === 'bilobed') {
+          const lobe = (x - 0.43) / 0.53
+          const top = 0.51 + 0.48 * Math.sqrt(Math.max(0, 1 - lobe * lobe))
+          const notch = 1 - profile.cleft * exp(-x * 6)
+          const base = 0.51 - 0.5 * Math.sqrt(Math.max(0, 1 - lobe * lobe))
+          alpha = (stem && f < 0.3) || (f > base && f < Math.min(top, notch)) ? 1 : 0
+          vein = exp(-abs(sin(10 * Math.atan2(x, (f - 0.16) * 1.8))) * 14)
+        }
+        const split = p.splitTip || (form === 'bilobed' && !profile.cleft ? 0.27 : 0)
         if (split && f > 1 - split * exp(-x * 5)) alpha = 0
         if (veins.venation !== 'native') vein = veinPattern(veins, signed, f, outline, ribs, speck)
         else if (profile.basalRibs) {

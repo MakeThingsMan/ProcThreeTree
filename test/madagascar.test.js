@@ -21,8 +21,10 @@ test('Madagascar preserves previous IDs and adds a hundred distinct native plant
   )
   const { plants, native, target } = countryCatalog.madagascar
   assert.equal(target, 130)
-  assert.equal(plants.length, 137)
-  assert.equal(native.length, 136)
+  assert.equal(plants.filter((p) => p.id < 1837).length, 137)
+  assert.equal(native.filter((p) => p.id < 1837).length, 136)
+  // The South African trees include 16 species also native to Madagascar.
+  assert.equal(native.filter((p) => p.id >= 1837 && p.id <= 2036).length, 16)
   assert.ok(native.some((p) => p.botanicalName === 'Phalaris arundinacea'))
   assert.equal(native.filter((p) => p.id < 1221).length, 31)
   assert.deepEqual(

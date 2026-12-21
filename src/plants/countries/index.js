@@ -7,6 +7,7 @@ import { japan } from './japan.js'
 import { china } from './china.js'
 import { colombia } from './colombia.js'
 import { india } from './india.js'
+import { southAfricanTrees } from './south-african-trees.js'
 import { southafrica } from './south-africa.js'
 import { uk } from './uk.js'
 import { brazil, brazilPhotos } from './brazil/index.js'
@@ -24,7 +25,7 @@ const groups = {
   china,
   colombia,
   india,
-  'south-africa': southafrica,
+  'south-africa': [...southafrica, ...southAfricanTrees],
   uk,
   brazil,
   madagascar,
@@ -99,7 +100,8 @@ const photoCategories = new Map([
   ['Poterium sanguisorba', 'Sanguisorba_minor'],
   ['Bromopsis erecta', 'Bromus_erectus'],
 ])
-export const countryPhotos = select(({ name, latin, note }) => {
+export const countryPhotos = select(({ name, latin, note, source }) => {
+  if (source) return [source.startsWith('https://treesa.org/') ? 'Tree SA' : 'Flora of Zimbabwe', source, note]
   if (latin === 'Aria bohemica')
     return ['Pladias', 'https://pladias.cz/en/taxon/pictures/Sorbus%20bohemica', note]
   if (name === 'Fuji Cherry')

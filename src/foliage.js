@@ -427,6 +427,16 @@ const clamp = (x) => max(0, min(1, x))
 // vein attached when the number of pairs changes.
 function broadleafSpray(profile, x, v, side, variant, out) {
   const { pairs, terminal = true, pinnae = 0, stagger = 0, tooth = 0, butterfly } = profile
+  // Two obovate blades diverge at the end of one petiole in Balanites.
+  if (profile.bifoliate) {
+    const y = v - 0.22
+    const along = 0.62 * x + 0.95 * y
+    const across = abs(0.71 * x - 0.9 * y)
+    const width = (0.12 + 0.23 * along) * pow(sin(PI * clamp(along)), 0.55)
+    out.alpha = (x < 0.03 && y < 0.03) || (along > 0 && along < 1 && across < width)
+    out.vein = exp(-across * 65) + 0.34 * exp(-abs(sin(23 * along - 9 * across)) * 8)
+    return
+  }
   // Kōwhai bears many small, nearly equal, rounded leaflets right up to the tip.
   if (profile.equalPairs) {
     const start = pairs === 1 ? 0.43 : 0.115

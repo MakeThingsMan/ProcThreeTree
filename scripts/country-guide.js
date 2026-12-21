@@ -169,6 +169,9 @@ for (const [key, { label, plants, native, target }] of Object.entries(countryCat
       ? '![Six Southern Chile trees with foliage and Ulmo flower details](../images/country-chile.webp)'
       : '![' + label + ' additions at Full detail](../images/country-' + key + '.webp)',
     '',
+    ...(key === 'south-africa'
+      ? ['[Compare the 200 additional trees, leaf shapes and bark samples](south-africa.md)', '']
+      : []),
     '<details>',
     '<summary>Open the ' + models.length + ' models and their references</summary>',
     '',
