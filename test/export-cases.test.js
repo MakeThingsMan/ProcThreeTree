@@ -7,6 +7,12 @@ import { exportCases } from './export-cases.js'
 test('browser export jobs cover every original case and new tree or shrub once with stable IDs', () => {
   const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
   const shards = Object.entries(scripts).filter(([name]) => name.startsWith('test:models-'))
+  const workflow = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8')
+  const suites = workflow.match(/suite: \[(.*?)\]/)[1].split(/,\s*/)
+  assert.deepEqual(
+    suites.filter((suite) => suite.startsWith('models-')).sort(),
+    shards.map(([name]) => name.slice('test:'.length)).sort(),
+  )
   const combined = shards.flatMap(([name, command]) => {
     assert.ok(scripts['test:exports'].includes(name))
     return exportCases(command.match(/--shard=(\S+)/)[1])
