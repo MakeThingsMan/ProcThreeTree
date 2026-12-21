@@ -2,11 +2,29 @@
 
 ## Branch cards
 
-In **Mesh → Foliage → Branch cards**, select **Single** to replace the final twig and its leaves with one folded, cutout surface. **Crossed** adds a second surface at right angles for silhouettes seen from the side. **Leaves per card** changes the procedural texture, not the number of surfaces. Conifers group needle sprays rather than individual needles.
+In **Shape → Foliage → Branch cards**, select **Single** to replace the final twig and its leaves with one folded, cutout surface. **Crossed** adds a second surface at right angles for silhouettes seen from the side. **Leaves per card** changes the procedural texture, not the number of surfaces. Conifers group needle sprays rather than individual needles.
 
-For example, `createTree({ species: 'English Oak', branchCards: 'single', cardLeaves: 17 })` uses the tree's own foliage and young bark colours. The cards share the leaf material and export with the mesh. Reduced mesh levels simplify the fold. Leaf transforms identify each surface as a `shoot`, not each painted leaf.
+For example, `createTree({ species: 'English Oak', branchCards: 'single', cardLeaves: 17 })` uses the tree's own foliage and bark colours. The cards share the leaf material and export with the mesh. Reduced mesh levels simplify the fold. Leaf transforms identify each surface as a `shoot`, not each painted leaf.
 
 The option applies to the entire recipe, including Close-up. Leave it **Off** for individual foliage or detailed flower geometry. Bare trees retain their twigs, and hand-drawn branches retain their support wood. Plants without branching shoots, such as palms, have no card control.
+
+**Branch splits** adds long forks to the painted shoot. **Fan width** sets their spread. **Stem thickness** and **Normal strength** control the wood and relief. The first row below uses 23 leaves and three splits with fan widths of 1 and 0.1.
+
+**Tip alignment** turns cards toward the parent branch direction. **Tip clustering** concentrates shoots near the end. **Scale variation** changes size within a seeded range. Use negative **Card droop** to lift tips. These settings apply to the mesh, including cards with imported textures.
+
+![Wide and narrow fans, an English Oak crown and crossed cards on Black Bamboo](../images/cards-comparison.jpg)
+
+## Custom textures
+
+Open **Material → Custom textures**, expand **Bark**, **Leaf** or **Branch card**, and import PNG, JPEG or WebP images. Supply a single blade or shoot on a transparent background, base at bottom centre. A separate grayscale opacity map overrides albedo alpha. Use **Remove** to restore a generated channel. Activate cards in Shape to see a card override.
+
+- Albedo uses sRGB. Supply tangent-space normals and linear data maps. ORM stores occlusion in red, roughness in green and metalness in blue. Individual grayscale maps override those channels. Height occupies the fourth ORM channel.
+- Choose texture resolution before importing. Studio fits each image into a square at up to 2048 pixels, bounded by the current texture size or the half-width of an atlas tile. On bamboo, stems and blades share the leaf atlas.
+- Save a plant JSON to keep the embedded images. Large recipes can exceed the link budget. The encoded image set has a 28 MiB limit. Studio uses the same maps for preview and mesh export.
+
+The example applies Silver Birch bark and Red Maple foliage maps to an English Oak. The geometry and camera stay fixed within each pair.
+
+![Bark, leaf, branch card and normal map replacements](../images/textures-comparison.jpg)
 
 ## Reference galleries
 

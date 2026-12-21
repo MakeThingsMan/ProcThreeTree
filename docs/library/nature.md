@@ -8,6 +8,14 @@ The first three collections have 24 assets each. **Cacti and succulents** combin
 
 [Browse the next nine collections](collections.md) for IDs 568–639.
 
+## Bamboo groves
+
+The eight presets in **Bamboo groves** use separate stem diameters and leaf lengths. In **Shape → Dimensions and form**, adjust stems, diameter, branches per stem, sub-branches and leaf scale. **Bamboo foliage** controls leaves per shoot or the [branch card layout](../guides/foliage.md#branch-cards). Choose **Single** for a lighter mesh when placing many clumps.
+
+Each pair below uses the same camera and seed, with a 1.75 m scale bar. The nominal base diameters are 47 mm for Black Bamboo, 135 mm for Moso Bamboo, 36 mm for Golden Bamboo and 240 mm for Giant Bamboo. The latter sits within the [NParks description of Giant Bamboo](https://www.nparks.gov.sg/florafaunaweb/flora/6/3/6393). Individual culms vary in diameter and taper along their height.
+
+![Scale comparisons for Black Bamboo, Moso Bamboo, Golden Bamboo and Giant Bamboo](../images/bamboo-comparison.jpg)
+
 ## Catalogue order
 
 | IDs | Collection key | Models |

@@ -1,3 +1,4 @@
+import { textureSettings } from './texture-images.js'
 import { branchSketch } from './branch-sketch.js'
 import { shaderGraph } from './shader/schema.js'
 import { evergreenPresets } from './plants/evergreens.js'
@@ -6,6 +7,7 @@ import { australianDefaults } from './plants/australian-trees.js'
 import { arboretumPresets } from './plants/arboretum.js'
 import {
   bladeDefaults,
+  cardDefaults,
   barkKeys,
   designerDefaults,
   designerOptions,
@@ -2397,6 +2399,8 @@ export function rules(input = {}) {
     const sketch = branchSketch(input.branchSketch)
     if (sketch.trunk || sketch.branches.length) result.branchSketch = sketch
   }
+  if (input.images && ((!result.asset && !result.planes) || result.stemCount))
+    result.images = textureSettings(input.images)
   if (input.shader != null && input.shader !== false) result.shader = shaderGraph(input.shader)
   if (input.paint != null && !result.asset) result.paint = input.paint
   // The layout belongs to the 2D paint, even while cards are switched off.
@@ -2424,9 +2428,10 @@ function baseRecipe(input) {
   // Palms, tree ferns and succulent rosettes don't have twig splits.
   if (woody && !plantKind[species] &&
     !['frond', 'pleated', 'sword', 'paddle', 'succulent', 'fern'].includes(r.shape)) {
-    r.branchCards = 'off'
-    r.cardLeaves = 17
+    Object.assign(r, cardDefaults)
   }
+  if (r.branchCards || plantKind[species] === 'shrub')
+    Object.assign(r, { cutHeight: 0, regrowthYears: 3, heightCap: 0, widthCap: 0, depthCap: 0, vigour: 1 })
   // Depth-writing alpha cutout is the default. Explicit values below one
   // still select blended foliage in the viewer and glTF exports.
   if (woody && (!plantKind[species] || pinePreset(species))) r.leafOpacity = 1

@@ -110,6 +110,7 @@ export class ThreeJSTreeGen extends T.Group {
       const spec = rules({ ...this.recipe, ...next })
       const effective = growthParameters(spec)
       if (
+        JSON.stringify(spec.images) !== JSON.stringify(this.recipe.images) ||
         JSON.stringify(spec.shader) !== JSON.stringify(this.recipe.shader) ||
         JSON.stringify(spec.phenology) !== JSON.stringify(this.recipe.phenology)
       )

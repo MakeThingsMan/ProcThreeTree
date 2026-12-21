@@ -8,6 +8,7 @@ import { coarse, customOrgan, organShape } from './designer.js'
 import { conditionShape, fracture, deposit, topple } from './conditions.js'
 import { growSketch, strokeCurve } from './branch-growth.js'
 import { attachPlants } from './attachments.js'
+import { pruneVolume, nearCut } from './pruning.js'
 import { growNature } from './nature/geometry.js'
 import { growFern } from './plants/fern-geometry.js'
 import { growTussock } from './plants/tussock.js'
@@ -193,11 +194,23 @@ function growBase(recipe) {
   }
   if (isCard(recipe.species)) return cardGeometry(recipe)
   const p = specimen(growthParameters(recipe))
+  if (p.vigour && p.vigour !== 1) {
+    p.height *= p.vigour
+    p.radius *= p.vigour
+    p.leafSize /= Math.sqrt(p.vigour)
+  }
+  const cut = p.cutHeight && !p.branchSketch && p.habit !== 'uprooted' ? min(p.cutHeight, p.height) : 0
+  const clipped = p.heightCap || p.widthCap || p.depthCap
+  if (cut) {
+    p.branches = min(20, max(6, p.branches))
+    p.bend *= 0.22
+    p.twist *= 0.28
+  }
   const drawnTrunk = p.branchSketch?.trunk
   if (drawnTrunk) p.radius *= drawnTrunk.width
   const sketchAxes = p.branchSketch ? [] : null
   const cards = usesBranchCards(p) && p.density > 0 && p.season?.leafFrac !== 0
-  const form = p.habit === 'pollarded' ? null : australianCrowns[p.species]
+  const form = cut || p.habit === 'pollarded' ? null : australianCrowns[p.species]
   const gumCrown = !drawnTrunk && !!form?.adultLength
   const gumRadius = (radius, t, level, endRatio = 0) => {
     const collar = level < 3 ? 1 + 0.28 * Math.exp(-t * 15) : 1
@@ -840,8 +853,10 @@ function growBase(recipe) {
     stemHeight = max(0.18, 1 - (1 - stemHeight) * response.lateral)
     if (p.shape === 'frond' || feather || waxPalm) p.density *= response.spacing
   }
+  if (cut) stemHeight = cut / h
   const leader = new V(h * p.lean * (bush ? 0.14 : 1), h * stemHeight, h * (p.leanZ ?? 0))
-  if (coast) leader.addScaledVector(coast, h * 0.24 * p.coastalExposure)
+  if (cut) leader.set(0, cut, 0)
+  else if (coast) leader.addScaledVector(coast, h * 0.24 * p.coastalExposure)
   const base = new V()
   const trunk = limb(
     base,
@@ -851,7 +866,7 @@ function growBase(recipe) {
     32,
     0,
     0,
-    p.habit === 'pollarded' ? 0.62 : bush?.caudex ? 0.42 : 0,
+    cut ? (cut < 0.6 ? 0.94 : 0.72) : p.habit === 'pollarded' ? 0.62 : bush?.caudex ? 0.42 : 0,
     false,
     null,
     drawnTrunk && strokeCurve(base, drawnTrunk, h, true).points,
@@ -994,7 +1009,7 @@ function growBase(recipe) {
     rootInfo.indexCount = wood.triangles * 3
   }
   const leaders = [trunk]
-  if (!drawnTrunk && greyMangrove) {
+  if (!cut && !drawnTrunk && greyMangrove) {
     const angle = r() * PI
     for (const a of [angle, angle + 2.87]) {
       const step = radial(a).multiplyScalar(h * p.spread * 0.45)
@@ -1010,7 +1025,7 @@ function growBase(recipe) {
       leaders.push(limb(at(trunk, 0.01), step, p.radius * 0.84, 16, 9, 1, -0.11, 0.82))
     }
   }
-  if (!drawnTrunk && (birch || alder || acai || andean || mountainBirch)) {
+  if (!cut && !drawnTrunk && (birch || alder || acai || andean || mountainBirch)) {
     for (const a of [0.27, 3.26]) {
       if (riverBirch || himalayan) {
         const side = radial(a + (riverBirch ? 0.56 : 0.29) * r())
@@ -1410,10 +1425,20 @@ function growBase(recipe) {
     const roll = leafRand(), shade = tint * (0.91 + leafRand() * 0.25)
     if (!length || leafRand() >= density) return
     dir.divideScalar(length)
+    if (p.cardAlignment) {
+      const tangent = line.at(-1).clone().sub(line.at(-2)).normalize()
+      dir.lerp(line.parentDirection ?? tangent, p.cardAlignment).normalize()
+    }
+    if (p.cardDroop || p.cardAlignment) {
+      dir.y -= p.cardDroop
+      if (dir.lengthSq() < 1e-8) dir.copy(up)
+      dir.normalize()
+    }
     const side = dir.clone().cross(Math.abs(dir.y) > 0.95 ? forward : up).normalize()
     side.applyAxisAngle(dir, PI * roll)
     const blade = adultGumLength ? adultGumLength * (gumScale || 1) : scale * p.leafSize
-    const size = length + blade * (1 + 0.4 * Math.min(density, 3))
+    const size = (length + blade * (1 + 0.4 * Math.min(density, 3))) *
+      (1 + p.cardVariation * (2 * roll - 1))
     const w = Math.min(sprayWidth, (willow ? 0.04 : 0.11) + 1.45 * blade / size)
     const first = foliage.triangles * 3
     const layout = Math.floor(cardRand() * cardTiles.length)
@@ -1443,7 +1468,23 @@ function growBase(recipe) {
   }
   const sprayBase = new V(),
     tangent = new V()
-  function spray(line, cluster, tint, multiplier = 1, start = 0) {
+  function spray(line, cluster, tint, multiplier = 1, start = 0, lateralBud = false) {
+    if (!lateralBud && clipped && nearCut(p, line.at(-1))) {
+      multiplier *= 1.55
+      // Back buds break below the cut. Use their own streams so pruning
+      // does not rotate the rest of the plant or depend on leaf density.
+      const saved = [rng, leafRand]
+      const seed = p.seed + 719 * grids.length
+      rng = random(seed)
+      leafRand = random(seed + 893)
+      const origin = at(line, 0.66)
+      const step = radial(rng() * 2 * PI).multiplyScalar(h * 0.045)
+      step.y = h * 0.018
+      const lateral = limb(origin, step, min(p.radius * 0.018, h * 0.001), 3, 3, 'terminal')
+      if (cards) branchCard(lateral, tint)
+      else spray(lateral, cluster, tint, 0.48, 0, true)
+      ;[rng, leafRand] = saved
+    }
     if (cards) return branchCard(line, tint, multiplier)
     const count = Math.round(
       (p.density / p.leafSpacing) *
@@ -1869,6 +1910,29 @@ function growBase(recipe) {
     }
     const u = (i + 0.5 + r() * 0.32) / p.branches
     let a = tiers ? tiers[i].angle + offset + r() * 0.22 : i * 2.39996 + offset + r() * 0.44
+    if (cut) {
+      if (!p.regrowthYears) continue
+      const stool = cut < 0.6
+      const age = 1 - Math.exp(-p.regrowthYears * (stool ? 0.26 : 0.21))
+      const length = min(h * (stool ? 0.87 : 0.62) * age, p.regrowthYears * 1.32)
+      const start = at(trunk, 0.91 + 0.08 * u)
+      const radialStep = radial(a)
+      const foot = limb(start, radialStep.clone().multiplyScalar(p.radius * (stool ? 1.3 : 0.84))
+        .addScaledVector(up, p.radius * 0.28), p.radius * 0.32, 4, 8, 1, 0, 0.84).at(-1)
+      const radius = min(p.radius * 0.23, length * 0.014)
+      const shoot = limb(foot, radialStep.multiplyScalar(length * (0.09 + u * (stool ? 0.39 : 0.25)))
+        .addScaledVector(up, length * (0.72 + 0.31 * rng())), radius, 10, 7, 2, 0.025)
+      spray(shoot, foot, 1, 0.85, 0.42)
+      const buds = Math.ceil(3 + age * (stool ? 11 : 17))
+      for (let k = 0; k < buds; k++) {
+        const t = 0.22 + 0.76 * k / buds
+        const delta = radial(a + k * 2.4).multiplyScalar(length * (0.08 + 0.16 * rng()) * (1 - 0.58 * t))
+        delta.y = length * (0.07 + 0.12 * rng())
+        const twig = limb(at(shoot, t), delta, radius * 0.28, 4, 4, 'terminal')
+        spray(twig, foot, 1, 1.45)
+      }
+      continue
+    }
     if (canes) {
       cane(p, trunk, i, a, { at, limb, blade, r, j, card: cards && branchCard })
       continue
@@ -2432,7 +2496,7 @@ function growBase(recipe) {
         // Pine candles emerge together from buds near a year's end.
         // Keep a distinct tip and offset each lateral along the same node.
         const along = (slot + (added ? 0.39 : 0.88) + r() * 0.115) / shoots
-        const q = fork?.gum
+        const location = fork?.gum
           ? 0.43 + 0.56 * along
           : nativeBoughs && pineShoots
             ? m === shoots - 1
@@ -2440,6 +2504,7 @@ function growBase(recipe) {
               : 0.38 * along +
                 (0.62 * (Math.floor(slot / 2) + (added ? 0.34 : 0.76))) / Math.ceil(shoots / 2)
             : along
+        const q = cards ? location + p.cardDistribution * (1 - location) * 0.95 : location
         const origin = at(branch, q)
         const heading =
           phi +
@@ -2527,7 +2592,8 @@ function growBase(recipe) {
           conifer ? 0.49 : 0,
         )
         if (cards) {
-          branchCard(shoot, light)
+          if (p.cardAlignment) shoot.parentDirection = branch.at(-1).clone().sub(branch[0]).normalize()
+          branchCard(shoot, light, clipped && nearCut(p, shoot.at(-1)) ? 1.55 : 1)
           continue
         }
         if (p.species === 'Trumpet Tree' && p.shape === 'maple' && p.organ === 'native') {
@@ -2588,7 +2654,7 @@ function growBase(recipe) {
       }
     }
   }
-  if (!drawnTrunk && fruit && p.species === 'Cannonball Tree' && reproductive) {
+  if (!cut && !drawnTrunk && fruit && p.species === 'Cannonball Tree' && reproductive) {
     // The woody fruit stalks emerge directly from the main trunk.
     // Keep woody attachment points stable when the foliage density changes.
     const stalks = 30
@@ -2646,7 +2712,7 @@ function growBase(recipe) {
   // Dedicated RNG so unseeded crowns keep their existing branch stream.
   const tip = p.tipRadius ?? 0.027
   const stubs = p.deadStubs
-  if (!drawnTrunk && !bush && !palm && stubs) {
+  if (!cut && !drawnTrunk && !bush && !palm && stubs) {
     const amount = max(0, min(1, stubs.amount ?? 0))
     const bandLo = max(0, min(1, stubs.low ?? 0))
     const bandHi = max(bandLo, min(1, stubs.high ?? 1))
@@ -2906,6 +2972,7 @@ function growBase(recipe) {
   if (joshua || dragon || quiver) crown.userData.rosettes = true
   deposit(p, trunkMesh, false)
   deposit(p, crown, true)
+  if (clipped) pruneVolume(p, trunkMesh, crown)
   if (p.habit === 'uprooted') topple(p, trunkMesh, crown)
   return { wood: trunkMesh, foliage: crown, leaves }
 }

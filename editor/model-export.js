@@ -125,6 +125,24 @@ function tintedImage(image, palettes, albedo, whole) {
   return { data: out, width: n, height: n }
 }
 
+// Bamboo blades can be narrower than a pixel. Packing their colour into
+// small islands lets unused white areas dominate the last mip levels.
+// Keep the full UV resolution for each surface, including the card cutouts.
+function bambooAlbedo(image, recipe) {
+  const { width: n } = image
+  const data = image.data.slice()
+  const tint = [recipe.leaf, recipe.tips].map((hex) => new Color(hex).convertLinearToSRGB().toArray())
+  for (let y = 0; y < n / 2; y++) {
+    for (let x = 0; x < n; x++) {
+      const i = (y * n + x) * 4
+      const rgb = tint[Number(x >= n / 2)]
+      for (let c = 0; c < 3; c++) data[i + c] = Math.round(data[i + c] * rgb[c] * 0.94)
+    }
+  }
+  if (recipe.branchCards === 'off') data.copyWithin(n * n * 2, 0, n * n * 2)
+  return { ...image, data }
+}
+
 export function objSnapshot(tree) {
   const leaf = tree.children[1].geometry
   const whole = tree.recipe.asset === 'nature'
@@ -145,6 +163,12 @@ export function objSnapshot(tree) {
   const g = children[1].geometry
   if (g.attributes.uv === leaf.attributes.uv) {
     for (const key of ['color', 'uv']) g.setAttribute(key, g.attributes[key].clone())
+  }
+  if (tree.recipe.stemCount) {
+    g.attributes.color.array.fill(1)
+    const maps = { ...tree.maps, leaf: { ...tree.maps.leaf } }
+    maps.leaf.albedo = { image: bambooAlbedo(tree.maps.leaf.albedo.image, tree.recipe) }
+    return { recipe: tree.recipe, children, maps }
   }
   const palettes = tintIslands(g, whole)
   const maps = { ...tree.maps, leaf: {} }

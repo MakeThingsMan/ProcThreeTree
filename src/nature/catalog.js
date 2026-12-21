@@ -3,6 +3,7 @@ import { colombiaNature } from '../plants/colombia.js'
 import { thor } from '../plants/kutch.js'
 import { countryNature } from '../plants/countries/index.js'
 
+import { cardDefaults, cardLimits, integers } from '../designer.js'
 // Append-only. Distances in metres. A collection suggests scene uses, not a range map.
 // The first two groups span 24 arid plants, the next two span 24 bamboo and tropicals.
 export const natureGroups = {}
@@ -353,6 +354,16 @@ export const props = Object.fromEntries(
 )
 function makePreset(m) {
   return {
+    ...(natureGroups.bamboos.names.includes(m.name) ? {
+      ...cardDefaults,
+      stemCount: m.count,
+      stemThickness: ({ giant: 0.24, moso: 0.135, black: 0.047, golden: 0.036,
+        timber: 0.105, striped: 0.078, belly: 0.055, fountain: 0.014 })[m.form],
+      branchCount: Math.min(36, Math.round(9 + m.height * 1.25)),
+      subBranches: m.height > 12 ? 8 : 4,
+      bladeCount: m.height > 12 ? 12 : 9,
+      bladeScale: 1,
+    } : {}),
     species: m.name,
     asset: 'nature',
     seed: m.seed,
@@ -375,6 +386,13 @@ function makePreset(m) {
   }
 }
 export const natureLimits = {
+  ...cardLimits,
+  stemCount: [1, 20],
+  stemThickness: [0.005, 0.35],
+  branchCount: [0, 44],
+  subBranches: [0, 10],
+  bladeCount: [1, 18],
+  bladeScale: [0.2, 3],
   height: [0.002, 40],
   spread: [0.25, 2.5],
   lean: [-0.5, 0.5],
@@ -391,7 +409,7 @@ export function natureRecipe(input, options) {
       range = natureLimits[key]
     if (range) {
       if (!Number.isFinite(value)) throw Error('Invalid ' + key)
-      p[key] = Math.min(range[1], Math.max(range[0], key === 'seed' ? Math.round(value) : value))
+      p[key] = Math.min(range[1], Math.max(range[0], integers.has(key) || ['stemCount', 'branchCount', 'subBranches', 'bladeCount'].includes(key) ? Math.round(value) : value))
     } else {
       const choices = key === 'variant' ? natureVariants[nature[p.species].kind] : options[key]
       if (

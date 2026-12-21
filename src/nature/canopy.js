@@ -1,3 +1,4 @@
+import { random as seeded } from '../random.js'
 import { v, up, polar, shift, shade, mix, colour, turn, pi, origin, clamp } from './brush.js'
 const { sin, cos, abs, sqrt, max, round } = Math
 export function bamboo(b) {
@@ -12,27 +13,60 @@ export function bamboo(b) {
     close,
     varied,
     phase,
-    m: { form: f, count, width: w },
+    m: { form: f }, p, patch,
   } = b
   const cane = f === 'cane',
     fountain = f === 'fountain'
+  const count = p.stemCount ?? b.m.count
+  const w = cane ? b.m.width : Math.min(0.025, p.stemThickness / (2 * p.height))
+  const bladeLength = f === 'giant' ? 0.39 : fountain ? 0.092 : b.m.height > 12 ? 0.193 : 0.158
+  const leaf = cane ? 0 : Math.min(0.06, bladeLength / p.height) * p.bladeScale
+  const structure = seeded(p.seed + 741)
+  const white = colour('#ffffff')
+  function spray(at, angle, rise, span, parent) {
+    if (p.branchCards !== 'off') {
+      const yaw = angle + (parent - angle) * p.cardAlignment
+      const length = (span + leaf) * (1 + p.cardVariation * random())
+      const axis = polar(yaw, 1, rise - p.cardDroop).normalize()
+      const right = polar(yaw + pi / 2)
+      const roll = rng() * pi
+      for (let i = 0; i < (p.branchCards === 'crossed' ? 2 : 1); i++) {
+        const side = right.clone().applyAxisAngle(axis, roll + i * pi / 2)
+        patch(2, 2, 2 + i, (u, t) => [
+          shift(at, axis, length * t).addScaledVector(side, (u - 0.5) * length * 0.84)
+            .addScaledVector(up, -length * 0.15 * t * t), white,
+        ], { flutter: true })
+      }
+      return
+    }
+    const end = shift(at, polar(angle, 1, rise), span)
+    stem(at, end, w * 0.088, w * 0.022, base, { cols: 3, rows: 2 })
+    for (let q = 0; q < p.bladeCount; q++) {
+      const t = (q + 1) / p.bladeCount
+      const len = leaf * (0.72 + 0.55 * rng())
+      blade(mix(at, end, t), angle + (q % 2 ? -1 : 1) * (1 - t * 0.72 + 0.24 * random()),
+        len, len * (rise * 0.6 - 0.55 * t + 0.25 * random()), len * 0.106, varied(accent),
+        { arch: len * 0.22, fold: 0.24, curve: random() * len * 0.17,
+          rows: close ? 5 : 3, cols: close ? 2 : 1, minRows: 2, minCols: 1, flutter: true, fine: q % 2 === 1 })
+    }
+  }
   for (let j = 0; j < count; j++) {
     const a = phase + j * turn,
-      h = j ? 0.72 + 0.31 * rng() : 1,
-      r = w * (0.88 + 0.21 * rng()),
-      n = round(h * (cane ? 12 : f === 'belly' ? 11 : fountain ? 15 : 24))
+      h = j ? 0.72 + 0.31 * (cane ? rng() : structure()) : 1,
+      r = w * (0.88 + 0.21 * (cane ? rng() : structure())),
+      n = cane ? round(h * 12) : Math.min(76, max(12, round(p.height * h / (f === 'giant' ? 0.46 : 0.29))))
     const start = polar(a, sqrt(j / count) * (fountain ? 0.11 : cane ? 0.16 : 0.094))
-    const arc = (fountain ? 0.32 : 0.095) * sqrt(j / count) * (0.5 + rng())
+    const arc = (fountain ? 0.32 : cane ? 0.095 : 0.06) * sqrt(j / count) * (0.5 + (cane ? rng() : structure()))
     const path = (t) =>
       shift(start, up, h * t)
         .addScaledVector(polar(a), arc * t ** 2 + 0.011 * sin(pi * t))
         .addScaledVector(polar(a + pi / 2), 0.009 * sin(t * 5))
     const c = varied(base)
-    const radius = (t) => r * (1 - 0.49 * t * t)
+    const radius = (t) => r * (1 - (cane ? 0.49 : 0.91) * t * t)
     sweep(path, (t) => radius(t) * (f === 'belly' ? 1 + 0.56 * sin(t * n * pi) ** 2 : 1), c, {
       rows: n * (close ? 5 : 3),
       cols: close ? 12 : 8,
-      minRows: n,
+      minRows: Math.min(n, 63),
       minCols: 4,
       paint: (t, x) =>
         shade(
@@ -45,48 +79,44 @@ export function bamboo(b) {
         at = path(t),
         ratio = radius(t)
       stem(
-        path(t - 0.004),
-        path(t + 0.003),
+        path(t - (cane ? 0.004 : 0.035 / n)),
+        path(t + (cane ? 0.003 : 0.029 / n)),
         ratio * 1.18,
         ratio * 1.07,
         mix(c, colour('#e9d69a'), 0.43),
         { cols: close ? 12 : 7 },
       )
-      if (cane || t < (fountain ? 0.235 : 0.41 + 0.16 * cos(j * 7))) continue
-      const dir = a + k * 2.96,
-        reach = (0.116 + 0.124 * rng()) * (1 - 0.58 * t)
-      const tip = shift(at, polar(dir), reach).addScaledVector(up, 0.061 + random() * 0.023)
-      stem(at, tip, w * 0.23, w * 0.063, c, { cols: 4 })
-      for (let q = 0; q < 8; q++) {
-        const len = (0.061 + 0.05 * rng()) * (fountain ? 1.15 : f === 'giant' ? 0.76 : 1)
-        blade(
-          mix(at, tip, 0.16 + q * 0.119),
-          dir + (q % 2 ? -0.76 : 0.76) + 0.36 * random(),
-          len,
-          len * (0.51 - q * 0.15),
-          len * (fountain ? 0.151 : 0.126),
-          accent,
-          {
-            arch: len * 0.19,
-            fold: 0.23,
-            curve: random() * len * 0.17,
-            rows: close ? 6 : 4,
-            cols: 2,
-            fine: q % 2 === 1,
-          },
-        )
-      }
     }
-    const nLeaves = cane ? 15 : 7
+    if (!cane) {
+      const branches = seeded(p.seed + 501 + j * 351)
+      const start = fountain ? 0.16 : (f === 'giant' || f === 'moso' ? 0.44 : 0.27) + 0.09 * (2 * branches() - 1)
+      for (let k = 0; k < p.branchCount; k++) {
+        const t = round(n * (start + (0.99 - start) * k / p.branchCount)) / n
+        const at = path(t), dir = a + k * turn + 0.3 * (2 * branches() - 1)
+        const reach = (0.08 + 0.11 * branches()) * (1.26 - 0.95 * t)
+        const tip = shift(at, polar(dir, 1, 0.28 + 0.62 * branches()), reach)
+        stem(at, tip, radius(t) * 0.27, w * 0.04, c, { cols: 4 })
+        for (let q = 0; q <= p.subBranches; q++) {
+          const u = (q + 1) / (p.subBranches + 1)
+          const angle = dir + (q % 2 ? -1 : 1) * (1.18 - u + random() * 0.28)
+          const distribution = p.branchCards === 'off' ? 0 : p.cardDistribution
+          spray(mix(at, tip, u + distribution * (1 - u)), angle, random() * 0.55 + 0.27,
+            reach * (0.29 + 0.38 * rng()), dir)
+        }
+      }
+      spray(path(1), a, 1.5, 0.024, a)
+      continue
+    }
+    const nLeaves = 15
     for (let i = 0; i < nLeaves; i++) {
       const t = i / nLeaves,
-        len = (0.105 + 0.054 * rng()) * (cane ? 2 : 1)
+        len = (0.105 + 0.054 * rng()) * 2
       blade(
         path(0.86 + t * 0.14),
         i * turn + a,
         len * (1 - 0.81 * t),
         len * (t * 1.47 - 0.46),
-        cane ? 0.015 : 0.011,
+        0.015,
         accent,
         { arch: len * 0.47, twist: 0.74 * random(), power: 0.57, flare: -0.54 },
       )

@@ -60,8 +60,37 @@ export const designerDefaults = {
   twigSmooth: 0.35,
   youngBark: '#b9aa8c',
 }
-export const designerLimits = {
+export const cardDefaults = {
+  branchCards: 'off',
+  cardLeaves: 17,
+  cardFan: 0.65,
+  cardSplits: 0,
+  cardThickness: 1,
+  cardRelief: 1,
+  cardAlignment: 0,
+  cardVariation: 0,
+  cardDistribution: 0,
+  cardDroop: 0,
+}
+export const cardLimits = {
+  cardFan: [0, 1],
+  cardSplits: [0, 6],
+  cardThickness: [0.2, 4],
+  cardRelief: [0, 4],
+  cardAlignment: [0, 1],
+  cardVariation: [0, 0.8],
+  cardDistribution: [0, 1],
+  cardDroop: [-1, 1],
   cardLeaves: [5, 33],
+}
+export const designerLimits = {
+  ...cardLimits,
+  cutHeight: [0, 8],
+  regrowthYears: [0, 20],
+  heightCap: [0, 35],
+  widthCap: [0, 35],
+  depthCap: [0, 35],
+  vigour: [0.2, 1.5],
   leafWidth: [0.03, 0.86],
   leafBend: [0, 0.36],
   leafRibs: [2, 36],
@@ -103,6 +132,7 @@ export const designerLimits = {
   twigSmooth: [0, 1],
 }
 export const integers = new Set([
+  'cardSplits',
   'cardLeaves',
   'seed',
   'branches',
@@ -190,6 +220,7 @@ export const coarse = new Set([
 export const leafMapKeys = [
   'branchCards',
   'legacyBranchCards',
+  'cardFan', 'cardSplits', 'cardThickness', 'cardRelief',
   'cardLeaves',
   ...Object.keys(profileDefaults),
   'leafSource',
@@ -217,6 +248,8 @@ export const barkKeys = (
 ).split(' ')
 export const barkMapKeys = ['barkSource', 'grooveScale', 'grooveDepth', 'grainLean']
 export const geometryKeys = [
+  'cardAlignment', 'cardVariation', 'cardDistribution', 'cardDroop',
+  'cutHeight', 'regrowthYears', 'heightCap', 'widthCap', 'depthCap', 'vigour',
   ...leafMapKeys.filter((k) => !['leafRoughness', 'veinWidth', 'venation'].includes(k)),
   'arrangement',
   'whorlSize',

@@ -1,5 +1,15 @@
 # Shape a tree
 
+## Pruning and rootstock
+
+In **Shape → Pruning and rootstock**, set a positive **Cut height** below 0.6 m for coppice shoots, or a higher cut for pollard regrowth. **Years since cut** starts with a bare cut at zero. Return the cut height to zero for the original branching pattern. A drawn branch sketch takes priority over regrowth.
+
+**Height cap**, **Width cap** and **Depth cap** are in metres. Zero leaves an axis unrestricted. Shoots near the limits grow more densely and the outer growth bends into the selected volume. A shallow depth and a higher cut can form a narrow screen. **Rootstock vigour** multiplies the growth target and stem radius. For a 6 m target, 0.5× gives a 3 m target. Choose the factor for your cultivar and site.
+
+The comparisons use Common Hazel cut at 0.19 m after three years, English Oak cut at 2.6 m after four years, Common Hazel capped at 2 m high by 3 m wide by 1.6 m deep, and Apple Tree at 0.55× vigour. Each pair shares its seed and camera.
+
+![Coppice, pollard, clipped hedge and dwarfing examples](../images/pruning-comparison.jpg)
+
 ## Adjust the trunk and mesh
 
 Open **Shape → Trunk** (**Stems** for shrubs). **Height** sets the growth target in metres. The **Mesh** readout measures the generated bounding box including roots. Width is the larger horizontal extent. The top of the crown can finish above or below the target, especially on a leaning, pollarded or wind-shaped tree.

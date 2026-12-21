@@ -58,9 +58,16 @@ export function workerRecipe({ paint, ...source }) {
     source.paint = { cardAtlas: paint.cardAtlas, textures: paint.textures.map(({ target }) => ({ target })) }
   return source
 }
+function imageKey(part, { images, stemCount }) {
+  if (!images || part === 'geometry') return ''
+  const sets = part === 'leaf' ? [images.leaf, images.card, stemCount && images.bark] : [!stemCount && images.bark]
+  return sets.some(Boolean) ? '|images:' + JSON.stringify(sets) : ''
+}
+
 export function partKey(part, recipe) {
   const base =
     sourceKey(part, recipe) +
+    imageKey(part, recipe) +
     (part !== 'geometry' && recipe.shader?.output?.[part + 'Size']
       ? '|size:' + shaderSize(recipe, part)
       : '')
@@ -74,6 +81,12 @@ function sourceKey(part, recipe) {
   }
   if (recipe.asset === 'nature') {
     if (part === 'bark') return 'cutout'
+    if (recipe.stemCount) {
+      const keys = part === 'geometry' ? [...natureFields.geometry, ...geometryKeys, 'stemCount',
+        'stemThickness', 'branchCount', 'subBranches', 'bladeCount', 'bladeScale']
+        : [...natureFields.leaf, ...leafMapKeys, 'leaf', 'tips']
+      return 'bamboo|' + keys.map((key) => recipe[key]).join('|')
+    }
     return 'nature|' + natureFields[part].map((k) => recipe[k]).join('|')
   }
   if (part === 'bark' && recipe.planes) return 'cutout'
@@ -90,7 +103,7 @@ function sourceKey(part, recipe) {
   if (part === 'leaf' && recipe.planes) values.push(recipe.variant, recipe.density, recipe.variation)
   if (part === 'leaf' && meshAtlas(recipe)) values.push(recipe.detail)
   if (part === 'leaf' && usesBranchCards(recipe))
-    values.push(recipe.detail, recipe.youngBark, recipe.organDensity, recipe.organSize)
+    values.push(recipe.detail, recipe.bark, recipe.youngBark, recipe.organDensity, recipe.organSize)
   return (
     values.join('|') +
     (part === 'geometry' && recipe.branchSketch

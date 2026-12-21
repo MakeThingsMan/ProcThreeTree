@@ -56,7 +56,12 @@ export function leafWind(g, leaves, p) {
       const rows = grids[k] + 1,
         width = grids[k + 1] + 1
       const end = start + rows * width
-      if (grids[k + 2] & flutterGrid) fill(start, end, k / 3, width, rows)
+      if (grids[k + 2] & flutterGrid) {
+        // Bamboo packs each crossed pair in consecutive atlas tiles 2 and 3.
+        // Stem grids between pairs make a global even/odd test unreliable.
+        const second = p.stemCount && p.branchCards === 'crossed' && g.attributes.uv.getX(start) > 0.5
+        fill(start, end, k / 3 - (second ? 1 : 0), width, rows)
+      }
       start = end
     }
     if (p.asset === 'nature' || !leaves) return

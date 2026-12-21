@@ -1,3 +1,4 @@
+import { texturePanel } from './texture-panel.js'
 import { shaderEditor } from './shader/editor.js'
 import { shaderPresets } from '../src/shader/presets.js'
 import { graphArchive } from './shader/files.js'
@@ -1052,7 +1053,7 @@ function previews() {
       ['albedo', 'Albedo'],
       ['normal', 'Normal'],
       ['orm', 'ORM'],
-      ...(container.dataset.kind === 'bark' || recipe.shader || recipe.paint?.textures?.length
+      ...(container.dataset.kind === 'bark' || recipe.shader || recipe.images || recipe.paint?.textures?.length
         ? [['height', 'Height']]
         : []),
     ]) {
@@ -1466,6 +1467,31 @@ function scenePanel(root) {
   }
 }
 
+function cardControls(leaves) {
+  if (recipe.branchCards) {
+    choice(leaves, 'Branch cards', recipe.branchCards, [
+      ['off', 'Off'],
+      ['single', 'Single'],
+      ['crossed', 'Crossed'],
+    ], (mode) => {
+      record()
+      recipe.branchCards = mode
+      inspector()
+      rebuild()
+    })
+    if (recipe.branchCards === 'off') return
+    field(leaves, 'Leaves per card', 'cardLeaves', 1)
+    field(leaves, 'Fan width', 'cardFan')
+    field(leaves, 'Branch splits', 'cardSplits', 1)
+    field(leaves, 'Stem thickness', 'cardThickness')
+    field(leaves, 'Normal strength', 'cardRelief')
+    field(leaves, 'Tip alignment', 'cardAlignment')
+    field(leaves, 'Scale variation', 'cardVariation')
+    field(leaves, 'Tip clustering', 'cardDistribution')
+    field(leaves, 'Card droop', 'cardDroop')
+  }
+}
+
 function inspector() {
   renderInspector()
   const kind = assetKind[recipe.species] ?? 'tree'
@@ -1638,6 +1664,16 @@ function renderInspector() {
       field(shape, 'Spread', 'spread', 0.01, '×')
       field(shape, 'Lean', 'lean')
       field(shape, 'Colour variation', 'variation')
+      if (recipe.stemCount) {
+        field(shape, 'Stems', 'stemCount', 1)
+        field(shape, 'Stem diameter', 'stemThickness', 0.001, 'm')
+        field(shape, 'Branches per stem', 'branchCount', 1)
+        field(shape, 'Sub-branches', 'subBranches', 1)
+        field(shape, 'Leaf scale', 'bladeScale')
+        const blades = section(root, 'Bamboo foliage', 'Leaf')
+        if (!usesBranchCards(recipe)) field(blades, 'Leaves per shoot', 'bladeCount', 1)
+        cardControls(blades)
+      }
       return
     }
     if (kind === 'rock') {
@@ -1682,6 +1718,19 @@ function renderInspector() {
       const coast = section(root, 'Coastal growth', 'Wind')
       field(coast, 'Exposure', 'coastalExposure')
       field(coast, 'Wind direction', 'windAngle', 1, '°')
+    }
+    if (recipe.vigour != null) {
+      const pruning = section(root, 'Pruning and rootstock', 'TreeDeciduous')
+      pruning.open = false
+      field(pruning, 'Rootstock vigour', 'vigour', 0.01, '×')
+      if (!sketch && recipe.habit !== 'uprooted') {
+        field(pruning, 'Cut height', 'cutHeight', 0.01, 'm')
+        field(pruning, 'Years since cut', 'regrowthYears', 0.1)
+      }
+      field(pruning, 'Height cap', 'heightCap', 0.01, 'm')
+      field(pruning, 'Width cap', 'widthCap', 0.01, 'm')
+      field(pruning, 'Depth cap', 'depthCap', 0.01, 'm')
+      pruning.insertAdjacentHTML('beforeend', '<p>Zero disables a cut or cap. Cut below 0.6 m for coppice, higher for pollard.</p>')
     }
     const trunk = section(root, kind === 'shrub' ? 'Stems' : 'Trunk', 'TreeDeciduous')
     trunk.open = !!sketch?.trunk
@@ -1775,19 +1824,7 @@ function renderInspector() {
           : ['leaf'],
       )
     field(leaves, 'Density', 'density')
-    if (recipe.branchCards) {
-      choice(leaves, 'Branch cards', recipe.branchCards, [
-        ['off', 'Off'],
-        ['single', 'Single'],
-        ['crossed', 'Crossed'],
-      ], (mode) => {
-        record()
-        recipe.branchCards = mode
-        inspector()
-        rebuild()
-      })
-      if (recipe.branchCards !== 'off') field(leaves, 'Leaves per card', 'cardLeaves', 1)
-    }
+    cardControls(leaves)
     if (recipe.leafOpacity != null) field(leaves, 'Leaf opacity', 'leafOpacity', 1, '%')
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
@@ -1834,6 +1871,12 @@ function renderInspector() {
     root.append(reference)
   } else if (tab === 'mat') {
     heading(root, kind === 'tree' || kind === 'shrub' ? 'Wood' : 'Surface')
+    if ((!recipe.asset && !recipe.planes) || recipe.stemCount) {
+      const current = recipe
+      texturePanel(root, recipe, notify, (images) => {
+        if (current === recipe) apply({ ...recipe, images })
+      })
+    }
     if (recipe.asset === 'nature') {
       const surface = section(root, 'Surface', 'Leaf')
       surface.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="leaf"></div>')
@@ -2248,7 +2291,7 @@ $('file').onchange = async (e) => {
     if (
       file.size > maxProjectFileSize &&
       data?.kind !== 'treegen-scene' &&
-      !(data?.kind === 'treegen-plant' && data.paint)
+      !(data?.kind === 'treegen-plant' && (data.paint || data.images))
     )
       throw Error('Choose a plant or forest recipe up to 3 MiB.')
     await openProject(readProject(data))

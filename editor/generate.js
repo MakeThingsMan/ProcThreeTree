@@ -78,8 +78,17 @@ export function generator() {
     const keys = Object.fromEntries(parts.map((p) => [p, partKey(p, recipe)]))
     const changed = parts.filter((p) => cache[p]?.key !== keys[p])
     const source = workerRecipe(recipe)
+    // Pixel data can be much larger than the rest of a plant recipe.
+    function inputFor(part) {
+      if (!source.images) return source
+      const { images, ...settings } = source
+      if (part === 'geometry' || (source.stemCount && part === 'bark')) return settings
+      settings.images = part === 'bark' ? { bark: images.bark } :
+        { leaf: images.leaf, card: images.card, bark: source.stemCount && images.bark }
+      return settings
+    }
     const incoming = await Promise.all(
-      changed.map((part) => recent.get(part + ':' + keys[part]) ?? workers[part](keys[part], source)),
+      changed.map((part) => recent.get(part + ':' + keys[part]) ?? workers[part](keys[part], inputFor(part))),
     )
     if (revision !== id) return null
     // Remove hits only after the revision wins. Superseded requests must

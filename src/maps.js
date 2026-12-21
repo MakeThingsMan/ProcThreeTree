@@ -1,9 +1,10 @@
+import { applyImages } from './texture-images.js'
 import { shaderSize } from './shader/schema.js'
 import { shadeMaps } from './shader/bake.js'
 import { nativeLeaf, leafPanels } from './plants/native-leaves.js'
 import { customOrgan, organShape } from './designer.js'
 import { gumBlossom } from './plants/australian-trees.js'
-import { paintGumSpray, paintBranchCards } from './plants/gum-spray.js'
+import { paintGumSpray, paintBranchCards, branchCardTiles } from './plants/gum-spray.js'
 import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
 import { conditionMaterial } from './conditions.js'
 import { paintNature } from './nature/texture.js'
@@ -62,22 +63,38 @@ export function generateMaps(input = {}, kind = 'bark') {
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
   const spec = !wood && nativeLeaf(p)
   if (spec) leafPanels(spec, buffers, tint, usesBranchCards(p) && !p.legacyBranchCards)
-  if (!wood && usesBranchCards(p)) paintBranchCards(p, foliageProfile(p), buffers, organShape(p))
+  const cards = !wood && usesBranchCards(p)
+  const tiles = cards && branchCardTiles(p, organShape(p))
+  const material = { ...buffers, normal }
+  if (cards && p.images?.leaf) applyImages(p, 'leaf', material, p.asset ? [1] : [0], true)
+  if (cards) paintBranchCards(p, p.asset ? { width: 0.12 } : foliageProfile(p), buffers, organShape(p))
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
       const dx =
         (height[j * n + ((x + n - 1) % n)] - height[j * n + ((x + 1) % n)]) * n * (wood ? 0.008 : 0.009)
       const dy =
         (height[((j + n - 1) % n) * n + x] - height[((j + 1) % n) * n + x]) * n * (wood ? 0.008 : 0.009)
-      const f = 127 / Math.hypot(dx, dy, 1)
-      normal[i * 4] = 128 + dx * f
-      normal[i * 4 + 1] = 128 + dy * f
+      const strength = tiles && tiles.includes(+(x >= n / 2) + 2 * (j >= n / 2)) ? p.cardRelief : 1
+      const f = 127 / Math.hypot(dx * strength, dy * strength, 1)
+      normal[i * 4] = 128 + dx * strength * f
+      normal[i * 4 + 1] = 128 + dy * strength * f
       normal[i * 4 + 2] = 128 + f
       normal[i * 4 + 3] = 255
     }
   if (wood) bakeCavities(height, orm, n)
   // ORM alpha carries the height field independently of the leaf cutout.
   else for (let i = 0; i < height.length; i++) orm[i * 4 + 3] = 255 * sat(height[i])
+  if (p.images) {
+    if (wood) applyImages(p, 'bark', material)
+    else {
+      if (p.stemCount) applyImages(p, 'bark', material, [0])
+      const organ = organShape(p)
+      const paired = floweringShape(organ) || fruitShape(organ) || organ === 'cone'
+      const blades = p.stemCount ? [1] : cards ? [0] : paired ? [0, 1] : isTreeMesh(p) ? [0, 1, 2] : [0, 1, 2, 3]
+      applyImages(p, 'leaf', material, blades)
+      if (cards) applyImages(p, 'card', material, tiles)
+    }
+  }
   if (!wood && p.epiphytes) {
     // Reserve the last eighth for vertex-coloured epiphytes. The same
     // square texture and two material slots work in all mesh exporters.
