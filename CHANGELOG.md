@@ -1,3 +1,27 @@
+# TreeGen Studio 2.21.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.21.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.21.0/TreeGen-Engines.zip) · [Compare all 200 trees](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.21.0/docs/library/south-africa.md)
+
+## 200 South African trees
+
+- Explore nine new habitat groups, from rocky slopes to coastal forests. The library now contains 2,037 models, including 906 trees. The new presets retain the original catalogue IDs and add 200 distinct species with illustrated references and Kew range records.
+- Compare paired leaflets, shallow and deep leaf clefts, raised thorn bases, flared trunks and terminal leaf clusters. The gallery shows each crown alongside its bark and foliage.
+
+## Shape and materials
+
+- Set cut height and years since cutting for coppice and pollard regrowth. Prune against volumes and adjust rootstock vigour. Requested by [Sprhopco](https://github.com/Sprhopco) in [#63](https://github.com/SamG-Coder/ProcThreeTree/issues/63).
+- Split single or crossed branch cards into forks and adjust their fan width. [#67](https://github.com/SamG-Coder/ProcThreeTree/issues/67)
+- Adjust bamboo proportions and explore eight revised grove presets. [#68](https://github.com/SamG-Coder/ProcThreeTree/issues/68)
+- Import PNG, JPEG and WebP texture maps for bark, leaves and branch cards, including normal, height, packed ORM and individual channels. [#69](https://github.com/SamG-Coder/ProcThreeTree/issues/69)
+
+Thanks to [tobyplowy](https://github.com/tobyplowy) for the branch card sketches, bamboo scale examples and custom texture request.
+
+## Studio fixes
+
+- Fixed a blank canvas flash on resize, panel clipping and toolbar layout on narrow stages. The view scale control now fits its available width.
+
+[Changes since 2.20.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.20.0...v2.21.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.21.0/SHA256SUMS)
+
 # TreeGen Studio 2.20.0
 
 [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.20.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.20.0/TreeGen-Engines.zip) · [GIANTS converter](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.20.0/TreeGen-Giants.zip)
