@@ -52,7 +52,7 @@ function drawGreen(p, s, batch, rng) {
     tube(from, to, Math.max(base, minRadius), Math.max(tip, minRadius), leaf, sides)
   }
 
-  function foliage(node, a, size, flush = false) {
+  function foliage(node, a, size, flush = 0) {
     const dir = ray(a), length = s.bladeLength * size, width = s.bladeWidth * size
     const reach = mantle ? .84 : mint ? .19 : .46
     const foot = offset(node, dir, length * reach, length * (mantle ? .64 + .64 * rng() : .25))
@@ -73,7 +73,7 @@ function drawGreen(p, s, batch, rng) {
     const arrow = s.form === 'blitum'
     blade(foot, up, dir, length, width, rise, length * .15, colour, {
       flare: mint ? -.63 : -1.48, shape: mint ? .67 : mustard ? .45 : .55, ripple: mint ? .14 : .072,
-      tipColour: flush ? colour.clone().lerp(leaf, .72) : null,
+      tipColour: flush ? colour.clone().lerp(leaf, 1 - flush) : null,
       serration: arrow ? 0 : mint ? .092 : .16, rows: mint ? 22 : 14, phase: a, torsion: rng() - .5,
     })
     if (arrow || mustard)
@@ -159,7 +159,10 @@ function drawGreen(p, s, batch, rng) {
         const tip = offset(node, ray(azimuth), p.spread * (.55 - .375 * t), .24 - .13 * t)
         stem(node, tip, .0026, .0016)
         for (let k = 1; k <= 8; k++)
-          foliage(node.clone().lerp(tip, Math.min(1, k / 6)), azimuth + turn * k, size * (.95 - .073 * k), k > 5)
+          foliage(node.clone().lerp(tip, Math.min(1, k / 6)), azimuth + turn * k, size * (.95 - .073 * k),
+            // The innermost leaves of every shoot are magenta. The next one keeps only a magenta
+            // base below a green tip, so no whole leaf takes the brown between both colours.
+            k > 7 ? 1 : k > 6 ? .9 : k > 5 ? .2 : 0)
         if (t > .57) spike(tip, offset(tip, ray(azimuth), .014, .064), azimuth)
       }
     }

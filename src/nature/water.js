@@ -1,4 +1,5 @@
 import { origin, up, polar, shift, shade, mix, colour, turn, pi, tau } from './brush.js'
+import { ruffle, bladderwrack, giantKelp } from './sheets.js'
 const { sqrt, sin, cos, max } = Math
 export function water(b) {
   const {
@@ -94,38 +95,33 @@ export function water(b) {
     }
     return
   }
-  for (let i = 0; i < count; i++) {
+  if (f === 'wrack') return bladderwrack(b)
+  if (f === 'kelp') return giantKelp(b)
+  // Sea lettuce is many thin sheets, so it needs more of them with fewer cells each.
+  const sheets = f === 'lettuce' ? Math.round(count * 1.7) : count
+  for (let i = 0; i < sheets; i++) {
     const a = phase + i * turn,
       l = 0.66 + 0.34 * rng(),
-      foot = polar(a, sqrt(i / count) * (f === 'kelp' ? 0.092 : 0.31))
+      foot = polar(a, sqrt(i / count) * 0.31)
     const path = (t) =>
       shift(foot, up, l * t)
         .addScaledVector(polar(a), 0.21 * t * t)
         .addScaledVector(polar(phase), 0.063 * sin(t * 7 + i) * t)
     if (f === 'lettuce') {
-      // A thin, ruffled sheet around a narrow holdfast. The successive
-      // folds turn out of plane and continue right across the free edge.
-      const side = polar(a + pi / 2),
-        out = polar(a),
-        dir = 0.43 + 0.41 * rng()
-      const tint = varied(mix(base, accent, rng() * 0.57))
-      patch(
-        close ? 32 : 22,
-        close ? 32 : 20,
-        1,
-        (u, t) => {
-          const x = 2 * u - 1
-          const fold = sin(8 * x + i + 5 * t) + 0.39 * cos(14 * x - 8 * t)
-          const fringe = 0.068 * sin(12 * x + i) + 0.075 * cos(5 * x + 1.4 * i)
-          const h = l * t * (1 + (fringe - 0.17 * x * x) * t ** 4)
-          const width = w * (0.042 + 1.52 * sin(2.25 * t) ** 0.75)
-          const pt = shift(foot, side, width * (x + 0.28 * sin(7 * t + i)))
-            .addScaledVector(up, h * (1 - 0.32 * dir * t ** 2))
-            .addScaledVector(out, h * dir * t + width * (0.38 * fold + 0.23 * sin(17 * t + 7 * x)))
-          return [pt, shade(tint, 0.59 + 0.62 * t + 0.072 * fold)]
-        },
-        { minRows: 6, minCols: 8 },
-      )
+      const k = sqrt(i / sheets),
+        tint = varied(mix(base, accent, rng() * 0.6))
+      ruffle(b, polar(a, 0.16 * k), a + 0.5 * random(), w * (1.8 + 1.2 * rng()) * (0.85 + 0.25 * k), {
+        spread: 0.8 + 0.5 * rng(),
+        rise: 1.5 - 1.2 * k + 0.25 * random(),
+        curl: 0.3 + 0.5 * rng(),
+        fold: 0.15,
+        waves: 2 + (i % 2),
+        seed: i * 2.3 + phase,
+        rows: close ? 16 : 10,
+        cols: close ? 38 : 26,
+        // One or two cells thick: light passes through the free margin.
+        paint: (t, x, wave) => shade(mix(tint, accent, 0.55 * t ** 2), 0.5 + 0.72 * t + 0.08 * wave),
+      })
     } else if (f === 'eelgrass') {
       blade(foot, a, 0.28, l, w, base, {
         mid: path,
@@ -137,44 +133,20 @@ export function water(b) {
         power: 0.32,
         minRows: 5,
       })
-    } else if (f === 'kelp' || f === 'hornwort') {
-      const kelp = f === 'kelp'
+    } else if (f === 'hornwort') {
       sweep(path, 0.004, base, { rows: 19, minRows: 5 })
       for (let j = 1; j <= 22; j++) {
         const tip = path(j / 22)
-        if (kelp) bead(tip, 0.011, 0.023, accent, { cols: 6, rows: 4 })
-        for (let k = 0; k < (kelp ? 1 : 6); k++) {
-          blade(
-            tip,
-            a + j * turn + (k * tau) / 6,
-            kelp ? 0.16 : 0.081,
-            kelp ? 0.1 * random() : 0.043,
-            kelp ? w : 0.006,
-            varied(base),
-            {
-              cols: kelp ? 4 : 2,
-              rows: kelp ? 11 : 4,
-              ripple: 0.341,
-              twist: random(),
-              arch: kelp ? 0.068 : 0.021,
-              fine: !kelp && k % 2 === 0,
-            },
-          )
-        }
+        for (let k = 0; k < 6; k++)
+          blade(tip, a + j * turn + (k * tau) / 6, 0.081, 0.043, 0.006, varied(base), {
+            cols: 2,
+            rows: 4,
+            ripple: 0.341,
+            twist: random(),
+            arch: 0.021,
+            fine: k % 2 === 0,
+          })
       }
-    } else if (f === 'wrack') {
-      function branch(pt, dir, h, k) {
-        const end = blade(pt, dir, h * 0.51, h, w, base, {
-          power: 0.27,
-          twist: random() * 0.62,
-          ripple: 0.19,
-        })
-        if (k) for (const sign of [-1, 1]) branch(end, dir + sign * 0.88, h * 0.81, k - 1)
-        if (k === 1)
-          for (const sign of [-1, 1])
-            bead(shift(end, polar(dir + (sign * pi) / 2), 0.025), 0.029, 0.043, accent, { cols: 6 })
-      }
-      branch(foot, a, l * 0.38, 3)
     } else if (f === 'hyacinth') {
       const end = polar(a, 0.48, 0.38 + 0.19 * rng())
       stem(origin, end, 0.049, 0.025, base)

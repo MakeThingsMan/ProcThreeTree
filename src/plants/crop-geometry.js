@@ -18,7 +18,7 @@ const shade = (c, f) => c.clone().multiplyScalar(f)
 // The geometry and cutout paths consume the same plant construction commands.
 // Only the brush changes. Card orientation, lean and spread are applied by growCards.
 function draw(brush, p, s, rng) {
-  const { tube, bead, blade, fruit, lamina } = brush
+  const { tube, bead, blade, fruit, lamina, pod } = brush
   const { form: f, spread: w } = s
   const young = p.variant === 'young',
     dry = p.variant === 'dry'
@@ -48,7 +48,47 @@ function draw(brush, p, s, rng) {
       })
     bead(base, axis, size * 0.26, size * 0.22, new Color('#efb537'))
   }
+  // Maize tassel: a stiff central spike above long, arching side branches.
+  function tassel(base, dir) {
+    for (let j = 0; j < 11; j++) {
+      const t = j / 11,
+        d = radial(phase + j * turn)
+      const from = at(base, up, 0.042 * t),
+        long = j ? (0.115 - 0.035 * t) * vary(0.3) : 0.14
+      const tip = j ? at(from, d, long * 0.72, long * (0.52 + 0.3 * t)) : at(from, dir, 0.012, long)
+      const c = shade(produce, vary(0.3)),
+        path = stem(from, tip, 0.0019, 0.0008, c, j ? long * 0.16 : 0.002, up, 5)
+      for (let k = 0; k < 13; k++) {
+        const s = 0.14 + (0.84 * k) / 13,
+          point = path(s),
+          axis = path(s + 0.02).sub(path(s - 0.02)).normalize()
+        const q = frame(axis)(k * turn)
+        bead(at(point, q, 0.0022), at(axis, q, 0.4).normalize(), 0.0021, 0.0062, shade(c, vary(0.25)), 4, 3)
+      }
+    }
+  }
+  // Sorghum: a dense oval panicle packed with hundreds of small grains.
+  function panicle(base, dir) {
+    const length = 0.15 * vary(0.16)
+    const arc = stem(base, at(base, dir, 0.012, length), 0.0034, 0.001, green, 0.002, up, 5)
+    for (let j = 0; j < 23; j++) {
+      const t = (j + 0.5) / 23,
+        node = arc(0.02 + 0.9 * t),
+        d = radial(j * turn)
+      const wide = 0.034 * Math.sin(PI * (0.14 + 0.8 * t)) ** 0.7 * vary(0.2)
+      const fork = at(node, d, wide, 0.022)
+      tube(node, fork, 0.0013, 0.0006, green, 3)
+      for (let k = 0; k < 12; k++) {
+        const s = 0.42 + (0.62 * k) / 12,
+          q = radial(k * turn + j),
+          point = node.clone().lerp(fork, s)
+        bead(at(point, q, 0.0085 * Math.sqrt((k % 5) / 4), 0.005 * cos(k * 2.1)), up, 0.0049, 0.0052, shade(produce, vary(0.42)), 4, 3)
+      }
+    }
+  }
   function grainHead(base, dir) {
+    if (f === 'maize') return tassel(base, dir)
+    if (f === 'sorghum') return panicle(base, dir)
     const barley = f === 'barley',
       rice = f === 'rice',
       oats = f === 'oats',
@@ -176,21 +216,27 @@ function draw(brush, p, s, rng) {
     if (young) return
     if (maize) {
       const node = path(0.475),
-        axis = at(up, radial(phase + 1.56), 0.65).normalize()
-      const center = at(node, axis, 0.064)
-      fruit(center, axis, 0.026, 0.073, shade(green, 1.9), 'cucumber')
-      for (let j = 0; j < 6; j++)
-        blade(node, axis, frame(axis)(j * turn), 0.034, 0.02, 0.14, 0.019, shade(green, 1.72), {
-          fold: 0.62,
+        axis = at(up, radial(phase + 1.56), 0.42).normalize()
+      const center = at(node, axis, 0.068)
+      const husk = shade(green, 1.75).lerp(new Color('#d9dc9c'), 0.25)
+      // Overlapping husk leaves wrap the ear and end in short flags below the silk.
+      fruit(center, axis, 0.026, 0.078, husk, 'cucumber')
+      for (let j = 0; j < 8; j++) {
+        const d = frame(axis)(j * turn)
+        blade(at(node, d, 0.012), axis, d, 0.012 + 0.012 * (j % 3), 0.024, 0.145 + 0.016 * (j % 3), 0.0145, shade(husk, 0.86 + 0.045 * j), {
+          fold: 0.75,
+          rows: 9,
+          shape: 0.5,
         })
-      for (let j = 0; j < 23; j++) {
-        const silk = at(center, axis, 0.076)
+      }
+      for (let j = 0; j < 30; j++) {
+        const silk = at(center, axis, 0.086)
         stem(
           silk,
-          at(silk, radial(j * turn), 0.022 * vary(), -0.028 * vary()),
+          at(at(silk, axis, 0.014), radial(j * turn), 0.034 * Math.sqrt((j + 6) / 36), -0.04 * vary()),
           0.001,
-          0.00035,
-          new Color('#ecd285'),
+          0.0005,
+          new Color(j % 3 ? '#b4683a' : '#e0b86c'),
           0.018,
           up,
           4,
@@ -213,8 +259,8 @@ function draw(brush, p, s, rng) {
         (0.21 - 0.007 * j) * vary(),
         0.098 - 0.003 * j,
         -0.077 + 0.007 * j,
-        0.058,
-        'cucumber',
+        0.03,
+        'sunflower',
       )
     }
     if (young) return
@@ -358,6 +404,87 @@ function draw(brush, p, s, rng) {
       } else stem(root, at(center, pole, -r * 1.25), 0.015, 0.009, green, 0.041)
     }
   }
+  // Banner, two wings and a keel, facing out from the stalk.
+  function peaFlower(point, d, size, col) {
+    const face = at(up, d, 0.9).normalize(),
+      side = d.clone().cross(up)
+    blade(point, d, face, size, size * 0.62, -size * 0.12, size * 0.1, col, { panel: 1, rows: 5, shape: 0.42, fold: -0.2 })
+    for (const s of [-1, 1])
+      blade(point, up, at(d, side, s * 0.35).normalize(), size * 0.7, size * 0.26, size * 0.1, size * 0.12, shade(col, 1.08), {
+        panel: 1,
+        rows: 4,
+        cols: 2,
+        fold: 0.5,
+      })
+    bead(at(point, d, size * 0.3), d, size * 0.12, size * 0.28, shade(col, 0.95).lerp(new Color('#f6f0b8'), 0.4), 5, 3)
+  }
+  // Rapeseed: one ribbed stem with spaced leaves. Side shoots from its upper half
+  // each end in a raceme with buds on top, open flowers and young pods below.
+  let axisPath
+  function rapeseed(i) {
+    const a = phase + i * turn,
+      d = radial(a)
+    const from = i ? axisPath(0.36 + (0.46 * (i - 1)) / Math.max(1, count - 1)) : origin
+    const end = i
+      ? at(from, d, 0.2 - 0.09 * (i / count), Math.max(0.2, 0.86 - from.y) * vary(0.14) - 0.09)
+      : at(origin, d, 0.03, 0.84)
+    const path = stem(from, end, i ? 0.0062 : 0.0125, i ? 0.0032 : 0.0042, green, i ? 0.026 : 0.01, d, i ? 6 : 12)
+    if (!i) {
+      axisPath = path
+      // Stalked, lobed lower leaves pass into narrow leaves that clasp the stem.
+      for (let j = 0; j < 12; j++) {
+        const t = j / 11,
+          side = radial(a + 1 + j * turn),
+          node = path(0.05 + 0.66 * t)
+        const stalk = at(node, side, 0.07 * (1 - t) + 0.006, 0.045 * (1 - t))
+        tube(node, stalk, 0.005 * (1 - 0.6 * t), 0.0032, shade(green, 1.15), 5)
+        broad(stalk, side, (0.27 - 0.15 * t) * vary(0.2), 0.078 - 0.05 * t, 0.075 - 0.1 * (1 - t) * rng(), 0.035, t < 0.62 ? 'rape' : 'pepper')
+      }
+    } else
+      for (const t of [0.12, 0.45])
+        broad(path(t), radial(a + (t > 0.3 ? 1.3 : -0.4)), 0.105 * vary(0.3), 0.02, 0.045, 0.014, 'pepper')
+    if (young) return
+    const long = 0.15 * vary(0.2),
+      top = at(end, d, i ? 0.016 : 0.004, long),
+      raceme = stem(end, top, 0.003, 0.0014, green, 0.004, d, 4)
+    const pods = ripe || dry ? 16 : 7,
+      flowers = ripe || dry ? 0 : 11
+    for (let k = 0; k < pods; k++) {
+      const node = raceme((k / pods) * (flowers ? 0.42 : 0.95)),
+        side = radial(a + k * turn)
+      const tip = at(node, side, 0.019, 0.007)
+      tube(node, tip, 0.0011, 0.0009, green, 4)
+      pod(tip, at(up, side, 0.75).normalize(), side, (flowers ? 0.05 - 0.004 * k : 0.052) * vary(0.2), 0.0024, shade(green, 1.25), {
+        flat: 0.9,
+        seeds: 6,
+        bend: 0.06,
+        beak: 0.2,
+        full: 0.25,
+      })
+    }
+    for (let k = 0; k < flowers; k++) {
+      const t = k / flowers,
+        node = raceme(0.45 + 0.5 * t),
+        side = radial(a + k * turn)
+      const point = at(node, side, 0.027 * (1 - 0.6 * t), 0.012)
+      tube(node, point, 0.0011, 0.0009, green, 3)
+      const axis = at(up, side, 1.1 * (1 - 0.6 * t)).normalize(),
+        petals = frame(axis),
+        size = 0.0155 * vary(0.15)
+      for (let q = 0; q < 4; q++)
+        blade(point, axis, petals((q * PI) / 2 + k), size, size * 0.42, size * 0.1, size * 0.14, shade(produce, vary(0.15)), {
+          panel: 1,
+          rows: 4,
+          cols: 2,
+          shape: 0.42,
+          flare: 0.6,
+        })
+      bead(point, axis, size * 0.16, size * 0.34, new Color('#c9c04a'), 4, 3)
+    }
+    if (flowers)
+      for (let k = 0; k < 9; k++)
+        bead(at(top, radial(k * turn), 0.0026 * Math.sqrt(k), 0.004 - 0.0011 * k), up, 0.0022, 0.0042, shade(green, 1.35).lerp(produce, 0.25), 5, 3)
+  }
   function pinnate(base, a, l, pairs, r, shape, terminal = true) {
     const d = radial(a),
       end = at(base, d, l, 0.029 * vary())
@@ -365,11 +492,23 @@ function draw(brush, p, s, rng) {
     for (let j = 0; j < pairs; j++) {
       const node = path(0.29 + (0.62 * j) / pairs)
       for (const sign of [-1, 1]) {
-        const dir = radial(a + sign * (1.46 - (0.41 * j) / pairs))
-        broad(node, dir, r * 2.15 * vary(), r, 0.028 - 0.059 * rng(), r * 0.56, shape)
+        const dir = radial(a + sign * ((shape === 'peanut' ? 1.02 : 1.36) - (0.41 * j) / pairs))
+        const small = shape === 'potato' || shape === 'tomato' ? 0.72 + (0.36 * j) / pairs : 1
+        broad(
+          at(node, dir, r * 0.1),
+          dir,
+          r * 2.3 * small * vary(),
+          r * small,
+          r * (0.55 - 1.1 * rng()),
+          r * 0.24,
+          shape,
+        )
+        // Small leaflets sit between the pairs of nightshades.
+        if ((shape === 'potato' || shape === 'tomato') && j)
+          broad(path(0.29 + (0.62 * (j - 0.5)) / pairs), dir, r * 0.62, r * 0.3, 0, r * 0.06, 'potato')
       }
     }
-    if (terminal) broad(end, d, r * 2.59, r * 1.26, -r * 0.54, r * 0.67, shape)
+    if (terminal) broad(end, d, r * 2.7, r * 1.2, -r * 0.5, r * 0.3, shape)
     return end
   }
   function truss(node, a, i) {
@@ -418,54 +557,36 @@ function draw(brush, p, s, rng) {
     const fruiting = ['tomato', 'eggplant', 'pepper'].includes(f)
     const bush = ['soy', 'bean', 'potato', 'peanut'].includes(f)
     const pea = f === 'pea',
-      canola = f === 'canola'
-    const root = at(origin, dir, fruiting || canola ? 0 : 0.014)
-    const fork = at(
-      root,
-      dir,
-      fruiting || canola ? 0 : w * 0.079 * t,
-      fruiting ? 0.114 : canola ? 0.21 : 0.038,
-    )
+      fine = f === 'lentil' || f === 'chickpea'
+    const root = at(origin, dir, fruiting ? 0 : 0.014)
+    // Side shoots leave a central stem one above the other.
+    const fork = at(root, dir, fruiting ? 0 : w * 0.079 * t, fruiting ? 0.09 + 0.24 * t : 0.038)
     const end = at(
       fork,
       dir,
       w * (bush ? 0.524 : 0.451) * Math.sqrt(t),
       (0.87 - fork.y - (bush ? 0.315 : 0.226) * t) * vary(0.136),
     )
-    if (!i || !(fruiting || canola)) stem(root, fork, 0.014, 0.011, green, 0, dir)
+    if (!fruiting) stem(root, fork, fine ? 0.007 : 0.013, fine ? 0.005 : 0.009, green, 0, dir)
+    else if (!i) stem(origin, at(origin, up, 0.34), 0.014, 0.01, green, 0, dir)
     const path = stem(
       fork,
       end,
-      fruiting ? 0.012 : 0.007,
-      0.0036,
+      fruiting ? 0.0088 : fine ? 0.0042 : 0.0068,
+      fine ? 0.002 : 0.0034,
       green,
       w * (bush ? 0.104 : 0.054),
       dir,
       11,
     )
-    const n = canola ? 11 : fruiting ? 7 : pea ? 7 : 6
+    const n = fruiting || pea ? 7 : f === 'soy' ? 8 : fine ? 9 : 6
     for (let j = 0; j < n; j++) {
       const v = (j + 1) / n
       const angle = a + j * turn + rng() * 0.97,
         d = radial(angle)
       const node = path(v)
-      if (canola) {
-        if (v < 0.5) broad(node, d, 0.187, 0.046, 0.061, 0.032, 'tomato')
-        else {
-          const tip = at(node, d, 0.091, 0.067)
-          tube(node, tip, 0.0028, 0.0017, green)
-          if (v < 0.76) tube(tip, at(tip, d, 0.031, 0.067), 0.003, 0.0019, green)
-          else if (!young)
-            for (let k = 0; k < 7; k++) {
-              const point = at(tip, radial(k * turn), 0.026, 0.008 * k)
-              tube(tip, point, 0.0017, 0.001, green, 4)
-              bud(point, at(up, d, 0.42).normalize(), 0.022 * vary(), produce, 4)
-            }
-        }
-        continue
-      }
       if (f === 'tomato' || f === 'potato') {
-        pinnate(node, angle, w * 0.374, 3, w * 0.094, f)
+        pinnate(node, angle, w * 0.39, 3, w * (f === 'tomato' ? 0.098 : 0.088), f)
       } else if (fruiting) {
         const tip = at(node, d, w * 0.136, 0.045)
         tube(node, tip, 0.006, 0.003, green)
@@ -480,12 +601,12 @@ function draw(brush, p, s, rng) {
         )
       } else {
         const [pairs, size, terminal] = {
-          peanut: [2, 0.071, false],
-          bean: [1, 0.123, true],
-          soy: [1, 0.141, true],
-          pea: [2, 0.084, false],
-          lentil: [6, 0.035, false],
-          chickpea: [5, 0.046, true],
+          peanut: [2, 0.079, false],
+          bean: [1, 0.136, true],
+          soy: [1, 0.135, true],
+          pea: [2, 0.098, false],
+          lentil: [6, 0.041, false],
+          chickpea: [6, 0.036, true],
         }[f]
         const tip = pinnate(node, angle, w * 0.279, pairs, w * size, f, terminal)
         if (pea) {
@@ -509,42 +630,46 @@ function draw(brush, p, s, rng) {
         if (j === n - 1 && i % 2 === 0)
           bud(end, d, 0.017, new Color(f === 'tomato' ? '#ffcd21' : '#fff6ef'))
       } else if (f === 'peanut' || f === 'potato') {
-        if (j === n - 1 || j === 2) {
+        if (f === 'peanut' ? j < 3 : j === n - 1 || j === 2) {
           const tip = at(node, d, 0.07, 0.055)
           tube(node, tip, 0.004, 0.002, green)
           for (let k = 0; k < (f === 'peanut' ? 1 : 4); k++) {
             const point = at(tip, radial(k * turn), 0.04, 0.018 * k)
             tube(tip, point, 0.002, 0.001, green)
-            bud(point, at(up, radial(k * turn), 0.93).normalize(), 0.035, produce)
+            if (f === 'peanut') peaFlower(point, d, 0.034, produce)
+            else {
+              const axis = at(up, radial(k * turn), 0.93).normalize()
+              bud(point, axis, 0.03, produce)
+              bead(at(point, axis, 0.008), axis, 0.0042, 0.012, new Color('#f0b323'), 5, 3)
+            }
           }
         }
-      } else if (j % 2 === 1 || (pea && j === 4)) {
-        const hanging = f === 'bean' || f === 'soy' || pea
-        const pods = f === 'soy' ? 3 : f === 'bean' ? 3 : f === 'pea' ? 2 : 1
+      } else if (f === 'soy' ? j > 0 && j < 7 : j % 2 === 1 || (pea && j === 4)) {
+        const pods = f === 'soy' ? 3 : f === 'bean' ? 3 : pea || f === 'lentil' ? 2 : 1
         for (let k = 0; k < pods; k++) {
-          const side = radial(a + k * 0.8 - 0.92 + j * 0.752)
-          const top = at(node, side, w * (0.15 + 0.071 * k), 0.018)
-          stem(node, top, 0.004, 0.002, green, 0.025)
-          const l = { bean: 0.277, soy: 0.103, pea: 0.116, lentil: 0.052, chickpea: 0.082 }[f] * vary()
-          const bottom = at(top, side, l * 0.28, -Math.min(l, top.y - 0.018))
-          const r = f === 'bean' ? 0.012 : f === 'chickpea' ? 0.023 : 0.014
-          if (hanging) {
-            const arc = stem(top, bottom, r * 0.42, r * 0.31, produce, l * 0.094, side)
-            for (let m = 0; m < 8; m++) {
-              const radius = (x) =>
-                r * (0.17 + 0.88 * Math.sin(PI * x) ** 0.35) * (1 + 0.125 * cos(x * PI * 6))
-              tube(
-                arc(m / 8),
-                arc((m + 1) / 8),
-                radius(m / 8),
-                radius((m + 1) / 8),
-                shade(produce, 1.12),
-                7,
-              )
-            }
-            tube(bottom, at(bottom, side, 0.018, -0.014), r * 0.33, 0.001, green, 4)
-          } else
-            bead(top.clone().lerp(bottom, 0.5), up, r, l * 0.48, produce.clone().lerp(green, 0.41), 8, 6)
+          const side = radial(a + k * (f === 'soy' ? 1.9 : 0.8) - 0.92 + j * 0.752)
+          // Soybean pods cluster on the stem. The others hang from a short stalk.
+          const top =
+            f === 'soy' ? at(node, side, 0.016, 0.006 * k) : at(node, side, w * (0.15 + 0.071 * k), 0.018)
+          stem(node, top, f === 'soy' ? 0.0026 : 0.0032, 0.0016, green, f === 'soy' ? 0.002 : 0.025, up, 3)
+          const [length, r, form] = {
+            bean: [0.235, 0.0125, { flat: 0.72, seeds: 7, bend: 0.07, beak: 0.07, full: 0.24 }],
+            soy: [0.07, 0.0088, { flat: 0.6, seeds: 3, bend: 0.09, beak: 0.1, full: 0.42 }],
+            pea: [0.105, 0.0118, { flat: 0.62, seeds: 7, bend: 0.03, beak: 0.06, full: 0.24 }],
+            lentil: [0.036, 0.0115, { flat: 0.34, seeds: 1.5, bend: 0.02, beak: 0.12, full: 0.6 }],
+            chickpea: [0.062, 0.0175, { flat: 0.86, seeds: 1, bend: 0.05, beak: 0.16, full: 0.66 }],
+          }[f]
+          const l = Math.min(length * vary(), Math.max(0.02, top.y - 0.012))
+          const fall = at(side.clone().multiplyScalar(f === 'soy' ? 0.62 : 0.3), up, -1).normalize()
+          const skin =
+            f === 'soy'
+              ? shade(produce, 1.15 * vary(0.3)).lerp(green, 0.3)
+              : shade(produce, 1.1 * vary(0.2)).lerp(green, fine ? 0.35 : 0)
+          pod(top, fall, side, l, r, skin, form)
+          // The dried calyx stays at the top of the pod.
+          bead(top, fall, r * 0.62, r * 0.5, shade(green, 0.95), 5, 3)
+          if (k === 0 && j > n - 3 && (pea || fine || f === 'bean'))
+            peaFlower(at(top, side, 0.012, 0.03), side, pea ? 0.034 : fine ? 0.017 : 0.026, new Color(f === 'chickpea' ? '#e2b4dc' : '#f7f3ee'))
         }
       }
     }
@@ -567,15 +692,15 @@ function draw(brush, p, s, rng) {
         broad(
           base,
           d,
-          0.823 - 0.456 * v,
-          0.356 + 0.072 * v,
+          0.8 - 0.4 * v,
+          0.35 + 0.05 * v,
           0.025 + 0.602 * v,
           -0.055,
           'cabbage',
           green.clone().lerp(produce, v * 0.26),
         )
       } else {
-        brush.wrap(a, 0.416 + 0.014 * v, 0.15 + 0.39 * v, produce.clone().lerp(green, 0.34 * v))
+        brush.wrap(a, 0.41 + 0.045 * v, 0.52 - 0.5 * v, produce.clone().lerp(green, 0.12 + 0.42 * v))
       }
       return
     }
@@ -585,8 +710,8 @@ function draw(brush, p, s, rng) {
       broad(
         at(origin, d, 0.043, 0.019),
         d,
-        (0.77 - 0.7 * t) * vary(0.12),
-        0.186 + 0.113 * (1 - t),
+        (0.77 - 0.6 * t) * vary(0.12),
+        0.13 + 0.17 * (1 - t),
         (0.24 + 0.63 * Math.sqrt(t)) * vary(0.115),
         -0.043,
         'lettuce',
@@ -640,8 +765,8 @@ function draw(brush, p, s, rng) {
         'root',
       )
     if (carrot) {
-      const tip = at(base, d, t * w * 0.96, (0.91 - 0.39 * t * t) * vary(0.2))
-      const path = stem(base, tip, 0.008, 0.001, green, 0.12, up)
+      const tip = at(base, d, t * w * 1.02, (0.86 - 0.44 * t * t) * vary(0.2))
+      const path = stem(base, tip, 0.0062, 0.001, green, 0.17, up, 8)
       for (let j = 0; j < 8; j++) {
         const root = path(0.31 + (0.66 * j) / 8)
         for (const sign of [-1, 1]) {
@@ -649,18 +774,15 @@ function draw(brush, p, s, rng) {
           const length = 0.215 * (1 - j / 10) * vary(0.28)
           const end = at(root, side, length, 0.068)
           tube(root, end, 0.003, 0.001, green, 4)
+          // Fine, thread-like segments in three divisions, never flat leaflets.
           for (let k = 0; k < 7; k++) {
-            const pt = root.clone().lerp(end, k / 7)
-            for (const s of [-1, 1])
-              leaf(
-                pt,
-                radial(a + sign * 1.17 + s * 0.81),
-                0.046 * (1 - (0.48 * k) / 7),
-                0.006,
-                0.038,
-                0.012,
-                { rows: 3, cols: 2 },
-              )
+            const pt = root.clone().lerp(end, 0.12 + k / 7.6)
+            for (const s of [-1, 1]) {
+              const long = 0.05 * (1 - (0.55 * k) / 7) * vary(0.4),
+                turnBy = a + sign * 1.17 + s * (0.85 + 0.2 * rng())
+              for (const [bend, reach, lift] of [[0, 1, 0.5], [0.75, 0.66, 0.9], [-0.7, 0.62, 0.15]])
+                leaf(pt, radial(turnBy + bend), long * reach, 0.0027, long * (lift - 0.35 * rng()), 0.006, { rows: 2, cols: 1, shape: 0.4 })
+            }
           }
         }
       }
@@ -671,14 +793,14 @@ function draw(brush, p, s, rng) {
     stem(base, node, 0.016, 0.008, vein, 0.062)
     const l = w * (0.13 + 0.449 * t),
       h = 0.53 - 0.564 * t * t
-    broad(node, d, l, beet ? 0.145 : 0.139, h, 0.128, beet ? 'beet' : 'eggplant')
+    broad(node, d, l, beet ? 0.145 : 0.139, h, 0.128, beet ? 'beet' : 'radish')
     if (beet) stem(node, at(node, d, l * 0.86, h * 0.86 + 0.059), 0.008, 0.001, vein, 0.091)
     else
       for (let j = 0; j < 2; j++) {
         const u = 0.19 * j + 0.05
         const root = at(node, d, l * u, h * u + 0.51 * u * (1 - u))
         for (const sign of [-1, 1])
-          broad(root, radial(a + sign * 1.26), 0.095, 0.051, 0.022, 0.037, 'eggplant')
+          broad(root, radial(a + sign * 1.26), 0.095, 0.051, 0.022, 0.02, 'radish')
       }
   }
   for (let i = 0; i < count; i++) {
@@ -688,6 +810,7 @@ function draw(brush, p, s, rng) {
     else if (f === 'strawberry') strawberry(i)
     else if (['pumpkin', 'watermelon', 'cucumber', 'courgette'].includes(f)) vine(i)
     else if (['carrot', 'beet', 'leek', 'onion', 'cabbage', 'lettuce', 'radish'].includes(f)) rosette(i)
+    else if (f === 'canola') rapeseed(i)
     else branch(i)
   }
   return count
