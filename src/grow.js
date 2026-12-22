@@ -1583,7 +1583,10 @@ function growBase(recipe) {
         const edge = x * x + (bladeRows > 2 ? (2 * y - 1) ** 2 : 0)
         pt.copy(base).addScaledVector(dir, size * y).addScaledVector(side, size * w * x)
           .addScaledVector(normal, size * cup * edge)
-        smoothNormal.copy(normal).addScaledVector(side, x * round).normalize()
+        smoothNormal.copy(normal).addScaledVector(side, x * round)
+        // A deep cup closes over a berry, so its light turns in both directions.
+        if (cup < -0.4) smoothNormal.addScaledVector(dir, (2 * y - 1) * round)
+        smoothNormal.normalize()
         foliage.vertex(pt, smoothNormal, ((tile % 2) + 0.5 + x * 0.495) * 0.5,
           (Math.floor(tile / 2) + 0.005 + y * 0.99) * 0.5, color)
       }
@@ -1757,6 +1760,7 @@ function growBase(recipe) {
       axis
         .set(cos(a), j() * 0.74 + 0.39 - p.droop, sin(a))
         .addScaledVector(tangent, willow ? 1.15 : 0.47)
+        .addScaledVector(up, profile.upright ?? 0)
         .normalize()
       across.set(-sin(a), 0, cos(a)).applyAxisAngle(axis, j() * 0.97)
       if (gumLeaves) {

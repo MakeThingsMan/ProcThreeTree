@@ -124,7 +124,8 @@ function line(art, x, y, u, v, r, colour, end = colour, taper = 0.6, shadow = 0)
 function bell(art, x, y, angle, length, width, colour, mouth, urn, lobes, shade = 1) {
   art.draw(x + cos(angle) * length / 2, y + sin(angle) * length / 2, hypot(length, width * 2) / 1.7, angle, (u, v, ink) => {
     const s = u / length + 0.5, q = v / width
-    if (s < 0 || s > 1.25) return -max(-s, s - 1, 0) * length - 1e-3
+    if (s < 0) return min(s * length, (0.3 - abs(q)) * width)
+    if (s > 1.25) return -length
     const w = urn ? pow(sin(PI * min(0.9, 0.07 + s * 0.88)), 0.55) * (1.02 - 0.16 * s) + 0.32 * exp(-((s - 1) ** 2) * 90)
       : 0.42 + 0.2 * s + 0.6 * pow(s, 5)
     const edge = 1 - 0.1 * (0.5 - 0.5 * cos(q * PI * lobes))
@@ -210,15 +211,68 @@ const painters = {
     const inner = s.inner ? rgb(s.inner) : lit(colour, 0.82), dot = rgb(s.anther ?? '#f3d36a')
     const count = s.hairs ?? 90, core = s.core ? rgb(s.core) : inner
     disc(art, 0, 0, s.coreSize ?? 0.42, core, 0.35, 1, 0)
+    // Small flowers crowd the core; `ring` spaces the styles as an even halo.
+    if (s.beaded) for (let i = 0; i < 60; i++) {
+      const a = i * turn, d = s.coreSize * sqrt((i + 0.3) / 60)
+      disc(art, cos(a) * d, sin(a) * d, 0.055, lit(core, 0.86 + 0.16 * rng()), 0.3, 1, 0.02)
+    }
     for (let i = 0; i < count; i++) {
-      const a = i * turn + 0.1 * rng(), reach = 0.72 + 0.25 * rng()
-      const bend = (rng() - 0.5) * 0.25
+      const a = s.ring ? (i + 0.4 * rng()) * 2 * PI / count : i * turn + 0.1 * rng(), reach = s.ring ? 0.86 + 0.08 * rng() : 0.72 + 0.25 * rng()
+      const bend = (rng() - 0.5) * (s.ring ? 0.08 : 0.25)
       const x = cos(a) * reach * 0.55, y = sin(a) * reach * 0.55
       const u = cos(a + bend) * reach, v = sin(a + bend) * reach
-      line(art, 0, 0, x, y, s.hair ?? 0.02, inner, colour, 0.9)
+      if (!s.ring) line(art, 0, 0, x, y, s.hair ?? 0.02, inner, colour, 0.9)
       line(art, x, y, u, v, s.hair ?? 0.02, colour, lit(colour, 1.04), 0.75)
       if (s.pin) disc(art, u, v, s.pin, dot, 0.3, 1, 0)
     }
+  },
+  // A shaving brush: stamens spread from one point at the foot of the card.
+  brush(art, s, colour, green, rng) {
+    const n = s.hairs ?? 30, inner = s.inner ? rgb(s.inner) : lit(colour, 0.82), dot = rgb(s.anther ?? '#f3d36a')
+    const R = art.aspect * 0.95, w = s.hair ?? 0.03
+    disc(art, 0, -0.95, 0.17, green, 0.4, 1, 0)
+    for (let i = 0; i < n; i++) {
+      // Every third stamen is short, which keeps the inside of the puff airy.
+      const a = ((i + 0.2 + 0.6 * rng()) / n * 2 - 1) * (s.fan ?? 1.45), long = (i % 3 ? 0.86 : 0.62) + 0.14 * rng()
+      const x = sin(a) * long * R, y = -0.95 + cos(a) * long * 1.9, bow = (rng() - 0.5) * 0.24
+      const u = x * 0.5 + bow * cos(a), v = -0.95 + (y + 0.95) * 0.5 - bow * sin(a)
+      line(art, 0, -0.95, u, v, w, inner, mix(inner, colour, 0.75), 1)
+      line(art, u, v, x, y, w, mix(inner, colour, 0.75), colour, s.feather ? 0.45 : 0.85)
+      if (s.pin) disc(art, x, y, s.pin, dot, 0.3, 1, 0)
+    }
+  },
+  // Forking stalks with a separate floret at each end and daylight between.
+  panicle(art, s, colour, green, rng) {
+    const n = s.branches ?? 9, R = art.aspect * 0.95, size = s.floret ?? 0.1, stem = s.stem ? rgb(s.stem) : green
+    const wood = s.stalk ?? 0.02, flowers = []
+    line(art, 0, -1, 0, 0.8, wood * 1.4, stem, stem, 0.6)
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n, side = i % 2 ? 1 : -1
+      const y = -1 + 2 * ((s.foot ?? 0.2) + (0.9 - (s.foot ?? 0.2)) * t)
+      const wide = s.taper === 'round' ? sqrt(max(0.12, 1 - (1.9 * t - 0.85) ** 2)) : 1 - 0.82 * pow(t, 0.85)
+      const reach = (R - size) * wide * (0.8 + 0.2 * rng()), rise = reach * (s.climb ?? 0.55) * (0.75 + 0.5 * rng())
+      const x = side * reach, top = min(0.97 - size, y + rise)
+      line(art, 0, y, x, top, wood, stem, stem, 0.7)
+      flowers.push([x, top])
+      const forks = max(1, Math.round((s.forks ?? 3) * wide))
+      for (let k = 0; k < forks; k++) {
+        const q = (k + 0.55) / (forks + 0.25), up = k % 2 ? 1 : -1
+        const px = x * q, py = y + (top - y) * q, d = size * (1.25 + 0.5 * rng())
+        const u = px + side * d * 0.45, v = min(0.97 - size, py + up * d)
+        line(art, px, py, u, v, wood * 0.8, stem, stem, 0.8)
+        flowers.push([u, v])
+      }
+    }
+    flowers.push([0, 0.95 - size])
+    for (const [x, y] of flowers) {
+      const tone = 0.88 + 0.16 * rng(), spin = 6 * rng()
+      corolla(art, x, y, size, spin, s, colour, tone)
+      centre(art, x, y, size, spin, s, colour, rng)
+    }
+  },
+  // One smooth berry, wrapped over a bead.
+  bead(art, s, colour) {
+    disc(art, 0, 0, 0.97, colour, s.dome ?? 0.4, 1, 0, s.gloss ?? 0.4)
   },
   // Upright, arching or hanging axis covered in florets, back rows first.
   spike(art, s, colour, green, rng) {
@@ -226,11 +280,11 @@ const painters = {
     const stem = s.stem ? rgb(s.stem) : green
     line(art, 0, -1, 0, 0.86, s.axis ?? 0.022, stem, stem, 0.4)
     const outline = (t) => s.taper === 'cone' ? 0.32 + 0.68 * sqrt(clamp((1 - t) * 1.12)) * min(1, 0.72 + 3 * t)
-      : s.taper === 'blunt' ? sqrt(max(0.12, 1 - max(0, (t - 0.84) / 0.16, (0.08 - t) / 0.12) ** 2))
+      : s.taper === 'blunt' ? sqrt(max(0.015, 1 - max(0, (t - 0.97) / 0.05, (0.08 - t) / 0.12) ** 2))
       : s.taper === 'round' ? sqrt(max(0.1, 1 - (2 * t - 1) ** 2)) : min(1, (1 - t) * 3.2 + 0.32)
     if (s.taper === 'blunt') art.draw(0, 0, 1.1, 0, (u, v, ink) => {
       const w = R * 0.86 * outline((v + 1) / 2)
-      for (let c = 0; c < 3; c++) ink.c[c] = colour[c] * (0.78 - 0.2 * (u / w) ** 2)
+      for (let c = 0; c < 3; c++) ink.c[c] = colour[c] * (0.62 - 0.14 * (u / w) ** 2)
       ink.h = 0.1
       return min(w - abs(u), 0.94 - abs(v))
     }, 0)
@@ -267,7 +321,7 @@ const painters = {
       if (s.kind === 'bell' || s.kind === 'tube') {
         const angle = PI / 2 * (s.nod ?? 1) + (s.nod === 0 ? (x < 0 ? PI : 0) : -x * (s.splay ?? 0.7))
         const len = size * 1.7
-        const X0 = x * edge * 0.55
+        const X0 = (s.sided ? 1.1 * abs(x) - 0.35 : x) * edge * 0.55
         line(art, 0, y - 0.07, X0, y, 0.011, stem, stem, 0.8)
         bell(art, X0, y, angle, len, size * (s.kind === 'tube' ? 0.42 : 0.66), lit(tint, 1), mouth, s.kind === 'bell', 5, tone + 0.06)
         continue
@@ -278,9 +332,11 @@ const painters = {
         continue
       }
       if (s.kind === 'pea') {
-        const lean = x < 0 ? PI - 0.5 : 0.5
-        petal(art, X * 0.55, y, lean + (x < 0 ? -0.75 : 0.75), size * 1.25, size * 0.62, lit(tint, tone + 0.05), tint, 'notch')
-        petal(art, X * 0.55, y, lean - (x < 0 ? -0.35 : 0.35), size * 1.05, size * 0.36, lit(tint, tone * 0.88), tint)
+        // Each flower stands on its own stalk: a raised standard behind a keel.
+        const side = x < 0 ? -1 : 1, X0 = side * edge * 0.3
+        line(art, 0, y - size * 0.35, X0, y, 0.016, stem, stem, 0.8)
+        petal(art, X0, y, side < 0 ? PI - 1.15 : 1.15, size * 1.15, size * 0.56, lit(tint, tone + 0.08), lit(tint, 0.9), 'notch')
+        petal(art, X0, y, side < 0 ? PI + 0.1 : -0.1, size * 1.25, size * 0.3, lit(tint, tone * 0.9), lit(tint, 0.8))
         continue
       }
       if (s.kind === 'bract') {
@@ -296,8 +352,9 @@ const painters = {
         }
         continue
       }
-      corolla(art, X, y, size, k * 6, s, tint, tone + 0.06, 0.5 + 0.5 * abs(z), 0)
-      centre(art, X, y, size, k * 6, s, colour, rng)
+      const Y = min(y, 0.96 - size)
+      corolla(art, X, Y, size, k * 6, s, tint, tone + 0.06, 0.5 + 0.5 * abs(z), 0)
+      centre(art, X, Y, size, k * 6, s, colour, rng)
     }
   },
   // A fan of overlapping bracts or petals for goblet-shaped heads.
@@ -370,7 +427,7 @@ const painters = {
   },
 }
 
-const widths = { spike: 0.17, tube: 0.24, bracts: 0.4 }
+const widths = { spike: 0.17, tube: 0.24, bracts: 0.4, brush: 1, panicle: 0.36 }
 export const cardWidth = (s) => s.w ?? widths[s.form] ?? 0.5
 export function paintShrubBlooms(p, profile, buffers) {
   const organs = shrubOrgans(p, profile)
@@ -387,7 +444,7 @@ export function paintShrubBlooms(p, profile, buffers) {
   }
   const { fruit, flower, both } = organs
   if (fruit) paint(2, fruit, fruit.show && fruit.colour && p.farmFruit === undefined ? fruit.colour : p.tips)
-  if (flower) paint(both ? 3 : 2, flower, both ? p.season?.flower ?? p.tips : p.tips)
+  if (flower) paint(both ? 3 : 2, flower, both ? flower.colour ?? p.season?.flower ?? p.tips : p.tips)
   if (both || (p.branchCards && usesBranchCards(p))) return
   // The other tile is free for stalks, or a contrasting centre.
   const second = (fruit ?? flower).second
@@ -413,12 +470,12 @@ const across = (axis) => {
 
 // Place one flower, head or raceme at a node. All cards share the crown's
 // draw call, and each keeps its attachment at the foot of the card.
-function arrange(s, node, out, unit, tile, { card, rnd, clear }) {
+function arrange(s, node, out, unit, tile, { card, rnd, clear, both }) {
   const size = s.cm * 0.0122 * unit * (0.88 + 0.24 * rnd())
   const w = cardWidth(s), tone = s.tone ?? 1.5
   const stalk = (from, to, width = 0.03) => {
     const axis = to.clone().sub(from), length = axis.length()
-    if (length < 1e-5 || tile === 3 || s.second) return
+    if (length < 1e-5 || tile === 3 || both || s.second) return
     axis.divideScalar(length)
     const [side] = across(axis)
     card(from, axis, side, length * 1.04, (width * size) / length, 3, 0.95, out, 0, 0.5)
@@ -441,9 +498,9 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear }) {
   }
   const lift = (s.lift ?? 0) * size + (s.along || s.hang ? 0 : clear)
   // A raceme hangs in front of the leaves, not among them.
-  if (s.hang && !s.along) node = node.clone().addScaledVector(out, clear * 1.3)
+  if (s.hang && !s.along) node = node.clone().addScaledVector(out, clear * (s.stand ?? 1.3))
   else if (s.along && !s.hug) node = node.clone().addScaledVector(out, clear * 0.8)
-  switch (s.place ?? (s.form === 'spike' || s.form === 'tube' ? 'axis' : s.form === 'puff' ? 'ball' : s.form === 'patch' ? 'head' : s.form === 'berry' || s.form === 'capsule' ? 'fruit' : 'open')) {
+  switch (s.place ?? (['spike', 'tube', 'brush', 'panicle'].includes(s.form) ? 'axis' : s.form === 'bead' ? 'beads' : s.form === 'puff' ? 'ball' : s.form === 'patch' ? 'head' : s.form === 'berry' || s.form === 'capsule' ? 'fruit' : 'open')) {
     case 'open': {
       const n = s.n1 ?? 1
       for (let i = 0; i < n; i++) {
@@ -464,10 +521,9 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear }) {
         if (n > 1) axis.addScaledVector(radial(i * turn), 0.8).normalize()
         const centre = node.clone().addScaledVector(axis, lift + size * (n > 1 ? 0.3 + 0.5 * i / n : 0.4))
         if (lift) stalk(node, centre)
-        for (const [k, tilt] of [axis, new Vector3(1, 0.25, 0.15), new Vector3(-0.2, 0.3, 1)].entries()) {
-          if (k && s.flat) break
-          facing(tilt.clone().normalize(), centre, size, tone, tile, k ? 0 : 0.12, k + i)
-        }
+        // Three upright discs about one line keep a full round outline from every side.
+        if (s.flat) facing(axis, centre, size, tone, tile, 0.12, i)
+        else crossed(centre.clone().addScaledVector(up, -size / 2), up, size, 0.5, tile, tone, 3, i)
       }
       return
     }
@@ -480,6 +536,11 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear }) {
           .addScaledVector(spread, n > 1 ? (s.fan ?? 0.6) : 0)
           .normalize()
         const base = s.form === 'tube' ? node.clone().addScaledVector(dir, lift) : node.clone()
+        // `stand` lifts an upright cluster on its own stalk, clear of the leaves.
+        if (s.stand && !s.hang) {
+          base.addScaledVector(dir, clear * s.stand)
+          stalk(node, base)
+        }
         const length = size * (n > 1 ? 1 - (s.vary ?? 0.3) * (i / n) : 1)
         // Nodding bells hang side by side, each from its own arched pedicel.
         if (s.pedicel) {
@@ -493,17 +554,46 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear }) {
       return
     }
     case 'column': {
-      // A round spike: overlapping panels stand about the axis, under a cap.
+      // A round spike: curved panels close a cylinder under a domed tip.
       const n = s.panels ?? 6, axis = up.clone().addScaledVector(out, s.lean ?? 0.12).normalize(), [u, v] = across(axis)
-      const R = size * w * 0.92
+      const R = size * w * 0.95, body = size - R * 0.85, half = R * sin(PI / n) * 1.3, bulge = R * (1 - cos(PI / n)) * 1.6
       for (let i = 0; i < n; i++) {
         const a = (i * 2 * PI) / n
         const ring = u.clone().multiplyScalar(cos(a)).addScaledVector(v, sin(a))
         const side = new Vector3().crossVectors(axis, ring)
         const normal = ring.clone().addScaledVector(up, 0.35).normalize()
-        card(node.clone().addScaledVector(ring, R * 0.7), axis, side, size, w * 0.78, tile, tone, normal, 0, 0.4)
+        card(node.clone().addScaledVector(ring, R), axis, side, body, half / body, tile, tone, normal, -bulge / body, 0.6)
+        // Rounded scales lean together over the top and meet at the tip.
+        const arc = axis.clone().multiplyScalar(0.85).sub(ring).normalize(), crown = ring.clone().addScaledVector(axis, 1.2).normalize()
+        const mid = node.clone().addScaledVector(axis, body + R * 0.28).addScaledVector(ring, R * 0.5)
+        card(mid.addScaledVector(arc, -R * 0.82), arc, side, R * 1.64, 0.41, 3, tone * 0.95, crown, -0.07, 0.6)
       }
-      facing(axis, node.clone().addScaledVector(axis, size * 0.97), R * 2.15, tone, 3, -0.2)
+      // Full-length cross sections carry the loose outer styles.
+      for (let k = 0; k < 4; k++) {
+        const side = u.clone().multiplyScalar(cos((k * PI) / 4)).addScaledVector(v, sin((k * PI) / 4))
+        const front = new Vector3().crossVectors(side, axis)
+        if (front.dot(out) < 0) front.negate()
+        card(node, axis, side, body, (size / body) * w * 1.19, tile, tone, front.addScaledVector(out, 0.5).addScaledVector(up, 0.4).normalize(), 0, 0.3)
+      }
+      return
+    }
+    case 'beads': {
+      // Separate round berries, each a front and a back shell, about a stalk.
+      const n = max(1, Math.round((s.n ?? 3) * (0.75 + 0.5 * rnd()))), spin = 6 * rnd()
+      const axis = up.clone().multiplyScalar(s.hang ? -s.hang : s.rise ?? 1).addScaledVector(out, 0.7).normalize(), [u, v] = across(axis)
+      const R = n < 2 ? 0 : size * (s.gather ?? 0.56) * sqrt(n), centre = node.clone().addScaledVector(axis, lift + size * 0.45)
+      if (lift) stalk(node, centre, 0.12)
+      for (let i = 0; i < n; i++) {
+        const a = spin + i * turn, q = n < 2 ? 0 : sqrt((i + 0.3) / n)
+        const ring = u.clone().multiplyScalar(cos(a)).addScaledVector(v, sin(a))
+        const point = centre.clone().addScaledVector(ring, R * q).addScaledVector(axis, R * (s.depth ?? 0.7) * sqrt(1 - q * q))
+        const front = ring.multiplyScalar(q).addScaledVector(out, 0.8).normalize(), k = size * (0.88 + 0.2 * rnd())
+        const tint = tone * (0.92 + 0.14 * rnd())
+        for (const face of [front, front.clone().negate()]) {
+          const [p, w] = across(face)
+          card(point.clone().addScaledVector(face, 0.44 * k).addScaledVector(w, -k / 2), w, new Vector3().crossVectors(face, w), k, 0.5, tile, tint, face, -0.44, 1)
+        }
+      }
       return
     }
     case 'whorls': {
@@ -612,7 +702,7 @@ export function shrubBloom(p, profile, organs, { shoot, m, at, card, rnd, placed
   const tip = shoot.at(-1)
   const h = p.height, unit = (h / profile.height) * (p.leafSize / profile.leafSize) / (p.species === 'Bigleaf Hydrangea' ? 1.85 : p.species === 'King Protea' ? 1.42 : 1)
   const exposed = hypot(tip.x / (p.spread * 1.15), tip.y, tip.z / (p.spread * 1.15)) / h
-  const show = clamp((exposed - 0.4) * 3)
+  const reach = clamp((exposed - 0.4) * 3)
   // Hold terminal heads clear of the last leaves.
   const clear = h * p.leafSize * 0.156 * 0.42
   const shoots = profile.branches * (profile.forks ?? 6)
@@ -622,7 +712,7 @@ export function shrubBloom(p, profile, organs, { shoot, m, at, card, rnd, placed
   for (const [s, tile] of list) {
     const from = s.along ? 0 : 2
     if (m < from) continue
-    const sites = s.along ?? 1
+    const sites = s.along ?? 1, show = s.even ? 1 : reach
     // Counts describe the whole native plant, before thinning inner shoots.
     const chance = ((s.count ?? 60) / (shoots * (5 - from) * sites * 0.42)) * show * (p.density / 1.15) *
       (p.variant === 'sparse' ? 0.46 : 1) * (organs.both ? 0.6 : 1)
@@ -639,8 +729,12 @@ export function shrubBloom(p, profile, organs, { shoot, m, at, card, rnd, placed
       const out = new Vector3(tip.x, 0.55 * max(0, tip.y - 0.35 * h), tip.z)
       if (out.lengthSq() < 1e-8) out.set(0.3, 0, 1)
       out.normalize()
-      if (s.along) out.addScaledVector(radial(k * turn + 6 * rnd()), 0.6).normalize()
-      arrange(s, node, out, unit, tile, { card, rnd, clear })
+      if (s.around) {
+        // Sessile flowers face away from their own twig, on every side of it.
+        const [u, v] = across(shoot.at(-1).clone().sub(shoot[0]).normalize()), a = k * turn + 6 * rnd()
+        out.copy(u).multiplyScalar(cos(a)).addScaledVector(v, sin(a))
+      } else if (s.along) out.addScaledVector(radial(k * turn + 6 * rnd()), 0.6).normalize()
+      arrange(s, node, out, unit, tile, { card, rnd, clear, both: organs.both })
     }
   }
 }

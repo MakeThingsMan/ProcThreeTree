@@ -33,7 +33,7 @@ export const plants = [
   plant(1783, 'Compact Rush', 'Juncus conglomeratus', region,
     'wetland damp meadow pasture bog ditch', 'grass rush perennial tufted upright brown',
     'A tight chestnut cluster sits to one side of each flowering stem where a pointed green bract continues upwards.',
-    grass(.816,.352,'#627c46','#864221','matRush',107,.0032,.805,.087,18,.193)),
+    grass(.816,.47,'#86a14b','#864221','matRush',107,.0021,.805,.087,21,.193)),
   plant(1784, 'Reed Canary-Grass', 'Phalaris arundinacea', region,
     'wetland riverbank marsh floodplain ditch', 'grass perennial tall broad upright purple',
     'Broad ribbons alternate up stiff canes beneath a narrow panicle of crowded pinkish green branches.',
@@ -362,7 +362,7 @@ function draw(p, s, batch, rng) {
     if (rush) {
       const colour = tint(leaf, vary())
       rushStem(root, base, colour, true)
-      stem(base, offset(base, axis, length), .0044, .00019, colour, 6)
+      stem(base, offset(base, axis, length), .0026, .00019, colour, 6)
       globe(offset(base, dir, .009), .0125 * vary(), tips.clone().lerp(new Color('#85704a'), .72))
       continue
     }

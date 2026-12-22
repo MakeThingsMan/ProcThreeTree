@@ -42,7 +42,7 @@ export const seedHeads = {
   'Purple Pampas Grass': { ...plume, nodes: 20, whorl: 3, reach: 0.34, open: 0.5, sag: 0.45, nod: 0.2, spikelet: [0.1, 0.0064], line: 0.0036, tall: [0.76, 1], lean: 0.8, pale: 0.2, heads: 0.75, glow: 1.25 },
   'Kans Grass': { ...plume, reach: 0.24, open: 0.42, spikelet: [0.09, 0.0062], line: 0.004, lean: 0.75, pale: 0.55, glow: 1.4, nodes: 18, heads: 0.75 },
   'Common Reed': { ...plume, nodes: 14, whorl: 3, reach: 0.52, taper: 0.55, shape: 'cone', open: 0.5, close: 0.25, sag: 0.55, nod: 0.3, oneSided: 0.5, grains: 7, from: 0.2, spikelet: [0.042, 0.0034], line: 0.0014, length: 0.21, pale: 0, glow: 1.1 },
-  'Cogon Grass': { ...plume, nodes: 28, whorl: 3, reach: 0.12, shape: 'even', taper: 0.2, open: 0.5, close: 0.2, sag: 0, nod: 0.07, grains: 4, silky: true, spikelet: [0.024, 0.0013], loose: 0.6, line: 0.0009, length: 0.19, tall: [0.78, 1], lean: 0.7, pale: 0.7, glow: 1.4, heads: 0.9 },
+  'Cogon Grass': { cylinder: 0.0062, rows: 150, bristles: 2, bristle: [0.013, 0.0006], core: 0.97, length: 0.15, tall: [0.74, 1], lean: 1.9, nod: 0.12, line: 0.0006, pale: 1, glow: 1.75, heads: 0.85 },
   'Ichu Grass': { ...plume, nodes: 20, whorl: 2, reach: 0.22, open: 0.3, nod: 0.25, sag: 0.3, grains: 3, spikelet: [0.014, 0.0011], hairs: 1, hair: [0.028, 0.0005], line: 0.0005, lean: 0.55, pale: 0.35 },
   'Himalayan Fairy Grass': { ...plume, nodes: 5, whorl: 4, last: 0.4, reach: 0.72, taper: 0.2, shape: 'cone', open: 0.5, close: 0.3, sag: 0.6, nod: 0.3, oneSided: 0.3, grains: 10, from: 0.1, spikelet: [0.019, 0.0017], line: 0.0008, sweep: 0.06, pale: 0, heads: 0.75 },
   // Silky finger-like racemes from a short axis
@@ -50,7 +50,7 @@ export const seedHeads = {
   'Amur Silvergrass': { ...plume, nodes: 6, whorl: 3, last: 0.4, reach: 0.72, taper: 0.2, shape: 'cone', open: 0.42, close: 0.15, sag: 0.5, nod: 0.3, oneSided: 0.4, grains: 9, from: 0.05, spikelet: [0.05, 0.0046], line: 0.0022, glow: 1.5, length: 0.19, pale: 0.75, loose: 0.3, tall: [0.84, 1] },
   'Silver Beardgrass': { ...plume, nodes: 7, whorl: 2, last: 0.6, reach: 0.42, taper: 0.4, shape: 'cone', open: 0.32, close: 0.12, sag: 0.05, nod: 0.05, grains: 7, from: 0.1, spikelet: [0.008, 0.0009], hairs: 1, hair: [0.015, 0.0007], line: 0.0005, length: 0.14, pale: 0.5 },
   // Smooth racemes lined with spikelets
-  'Big Bluestem': { ...fingers, whorl: 4, reach: 0.92, open: 0.42, grains: 20, spikelet: [0.017, 0.0029], awns: 1, awn: [0.014, 0.0004], length: 0.1, tall: [0.84, 1], lean: 0.8, leaves: 2 },
+  'Big Bluestem': { ...fingers, whorl: 4, reach: 0.92, open: 0.42, grains: 19, spikelet: [0.017, 0.0029], awns: 1, awn: [0.014, 0.0004], length: 0.1, tall: [0.84, 1], lean: 0.8, leaves: 2 },
   'Common Finger Grass': { ...fingers, nodes: 2, whorl: 5, last: 0.12, reach: 0.95, open: 0.62, close: 0.4, sag: 0.12, grains: 24, spikelet: [0.0075, 0.0011], length: 0.15, tall: [0.84, 1] },
   'Seashore Paspalum': { ...fingers, whorl: 2, reach: 1, open: 0.72, grains: 18, spikelet: [0.0042, 0.0011], length: 0.17, tall: [0.82, 1], line: 0.0005 },
   'Bahia Grass': { ...fingers, whorl: 2, reach: 1, open: 0.62, sag: 0.12, grains: 22, spikelet: [0.0048, 0.0011], length: 0.17, tall: [0.84, 1] },
@@ -58,7 +58,7 @@ export const seedHeads = {
   Dallisgrass: { ...fingers, nodes: 5, whorl: 1, last: 0.8, reach: 0.44, taper: 0.25, open: 1.15, close: 0.8, sag: 0.55, nod: 0.35, grains: 22, spikelet: [0.0085, 0.0029], green: 0.3, length: 0.2, tall: [0.78, 1], line: 0.0008 },
   'Brownseed Paspalum': { ...fingers, nodes: 7, whorl: 1, last: 0.85, reach: 0.38, taper: 0.4, open: 0.95, close: 0.6, sag: 0.15, nod: 0.1, grains: 18, spikelet: [0.0052, 0.0014], length: 0.2 },
   'Paspalum fasciculatum': { ...fingers, nodes: 13, whorl: 1, last: 0.85, reach: 0.42, taper: 0.55, open: 0.8, close: 0.4, sag: 0.12, nod: 0.15, grains: 16, spikelet: [0.0075, 0.0017], length: 0.16 },
-  'Water Paspalum': { ...fingers, nodes: 11, whorl: 2, last: 0.95, reach: 0.4, taper: 0.5, open: 1.05, close: 0.6, sag: 0.05, grains: 9, spikelet: [0.0055, 0.0009], length: 0.2, tall: [0.8, 1], line: 0.0006 },
+  'Water Paspalum': { ...fingers, nodes: 11, whorl: 2, last: 0.95, reach: 0.4, taper: 0.5, open: 1.05, close: 0.6, sag: 0.05, grains: 5, spikelet: [0.0075, 0.0011], length: 0.2, tall: [0.8, 1], line: 0.0006 },
   'Blue Grama': { ...fingers, whorl: 1, last: 0, reach: 1, open: 1.25, sag: -0.3, grains: 40, from: 0.02, ranks: 0, comb: 1, spikelet: [0.0085, 0.0011], solid: false, hairs: 1, hair: [0.006, 0.0004], length: 0.13, tall: [0.86, 1], line: 0.0006 },
   'Echinolaena inflexa': { ...fingers, whorl: 1, last: 0, reach: 1, open: 1.7, sag: 0.15, grains: 14, from: 0.05, ranks: 0, comb: 0.45, spikelet: [0.0125, 0.002], solid: true, hairs: 2, hair: [0.006, 0.0004], length: 0.085, tall: [0.8, 1], pale: 0.1 },
   // Loose panicles with long awns
@@ -106,9 +106,9 @@ export const seedHeads = {
   'Common Bristle Grass': { cylinder: 0.0054, rows: 170, bristle: [0.0085, 0.00036], bristles: 2, length: 0.17, tall: [0.84, 1], nod: 0.12, core: 0.8, lean: 0.8, pale: 0.05 },
   'West Indian Marsh Grass': { cylinder: 0.0034, rows: 96, bristle: [0.0075, 0.0007], bristles: 1, length: 0.18, tall: [0.86, 1], nod: 0.08, core: 0.8 },
   'Pine Muhly': { ...mist, nodes: 24, whorl: 2, reach: 0.085, taper: 0.55, open: 0.3, close: 0.2, grains: 3, twig: 0.05, spikelet: [0.0105, 0.0011], line: 0.0004, length: 0.33, tall: [0.8, 1], lean: 0.72, pale: 0.28 },
-  'Seashore Dropseed': { ...mist, nodes: 14, whorl: 2, reach: 0.08, taper: 0.5, open: 0.25, close: 0.15, grains: 3, twig: 0.05, spikelet: [0.0058, 0.0009], line: 0.0004, length: 0.19, tall: [0.8, 1], pale: 0.2 },
+  'Seashore Dropseed': { ...mist, nodes: 12, whorl: 2, reach: 0.08, taper: 0.5, open: 0.25, close: 0.15, grains: 3, twig: 0.05, spikelet: [0.0072, 0.0012], line: 0.0004, length: 0.19, tall: [0.8, 1], pale: 0.2 },
   // A round burr of long bracts that breaks off and blows along the dune
-  'Beach Spinifex': { burr: 78, length: 0.17, tall: [0.42, 0.72], lean: 1.1, line: 0.0018, pale: 0.4 },
+  'Beach Spinifex': { burr: 78, length: 0.19, tall: [0.8, 1], lean: 1.5, line: 0.0018, pale: 0.4 },
   // Small one-sided clusters along a thin stem, with sticky purple awns
   Basketgrass: { nodes: 7, whorl: 3, last: 0.95, reach: 0.045, taper: 0.4, open: 0.6, close: 0.4, oneSided: 0.6, grains: 1, spikelet: [0.0042, 0.0009], solid: true, awns: 1, awn: [0.0095, 0.0002], flare: 0.3, awnColour: '#8d3a4c', line: 0.0004, length: 0.27, tall: [0.8, 1] },
 }
@@ -127,9 +127,9 @@ export const leafyShoots = {
   'Kuma Bamboo': { shoots: 27, tall: [0.42, 0.84], tilt: 0.16, leaves: 7, from: 0.06, fan: true, leaf: [0.33, 0.023, 0.24], angle: 1.02, stem: 0.0028, root: 0.6, margin: '#fffbe6', shape: 0.45, light: 1.3 },
   Basketgrass: { shoots: 34, runner: 0.86, tall: [0.4, 0.68], tilt: 0.85, leaves: 7, from: 0.05, leaf: [0.25, 0.021, 0.3], angle: 1.1, stem: 0.0034, shape: 0.62, wave: 0.12 },
   'Seashore Paspalum': { shoots: 60, runner: 0.92, tall: [0.24, 0.52], tilt: 0.45, leaves: 7, from: 0.1, leaf: [0.34, 0.0075, 0.12], angle: 0.72, stem: 0.0052 },
-  'Seashore Dropseed': { shoots: 44, runner: 0.88, tall: [0.42, 0.8], tilt: 0.16, leaves: 8, from: 0.1, leaf: [0.24, 0.0055, 0.08], angle: 0.72, stem: 0.003 },
-  'Beach Spinifex': { shoots: 42, runner: 0.86, tall: [0.12, 0.2], tilt: 0.3, leaves: 10, from: 0, leaf: [0.88, 0.0058, 0.36], angle: 0.42, stem: 0.006, ropes: 0.0045, shape: 0.26, light: 1.4, old: 0.06 },
-  'Water Paspalum': { shoots: 26, runner: 0.92, tall: [0.4, 0.72], tilt: 0.72, leaves: 6, from: 0.2, leaf: [0.36, 0.0145, 0.4], angle: 0.9, stem: 0.0085, ropes: 0.0065 },
+  'Seashore Dropseed': { shoots: 38, runner: 0.88, tall: [0.42, 0.8], tilt: 0.16, leaves: 7, from: 0.1, leaf: [0.25, 0.0066, 0.08], angle: 0.72, stem: 0.003 },
+  'Beach Spinifex': { shoots: 48, runner: 0.92, tuft: 4, tall: [0.1, 0.2], tilt: 0.5, leaves: 9, from: 0, leaf: [0.78, 0.0058, 0.5], angle: 0.5, stem: 0.005, ropes: 0.0036, shape: 0.26, light: 1.4, old: 0.06 },
+  'Water Paspalum': { shoots: 26, runner: 0.92, tall: [0.4, 0.72], tilt: 0.45, leaves: 7, from: 0.16, leaf: [0.36, 0.0145, 0.4], angle: 0.9, stem: 0.0058, ropes: 0.0042 },
   'West Indian Marsh Grass': { shoots: 34, tall: [0.6, 0.86], tilt: 0.3, leaves: 7, from: 0.2, leaf: [0.27, 0.0135, 0.4], angle: 0.72, stem: 0.0052, root: 0.55 },
   'Echinolaena inflexa': { shoots: 52, tall: [0.42, 0.84], tilt: 0.42, leaves: 7, from: 0.12, leaf: [0.17, 0.0115, 0.12], angle: 0.95, stem: 0.0028, root: 0.62 },
   Stinkgrass: { shoots: 20, tall: [0.42, 0.8], tilt: 0.72, leaves: 4, from: 0.1, leaf: [0.3, 0.0068, 0.4], angle: 0.7, stem: 0.0034, root: 0.12, tufted: 0.35 },
@@ -149,7 +149,8 @@ export const tussocks = {
   'Pine Muhly': { size: 0.8 },
   'Snow Tussock': { count: 1.15, size: 0.72, root: 0.9, arch: 0.85, low: 3 },
   'Alpine Timothy': { count: 0.92 },
-  'Cogon Grass': { root: 2, arch: 1.4 },
+  'Cogon Grass': { count: 0.72, size: 0.4, rise: 0.8, root: 4, arch: 1.5, upright: 0.5 },
+  'Japanese Blood Grass': { count: 0.9, size: 0.48, rise: 0.98, root: 4, arch: 1.5, low: 9, upright: 0.35 },
   'Pampas Grass': { count: 1.25, size: 0.66, arch: 1.2 },
 }
 

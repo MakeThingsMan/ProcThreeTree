@@ -98,7 +98,7 @@ export function drawPlan(p, s, plan, batch, rng) {
     size *= vary(0.34)
     let root = base
     if (spec.petiole) {
-      const l = spec.petiole * size,
+      const l = spec.petiole * size * (spec.uneven ? vary(spec.uneven) : 1),
         rise = (spec.stand ?? 0.9) + (rng() - 0.5) * (spec.scatter ?? 0.5)
       const at = organ.plane(base, ray(a), up, l, rise + (spec.arch ?? 0.35), 2 * (spec.arch ?? 0.35))
       const girth = spec.girth ?? 0.0018
@@ -330,16 +330,19 @@ export function drawPlan(p, s, plan, batch, rng) {
         from = h.from ?? 0.7
       for (let k = 0; k < n; k++) {
         const t = k / n,
-          node = point(from + (1 - from) * t),
+          node = point(from + (1 - from) * (h.stir ? min(1, max(0, t + (h.stir * (rng() - 0.5)) / n)) : t)),
           angle = a + k * turn
         const l = h.reach * size * (1 - (h.taper ?? 0.6) * t) * vary(0.3)
-        const e = h.rise ?? 0.7
-        const tip = offset(offset(node, ray(angle), l * cos(e)), up, l * sin(e))
-        const arm = [node, offset(node.clone().lerp(tip, 0.5), up, (h.sag ? 0.12 : -0.06) * l), tip]
+        const e = (h.rise ?? 0.7) * (h.stir ? vary(h.stir) : 1)
+        // `fall` bends an arm over, so that its flowers follow the arch.
+        const bough = h.fall && ((q) => offset(offset(node, ray(angle), l * cos(e) * q), up, l * (sin(e) * q - h.fall * q * q * (1 - 0.8 * t))))
+        const tip = bough ? bough(1) : offset(offset(node, ray(angle), l * cos(e)), up, l * sin(e))
+        const arm = bough ? [node, bough(0.33), bough(0.67), tip] : [node, offset(node.clone().lerp(tip, 0.5), up, (h.sag ? 0.12 : -0.06) * l), tip]
         curve(arm, h.girth ?? 0.0012, (h.girth ?? 0.0012) * 0.6, twig, { sides: 4, steps: 4 })
         const m = max(1, Math.round(h.n * (1 - 0.4 * t)))
         for (let j = 0; j < m; j++) {
-          const q = node.clone().lerp(tip, m === 1 ? 1 : (h.bare ?? 0.35) + (1 - (h.bare ?? 0.35)) * ((j + 1) / m))
+          const u = m === 1 ? 1 : (h.bare ?? 0.35) + (1 - (h.bare ?? 0.35)) * ((j + 1) / m)
+          const q = bough ? bough(u) : node.clone().lerp(tip, u)
           pedicel(q, angle + (j === m - 1 ? 0 : j * 2.4), h.len * size * (j === m - 1 ? 0.3 : 1) * vary(0.4), h.lift ?? 0.8, size * vary(0.15),
             !inBud && rng() > (h.closed ?? 0.12), h)
         }
@@ -390,7 +393,7 @@ export function drawPlan(p, s, plan, batch, rng) {
     for (const [k, l] of (plan.leaves ?? []).entries()) {
       const w = l.whorl ?? 1
       for (let j = 0; j < l.n; j++) {
-        const t = l.at ?? l.from + (l.to - l.from) * (j / max(1, l.n - 1))
+        const t = l.at ?? l.from + (l.to - l.from) * (j / max(1, l.n - 1)) * (l.jitter ? 1 - l.jitter * rng() : 1)
         const size = 1 - (l.taper ?? 0.45) * ((t - (l.from ?? t)) / max(0.01, 1 - (l.from ?? 0)))
         for (let m = 0; m < w; m++)
           leaf(stem(t * climb), a + (l.ranked ? (j % 2 ? 1 : -1) * l.ranked : k + j * (w === 2 ? PI / 2 : turn)) + (l.twist ?? 0) * j + (m * 2 * PI) / w + 0.2 * rng(), l.leaf, size)

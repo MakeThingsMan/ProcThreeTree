@@ -164,7 +164,7 @@ export function drawMeadow(batch, p, s, rng) {
     const reach = spread * (0.04 + outer ** 1.7 * (0.37 + 0.42 * rng())) * (low ? 0.45 + 0.55 * rng() : 1)
     const direction = radial(a + 0.63 * (rng() - 0.5))
     direction.x += push / Math.max(0.21, reach)
-    const rise = s.rise * (tussock.rise ?? 1) * (0.72 + 0.34 * rng()) * (1 - age * (stiff && !low ? 0.69 : 0.96))
+    const rise = s.rise * (tussock.rise ?? 1) * (0.72 + 0.34 * rng()) * (1 - age * (low ? 0.96 : (tussock.upright ?? (stiff ? 0.69 : 0.96))))
     const arch =
       s.arch * (tussock.arch ?? 1) * outer * (0.54 + 0.74 * rng()) * (p.arching ? 1.6 : 1) * (low ? 0.35 + 0.5 * rng() : 1)
     const dry = age > (lush ? 0.92 : 0.68) + rng() * 0.32
@@ -335,32 +335,48 @@ function drawShoots({ blade, tube }, o, { p, s, leaf, straw, phase, variation, l
   const runners = o.runner ? 7 : 0
   const margin = o.margin ? new Color(o.margin).multiplyScalar(1.25) : null
   const cane = leaf.clone().lerp(straw, 0.28)
-  const along = (k, t) =>
-    radial(phase + (k * 2 * Math.PI) / runners + 0.3 * Math.sin(k * 5 + 3 * t), t * spread * o.runner * (0.7 + 0.3 * Math.sin(k * 7.3)))
+  // Each runner sets out from its own point and wanders, instead of forming a wheel.
+  const along = (k, t) => {
+    const a = phase + ((k + 0.32 * Math.sin(k * 5.1)) * 2 * Math.PI) / runners
+    const drift = 0.2 * Math.sin(2.6 * t + k * 2.1) + 0.05 * Math.sin(9 * t + k * 3.7)
+    return radial(a + 1.3, 0.16 * spread * (0.4 + 0.6 * Math.sin(k * 3.3) ** 2))
+      .add(radial(a, (0.1 + 0.9 * t) * spread * o.runner * (0.76 + 0.24 * Math.sin(k * 7.3))))
+      .add(radial(a + Math.PI / 2, drift * spread * t))
+  }
   for (let k = 0; k < runners; k++)
-    for (let j = 0; j < 7; j++) {
+    for (let j = 0; j < 9; j++) {
       const width = Math.max(line, o.ropes ?? o.stem * 0.9)
-      const lift = (point) => offset(point, up, width * 0.8)
-      tube(lift(along(k, j / 7)), lift(along(k, (j + 1) / 7)), width, width * 0.86, tint(cane, 0.8 + 0.2 * (j % 2)), 4)
+      // Lie on the ground and dip under it here and there.
+      const lift = (point, t) => offset(point, up, width * (0.35 + 0.6 * Math.sin(8 * t + k * 2)))
+      tube(lift(along(k, j / 9), j / 9), lift(along(k, (j + 1) / 9), (j + 1) / 9), width * (1 - 0.05 * j), width * (0.95 - 0.05 * j), tint(cane, 0.9), 4)
     }
   const tops = []
   for (let i = 0; i < shoots; i++) {
     const row = Math.floor(i / Math.max(1, runners)) / Math.ceil(shoots / Math.max(1, runners))
+    // Several shoots share a joint where a runner carries tufts.
+    const node = o.tuft ? Math.floor(i / o.tuft) : i
+    const place = o.tuft ? 0.12 + 0.88 * ((node * 0.618 + 0.13 * Math.sin(node * 4.3) ** 2) % 1) : 0.08 + 0.92 * (1 - row) * (0.8 + 0.2 * rng())
     const foot = runners
-      ? along(i % runners, 0.08 + 0.92 * (1 - row) * (0.94 + 0.06 * rng()))
+      ? along(node % runners, place).add(o.tuft ? radial(i * turn, 0.035 * spread * rng()) : radial(0, 0))
       : radial(phase + i * turn, spread * (o.root ?? 0.3) * Math.sqrt((i + 0.4) / shoots) * (0.7 + 0.3 * rng()))
     const heading = phase + i * turn + (runners ? 2.4 * rng() : 0.7 * (rng() - 0.5))
     const out = radial(heading)
     const length = o.tall[0] + (o.tall[1] - o.tall[0]) * rng()
     const tilt = o.tilt * (0.35 + 0.95 * rng())
     // Stems lean out at the base and turn up towards the light.
+    // A shoot leaves its runner along the ground and bends smoothly upright.
+    const bend = (t) => (runners && !o.tuft ? 1 - Math.exp(-7 * t) : 0)
+    const run = runners ? along(node % runners, place + 0.02).sub(along(node % runners, place)).normalize() : out
     const at = (t) =>
       foot.clone()
+        .addScaledVector(run, 0.13 * length * bend(t))
+        .addScaledVector(up, -0.11 * length * bend(t))
         .addScaledVector(out, length * Math.sin(tilt) * t * (1.3 - 0.45 * t))
         .addScaledVector(up, length * t * (Math.cos(tilt) + (1 - Math.cos(tilt)) * 0.6 * t))
     const girth = Math.max(line, o.stem)
     const shade = tint(cane, variation())
-    for (let j = 0; j < 4; j++) tube(at(j / 4), at((j + 1) / 4), girth * (1 - 0.13 * j), girth * (0.87 - 0.13 * j), shade, 5)
+    const joints = runners && !o.tuft ? [0, 0.08, 0.18, 0.34, 0.6, 1] : [0, 0.25, 0.5, 0.75, 1]
+    for (let j = 1; j < joints.length; j++) tube(at(joints[j - 1]), at(joints[j]), girth * (1 - 0.52 * joints[j - 1]), girth * (1 - 0.52 * joints[j]), shade, runners ? 4 : 5)
     const plane = heading + (rng() - 0.5) * 2.2 + Math.PI / 2
     for (let j = 0; j < o.leaves; j++) {
       const t = o.from + ((1 - o.from) * (j + (o.fan ? 1 : 0.5 + 0.4 * rng()))) / o.leaves
