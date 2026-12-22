@@ -300,7 +300,7 @@ const forms = {
   },
   // Flat-topped heads of small pomes above a forked stalk.
   corymb: (b, s) => {
-    const n = round(s.group * (0.7 + 0.5 * s.rng()))
+    const n = round(s.group * (s.fine ? 1 : 0.66) * (0.7 + 0.5 * s.rng()))
     const reach = s.size * sqrt(n) * 1.05
     s.hang(reach * 0.75, s.size * 0.09)
     for (let i = 0; i < n; i++) {
@@ -331,7 +331,7 @@ const forms = {
     }
   },
   string: (b, s) => {
-    const n = round(s.group * (0.7 + 0.5 * s.rng()))
+    const n = round(s.group * (s.fine ? 1 : 0.66) * (0.7 + 0.5 * s.rng()))
     const drop = s.size * n * 0.62
     s.hang(drop, s.size * 0.08)
     for (let i = 0; i < n; i++) {
@@ -471,7 +471,7 @@ export function growFruit(batch, p, { tips, limbs, wood }) {
       ...spec,
       size,
       a, b: c, wood: wood0, nut, dark: a.clone().multiplyScalar(0.92),
-      rng, phase, out, root: base, tip: base,
+      fine, rng, phase, out, root: base, tip: base,
       axis: new Vector3(0.12 * cos(phase), -1, 0.12 * sin(phase)).normalize(),
       level: (x) => new Vector3(cos(x), 0, sin(x)),
       fan(i, n, spread) {
