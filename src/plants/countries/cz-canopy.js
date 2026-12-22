@@ -55,7 +55,7 @@ export const plants = [
     canopy('Broadleaf',[4.65,.055,.05,.527,.58,17,7,.436,.56,.535],
       ['lance',.274,1.477,'#406937','#a3bf63'],
       ['mottled','#756a49',1.038,.81,.14],
-      {...crown(.689,[.863,1,.967,.691,.345],.253,.762),lowerDrop:.456,stems:7},
+      {...crown(.689,[.863,1,.967,.691,.345],.253,.762),lowerDrop:.456,stems:7,dome:.8},
       {...simple(.133,'oblong',14,32,.065),petiole:.098,acuminate:.289},
       {arrangement:'alternate',margin:'serrate',toothDepth:.072,leafTwist:.21,leafFold:.124,
         youngBark:'#827039',twigSmooth:.63,grooveDepth:.53,leafSpacing:.885,autumnColour:'#d4b443'})),

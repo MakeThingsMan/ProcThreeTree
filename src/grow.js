@@ -1009,12 +1009,15 @@ function growBase(recipe) {
     rootInfo.indexCount = wood.triangles * 3
   }
   const leaders = [trunk]
+  const stemAngles = []
   if (!cut && !drawnTrunk && crownForm?.stems && p.habit !== 'pollarded') {
     // Shrubs and thickets rise from the collar as several slender stems.
     // Lean the outer ones over the ground so the crown is full to its skirt.
     const turn = r() * PI
     for (let k = 1; k < crownForm.stems; k++) {
-      const step = radial(turn + (k * 2 * PI) / (crownForm.stems - 1) + 0.3 * r())
+      const heading = turn + (k * 2 * PI) / (crownForm.stems - 1) + 0.3 * r()
+      const step = radial(heading)
+      stemAngles[k] = heading
       step.multiplyScalar(h * p.spread * (0.4 + 0.24 * rng()))
       step.y = h * stemHeight * (0.68 + 0.27 * rng())
       step.x += h * p.lean
@@ -1921,7 +1924,7 @@ function growBase(recipe) {
     form &&
     scaffold(p, form, trunk, { at, limb, radial, r, gumRadius, crownRand: random(p.seed + 31543) })
   // Round off the outline of broadleaf crowns and rein in stray leaders.
-  const dome = !palm && !bush && !swept && !coast ? seaGrape || ghaf ? 0.85 : crownDome(crownForm, p) : 0
+  const dome = !palm && !bush && !swept && !coast ? seaGrape || ghaf ? (ghaf ? 0.85 : 0.5) : crownDome(crownForm, p) : 0
   const shell = dome ? crownShell(p, trunk, crownForm) : null
   const offset = r() * PI
   for (let i = 0; !drawnTrunk && i < p.branches; i++) {
@@ -2200,7 +2203,16 @@ function growBase(recipe) {
     // Keep lateral branches between whorls instead of stacking all
     // attachments at the same height and leaving bare rings of trunk.
     const level = nativeBoughs ? u + (tier - u) * (tiers ? 0.2 : 0.26) : tier
-    const t = grandidier
+    // Each stem of a shrub ends in a bough of its own, so none finishes as a
+    // bare spike. Outer stems clothe the side they lean to; the first fills the top.
+    const stem = stemAngles.length ? i % leaders.length : -1
+    const order = Math.floor(i / leaders.length)
+    const last = stem >= 0 && i + leaders.length >= p.branches
+    if (stem > 0) a = stemAngles[stem] + (order % 2 ? -1 : 1) * (last ? 0.25 : 0.7) + 0.35 * r()
+    const spread = (stem * 0.618034 + order * 0.38) % 1
+    const t = last ? 0.985 : stem >= 0
+      ? max(p.start, 0.1) + (0.8 - max(p.start, 0.1)) * (order + spread) / Math.max(1, Math.floor((p.branches - 1) / leaders.length))
+      : grandidier
         ? 0.74 + 0.21 * p.start + u * (0.25 - 0.21 * p.start)
         : crownForm?.bole
           ? p.start + (0.986 - p.start) * (0.33 + 0.67 * level)
@@ -2336,7 +2348,8 @@ function growBase(recipe) {
       d.multiplyScalar(expansion * (1 + bias))
       d.x += reach * p.exposure * 0.2
     }
-    if (shell && !fork) d.lerp(shell.limb(a, u, reach / (h * p.spread * profile)).sub(base), dome)
+    if (shell && !fork) d.lerp(shell.limb(a, last ? (stem ? 0.5 + 0.34 * spread : 0.86) : stem >= 0 ? 0.62 * spread : u, reach / (h * p.spread * profile)).sub(base), dome)
+    if (shell && !fork) d.copy(shell.trim(d.add(base))).sub(base)
     const radius = fork
       ? p.radius * Math.sqrt(expansion) * fork.radius
       : p.radius *
@@ -2445,6 +2458,7 @@ function growBase(recipe) {
       forkDir.y = extension * (spruce ? 0.1 + r() * 0.18 : 0.47 + p.lift * 0.55 + r() * 0.52)
       if (crownForm) forkDir.y *= crownForm.forkLift
       if (broadleaf) forkDir.y *= broadleaf.fork + (1 - broadleaf.fork) * u * v
+      if (last && !stem) forkDir.y *= 0.5
       if (dome) forkDir.y *= crownForm?.flat ? 0.4 : 1 - 0.55 * dome * (1 - u)
       if (silverBirch) forkDir.y *= 0.89 - 0.81 * v * p.droop
       if (aspen || birch) forkDir.y *= 0.69
@@ -2478,7 +2492,7 @@ function growBase(recipe) {
       else if (fork)
         forkDir.y = extension * (0.68 + 0.63 * p.lift + 0.65 * r() - fork.edge * (0.47 + 0.41 * v))
       if (swept) forkDir.x += extension * 0.64
-      if (shell && !fork) forkDir.copy(shell.trim(anchor.clone().add(forkDir))).sub(anchor)
+      if (shell && !fork) forkDir.copy(shell.trim(anchor.clone().add(forkDir), 0.95)).sub(anchor)
       // Limit the collar without drawing an extra random number per fork.
       const forkWant = radius * (0.46 - 0.26 * v)
       const forkRad = fork?.gum
@@ -2606,6 +2620,7 @@ function growBase(recipe) {
           step.x *= 0.48
           step.z *= 0.48
         }
+        if (shell && !fork && !willow) step.add(origin).copy(shell.trim(step)).sub(origin)
         // A branching shoot carries foliage right to its end.
         // Leave a woody tip instead of tapering this support to a point.
         const shootWant = max(conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale, radius * 0.061)

@@ -61,3 +61,19 @@ test('small leaves share the atlas with a leafy twig of the same blades', () => 
     assert.equal(foliageProfile(rules({ species: 'English Oak', leafSource: species })).twigs, undefined)
   }
 })
+
+test('every stem of a shrub carries a bough at its tip', () => {
+  for (const species of ['Candle Thorn', 'Natal Plum', 'Kermes Oak', 'Swamp Paperbark']) {
+    const { rigLinks, lodGrids } = grow(rules({ species, detail: 'balanced' })).wood
+    // Stems leave the collar of the first grid and are the only limbs that do.
+    const stems = new Map([[0, 0]])
+    for (let i = 3; i < lodGrids.length; i += 3) {
+      if (lodGrids[i + 2] !== 1) continue
+      const [parent, t] = [rigLinks[i], rigLinks[i + 1]]
+      if (parent === 0 && t < 0.01) stems.set(i / 3, 0)
+      else if (stems.has(parent)) stems.set(parent, Math.max(t, stems.get(parent)))
+    }
+    assert.equal(stems.size, woodlandCrowns[species].stems, species)
+    for (const t of stems.values()) assert.ok(t > 0.97, `${species} ${t}`)
+  }
+})

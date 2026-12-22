@@ -84,17 +84,13 @@ export const australianCrowns = {
   'Broad-leaved Paperbark': form(3, 0.82, 0.32, 0.13, 0.48, { fill: true }),
   'Illawarra Flame Tree': dense,
   Mulga: form(4, 0.7, 0.41, 0.15, 0.54, { fill: true }),
-  'Desert Oak': woodland,
   'Australian Boab': form(4, 0.61, 0.48, 0.1, 0.94),
   'Old Man Banksia': form(4, 0.72, 0.47, 0.21, 1.14, { fill: true }),
   'Lilly Pilly': dense,
   'Silver Wattle': dense,
   'Coastal Tea Tree': form(4, 0.64, 0.51, 0.18, 1.4, { basal: true, fill: true }),
-  'Swamp Paperbark': thicket,
   'Narrow-leaved Paperbark': thicket,
   'Silky Oak': forest,
-  'Queensland Kauri': tall,
-  Sheoak: woodland,
   'Firewood Banksia': dense,
   Blackwood: dense,
 }
@@ -417,7 +413,7 @@ export const australianDefaults = {
     lean: 0.155,
     start: 0.096,
   },
-  'Swamp Paperbark': { density: 1.5, leafSize: 0.082, branches: 21, droop: 0.4, surfaceRoots: 0.19 },
+  'Swamp Paperbark': { density: 1.5, leafSize: 0.1, branches: 21, droop: 0.4, surfaceRoots: 0.19 },
   'Narrow-leaved Paperbark': { leafSize: 0.092, density: 1.5, droop: 0.36, spread: 0.35, branches: 22 },
 }
 

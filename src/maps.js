@@ -598,6 +598,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           const lateralTip = 0.195 * exp(-abs(abs(a) - 1.1) * 4.3)
           rim = 0.69 + 0.13 * cos(a) + 0.25 * exp(-x * 7) + lateralTip + margin
         }
+        // A balsa blade is a broad heart whose shoulders end in two shallow corners.
+        if (profile.angled) rim += 0.085 * exp(-abs(abs(a) - 0.95) * 7)
         const sinus = 0.035 + 0.203 * exp(-x * 6)
         alpha = stem || (f > sinus && f < 1 && rad < rim) ? 1 : 0
         vein = rib + 0.68 * exp(-abs(sin(5 * a)) * rad * 30) + 0.2 * exp(-network * 9)
