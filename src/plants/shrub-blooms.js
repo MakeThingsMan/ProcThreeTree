@@ -189,7 +189,12 @@ const painters = {
   // Part of a dense head. Ragged outer florets hide the edge of the card.
   patch(art, s, colour, green, rng) {
     const n = s.n ?? 14, r = (s.floret ?? 1) * 0.92 / sqrt(n) * 1.15
-    disc(art, 0, 0, 0.6, lit(s.gap ? rgb(s.gap) : colour, s.gap ? 0.8 : 0.62), 0.1, 1, 0)
+    // Loose heads show their pedicels, with the plant visible between florets.
+    if (s.loose) for (let i = 0; i < n; i++) {
+      const a = i * turn, d = (0.98 - r) * sqrt((i + 0.3) / n)
+      line(art, 0, 0, cos(a) * d, sin(a) * d, 0.022, green, green, 0.8)
+    }
+    else disc(art, 0, 0, 0.6, lit(s.gap ? rgb(s.gap) : colour, s.gap ? 0.8 : 0.62), 0.1, 1, 0)
     const order = Array.from({ length: n }, (_, i) => n - 1 - i)
     for (const i of order) {
       const a = i * turn, d = (0.98 - r) * sqrt((i + 0.3) / n)
@@ -221,7 +226,14 @@ const painters = {
     const stem = s.stem ? rgb(s.stem) : green
     line(art, 0, -1, 0, 0.86, s.axis ?? 0.022, stem, stem, 0.4)
     const outline = (t) => s.taper === 'cone' ? 0.32 + 0.68 * sqrt(clamp((1 - t) * 1.12)) * min(1, 0.72 + 3 * t)
+      : s.taper === 'blunt' ? sqrt(max(0.12, 1 - max(0, (t - 0.84) / 0.16, (0.08 - t) / 0.12) ** 2))
       : s.taper === 'round' ? sqrt(max(0.1, 1 - (2 * t - 1) ** 2)) : min(1, (1 - t) * 3.2 + 0.32)
+    if (s.taper === 'blunt') art.draw(0, 0, 1.1, 0, (u, v, ink) => {
+      const w = R * 0.86 * outline((v + 1) / 2)
+      for (let c = 0; c < 3; c++) ink.c[c] = colour[c] * (0.78 - 0.2 * (u / w) ** 2)
+      ink.h = 0.1
+      return min(w - abs(u), 0.94 - abs(v))
+    }, 0)
     const all = Array.from({ length: n }, (_, i) => {
       const t = (i + 0.5) / n, phi = i * turn + 0.3 * rng()
       return { t, x: sin(phi), z: cos(phi), k: rng() }
@@ -231,11 +243,19 @@ const painters = {
       if (s.gapEvery && (t * s.gapEvery) % 1 > 0.62) continue
       const y = -1 + 2 * (foot + (0.97 - foot) * t), young = 1 - (s.young ?? 0.45) * t * t
       const size = r * young, edge = max(0, R * outline(t) - size * (s.kind === 'hair' ? 0 : 0.8))
-      const X = x * edge, tone = 0.78 + 0.18 * (z + 1) / 2 + 0.1 * k
+      const X = x * edge, tone = (s.shade ?? 0.78) + 0.18 * (z + 1) / 2 + 0.1 * k
       const tint = s.top ? mix(colour, rgb(s.top), clamp((t - 0.55) * 3)) : colour
       if (s.kind === 'hair') {
         // Styles stand square to the axis, with a hooked or pollen tip.
         const long = R * outline(t) * (0.8 + 0.2 * k)
+        if (s.taper === 'blunt') {
+          // Rows of looped styles hide the axis; only the flanks show a fringe.
+          const Y = y + 0.05 * (k - 0.5)
+          if (abs(x) < 0.8) {
+            line(art, x * long * 0.86, Y - 0.012, x * long * 0.95, Y + 0.022, s.hair * 2.4, lit(tint, 0.62 * tone), lit(tint, tone * 1.12), 0.8, 0.01)
+          } else line(art, x * long * 0.62, Y, x * long * (0.84 + 0.18 * k), Y + s.hook, s.hair * 1.5, lit(tint, 0.8 * tone), lit(tint, tone * 1.08), 0.7)
+          continue
+        }
         if (z > 0.75) {
           disc(art, x * long, y, (s.hair ?? 0.011) * 1.5, lit(tint, tone * 1.1), 0.4, 1, 0.012)
           continue
@@ -292,7 +312,8 @@ const painters = {
   // One pendent or upright tubular flower with exserted stamens.
   tube(art, s, colour, green, rng) {
     const R = art.aspect, neck = s.neck ?? 0.42, mouth = s.mouth ? rgb(s.mouth) : colour
-    line(art, 0, -1, 0, -0.62, 0.03, green, green, 1)
+    const stem = s.stem ? rgb(s.stem) : green
+    line(art, 0, -1, 0, -0.62, 0.03, stem, stem, 1)
     if (s.stamens) for (let i = 0; i < s.stamens; i++) {
       const x = ((i + 0.5) / s.stamens - 0.5) * R * 0.5
       line(art, x * 0.3, 0.3, x, 0.95, 0.018, rgb(s.thread ?? '#f4e6b0'), rgb(s.thread ?? '#f4e6b0'), 0.8)
@@ -415,7 +436,7 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear }) {
     for (let k = 0; k < planes; k++) {
       const a = spin + (k * PI) / planes
       const side = u.clone().multiplyScalar(cos(a)).addScaledVector(v, sin(a))
-      card(base, dir, side, length, half, id, tint, normal, 0, 0.45)
+      card(base, dir, side, length, half, id, tint, normal, 0, s.round ?? 0.45)
     }
   }
   const lift = (s.lift ?? 0) * size + (s.along || s.hang ? 0 : clear)
@@ -429,7 +450,7 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear }) {
         const axis = out.clone().addScaledVector(up, s.rise ?? 0.35)
         if (n > 1) axis.addScaledVector(radial(i * turn + rnd()), 0.75).addScaledVector(up, i ? 0 : 0.4)
         axis.normalize()
-        const centre = node.clone().addScaledVector(axis, lift + size * (n > 1 ? 0.55 : 0.12))
+        const centre = node.clone().addScaledVector(axis, lift + size * (n > 1 ? s.gather ?? 0.55 : 0.12))
         if (lift || n > 1) stalk(node, centre)
         facing(axis, centre, size, tone * (0.95 + 0.1 * rnd()), tile, (s.cup ?? 0.16) * 0.55, rnd() * 6)
         if (s.column) crossed(centre.clone().addScaledVector(axis, -size * 0.08), axis, size * s.column, 0.16, 3, tone, 2)
@@ -453,17 +474,36 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear }) {
     case 'axis': {
       const n = s.n1 ?? 1
       for (let i = 0; i < n; i++) {
-        const spread = n > 1 ? radial(i * turn + rnd()) : new Vector3()
+        const spread = n > 1 && !(s.leader && !i) ? radial(i * turn + rnd()) : new Vector3()
         const dir = (s.hang ? up.clone().multiplyScalar(-s.hang) : up.clone().multiplyScalar(s.rise ?? 1))
           .addScaledVector(out, s.lean ?? 0.35)
           .addScaledVector(spread, n > 1 ? (s.fan ?? 0.6) : 0)
           .normalize()
-        const base = s.form === 'tube' ? node.clone().addScaledVector(dir, lift) : node
-        const length = size * (n > 1 ? 1 - 0.3 * (i / n) : 1)
+        const base = s.form === 'tube' ? node.clone().addScaledVector(dir, lift) : node.clone()
+        const length = size * (n > 1 ? 1 - (s.vary ?? 0.3) * (i / n) : 1)
+        // Nodding bells hang side by side, each from its own arched pedicel.
+        if (s.pedicel) {
+          base.addScaledVector(spread, size * s.pedicel).addScaledVector(up, size * (0.45 + 0.3 * rnd()))
+          stalk(node, base, 0.05)
+        }
         crossed(base, dir, length, w, tile, tone * (0.94 + 0.1 * rnd()), s.planes ?? 2, rnd() * 3)
         // A tube aimed at the viewer still shows its open mouth.
         if (s.second) facing(dir, base.clone().addScaledVector(dir, length * 0.9), length * 2.3 * w, tone, 3, 0.05, i)
       }
+      return
+    }
+    case 'column': {
+      // A round spike: overlapping panels stand about the axis, under a cap.
+      const n = s.panels ?? 6, axis = up.clone().addScaledVector(out, s.lean ?? 0.12).normalize(), [u, v] = across(axis)
+      const R = size * w * 0.92
+      for (let i = 0; i < n; i++) {
+        const a = (i * 2 * PI) / n
+        const ring = u.clone().multiplyScalar(cos(a)).addScaledVector(v, sin(a))
+        const side = new Vector3().crossVectors(axis, ring)
+        const normal = ring.clone().addScaledVector(up, 0.35).normalize()
+        card(node.clone().addScaledVector(ring, R * 0.7), axis, side, size, w * 0.78, tile, tone, normal, 0, 0.4)
+      }
+      facing(axis, node.clone().addScaledVector(axis, size * 0.97), R * 2.15, tone, 3, -0.2)
       return
     }
     case 'whorls': {
@@ -547,10 +587,10 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear }) {
         const k = size * s.dome
         for (let i = 0; i < 6; i++) {
           const ring = u.clone().multiplyScalar(cos(i * PI / 3)).addScaledVector(v, sin(i * PI / 3))
-          const normal = ring.clone().addScaledVector(axis, 0.95).normalize()
+          const normal = ring.clone().addScaledVector(axis, 1.35).normalize()
           const dir = axis.clone().addScaledVector(normal, -axis.dot(normal)).normalize()
           const side = new Vector3().crossVectors(normal, dir)
-          card(base.clone().addScaledVector(ring, k * 0.62).addScaledVector(axis, k * 0.16), dir, side, k * 1.02, 0.42, 3, tone, normal.addScaledVector(up, 0.4).normalize(), -0.14, 0.5)
+          card(base.clone().addScaledVector(ring, k * 0.6).addScaledVector(axis, k * 0.52), dir, side, k * 0.8, 0.52, 3, tone, normal.addScaledVector(up, 0.4).normalize(), -0.24, 0.5)
         }
       }
       return
@@ -567,7 +607,7 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear }) {
 }
 
 // Decide per shoot, using the foliage stream alone. Flowers never move wood.
-export function shrubBloom(p, profile, organs, { shoot, m, at, card, rnd }) {
+export function shrubBloom(p, profile, organs, { shoot, m, at, card, rnd, placed }) {
   if (!p.density || organs.none) return
   const tip = shoot.at(-1)
   const h = p.height, unit = (h / profile.height) * (p.leafSize / profile.leafSize) / (p.species === 'Bigleaf Hydrangea' ? 1.85 : p.species === 'King Protea' ? 1.42 : 1)
@@ -588,7 +628,14 @@ export function shrubBloom(p, profile, organs, { shoot, m, at, card, rnd }) {
       (p.variant === 'sparse' ? 0.46 : 1) * (organs.both ? 0.6 : 1)
     for (let k = 0; k < sites; k++) {
       if (rnd() >= chance) continue
-      const node = s.along ? at(shoot, 0.12 + (0.86 * (k + 0.7 * rnd())) / sites) : at(shoot, 1)
+      const node = s.along ? at(shoot, 0.12 + (0.86 * (k + 0.7 * rnd())) / sites) : at(shoot, s.seat ?? 1)
+      // Fruit on a drooping shoot would otherwise lie on the ground.
+      if (s.clear && node.y < s.clear * h) continue
+      // Large heads on one cane keep their distance instead of stacking up.
+      if (s.apart) {
+        if (placed.some((other) => other.distanceTo(node) < s.apart * s.cm * 0.0122 * unit)) continue
+        placed.push(node)
+      }
       const out = new Vector3(tip.x, 0.55 * max(0, tip.y - 0.35 * h), tip.z)
       if (out.lengthSq() < 1e-8) out.set(0.3, 0, 1)
       out.normalize()

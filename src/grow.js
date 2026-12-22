@@ -1426,8 +1426,10 @@ function growBase(recipe) {
     if (!reproductive || p.organ !== 'native' || p.season?.woodyId || (cards && tile > 2)) return
     attachBlade(base)
     placements.add(base, dir, side, size * w * 2, size, 'organ')
-    // Neutralise the yellow cast of warm light on pale petals.
-    color.setRGB(tint, tint * 1.06, tint * 1.21)
+    // Slightly offset the yellow cast of warm light on pale petals.
+    tint *= 0.76
+    color.setRGB(tint, tint * 1.02, tint * 1.07)
+    const front = smoothNormal.crossVectors(side, dir).dot(normal) > 0
     const b = foliage.count
     for (let row = 0; row < bladeRows; row++)
       for (let col = 0; col <= bladeCols; col++) {
@@ -1442,7 +1444,10 @@ function growBase(recipe) {
     for (let r = 0; r < bladeRows - 1; r++)
       for (let col = 0; col < bladeCols; col++) {
         const i = b + r * (bladeCols + 1) + col
-        foliage.quad(i, i + 1, i + bladeCols + 2, i + bladeCols + 1)
+        // The front must face the way the normal points, or the renderer
+        // turns the normal round and lights the flower from behind.
+        if (front) foliage.quad(i, i + 1, i + bladeCols + 2, i + bladeCols + 1)
+        else foliage.quad(i + 1, i, i + bladeCols + 1, i + bladeCols + 2)
       }
     leaves++
   }

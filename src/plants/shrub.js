@@ -53,7 +53,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   const fruit = p.farmFruit ?? (profile.berries ? profile : null)
   const organs = shrubOrgans(p, profile)
   const build = shrubHabits[p.species] ?? {}
-  const flowering = { at, card: bloomCard, rnd: leafRand }
+  const flowering = { at, card: bloomCard, rnd: leafRand, placed: [] }
   const overlap = p.farmFruit && p.season.flowerOpen
   const pendant = kind === 'pendant'
   const u = (i + 0.45) / p.branches
@@ -153,7 +153,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   // Dark leaf colours keep some shape in shade; pale ones need no help.
   const hex = parseInt(p.leaf.slice(1), 16)
   const luma = (0.3 * (hex >> 16) + 0.59 * ((hex >> 8) & 255) + 0.11 * (hex & 255)) / 255
-  const lively = Math.min(1.45, Math.max(1, 0.37 / Math.max(luma, 0.05)) ** 0.85)
+  const lively = Math.min(1.45, Math.max(1, 0.37 / Math.max(luma, 0.05)) ** 0.85) * (build.light ?? 1)
   // Low side shoots clothe the foot of the canes, which otherwise stand bare.
   const skirt = low || profile.caudex || build.leggy || ber || pilu || kerda || gugal || aak || kind === 'catkin' ? [] : arch ? [0.04, 0.09, 0.15, 0.22] : [0.07, 0.16]
   for (const [k, t] of skirt.entries()) {
