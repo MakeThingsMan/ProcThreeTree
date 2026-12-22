@@ -202,8 +202,8 @@ function bindCrown(tree, paths, wood, crown) {
   for (const mount of src.userData.epiphytes ?? [])
     write(crown, mount.first, mount.end, influences(paths[mount.branch], mount.t))
   const clusters = src.userData.seasonalClusters?.mounts ?? []
-  for (const [i, { start, branch }] of clusters.entries())
-    write(crown, start, clusters[i + 1]?.start ?? vertices, influences(paths[branch], 1))
+  for (const [i, { start, branch, t = 1 }] of clusters.entries())
+    write(crown, start, clusters[i + 1]?.start ?? vertices, influences(paths[branch], t))
 }
 
 // A card has only two rows. Add a cross-section at each stem interval so

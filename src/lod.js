@@ -255,7 +255,8 @@ function grids(tree, factor, emit, emitLeaf) {
   if (clusters) {
     const { mounts, grids } = clusters
     for (const [i, site] of mounts.entries()) {
-      if (keepBranch(site.branch))
+      // Large fruit outlives the thin shoot that carried it.
+      if (site.keep || keepBranch(site.branch))
         patchesAt(site.start, site.gridStart, mounts[i + 1]?.gridStart ?? grids.length, null, false, grids)
     }
   }

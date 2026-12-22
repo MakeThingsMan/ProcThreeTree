@@ -176,7 +176,7 @@ const presetDetails = {
   },
   'Canyon Live Oak': { leafSize: 0.066, density: 1.8 },
   'Siberian Elm': { margin: 'serrate', toothDepth: 0.042 },
-  Durian: { leafRoughness: 0.31 },
+  Durian: { leafRoughness: 0.31, underside: '#b98d4e', undersideMix: 0.36, leaf: '#456f33' },
   'Java Plum': { venation: 'marginal', leafRoughness: 0.31 },
   'Malay Apple': { venation: 'marginal', irregularity: 0.2 },
   'Hungarian Oak': { grooveScale: 0.89, grooveDepth: 1.24 },
@@ -358,7 +358,7 @@ for (const [index, row] of arboretum.entries()) {
       ? '#90ba9f'
       : '#c3d4ba'
     : features.includes('bronze')
-      ? '#c98457'
+      ? '#a99a52'
       : conifer
         ? '#8bb46a'
         : features.includes('evergreen')

@@ -98,12 +98,12 @@ export const evergreenPresets = {
   ),
   'Bismarck Palm': plant(
     skin('ringed', '#9d9183', 1.23, 0.85, 0.06),
-    colour('#607f81', '#b1c5bf', '#d2d9d4', 0.54),
+    colour('#7fb0c2', '#c9dedd', '#a4d2ee', 0.6),
     {
       radius: 0.394,
-      branches: 47,
-      leafSize: 0.346,
-      spread: 0.265,
+      branches: 27,
+      leafSize: 0.315,
+      spread: 0.37,
       twist: 0.16,
       droop: 0.16,
       leafRoughness: 0.62,

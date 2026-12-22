@@ -149,6 +149,7 @@ const local = {
   'Silver Maple': { underside: '#e3eedf', undersideMix: 0.81 },
   'White Poplar': { underside: '#e8f6e6', undersideMix: 0.72 },
   'Mediterranean Olive': { underside: '#cbd0b0', undersideMix: 0.59 },
+  'Southern Raffia Palm': { youngBark: '#cf6a35', twigSmooth: 1 },
   'English Holly': { margin: 'spiny', toothDepth: 0.16, leafRoughness: 0.29 },
   'Silver Birch': {
     branches: 26,

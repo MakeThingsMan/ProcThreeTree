@@ -1,5 +1,6 @@
 import { shadeGeometry } from './shader/bake.js'
 import { seasonalClusters } from './plants/seasonal-clusters.js'
+import { fruitRate, growFruit, treeFruit } from './plants/tree-fruit.js'
 import { surfaces } from './plants/surfaces.js'
 import { nativeLeaf } from './plants/native-leaves.js'
 import { growThorns, peelBark } from './peeling.js'
@@ -299,6 +300,7 @@ function growBase(recipe) {
     barkFocus
   const cropTips =
     p.organ === 'native' && p.season?.woodyId && (p.season.flowerOpen || p.season.seedFrac) ? [] : null
+  const fruiting = treeFruit(p) && { tips: [], limbs: [], wood }
   // Transport the radial frame along each limb, including through vertical bends.
   function limb(
     origin,
@@ -732,6 +734,10 @@ function growBase(recipe) {
     if (join) fitJunction(join, start, sides, points, tileHeight, joints)
     if (cropTips && level >= 1 && axisPoints.at(-1).y > p.height * .34)
       cropTips.push({ base: axisPoints.at(-1), branch: id })
+    if (fruiting && !landing && id < stubStart) {
+      if (level >= 2) fruiting.tips.push({ base: axisPoints.at(-1), branch: id })
+      else fruiting.limbs.push({ branch: id, start: start + extra * (sides + 1), sides, segments, path: points })
+    }
     return axisPoints
   }
   const bristle = p.species === 'Great Basin Bristlecone Pine',
@@ -2899,7 +2905,7 @@ function growBase(recipe) {
         if (
           fruit &&
           p.species !== 'Cannonball Tree' &&
-          leafRand() < p.density * (p.shape === 'citrus' ? 0.26 : 0.19)
+          leafRand() < p.density * (fruitRate[p.species] ?? (p.shape === 'citrus' ? 0.26 : 0.19))
         ) {
           const top = at(shoot, 0.63 + 0.3 * leafRand())
           const size = p.leafSize * scale * (1.04 + 0.14 * j())
@@ -3245,7 +3251,7 @@ function growBase(recipe) {
   if (forkFocus) trunkMesh.userData.forkFocus = forkFocus
   const attached = p.epiphytes ? attachPlants(p, trunkMesh, foliage, Batch, rootForks) : null
   // Detail replacement assumes a uniform triangle count per leaf. Append solids last.
-  const clusters = cropTips?.length && seasonalClusters(foliage, p, cropTips)
+  const clusters = cropTips?.length ? seasonalClusters(foliage, p, cropTips) : fruiting && growFruit(foliage, p, fruiting)
   const crown = foliage.geometry()
   if (cymes) {
     crown.userData.fruitClusters = cymes.length
