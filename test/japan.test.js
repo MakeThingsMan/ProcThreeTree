@@ -65,7 +65,7 @@ test('swapping bloom leaves keeps fruit and blossoms on their host species', () 
   }
 })
 
-test('Fuji Cherry bears smaller blossoms than blades and can be viewed out of bloom', () => {
+test('Fuji Cherry blooms on nearly bare shoots and can be viewed out of bloom', () => {
   const species = 'Fuji Cherry'
   const p = rules({ species })
   assert.ok(p.height >= 4 && p.height <= 8 && p.spread > 0.4)
@@ -74,14 +74,13 @@ test('Fuji Cherry bears smaller blossoms than blades and can be viewed out of bl
   assert.equal(hasFruit(p), false)
   const spring = slots(species)
   const bare = slots(species, { organ: 'none' })
-  assert.equal(bare.length, spring.length)
-  assert.ok(spring.some((s) => s.kind === 'leaf'))
-  assert.ok(spring.some((s) => s.kind === 'organ'))
-  for (const [i, s] of spring.entries()) {
-    assert.equal(bare[i].kind, 'leaf')
-    assert.deepEqual(bare[i].position, s.position)
-    if (s.kind === 'organ') assert.ok(s.size[1] < bare[i].size[1])
-  }
+  assert.ok(bare.every((s) => s.kind === 'leaf'))
+  const leaves = spring.filter((s) => s.kind === 'leaf')
+  assert.ok(leaves.length && leaves.length < bare.length * 0.2)
+  assert.ok(spring.length - leaves.length > 100)
+  // Flower clusters and held-back leaves never move the leaves that remain.
+  const sites = new Set(bare.map((s) => String([...s.position])))
+  for (const s of leaves) assert.ok(sites.has(String([...s.position])))
 })
 
 test('Fuji Cherry saplings use blade dimensions at every future blossom site', () => {

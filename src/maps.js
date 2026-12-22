@@ -22,6 +22,8 @@ import { paintConifer } from './conifer.js'
 import { autumnMix, parchment } from './autumn.js'
 import { paintBark } from './bark.js'
 import { random, rules } from './rules.js'
+import { treeFlower } from './tree-flowers.js'
+import { paintFlowers } from './tree-flower-geometry.js'
 const { abs, sin, cos, pow, floor, PI, exp } = Math
 const sat = (x) => Math.max(0, Math.min(1, x))
 const smooth = (x) => x * x * (3 - 2 * x)
@@ -60,6 +62,8 @@ export function generateMaps(input = {}, kind = 'bark') {
             : paintLeaves
   const buffers = { albedo, orm, height, n }
   paint(p, field, tint, buffers)
+  const blossom = !wood && treeFlower(p)
+  if (blossom) paintFlowers(p, blossom, buffers)
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
   const spec = !wood && nativeLeaf(p)
   if (spec) leafPanels(spec, buffers, tint, usesBranchCards(p) && !p.legacyBranchCards)
@@ -89,7 +93,7 @@ export function generateMaps(input = {}, kind = 'bark') {
     else {
       if (p.stemCount) applyImages(p, 'bark', material, [0])
       const organ = organShape(p)
-      const paired = floweringShape(organ) || fruitShape(organ) || organ === 'cone'
+      const paired = blossom || floweringShape(organ) || fruitShape(organ) || organ === 'cone'
       const blades = p.stemCount ? [1] : cards ? [0] : paired ? [0, 1] : isTreeMesh(p) ? [0, 1, 2] : [0, 1, 2, 3]
       applyImages(p, 'leaf', material, blades)
       if (cards) applyImages(p, 'card', material, tiles)

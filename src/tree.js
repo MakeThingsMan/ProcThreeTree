@@ -8,10 +8,11 @@ import { conditionMaterial } from './conditions.js'
 import { isRock } from './rocks/catalog.js'
 import { growthParameters } from './growth.js'
 import * as T from 'three'
-import { meshAtlas, usesBranchCards } from './plants/catalog.js'
+import { isTreeMesh, meshAtlas, usesBranchCards } from './plants/catalog.js'
 import { createSpeciesPicker } from './catalog.js'
 import { applyBarkShader } from './bark-shader.js'
 import { grow } from './grow.js'
+import { treeFlower } from './tree-flowers.js'
 import { rules } from './rules.js'
 import { generateMaps } from './maps.js'
 // Apply the key's shadow visibility before adding transmitted light.
@@ -26,6 +27,8 @@ const leafLight = T.ShaderChunk.lights_fragment_begin.replace(
 
 // The graph preview and the generated mesh share the same thin-leaf lighting.
 export function applyLeafLighting(shader, p) {
+  // Petals show their own colour from behind, not the leaf's underside.
+  const petals = treeFlower(p) ? ' && (vMapUv.y < .5' + (isTreeMesh(p) ? ' || vMapUv.x < .5' : '') + ')' : ''
   shader.uniforms.leafTransmission = {
     get value() {
       return p.transmission ?? (p.species === 'Bloodroot' && p.detail === 'closeup' ? 0 : 1)
@@ -48,7 +51,7 @@ export function applyLeafLighting(shader, p) {
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-   if(!gl_FrontFacing && undersideMix>0.) {
+   if(!gl_FrontFacing && undersideMix>0.${petals}) {
      float brightness=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
      diffuseColor.rgb=mix(diffuseColor.rgb,underColour*sqrt(max(0.,brightness)),undersideMix);
    }`,
@@ -216,7 +219,7 @@ export class ThreeJSTreeGen extends T.Group {
           applyLeafLighting(shader, p)
         }
       }
-      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel)
+      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel + (isLeaf && treeFlower(p) ? 'flower' + isTreeMesh(p) : ''))
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)
       mesh.name = kind

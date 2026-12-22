@@ -9,6 +9,8 @@ import { meshConifer, coniferShoot } from './conifer.js'
 import { surfaces } from './plants/surfaces.js'
 import { appendBlossoms } from './crown-blooms.js'
 import { treeBloom } from './tree-blooms.js'
+import { treeFlower } from './tree-flowers.js'
+import { drawFlower } from './tree-flower-geometry.js'
 import { floweringShape, fruitShape } from './plants/catalog.js'
 
 const { sin, cos, PI, abs } = Math
@@ -24,14 +26,16 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
   const form = organShape(p)
   const profile = foliageProfile(p)
   const gumSpray = gumSprayScale(p, profile)
-  const organRecipe = customOrgan(p)
+  const blossom = treeFlower(p)
+  const extra = !blossom && customOrgan(p)
+  const organRecipe = extra
     ? { ...p, shape: form, tips: p.organColour }
     : form === 'bloom' && profile.axillary
       ? { ...p, shape: profile.axillary }
       : p
   const fan = cols > 2,
-    fruit = !customOrgan(p) && fruitShape(form),
-    mixed = customOrgan(p) || fruit || floweringShape(form)
+    fruit = !blossom && !extra && fruitShape(form),
+    mixed = blossom || extra || fruit || floweringShape(form)
   const season = autumnMix(p)
   const point = (i) => new V().fromArray(crown.pos, i * 3)
   const root = cols / 2
@@ -108,7 +112,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     const center = offset(base, dir, len * (fan ? 0.48 : 0.52))
     // View a corolla through the open end. A side view reveals the length
     // of a firebush style, a wattle raceme or a fruit's supporting stem.
-    const lateral = fruit || organRecipe.shape === 'longstalk' || ['firebush', 'wattle', 'raceme', 'silk'].includes(p.shape)
+    const lateral = fruit || (blossom && (blossom.head ?? 'one') !== 'one') || organRecipe.shape === 'longstalk' || ['firebush', 'wattle', 'raceme', 'silk'].includes(p.shape)
     const direction = organ
       ? axis
           .clone()
@@ -144,7 +148,8 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     const item = shoot(i),
       start = detail.triangles * 3
     const { base, dir, len, green } = item
-    if (item.organ) treeBloom(brush, organRecipe, item)
+    if (item.organ && blossom) drawFlower(detail, blossom, p, item, true)
+    else if (item.organ) treeBloom(brush, organRecipe, item)
     else if (nativeLeaf(p)?.leaflets) compound(detail,brush,nativeLeaf(p),item)
     else if (nativeLeaf(p)) {
       const spec = nativeLeaf(p)
@@ -205,7 +210,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
   // their anchors so lower LODs and exports use the same seeded layout.
   // Keep excess designer organs on their existing cards instead of multiplying
   // an unbounded number of solid meshes at high density.
-  const remaining = organs.filter((i) => !selected.has(i)).slice(0, customOrgan(p) ? 256 : Infinity)
+  const remaining = organs.filter((i) => !selected.has(i)).slice(0, extra ? 256 : Infinity)
   for (const i of remaining) {
     selected.add(i)
     if (fruit) selected.add(i + 1)
@@ -244,7 +249,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     data.organCount = organs.length
     if (remaining.length) {
       const start = crown.count
-      appendBlossoms(crown, organRecipe, remaining, shoot, Batch)
+      appendBlossoms(crown, organRecipe, remaining, shoot, Batch, blossom)
       const size = (crown.count - start) / remaining.length
       remaining.forEach((card, i) => regions.push(start + size * i, card))
     }

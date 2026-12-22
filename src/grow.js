@@ -30,11 +30,13 @@ import {
 } from './plants/australian-trees.js'
 import { branchReach, woodlandCrowns } from './plants/woodlands.js'
 import { detailCanopy } from './canopy.js'
+import { flowerScale, treeFlower } from './tree-flowers.js'
+import { flowerSpan } from './tree-flower-geometry.js'
 import { seasonalRecipe } from './phenology.js'
 import { autumnLeaves } from './autumn.js'
 import { growFlowers } from './plants/flowers.js'
 import { growCards, emptyBark } from './plants/cards.js'
-import { cover, plantKind, shrubs, isCard, isPatchMesh, isTreeMesh, usesBranchCards } from './plants/catalog.js'
+import { cover, floweringShape, plantKind, shrubs, isCard, isPatchMesh, isTreeMesh, usesBranchCards } from './plants/catalog.js'
 import { cane } from './plants/woody-shoots.js'
 import { woodyLeaves } from './plants/woody.js'
 import { shrubStem } from './plants/shrub.js'
@@ -1149,12 +1151,14 @@ function growBase(recipe) {
       silk: 0.41,
     }[p.shape]
   const reproductive = p.development === undefined || p.development > 0.16
-  const extra = customOrgan(p)
-  const organ = organShape(p)
+  const blossoms = treeFlower(p)
+  const extra = !blossoms && customOrgan(p)
+  const organ = blossoms ? '' : organShape(p)
   const cardTiles = usesBranchCards(p) && branchCardTiles(p, organ)
   const cardRand = cards && random(p.seed + 31847)
   const fruit = !extra && (organ === 'apple' || organ === 'citrus')
   const plumes =
+    !blossoms &&
     p.organ === 'native' &&
     (p.shape === 'rhododendron' ||
       p.shape === 'wattle' ||
@@ -1163,7 +1167,8 @@ function growBase(recipe) {
       p.shape === 'brush')
   const mixedFlowers =
     extra ||
-    (p.organ === 'native' &&
+    (!blossoms &&
+      p.organ === 'native' &&
       ((bush && p.shape === 'bloom') || fruit || p.shape === 'redbud' || p.shape === 'raceme'))
   // Large fan leaves need curved ribs even in Balanced mode. Sample the
   // pleated tile as a radial grid with a short petiole at its centre.
@@ -1221,10 +1226,10 @@ function growBase(recipe) {
     }
     leaves++
   }
-  const bloom = p.organ === 'native' && p.shape === 'bloom'
+  const bloom = !blossoms && p.organ === 'native' && p.shape === 'bloom'
   const axillary = bloom && profile.axillary
-  const flowerShape = ['flame', 'magnolia', 'floss'].includes(p.shape)
-  const organAtlas = mixedFlowers || plumes || bloom || flowerShape || !!profile.axillary
+  const flowerShape = !blossoms && ['flame', 'magnolia', 'floss'].includes(p.shape)
+  const organAtlas = mixedFlowers || plumes || bloom || flowerShape || !!profile.axillary || (blossoms && floweringShape(p.shape))
   const turn = autumnLeaves(p, surfaceNoise.noise, organAtlas && !extra)
   const organRand = random(p.seed + 4127)
   const gumFlowers = reproductive && p.organDensity > 0 && gumBlossom(p)
@@ -1232,6 +1237,9 @@ function growBase(recipe) {
   const sprayScale = !cards && gumScale
   const sprayRand = sprayScale && random(p.seed + 93133)
   const sprayFraction = min(0.65, h / 45)
+  const flowerRand = blossoms && random(p.seed + 7717)
+  const bareRand = blossoms?.bare && reproductive && random(p.seed + 9973)
+  const [bloomRate, bloomSize] = blossoms ? flowerScale(p) : [0, 0]
   const cymes = p.species === 'Pagoda Dogwood' && p.season?.seedFrac ? [] : null
   function blade(
     base,
@@ -1246,7 +1254,12 @@ function growBase(recipe) {
   ) {
     if (p.farmFruit !== undefined && !blossom && !p.season.leafFrac) return
     if (p.season?.woodyId && (blossom || !p.season.leafFrac)) return
-    if (blossom && (!reproductive || p.organ !== 'native')) return
+    if (blossom && (!reproductive || (!blossoms && p.organ !== 'native'))) return
+    if (bareRand && !blossom && bareRand() < blossoms.bare) {
+      // Use up the missing leaf's draws, so its neighbours stay in place.
+      for (let i = 0; i < 3; i++) leafRand()
+      return
+    }
     // Eucalypt flower heads gather at shoot tips and face out or up.
     const chance = gumFlowers && base === sprayBase ? (origins.get(base).t > 0.58 ? 1.8 : 0.16) : 1
     if (extra && reproductive && organRand() < p.organDensity * chance) {
@@ -1289,7 +1302,7 @@ function growBase(recipe) {
         .normalize()
     }
     // Adding a flower at a leaf base must not advance the shoot's RNG.
-    const rand = axillary && blossom ? organRand : leafRand
+    const rand = blossoms && blossom ? flowerRand : axillary && blossom ? organRand : leafRand
     const shade = (0.945 + (rand() * 2 - 1) * (twig ? 0.074 : 0.22)) * tint,
       ratio = (twig ? 0.25 + rand() * 0.23 : rand() * 0.63 + 0.06) * p.variation
     color.copy(leafColor).lerp(tipColor, ratio)
@@ -1300,7 +1313,7 @@ function growBase(recipe) {
     const roll = rand()
     const curl = (roll * 2 - 1) * 0.12 + 0.085
     let variant =
-      mixedFlowers || plumes || axillary ? (blossom ? 2 + flowerTile : leaves % 2) : leaves % 4
+      mixedFlowers || plumes || axillary || blossoms ? (blossom ? 2 + flowerTile : leaves % 2) : leaves % 4
     if (canes) variant = blossom ? 2 : leaves % 2
     if (bloom && !bush && !axillary && !canes) {
       // Size-changing blossoms must not reshuffle leaf sites when hidden.
@@ -1320,6 +1333,7 @@ function growBase(recipe) {
         if (leaves % 5 === 0) cymes.push(base.clone())
       }
     }
+    if (blossoms && blossom) color.setScalar(tint * (0.94 + 0.12 * roll))
     if (p.organ === 'native' && flowerShape) {
       // Blossoms concentrate on outer, sunlit shoots.
       const flower =
@@ -1349,7 +1363,7 @@ function growBase(recipe) {
     if (p.legacyBranchCards) {
       if (cards && variant === 1) variant = 0
     } else if (cardTiles) variant = variant >= 2 && !cardTiles.includes(2) ? 2 : 0
-    const organTile = variant >= 2 && organAtlas && p.organ === 'native'
+    const organTile = variant >= 2 && (blossoms || (organAtlas && p.organ === 'native'))
     if (turn && !blossom && !organTile) turn(base, roll, color, shade)
     placements.add(
       base,
@@ -1646,6 +1660,40 @@ function growBase(recipe) {
         0.58,
         true,
       )
+    }
+  }
+  // Whole inflorescences on their own stream. `count` heads stand along the
+  // line, so changing them moves neither a leaf nor a branch.
+  function inflorescences(line, count, from, to, cluster, radiusAt) {
+    if (!blossoms || !reproductive || cards || !p.density) return
+    count *= bloomRate * min(1.4, p.density)
+    const { high, width: half } = flowerSpan(blossoms, p)
+    const heads = Math.floor(count + flowerRand())
+    for (let i = 0; i < heads; i++) {
+      const t = min(1, from + (to - from) * (1 - (i + 0.7 * flowerRand()) / heads))
+      const start = at(line, t)
+      const a = flowerRand() * 2 * PI
+      const around = radial(a)
+      if (radiusAt) start.addScaledVector(around, radiusAt(t))
+      const outward = start.clone().sub(cluster).setY(0)
+      if (outward.lengthSq() < 1e-8) outward.copy(around)
+      outward.normalize()
+      const dir = new V()
+      switch (blossoms.pose) {
+        case 'up': dir.copy(up).addScaledVector(around, 0.26).addScaledVector(outward, 0.12); break
+        case 'down': dir.copy(up).negate().addScaledVector(around, 0.3); break
+        case 'plumb': dir.copy(up).negate().addScaledVector(around, 0.05); break
+        case 'hang': dir.copy(around).multiplyScalar(0.75).addScaledVector(outward, 0.4).addScaledVector(up, -0.75); break
+        case 'droop': dir.copy(around).multiplyScalar(0.8).addScaledVector(outward, 0.35).addScaledVector(up, -0.35 + 0.5 * flowerRand()); break
+        default: dir.copy(outward).multiplyScalar(radiusAt ? 0 : 0.62).addScaledVector(around, radiusAt ? 1 : 0.62).addScaledVector(up, radiusAt ? 0.1 : 0.62)
+      }
+      dir.normalize()
+      const side = radial(a + PI / 2)
+      side.addScaledVector(dir, -side.dot(dir)).normalize()
+      const size = scale * p.leafSize * blossoms.size * bloomSize * (0.86 + 0.28 * flowerRand())
+      // A detailed crown replaces each card by one solid head.
+      for (let k = 0; k < (detail ? 1 : 2); k++)
+        blade(start, dir, k ? side.clone().applyAxisAngle(dir, PI / 2) : side, size, cluster, 1.5, half, true, k)
     }
   }
   // Use the foliage RNG so changing blossom density cannot move a branch.
@@ -2343,6 +2391,7 @@ function growBase(recipe) {
       continue
     }
     if (organ === 'redbud') flowers(main, base, 1.19)
+    if (blossoms?.wood) inflorescences(main, blossoms.wood, 0.16, 0.9, base, (t) => 0.9 * taperRadius(radius, t, 1))
     if (loopRoot && u < 0.38) {
       const start = at(main, 0.63)
       const step = radial(a).multiplyScalar(0.16 * h)
@@ -2629,6 +2678,7 @@ function growBase(recipe) {
           for (const angle of [az, az + PI / 2])
             blade(top, dir, radial(angle), size, cluster, light + 0.42, 0.49, true)
         }
+        if (blossoms) inflorescences(shoot, blossoms.per, ...(blossoms.along ?? [0.88, 1]), cluster)
         if (babul && p.shape === 'wattle' && plumes) {
           if (p.density && leafRand() < 0.38 * p.density) {
             const tip = shoot.at(-1)
@@ -2657,6 +2707,11 @@ function growBase(recipe) {
       }
     }
   }
+  if (!cut && blossoms?.apex)
+    for (const line of leaders.length ? leaders : [trunk])
+      inflorescences(line, blossoms.apex, 0.93, 0.965, line[0], (t) => 0.8 * taperRadius(p.radius, t, 0))
+  if (!cut && blossoms?.trunk)
+    inflorescences(trunk, blossoms.trunk, 0.03, 0.62, trunk[0], (t) => 0.94 * taperRadius(p.radius, t, 0))
   if (!cut && !drawnTrunk && fruit && p.species === 'Cannonball Tree' && reproductive) {
     // The woody fruit stalks emerge directly from the main trunk.
     // Keep woody attachment points stable when the foliage density changes.
