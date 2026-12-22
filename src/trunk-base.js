@@ -23,7 +23,8 @@ export function skirtTrunk(trunk, radius, tile, height, joints) {
     return sum / (2 * PI * radius)
   }
   facets(trunk, rows)
-  if (outline(1) < 2.3) return
+  // Knotty stems with a plain flare read better on the one chart.
+  if (!trunk.plank || outline(1) < 2.3) return
   // Blend where the trunk chart is stretched to about twice its size.
   let top = 1,
     end = 0
@@ -36,7 +37,8 @@ export function skirtTrunk(trunk, radius, tile, height, joints) {
   const widths = new Float64Array(sides)
   for (let row = 0; row <= end; row++)
     for (let s = 0, i = at(row, 0); s < sides; s++, i += 3)
-      widths[s] += hypot(pos[i + 3] - pos[i], pos[i + 4] - pos[i + 1], pos[i + 5] - pos[i + 2]) / (end + 1)
+      widths[s] +=
+        hypot(pos[i + 3] - pos[i], pos[i + 4] - pos[i + 1], pos[i + 5] - pos[i + 2]) / (end + 1)
   const total = widths.reduce((a, b) => a + b)
   const loops = max(1, round(total / tile))
   const chart = new Float32Array(2 * stride * (top + 1))

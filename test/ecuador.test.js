@@ -49,7 +49,8 @@ test('Ecuador preserves existing asset IDs and separates mainland and Galápagos
 test('Ecuador keeps the structural features of the mangroves and the new tree forms at distance', () => {
   for (const [species, level, minBranches] of [
     ['Black Mangrove', 2, 220],
-    ['Rhizophora racemosa', 1, 39],
+    // Stilts and scaffolds. The nine buried spurs of other trees are left out.
+    ['Rhizophora racemosa', 1, 30],
     ['Iriartea deltoidea', 1, 31],
     ['Polylepis incana', 1, 24],
   ]) {

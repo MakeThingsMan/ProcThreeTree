@@ -78,3 +78,33 @@ test('exported bark repeats on the foot and leaves the tree untouched', () => {
   lod.dispose()
   tree.dispose()
 })
+
+test('roots end in a blunt, low toe close to the flare', () => {
+  // Rows and sides of the first root follow the trunk grid.
+  const toes = (species) => {
+    const { wood, foliage } = grow({ species })
+    const { position } = wood.attributes
+    const [rows, sides, , segments, around] = wood.lodGrids
+    let rim = 0
+    for (let i = 0; i <= sides; i++) rim = Math.max(rim, Math.hypot(position.getX(i), position.getZ(i)))
+    const list = []
+    for (let k = 0, base = (rows + 1) * (sides + 1); k < 9; k++, base += (segments + 1) * (around + 1)) {
+      const ring = (row) => base + row * (around + 1)
+      const width = (row) =>
+        edge(position, ring(row) + (around >> 2), ring(row) + around - (around >> 2), 3)
+      const last = segments - 1
+      list.push({
+        reach: Math.hypot(position.getX(ring(segments)), position.getZ(ring(segments))) / rim,
+        blunt: width(last) / edge(position, ring(last), ring(segments), 3),
+      })
+    }
+    wood.dispose()
+    foliage.dispose()
+    return list
+  }
+  for (const species of ['English Oak', 'Service Tree', 'Scots Pine', 'Silver Birch'])
+    for (const { reach, blunt } of toes(species)) {
+      assert.ok(reach < (species === 'Silver Birch' ? 1.06 : 1.35), `${species} reaches ${reach}`)
+      assert.ok(blunt > 2, `${species} ends in a point: ${blunt}`)
+    }
+})

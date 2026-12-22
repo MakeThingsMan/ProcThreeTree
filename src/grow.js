@@ -477,6 +477,8 @@ function growBase(recipe) {
     const plank =
       !level && (kapok || fig || tualang ? 1 : +(crownForm?.buttress ?? (swelling ? swelling.flutes : 0)))
     if (plank) parent.plank = plank
+    // The nine root lobes of a plain flare would only notch a trunk with fins.
+    const lobes = palm ? 0.07 : (grounded ? 0.35 : 0.56) * max(0, 1 - 3 * plank)
     // Keep the drift of the grain a gentle wander. On a slender stem the same
     // offset in tiles is a large part of the girth and folds it into chevrons.
     const wander =
@@ -560,7 +562,6 @@ function growBase(recipe) {
         if (p.species === 'Iriartea deltoidea') rad *= 1 + 0.42 * Math.exp(-(((t - 0.56) / 0.17) ** 2))
       }
       // A prop root spreads into the soil where it lands.
-      if (landing === 'down' && p.species === 'Hippo Fig') rad *= 1 + 0.9 * Math.exp((t - 1) * 18)
       if (landing === 'base') rad *= 1 + 1.15 * Math.exp(-t * 15)
       const flare = level ? 0 : p.flare * (palm ? 0.6 : 1) * Math.exp(-t * (bald ? 11 : 20))
       // Frame a real ring below the crown, even for leaning and swollen trunks.
@@ -585,7 +586,7 @@ function growBase(recipe) {
           1 +
           0.056 * sin(5 * a + 3 * t) +
           0.035 * cos(3 * a - 2 * t) +
-          flare * (1 + (palm ? 0.07 : grounded ? 0.35 : 0.56) * cos(9 * a + 2 * t))
+          flare * (1 + lobes * cos(9 * a + 2 * t))
         if (plank && t < 0.29) {
           // Thin buttress fins blend into the trunk above the root flare.
           // A partial value gives low, rounded flutes instead of planks.
@@ -642,6 +643,10 @@ function growBase(recipe) {
               )
             : 0
         const ring = points[i].clone().addScaledVector(n, (k - 0.42 * split) * rad + reliefOffset)
+        // The foot of a leaning stem still sits level with the ground, and its
+        // buttresses run out along it instead of tilting with the bole.
+        if (!level && t < 0.29)
+          ring.y -= n.y * rad * (max(0, k - 1) + min(k, 1) * (1 - T.MathUtils.smoothstep(t, 0, 0.12)))
         if (site && !level) seatCollar(site, ring, t, p.radius, h)
         else if (site && landing && i === (landing === 'down' ? segments : 0)) {
           // Seat the full footprint of an oblique root on a grade. Avoid
@@ -931,8 +936,9 @@ function growBase(recipe) {
       }
     : surfaceRoots(p, parent, grids, branches, joints) ??
       // Palms and cycads stand on a mat of fine roots, not on woody spurs.
+      // Mangroves and swamp cypresses have their own stilts, loops and knees.
       // Keep the draws of the old spurs so that every crown stays as it was.
-      (palm && p.habit !== 'uprooted' ? () => {} : undefined)
+      ((palm || mangrove || bald) && p.habit !== 'uprooted' ? () => {} : undefined)
   const rootCount = canes ? 0 : palm ? 5 : 9
   const rootStart = grids.length
   for (let a = 0; a < rootCount; a++) {
@@ -954,18 +960,27 @@ function growBase(recipe) {
       roots,
     )
   }
-  // Swamp figs stand among pillar roots let down from the stem and lower limbs.
+  // Swamp figs stand among pillar roots of every age, let down from the stem
+  // and, further out, from the lower limbs. Old ones have fused in clusters.
   const props = random(p.seed + 6131)
-  if (p.species === 'Hippo Fig' && p.habit !== 'uprooted' && !site) {
+  const pillared = p.species === 'Hippo Fig' && p.habit !== 'uprooted' && !site
+  function pillar(top, foot, girth) {
     const kept = rng
     rng = props
-    for (let i = 0; i < 11; i++) {
-      const from = at(trunk, 0.34 + 0.4 * props())
-      const to = radial(i * 2.4 + 0.5 * props()).multiplyScalar(p.radius * (2.4 + 3.6 * props()))
-      contactRoot('down', from, to.sub(from), p.radius * (0.16 + 0.2 * props()), 14, 8, 1, 0.16, 0.62)
+    contactRoot('base', foot, top.clone().sub(foot), girth, 14, 10, 1, 0, 0.5)
+    for (let q = Math.floor(3 * props()); q > 0; q--) {
+      const side = foot.clone().addScaledVector(radial(6.3 * props()), girth * (0.9 + 1.4 * props()))
+      const join = foot.clone().lerp(top, 0.45 + 0.5 * props())
+      contactRoot('base', side, join.sub(side), girth * (0.3 + 0.4 * props()), 9, 7, 1, 0, 0.6)
     }
     rng = kept
   }
+  if (pillared)
+    for (let i = 0; i < 4; i++) {
+      const top = at(trunk, 0.3 + 0.3 * props())
+      const foot = radial(i * 1.7 + 0.9 * props()).multiplyScalar(p.radius * (2.6 + 1.8 * props()))
+      pillar(top, foot, p.radius * (0.1 + 0.24 * props() ** 2))
+    }
   const rootInfo = site && growSiteRoots(p, site, parent, grids, branches, joints, tipCaps, bearings)
   function contactRoot(role, origin, delta, radius, rows, sides, level, arch = 0, end = 0) {
     return limb(origin, delta, radius, rows, sides, level, arch, end, false, null, null, role)
@@ -2404,6 +2419,13 @@ function growBase(recipe) {
       step.y = -start.y - 0.04
       contactRoot('down', start, step, p.radius * 0.225, 12, 7, 2, 0.11, 0.52)
     }
+    if (pillared && u < 0.5)
+      for (let k = 0; k < 2; k++) {
+        const top = at(main, 0.16 + 0.34 * (k + props()))
+        const foot = radial(6.3 * props()).multiplyScalar(0.03 * h * props()).add(top)
+        foot.y = 0
+        pillar(top, foot, p.radius * (0.08 + 0.3 * props() ** 2))
+      }
     if (banyan && u < 0.67) {
       // Separate pendant roots from mature props that have reached the ground.
       const anchor = at(main, 0.44 + 0.43 * rng())
