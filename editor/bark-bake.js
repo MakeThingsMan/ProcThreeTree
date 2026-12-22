@@ -4,8 +4,8 @@ import { linear, srgb } from '../src/foliage-mips.js'
 // Each branch and root already has a continuous strip with a duplicated UV seam.
 // Only the triangles touching a blend need unique texels. Keep their original
 // UVs and the parent projection available to custom shaders as well.
-function charts(geometry, atlas) {
-  const { joint, uv, position } = geometry.attributes
+function charts(geometry, atlas, stem) {
+  const { joint, position } = geometry.attributes
   const indices = geometry.index.array
   const parents = new Map(),
     faces = []
@@ -30,7 +30,9 @@ function charts(geometry, atlas) {
   const tri = new Triangle()
   for (const i of faces) {
     const id = root(indices[i])
-    if (!parts.has(id)) parts.set(id, { columns: new Map(), area: 0, faces: [] })
+    // The trunk drifts across its own chart. Its second chart has straight columns.
+    const uv = indices[i] < stem ? joint : geometry.attributes.uv
+    if (!parts.has(id)) parts.set(id, { uv, columns: new Map(), area: 0, faces: [] })
     const part = parts.get(id)
     part.faces.push(i)
     part.area += tri
@@ -45,8 +47,11 @@ function charts(geometry, atlas) {
   // Straighten the sloping base of each strip. A partial root ring can
   // end in a single vertex; keep that column centred on its neighbours.
   let largest = 0
-  for (const p of parts.values()) largest = Math.max(largest, p.area)
+  for (const p of parts.values()) if (p.uv !== joint) largest = Math.max(largest, p.area)
   for (const p of parts.values()) {
+    const { uv } = p
+    // Do not let the broad foot of a buttress crowd out the branch collars.
+    if (uv === joint) p.area = Math.min(p.area, 6 * (largest || p.area))
     const left = Math.min(...p.columns.keys()),
       right = Math.max(...p.columns.keys())
     const span = Math.max(1e-6, right - left)
@@ -252,11 +257,50 @@ function bleed(pixels, width, height) {
   }
 }
 
+// Below its blend a buttressed foot repeats the bark on a second chart alone.
+// Move that chart into the base UVs instead of baking metres of trunk. Copy the
+// ring where the blend starts, and leave the shared source attributes intact.
+function settleFoot(geometry) {
+  const { joint } = geometry.attributes
+  const indices = geometry.index.array
+  if (indices[0] !== 0 || joint.getZ(0) < 1) return 0
+  const stride = indices[2] - 1
+  if (stride < 4) return 0
+  let rows = 0
+  while ((rows + 1) * stride < joint.count && joint.getZ((rows + 1) * stride) === 1) rows++
+  let stem = (rows + 1) * stride
+  while (stem < joint.count && joint.getZ(stem) > 0) stem += stride
+  if (!rows) return stem
+  const first = rows * stride,
+    count = joint.count
+  for (const [key, a] of Object.entries(geometry.attributes)) {
+    const n = a.itemSize
+    const array = new a.array.constructor((count + stride) * n)
+    array.set(a.array)
+    array.set(a.array.subarray(first * n, (first + stride) * n), count * n)
+    geometry.setAttribute(key, new BufferAttribute(array, n, a.normalized))
+  }
+  const { uv, joint: weight } = geometry.attributes
+  // The original ring keeps the blend above it. Its copy closes the foot below.
+  for (let i = 0; i < first + stride; i++) {
+    const id = i < first ? i : count + i - first
+    uv.setXY(id, weight.getX(i), weight.getY(i))
+    weight.setZ(id, 0)
+  }
+  const Index = count + stride < 65535 ? Uint16Array : Uint32Array
+  const index = Index.from(indices)
+  for (let i = 0; i < rows * (stride - 1) * 6; i++)
+    if (index[i] >= first) index[i] += count - first
+  geometry.setIndex(new BufferAttribute(index, 1))
+  return stem
+}
+
 export function bakeCollars(geometry, material) {
-  const { joint, uv } = geometry.attributes
-  if (!joint || !uv || geometry.attributes.uv1) return
+  if (!geometry.attributes.joint || !geometry.attributes.uv || geometry.attributes.uv1) return
+  const stem = settleFoot(geometry)
+  const { uv, joint } = geometry.attributes
   const atlas = new BufferAttribute(new Float32Array(uv.count * 2), 2)
-  const parts = charts(geometry, atlas)
+  const parts = charts(geometry, atlas, stem)
   if (!parts.length) return
   const images = [material.map, material.normalMap, material.roughnessMap].map((m) => m?.image)
   if (

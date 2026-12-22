@@ -40,7 +40,7 @@ export const forest = [
     'A rough scale covered column carries a single dense rosette of long rigid pinnate leaves.',
     palm([5.35,.237,.18,.479,.627,26,6,.198,.14,.351],
       ['frond',.157,1.23,'#274930','#8ea744'],
-      ['block','#736049',1.817,.967,.239],
+      ['ringed','#736049',.55,.967,.239],
       .073,[-.62,1.29,.163,.111,.071,.083,.123])),
   plant(1243, 'Dracaena reflexa', 'Dracaena reflexa', 'Forest trees and cycads',
     'forest margins', 'evergreen strap rosettes',

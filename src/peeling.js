@@ -6,6 +6,8 @@ import { peeling } from './designer.js'
 // after the branch graph so their indices cannot change twig attachments.
 export function peelBark(p, wood, grids, links) {
   if (!peeling.has(p.barkType) || !p.peelAmount || !p.peelLift || grids[0] < 10) return 0
+  // Snakebark stays smooth and tight. Its stripes are colour, not loose bark.
+  if (p.species === 'Red Snakebark Maple') return 0
   const rng = random(p.seed + 80731),
     [segments, sides] = grids
   const paper = ['scroll', 'paper'].includes(p.barkType),
@@ -56,7 +58,6 @@ export function peelBark(p, wood, grids, links) {
           .addScaledVector(
             normal,
             p.peelLift *
-              (hickory ? 0.62 : 1) *
               len *
               (fibre ? 0.16 : 1) *
               (((1 - cos(angle)) / roll) * (shag && !hickory ? 0.45 : 1) +

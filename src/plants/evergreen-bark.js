@@ -11,7 +11,9 @@ const band = (x, width) => {
 // trunk vertices in sync with the colour, cavity and normal maps.
 export function evergreenBark(type, settings, { noise, cells }) {
   const name = settings.species
-  if (evergreenPresets[name]?.barkType !== type) return
+  // A stout palm or cycad keeps the stubs of its old leaves down to the ground.
+  const stubs = type === 'ringed' && (name === 'Jelly Palm' || name === 'Madagascar Cycad')
+  if (evergreenPresets[name]?.barkType !== type && !stubs) return
   const period = (n) => min(253, max(2, round(n / (settings.grooveScale ?? 1))))
   const depth = settings.grooveDepth ?? 1
   const phoenix = name === 'Canary Island Date Palm' || name === 'Date Palm'
@@ -36,7 +38,7 @@ export function evergreenBark(type, settings, { noise, cells }) {
       cut = 0.46 * band(roots + 0.17 * grit, 0.17) + 0.21 * band(tangle, 0.13)
       lift = 0.31 * roots + 0.29 * tangle + 0.21 * chip
       colour = 0.49 * roots + 0.37 * tangle + 0.12 * drift - 0.12
-    } else if (phoenix || name === 'Bismarck Palm' || name === 'Doum Palm' || silver) {
+    } else if (phoenix || name === 'Bismarck Palm' || name === 'Doum Palm' || silver || stubs) {
       // Staggered leaf bases. Two crossing families of diagonals give a
       // continuous spiral of sockets without a step at a texture boundary.
       const canary = name === 'Canary Island Date Palm'
@@ -60,7 +62,7 @@ export function evergreenBark(type, settings, { noise, cells }) {
         colour = 0.65 * fibres + 0.54 * stub + 0.23 * grain
         flake = stub
       } else {
-        cut = (phoenix ? 0.76 : 0.46) * outer
+        cut = (phoenix || stubs ? 0.76 : 0.46) * outer
         lift = 0.186 * bevel + 0.194 * top + 0.19 * fibres
         colour = 0.27 * top + 0.31 * bevel - 0.24 * outer + 0.43 * fibres + 0.53 * drift
         flake = clamp(0.5 + 0.46 * top - outer)

@@ -271,9 +271,9 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         if (snakebark) {
           const rust = smooth((chip + 0.32 * grit - 0.36) * 8)
           layerTint = [
-            1 + 0.42 * rust,
-            1 - 0.09 * underLayer - 0.07 * rust,
-            1 + 0.65 * underLayer - 0.2 * rust,
+            1 + 0.09 * rust,
+            1,
+            1 + 0.55 * underLayer - 0.07 * rust,
           ]
         }
       } else if (type === 'paper') {
