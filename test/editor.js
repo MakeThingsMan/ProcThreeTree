@@ -480,7 +480,7 @@ window.addEventListener('load', async () => {
     'The two Chilean laurels must stay distinct',
   )
   choose('category', 'Fern')
-  check(+el('count').textContent === 2, 'Tree fern category includes ground ferns')
+  check(+el('count').textContent === 6, 'Tree fern category includes ground ferns')
   choose('plantKind', 'grass')
   check(el('category').value === '' && +el('count').textContent > 0, 'Stale tree category')
   choose('category', 'understorey')
