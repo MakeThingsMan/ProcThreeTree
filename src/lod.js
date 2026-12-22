@@ -27,7 +27,8 @@ function shootAnchors(wood, crown) {
   function at(i) {
     let id = crown.rigLinks[2 * i],
       t = crown.rigLinks[2 * i + 1]
-    if (!paths[id]) {
+    // A side shoot of the leader hangs on another twig that is omitted too.
+    while (id >= 0 && !paths[id]) {
       t = wood.rigLinks[id * 3 + 1]
       id = wood.rigLinks[id * 3]
     }

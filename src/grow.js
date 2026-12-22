@@ -1191,6 +1191,13 @@ function growBase(recipe) {
     (profile.spruce || spruce || larch || redwood || bald) &&
     !crownForm?.tiers &&
     branchTiers(p)
+  // Conifers with one straight trunk narrow to its tip. Shorten the last limbs,
+  // their twigs and their sprays together, so the crown closes in a point.
+  const domed =
+    crownForm?.domed || blackPine || stone || bristle || yew || cedar || coast || ['Scots Pine', 'Jack Pine'].includes(p.species)
+  const spired = nativeBoughs && !bush && !cut && !drawnTrunk && !clipped && !domed && p.habit !== 'pollarded'
+  const crownTop = spired ? trunk.at(-1).y : 0
+  const taper = (y) => (spired ? min(1, 0.16 + (crownTop - y) / ((profile.pine || narrow || deodar ? 0.27 : 0.2) * h)) : 1)
   const shootNormal = new V(),
     shootU = new V(),
     shootV = new V()
@@ -1338,10 +1345,12 @@ function growBase(recipe) {
       w = p.organ === 'cone' ? 0.294 : 0.5
       size *= p.organSize
       if (gumFlowers || p.organ !== 'flower') {
+        // The cones of firs and true cedars stand up on the bough.
+        const upright = gumFlowers || (p.organ === 'cone' && /^(?!Douglas).* Fir$|^(Atlas|Deodar) Cedar$|^Cedar of/.test(p.species))
         dir = dir
           .clone()
           .multiplyScalar(gumFlowers ? 0.84 : 0.31)
-          .addScaledVector(up, gumFlowers ? 1 : -1)
+          .addScaledVector(up, upright ? 1 : -1)
           .normalize()
         side = side.clone().addScaledVector(dir, -side.dot(dir)).normalize()
       }
@@ -1364,6 +1373,12 @@ function growBase(recipe) {
         .addScaledVector(up, 0.77)
         .addScaledVector(dir, 0.29)
         .normalize()
+      // Shade the tufts of one bough together as a rounded cushion.
+      // Facing each card on its own scatters bright flecks like broad leaves.
+      if (conifer.burst) {
+        fold.copy(end).sub(cluster).normalize()
+        n.multiplyScalar(0.45).addScaledVector(fold, 0.5).addScaledVector(up, 0.3).normalize()
+      }
     } else {
       n.copy(end)
         .sub(cluster)
@@ -1384,6 +1399,12 @@ function growBase(recipe) {
     if (bush && blossom && bloom) {
       color.g *= 1.04
       color.b *= 1.14
+    }
+    if (twig && !organAtlas) {
+      // Needles on one tree share a hue. Vary the brightness of a spray and
+      // keep a trace of the tip colour, or blue conifers turn half brown.
+      const mean = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b
+      for (const c of ['r', 'g', 'b']) color[c] = mean + (color[c] - mean) * 0.22
     }
     const roll = rand()
     const curl = (roll * 2 - 1) * 0.12 + 0.085
@@ -1587,7 +1608,7 @@ function growBase(recipe) {
   }
   const sprayBase = new V(),
     tangent = new V()
-  function spray(line, cluster, tint, multiplier = 1, start = 0, lateralBud = false) {
+  function spray(line, cluster, tint, multiplier = 1, start = 0, lateralBud = false, extent = 1) {
     if (!lateralBud && clipped && nearCut(p, line.at(-1))) {
       multiplier *= 1.55
       // Back buds break below the cut. Use their own streams so pruning
@@ -1642,7 +1663,7 @@ function growBase(recipe) {
     const localTint = tint * (1 + j() * (conifer ? 0.09 : 0.21))
     const first = Math.max(
       start,
-      tipSpray ? 0.68 : sprig && pineShoots ? 0.24 : gumLeaves ? 0.18 : 0.045,
+      tipSpray ? 0.86 : sprig && conifer.burst ? 0.5 - 0.35 * (conifer.weep ?? 0) : gumLeaves ? 0.18 : 0.045,
     )
     for (let i = 0; i < count; i++) {
       // Longleaf needles concentrate in terminal tufts, leaving the lower shoot bare.
@@ -1654,7 +1675,7 @@ function growBase(recipe) {
       link.t = t
       sprayBase.copy(line[k]).lerp(line[k + 1], s - k)
       if (sprig) {
-        const size = sprig.place(k, i, t)
+        const size = sprig.place(k, i, t) * extent
         blade(
           sprayBase,
           axis,
@@ -2351,9 +2372,11 @@ function growBase(recipe) {
     if (p.species === 'Black Cherry') profile *= 0.94 + 0.32 * sin(3 * a + 7 * u)
     if (riverBirch) profile *= 0.76
     if (broadleaf) profile *= broadleaf.lower + (broadleaf.upper - broadleaf.lower) * u
-    const reach = fork
+    let reach = fork
       ? fork.reach
       : h * p.spread * profile * (0.87 + (0.11 + 0.28 * p.irregularity) * r())
+    const tipScale = taper(base.y)
+    if (spired) reach = min(reach, 0.006 * h + 0.5 * (crownTop - base.y))
     let rise =
       spruce || cedar
         ? h * (0.025 + (p.lift - 0.14) * 0.16 + 0.022 * r())
@@ -2408,6 +2431,12 @@ function growBase(recipe) {
     // Older lower limbs can descend while upper limbs still reach for light.
     if (crownForm?.lowerDrop) rise -= reach * crownForm.lowerDrop * (1 - u) ** 2
     if (fork) rise = fork.rise
+    // The youngest boughs still point upwards beside the leader.
+    if (spired) {
+      // Stay below the leader, twigs included, or the top forks into a crown of equal tips.
+      const room = crownTop - base.y
+      rise = min(min(rise, 1.3 * room) + (1 - tipScale) * reach * (deodar ? 0.2 : 0.7), max(rise * tipScale, 0.8 * room))
+    }
     // Preserve branch indices and random draws as the crown fills out. Stagger
     // expansion of the laterals instead of rerolling every fork each birthday.
     const expansion = p.growth ? 0.33 + 0.67 * min(1, max(0, p.development * 2.15 + 0.54 - rank)) : 1
@@ -2552,6 +2581,7 @@ function growBase(recipe) {
             : cypress
               ? lateralHeight * (0.015 + 0.049 * (1 - u))
               : max(minFork, length * (0.21 + 0.17 * (1 - v)))) *
+        tipScale *
         (0.98 + 0.28 * r())
       const forkDir = radial(phi).multiplyScalar(
         extension * (spruce ? 1 : narrow ? 0.42 : yew ? 0.66 : 0.87),
@@ -2593,6 +2623,7 @@ function growBase(recipe) {
       else if (fork)
         forkDir.y = extension * (0.68 + 0.63 * p.lift + 0.65 * r() - fork.edge * (0.47 + 0.41 * v))
       if (swept) forkDir.x += extension * 0.64
+      if (spired && forkDir.y > 0) forkDir.y *= 0.25 + 0.75 * tipScale
       // Limit the collar without drawing an extra random number per fork.
       const forkWant = radius * (0.46 - 0.26 * v)
       const forkRad = fork?.gum
@@ -2668,7 +2699,7 @@ function growBase(recipe) {
                 ? 0.44
                 : redwood || bald || larch
                   ? 0.21 + 0.71 * (1 - u)
-                  : 1)
+                  : tipScale)
         const step = radial(heading).multiplyScalar(len * (narrow ? 0.56 : 1))
         step.y = len * (0.48 + 0.8 * r() - p.droop * 1.8) * (layered || umbrella ? 0.38 : 1)
         if (nativeBoughs) {
@@ -2681,6 +2712,11 @@ function growBase(recipe) {
         }
         if (nativeBoughs && p.species === 'Western Redcedar')
           step.y -= len * p.droop * (0.87 - 0.54 * v)
+        if (nativeBoughs && p.species === 'Alaska Yellow Cedar') {
+          // Limp sprays hang from the boughs like a curtain.
+          step.multiplyScalar(0.7)
+          step.y = -len * (0.9 + 0.5 * v)
+        }
         if (patula) step.y = -h * p.droop * (0.026 + 0.134 * rng()) * (1 - 0.77 * u)
         if (p.species === 'Norway Spruce') step.y -= len * (0.77 - 0.61 * v)
         if (deodar) step.y -= len * (0.36 + v * 0.47)
@@ -2757,7 +2793,15 @@ function growBase(recipe) {
           // Flower heads share blade sites. Keep those sites in the terminal bloom zone.
           spray(shoot, cluster, light, 1.22, sprayScale && !gumFlowers ? 0.24 : 0.61)
         } else
-          spray(shoot, cluster, light, tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1)
+          spray(
+            shoot,
+            cluster,
+            light,
+            (tipSpray ? 0.59 : willow ? 1.86 : p.shape === 'redbud' ? 0.32 : 1) * (0.4 + 0.6 * tipScale),
+            0,
+            false,
+            tipScale,
+          )
         if (
           fruit &&
           p.species !== 'Cannonball Tree' &&
@@ -2797,6 +2841,34 @@ function growBase(recipe) {
         leafRand = savedLeaves
       }
     }
+  }
+  if (spired) {
+    // One upright leader carries the crown to its point. Hemlocks, deodars
+    // and redcedars let it nod. Its own streams leave the boughs untouched.
+    const saved = [rng, leafRand]
+    rng = random(p.seed + 60493)
+    leafRand = random(p.seed + 61381)
+    const lax = deodar || /Hemlock|Western Redcedar|Alaska Yellow/.test(p.species)
+    const nod = lax ? 0.42 : 0.06
+    const size = h * (0.056 + 0.01 * rng())
+    const step = radial(rng() * 2 * PI).multiplyScalar(size * nod)
+    step.y = size
+    const line = limb(at(trunk, 0.97), step, max(p.radius * 0.025, 0.004), lax ? 7 : 4, 4, 'terminal', nod * 0.4, 0.3)
+    if (cards) branchCard(line, 1.05)
+    else {
+      spray(line, trunk.at(-1), 1.05, 1.1, 0, false, 0.36)
+      // Short side shoots join the leader to the last whorl.
+      const turn = rng() * 2 * PI
+      for (let i = 0; i < 9; i++) {
+        const t = i / 9
+        const twig = radial(turn + i * 2.39996).multiplyScalar(size * (0.46 - 0.36 * t) * (0.9 + 0.2 * rng()))
+        twig.y = size * (lax ? -0.08 : 0.12)
+        const origin = i < 3 ? at(trunk, 0.955 + 0.014 * i) : at(line, t - 0.3)
+        const lateral = limb(origin, twig, max(p.radius * 0.012, 0.002), 3, 3, 'terminal', lax ? 0.12 : 0, 0.3)
+        spray(lateral, trunk.at(-1), 1.02, 0.55, 0, false, 0.42 - 0.18 * t)
+      }
+    }
+    ;[rng, leafRand] = saved
   }
   if (!cut && !drawnTrunk && fruit && p.species === 'Cannonball Tree' && reproductive) {
     // The woody fruit stalks emerge directly from the main trunk.

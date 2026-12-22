@@ -22,7 +22,7 @@ export function meshConifer(batch, brush, shoot, item) {
       .addScaledVector(dir, v.y * scale)
       .addScaledVector(side, v.x * scale)
       .addScaledVector(axis, v.z * scale)
-  const bark = new Color('#825036')
+  const bark = new Color('#745039')
   const bud = new Color('#ad7244')
   for (const { a, b, radius, green: living } of shoot.stems)
     brush.tube(world(a), world(b), radius * scale, radius * scale * 0.86, living ? green : bark, 4)
@@ -60,10 +60,10 @@ export function meshConifer(batch, brush, shoot, item) {
     u.crossVectors(w, Math.abs(w.dot(ref)) < 0.9 ? ref : side).normalize()
     v.crossVectors(w, u)
     let first = batch.count
-    tint.copy(green).multiplyScalar(0.58 + 0.67 * light)
+    tint.copy(green).multiplyScalar(0.7 + 0.8 * light)
     // A diamond section rooted inside the woody axis, tapering to a point.
     for (let i = 0; i < 4; i++) {
-      const r = radius ? radius * (flat ? (i % 2 ? 0.18 : 0.55) : 1) : 0.00108
+      const r = radius ? radius * (flat ? (i % 2 ? 0.18 : 0.55) : 1) : 0.0014
       ring.copy(root).addScaledVector(i % 2 ? v : u, (i < 2 ? 1 : -1) * shoot.needleScale * r)
       batch.vertex(ring, w, 0.525 + 0.06 * i, 0.535, tint)
     }
@@ -110,11 +110,16 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
       ? 0.0068
       : layout === 'trimerous'
         ? 0.007
+        : layout === 'awl'
+          ? 0.0052
         : layout === 'fan' || layout === 'cypress' || layout === 'sequoia'
           ? 0.0048
           : layout === 'alternate' || layout === 'opposite'
             ? 0.00148
             : 0.0025
+  // Needles shade each other inside a brush. Dark sockets and light tips keep
+  // single needles readable against the next layer of the crown.
+  const depthShade = profile.pine || profile.spruce ? 0.3 : 0.16
   const side = n / 2
   // Needles are sampled a second time when packed into a branch card.
   const minWidth = usesBranchCards(p) ? max(1.5, side * 0.007) : 0.78
@@ -172,10 +177,10 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
           // Keep that gradient in the atlas when mipmaps merge the needles.
           const exposure = max(0, min(1, y / side + 0.8 * Math.abs(x / side - 0.5)))
           const value =
-            0.57 +
-            0.32 * light +
+            (stem ? 0.57 : 0.62 - depthShade) +
+            (stem ? 0.32 : 0.32 + depthShade) * light +
             0.13 * ridge * p.veins +
-            0.18 * t +
+            (stem ? 0.18 : 0.18 + 0.9 * depthShade) * t +
             0.22 * exposure -
             0.12 * p.spots * (1 - light)
           for (let k = 0; k < 3; k++) {
@@ -189,7 +194,25 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
         }
     }
     for (const { a, b, radius, green } of stems) stroke(a, b, radius, 0.38, !green, false)
-    for (const { a, mid, b, light, radius = 0.00083 } of needles) {
+    // A painted pine needle is wider than a real one. Draw fewer fascicles to
+    // keep the light between them, or a tuft closes into one solid blade.
+    const tuft = profile.pine ? profile.tuft : 1
+    const sparse = profile.pine
+      ? profile.pine.foxtail
+        ? 0.62
+        : // Small tufts dissolve into grain at a distance unless they are fuller.
+          max(0.5, 0.95 - (1.4 * profile.pine.needle) / length)
+      : profile.spruce
+        ? 0.5
+      : layout === 'fir'
+        ? 0.72
+        : layout === 'spur' || layout === 'alternate'
+          ? 0.6
+          : layout === 'larch'
+            ? 0.4
+            : 1
+    for (const [i, { a, mid, b, light, radius = 0.00083 }] of needles.entries()) {
+      if (sparse < 1 && (Math.floor(i / tuft) * 0.754877666) % 1 > sparse) continue
       if (mid) stroke(a, mid, radius, light - 0.09, false, false)
       stroke(mid ?? a, b, radius, light, false, !profile.blunt)
     }

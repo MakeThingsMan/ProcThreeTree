@@ -53,16 +53,36 @@ const reach = {
   'Dwarf Stone Pine': 55,
 }
 
-export function pineProfile(name, preset) {
+export function pineProfile(name, preset, width = 0.4) {
   if (!Object.hasOwn(reach, name)) return
   const needle = reach[name] / 1000
   // Match the preset's crown scale. Editing height alone keeps needle size stable.
   // Keep the stem longer than the longest terminal fascicle on dwarf forms.
-  const length = Math.max(0.11, needle * 1.95, Math.min(1.13, preset.height * preset.leafSize * 0.151))
+  const foxtail = needle <= 0.03
+  const length = foxtail
+    ? 0.36
+    : Math.max(0.24, needle * 1.95, Math.min(1.13, preset.height * preset.leafSize * 0.151))
   // The donor supplies needle flexibility. The editable droop control
   // changes branch direction without invalidating the leaf atlas.
-  const weep = min(1, max(0, (preset.droop ?? 0) - 0.27) * 2.4)
-  return { needle, length, weep, scale: length / preset.leafSize, aspect: needle < 0.07 ? 0.74 : 0.94 }
+  // Longleaf pine holds even its longest needles out in a round pom-pom.
+  const weep =
+    needle > 0.3
+      ? 0
+      : min(1, max(needle > 0.25 ? 0.4 : 0, ((preset.droop ?? 0) - 0.27) * 2.4))
+  // One card stands for several real shoots on a tall tree. Draw its needles
+  // longer in proportion, so that the tuft still shows across the whole crown.
+  const drawn = foxtail ? needle : max(needle, min(needle * 2.5, length * 0.34))
+  return {
+    needle: drawn,
+    length,
+    weep,
+    scale: length / preset.leafSize,
+    // The two bristlecones grow long, narrow, unbranched brushes. The others
+    // need a wide card for a round tuft. Hanging needles fold into tassels.
+    aspect: foxtail ? 0.47 : (0.5 / width) * (1 - 0.4 * weep),
+    burst: true,
+    foxtail,
+  }
 }
 
 const { cos, sin, min, max, PI } = Math
@@ -71,112 +91,117 @@ const forward = new Vector3(0, 0, 1)
 // Each year's terminal buds produce stems. Fascicles spiral around the new
 // wood, with all the needles in one fascicle emerging from a single socket.
 export function pineShoot(p, profile, tile) {
-  const { length, needle, aspect, weep } = profile.pine
+  const { length, needle, aspect, weep, foxtail } = profile.pine
   const span = length * profile.width * aspect
   const rand = random(p.seed + 5197 + 31583 * tile)
   const jitter = () => 2 * rand() - 1
   const stems = [],
     buds = [],
     needles = []
-  const tuft = profile.tuft
-  const short = needle < 0.07
-  const bristlecone = needle <= 0.03
-  const tip = length * 0.965 - needle * 1.07
+  const { tuft } = profile
+  const fullness = 0.52 + 0.059 * profile.pairs
+  const tip = length * 0.965 - needle * (foxtail ? 1.07 : 1)
   const lean = span * ((profile.bend ?? 0) + 0.19 * jitter())
-  // A long woody axis with short needles carries more lateral shoots.
-  // Radiata has one terminal whorl. Longleaf has a single tuft.
-  const forks = bristlecone ? 1 : min(7, max(3, Math.round(length / (needle * 1.75))))
-  const forkCount = profile.tipSpray ? (needle / length > 0.2 ? 0 : 3) : forks + Math.floor(rand() * 3)
-  const bent = needle >= 0.07
-  const fall = bent ? min(0.27, needle * 0.56 + 0.18 * weep) : 0
-  const bareBase = bristlecone ? 0.028 : profile.tipSpray ? 0.23 + 0.29 * rand() : short ? 0.09 : 0.19
   const phase = rand() * PI * 2
   const axisAt = (t) => new Vector3(lean * t + 0.085 * span * sin(PI * t), tip * t, span * 0.16 * t * t)
-  function branch(a, b, leader, start, end) {
-    const radius = min(0.005, length * 0.011) * (leader ? 1 - 0.48 * start : 0.57)
+  function stem(a, b, radius, last) {
     stems.push({ a, b, radius })
-    const dir = b.clone().sub(a)
-    const distance = dir.length()
-    dir.normalize()
-    if (end === 1) buds.push({ b, dir, radius: radius * 1.38 })
+    const dir = b.clone().sub(a).normalize()
+    if (last) buds.push({ b, dir, radius: radius * 1.38 })
     const side = dir.clone().cross(forward).normalize()
-    const front = side.clone().cross(dir)
-    const bare = leader ? bareBase : 0.09
-    if (end <= bare) return
-    const low = max(0, (bare - start) / (end - start))
-    // The short, persistent needles of the two bristlecones form a dense brush.
-    const density =
-      (0.52 + 0.059 * profile.pairs) *
-      (bristlecone ? 5400 : short ? 970 : 630) *
-      (profile.tipSpray ? 1.54 : 1)
-    const sites = max(1, Math.round((distance * (1 - low) * density) / tuft))
-    const turn = rand() * 2 * PI
-    for (let i = 0; i < sites; i++) {
-      const t = low + ((1 - low) * (i + 0.5 + 0.35 * jitter())) / sites
-      const base = a.clone().lerp(b, t)
-      const age = start + (end - start) * t
-      const az = turn + i * 2.39996 + 0.21 * jitter()
-      const slope = min(
-        1.44,
-        max(0.16, profile.rise * 0.92 + 0.31 * age + 0.44 * age ** 4 + 0.2 * jitter()),
-      )
-      const size = needle * (0.72 + 0.36 * rand()) * (1 - 0.13 * age ** 7)
-      // The sheath holds the bases together, then the tips spread apart.
-      const splay = (bristlecone ? 0.31 : 0.12) + 0.19 * rand()
-      for (let k = 0; k < tuft; k++) {
-        const angle = ((k + 0.25 * jitter()) * 2 * PI) / tuft
-        const theta = az + cos(angle) * splay
-        const angleUp = slope + sin(angle) * splay * 0.69
-        const d = side
-          .clone()
-          .multiplyScalar(cos(theta))
-          .addScaledVector(front, sin(theta))
-          .multiplyScalar(cos(angleUp))
-          .addScaledVector(dir, sin(angleUp))
-        d.z -= weep * (1 - age * 0.63)
-        const b = base.clone().addScaledVector(d.normalize(), size * (0.92 + 0.13 * rand()))
-        b.y = max(0.018 * length, b.y)
-        let mid
-        if (bent) {
-          // A long needle first points along the new shoot, then bends
-          // out and down. Keep a shared elbow in the atlas and solid mesh.
-          mid = base
-            .clone()
-            .lerp(b, 0.5)
-            .addScaledVector(dir, size * fall * (0.55 - age * 0.22))
-          mid.z += size * fall * 0.42
-          b.z -= size * fall * (0.52 - age * 0.26)
-        }
-        const light = 0.06 + 0.52 * age + 0.24 * d.z + 0.29 * jitter() + (leader ? 0.02 : 0)
-        needles.push({ a: base, mid, b, light })
+    return { dir, side, front: side.clone().cross(dir) }
+  }
+  // Slope is the angle between the fascicle and the plane across the twig.
+  function fascicle(base, { dir, side, front }, az, slope, splay, size, light) {
+    const sag = foxtail ? 0 : weep
+    for (let k = 0; k < tuft; k++) {
+      const angle = ((k + 0.25 * jitter()) * 2 * PI) / tuft
+      const theta = az + cos(angle) * splay
+      const up = slope + sin(angle) * splay * 0.69
+      const d = side
+        .clone()
+        .multiplyScalar(cos(theta))
+        .addScaledVector(front, sin(theta))
+        .multiplyScalar(cos(up))
+        .addScaledVector(dir, sin(up))
+      const b = base.clone().addScaledVector(d, size * (0.92 + 0.13 * rand()))
+      let mid
+      if (sag) {
+        // A lax needle first points along the shoot, then bends out and down.
+        // Keep a shared elbow in the atlas and solid mesh.
+        mid = base.clone().lerp(b, 0.5).addScaledVector(dir, size * 0.1 * sag)
+        mid.z += size * 0.12 * sag
+        b.z -= size * 0.4 * sag
       }
+      b.y = max(0.018 * length, b.y)
+      needles.push({ a: base, mid, b, light: light + 0.24 * d.z + 0.29 * jitter() })
     }
   }
-  let origin = new Vector3(),
-    start = 0
-  for (let i = 0; i <= forkCount; i++) {
-    const nodeIndex = Math.floor(i / 3)
-    const t =
-      i === forkCount
-        ? 1
-        : profile.tipSpray
-          ? 0.41 + i * 0.061 + 0.025 * jitter()
-          : 0.13 +
-            (0.54 * (nodeIndex + 0.32 + 0.17 * (i % 3) + 0.07 * jitter())) / Math.ceil(forkCount / 3)
-    const node = axisAt(t)
-    branch(origin, node, true, start, t)
-    if (t < 1) {
-      const a = phase + ((i % 3) * 2 * PI) / 3 + nodeIndex * 2.4 + 0.27 * jitter()
-      const across = max(span * 0.32, span * 0.98 - needle * 0.63)
-      const b = new Vector3(
-        cos(a) * across * (0.83 + 0.16 * rand()),
-        tip * (t + (1 - t) * (0.32 + 0.52 * rand())),
-        sin(a) * span * 0.45 + span * 0.14,
+  if (foxtail) {
+    // The short, persistent needles of the two bristlecones form a dense brush.
+    const a = new Vector3(),
+      b = axisAt(1)
+    const frame = stem(a, b, min(0.005, length * 0.011), true)
+    const sites = max(1, Math.round((tip * 0.972 * fullness * 5400) / tuft))
+    const turn = rand() * 2 * PI
+    for (let i = 0; i < sites; i++) {
+      const t = 0.028 + (0.972 * (i + 0.5 + 0.35 * jitter())) / sites
+      const slope = profile.rise * 0.92 + 0.31 * t + 0.44 * t ** 4 + 0.2 * jitter()
+      fascicle(
+        a.clone().lerp(b, t),
+        frame,
+        turn + i * 2.39996 + 0.21 * jitter(),
+        min(1.44, max(0.1, slope)),
+        0.31 + 0.19 * rand(),
+        needle * (0.72 + 0.36 * rand()) * (1 - 0.13 * t ** 7),
+        0.08 + 0.52 * t,
       )
-      branch(node, b, false, 0, 1)
     }
-    origin = node
-    start = t
+  } else {
+    // Needles last two or three years. The older wood is bare, so a branchlet
+    // ends in one round tuft with straight needles all around the bud.
+    const ratio = needle / length
+    const laterals = profile.tipSpray && ratio > 0.3 ? 0 : ratio > 0.3 ? 2 : ratio > 0.2 ? 3 : 4
+    const each = Math.round((68 * fullness) / (1 + 0.22 * laterals))
+    function brush(a, b, frame, size) {
+      const run = min(a.distanceTo(b) * 0.8, size * 0.5)
+      const turn = rand() * 2 * PI
+      for (let i = 0; i < each; i++) {
+        const t = (i + 0.5 + 0.35 * jitter()) / each
+        // The oldest needles bend back past the horizontal.
+        const slope = -0.2 + (0.75 + 0.55 * profile.rise) * t ** 0.85 + 0.42 * t ** 5 + 0.7 * weep + 0.13 * jitter()
+        fascicle(
+          b.clone().addScaledVector(frame.dir, -run * (1 - t)),
+          frame,
+          turn + i * 2.39996 + 0.3 * jitter(),
+          min(1.5, slope),
+          0.035 + 0.05 * rand(),
+          size * (0.8 + 0.2 * rand()),
+          0.16 + 0.42 * t,
+        )
+      }
+    }
+    const radius = min(0.005, length * 0.011)
+    let origin = new Vector3()
+    for (let i = 0; i <= laterals; i++) {
+      const last = i === laterals
+      const t = last ? 1 : 0.16 + (0.5 * (i + 0.4 + 0.15 * jitter())) / laterals
+      const node = axisAt(t)
+      const frame = stem(origin, node, radius * (1 - 0.4 * t), last)
+      if (last) brush(origin, node, frame, needle)
+      else {
+        const size = needle * (0.82 + 0.12 * rand())
+        const sign = (i + tile) % 2 ? -1 : 1
+        const across = max(span * 0.3, span * 0.97 - size)
+        const b = new Vector3(
+          node.x * 0.5 + sign * across * (0.86 + 0.14 * rand()),
+          min(tip, node.y + across * (0.45 + 0.4 * rand())),
+          node.z + span * 0.34 * sin(phase + 2.4 * i),
+        )
+        brush(node, b, stem(node, b, radius * 0.57, true), size)
+      }
+      origin = node
+    }
   }
   // Fit even a very narrow custom atlas without cutting needles in half.
   let x = span * 0.96,
@@ -199,6 +224,7 @@ export function pineShoot(p, profile, tile) {
     }
   }
   // Limit unusually wide, densely edited sprays by retaining whole fascicles.
+  const bent = !foxtail && weep > 0
   const limit = Math.floor((bent ? 4200 : 12000) / tuft)
   if (needles.length > limit * tuft) {
     const count = needles.length / tuft

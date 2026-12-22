@@ -391,7 +391,7 @@ export function foliageProfile(p) {
   }
   if (shape === 'needle' || shape === 'pine') {
     if (native || shape === 'pine') {
-      const pine = pineProfile(donor, presets[donor])
+      const pine = pineProfile(donor, presets[donor], profile.width)
       if (pine) profile.pine = pine
     }
     profile.pairs ??= shape === 'pine' ? 7 : 14

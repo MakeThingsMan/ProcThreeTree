@@ -114,9 +114,9 @@ test('close-up spruce meshes keep the physical needle lengths and stay within th
 })
 
 test('Game and Mobile sprays remain rooted on a surviving branch at the original fork', () => {
-  checkRoots(norway, 154376, 27842)
-  checkRoots({ species: 'Blue Spruce', resolution: 128 }, 182888, 33110)
-  checkRoots({ species: 'Scots Pine', resolution: 128 }, 143696, 26048)
+  checkRoots(norway, 151650, 27424)
+  checkRoots({ species: 'Blue Spruce', resolution: 128 }, 179978, 32662)
+  checkRoots({ species: 'Scots Pine', resolution: 128 }, 143856, 26072)
 })
 
 function checkRoots(recipe, full, game) {
@@ -139,7 +139,7 @@ function checkRoots(recipe, full, game) {
       if ((i * 0.61803398875) % 1 >= keep) continue
       let id = crown.rigLinks[i * 2],
         t = crown.rigLinks[i * 2 + 1]
-      if (factor === 0.028) {
+      while (factor === 0.028 && wood.lodGrids[id * 3 + 2] >= 3) {
         t = wood.rigLinks[id * 3 + 1]
         id = wood.rigLinks[id * 3]
       }
@@ -151,7 +151,11 @@ function checkRoots(recipe, full, game) {
         return pos.divideScalar(cols)
       }
       const base = point(g, n * 4).lerp(point(g, n * 4 + 1), 0.5)
-      assert.ok(base.distanceTo(centre(0).lerp(centre(rows), t)) < 1e-5)
+      // The leader's sprays fall back to the trunk, which keeps more rings than a twig.
+      const h = id === 0 ? Math.max(5, Math.round(rows * Math.sqrt(factor))) : 1
+      const row = t * h,
+        ring = (k) => centre(Math.round((k * rows) / h))
+      assert.ok(base.distanceTo(ring(Math.floor(row)).lerp(ring(Math.ceil(row)), row % 1)) < 1e-5)
       n++
     }
     assert.equal(n, lod.stats.leaves)
