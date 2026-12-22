@@ -44,8 +44,8 @@ function fruit(b, at, r, f, dir = -1) {
   const centre = shift(at, up, h * dir * 0.94)
   if (compound) {
     // Alternate samples rise and sink, so one closed surface reads as drupelets.
-    const cols = 12,
-      rows = 7
+    const cols = 10,
+      rows = 6
     const high = (t, a) => (round(t * rows) + round((a / tau) * cols)) % 2 === 0
     bead(centre, r, h, c, {
       rows,
@@ -103,8 +103,8 @@ function fruit(b, at, r, f, dir = -1) {
 
 // Compound leaves share one toothed leaflet. Side leaflets sit lower down the
 // stalk and the end leaflet is the largest.
-function compound(b, from, d, size, pairs, c, opts = {}) {
-  const { rise = 0.5, palmate = false, wide = 0.31, droop = 0.75, pale } = opts
+export function compound(b, from, d, size, pairs, c, opts = {}) {
+  const { rise = 0.5, apart = 0, palmate = false, wide = 0.31, droop = 0.75, pale } = opts
   const stalk = size * (palmate ? 0.72 : 0.6 + 0.42 * pairs),
     lift = polar(d, cos(rise), sin(rise))
   const path = (t) => shift(from, lift, stalk * t).addScaledVector(up, -0.16 * stalk * t * t)
@@ -119,18 +119,25 @@ function compound(b, from, d, size, pairs, c, opts = {}) {
       tooth: opts.tooth ?? 0.2,
       cup: 0.08,
       fold: 0.16,
-      rows: b.close ? 12 : palmate && pairs > 1 ? 6 : 8,
-      cols: 4,
-      minRows: 4,
+      rows: b.close ? 12 : (opts.rows ?? 8),
+      cols: b.close ? 4 : (opts.cols ?? 4),
+      minRows: opts.rows < 6 ? 2 : 4,
       rib: 0.26,
       fine,
       paint: pale && ((t, x, k) => mix(k, pale, 0.16 * max(0, cos(24 * t - 7 * abs(x))))),
     })
-  leaflet(path(1), d, 1)
+  // Short stalks of their own hold the leaflets of a hand apart.
+  const seat = (dir, reach) => {
+    if (!apart) return path(1)
+    const at = shift(path(1), polar(dir), apart * size * reach)
+    hair(b, (t) => mix(path(0.98), at, t), size * 0.045, c, { rows: 1, taper: 0.2, tile: 0 })
+    return at
+  }
+  leaflet(seat(d, 1), d, 1)
   for (let j = 0; j < pairs; j++)
     for (const s of [-1, 1])
       leaflet(
-        palmate ? path(1) : path(0.96 - (0.44 * (j + 1)) / pairs),
+        palmate ? seat(d + s * (1.05 + 0.85 * j), 0.3) : path(0.96 - (0.44 * (j + 1)) / pairs),
         d + s * (palmate ? 1.05 + 0.85 * j : 1.05),
         0.86 - 0.17 * j,
         j > 0 && s > 0,
@@ -292,9 +299,10 @@ export function berries(b) {
       } else fruit(b, node, bramble ? 0.0165 : 0.0145, f)
     }
   }
-  for (let i = 0; i < count; i++) {
+  const shoot = bramble ? count + 4 : count
+  for (let i = 0; i < shoot; i++) {
     const a = phase + i * turn,
-      q = sqrt((i + 0.2) / count),
+      q = sqrt((i + 0.2) / shoot),
       h = (cane ? 0.84 : 0.8) * (1 - 0.22 * q) + 0.14 * rng()
     const path = bramble
       ? // Long canes rise, arch over and run back down towards the ground.
@@ -309,7 +317,7 @@ export function berries(b) {
         : (t) => polar(a + 0.12 * sin(4 * t + i), 0.04 + 0.5 * q * t ** 1.25, h * t * (1 - 0.13 * q * t))
     sweep(
       path,
-      (t) => (bramble ? 0.0125 : cane ? 0.0088 : goose ? 0.0072 : 0.0082) * (1 - 0.66 * t),
+      (t) => (bramble ? 0.0092 : cane ? 0.0088 : goose ? 0.0072 : 0.0082) * (1 - 0.66 * t),
       wood,
       {
         rows: close ? 17 : 11,
@@ -318,27 +326,30 @@ export function berries(b) {
       },
     )
     if (cane) {
-      const nodes = bramble ? 14 : 11
+      const nodes = bramble ? 15 : 11
       for (let j = 0; j < nodes; j++) {
-        const t = (bramble ? 0.14 : 0.2) + ((bramble ? 0.85 : 0.79) * (j + 0.5)) / nodes,
+        const t = (bramble ? 0.07 : 0.2) + ((bramble ? 0.95 : 0.79) * (j + 0.5)) / nodes,
           d = a + j * turn
         compound(
           b,
           path(t),
           d,
-          (bramble ? 0.128 : 0.098) * (0.8 + 0.35 * rng()) * (1 - 0.25 * t ** 4),
-          bramble || j % 3 === 0 ? 2 : 1,
+          (bramble ? 0.135 : 0.098) * (0.8 + 0.35 * rng()) * (1 - 0.25 * t ** 4),
+          bramble ? (j % 5 === 1 ? 2 : 1) : j % 3 === 0 ? 2 : 1,
           b.varied(base, 0.35),
           {
             palmate: bramble,
-            wide: bramble ? 0.29 : 0.33,
+            apart: bramble ? 0.34 : 0,
+            rows: bramble ? 7 : 8,
+            cols: bramble ? 2 : 4,
+            wide: bramble ? 0.31 : 0.33,
             rise: 0.65,
             pale: mix(base, white, 0.45),
           },
         )
-        if (t > 0.45 && (bramble ? j % 3 === i % 3 : j % 2)) truss(path(t), d + 1.9, !bramble)
+        if (bramble ? t > 0.5 && j % 3 === i % 3 : t > 0.45 && j % 2) truss(path(t), d + 1.9, !bramble)
       }
-      const thorns = bramble ? 30 : 12
+      const thorns = bramble ? 26 : 12
       for (let j = 0; j < thorns; j++) {
         const at = path((j + 0.6) / thorns),
           d = polar(j * turn, 1, -0.45)

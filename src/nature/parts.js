@@ -34,6 +34,7 @@ export function sheet(b, at, dir, length, width, c, opts = {}) {
     minRows = 2,
     minCols = 2,
     flutter = false,
+    relief,
   } = opts
   const d = typeof dir === 'number' ? polar(dir) : dir
   const side = d.clone().cross(axis).normalize()
@@ -57,7 +58,8 @@ export function sheet(b, at, dir, length, width, c, opts = {}) {
     const roll = twist * s
     const lift =
       w * (cup * x * x + fold * edge + x * sin(roll)) +
-      wave * width * edge * edge * sin(waves * tau * s + phase + x)
+      wave * width * edge * edge * sin(waves * tau * s + phase + x) +
+      (relief ? relief(t, x) * width : 0)
     const along = -back * length * edge ** corner * (1 - s) ** 3
     return shift(at, d, length * run + along * sin(from) - lift * cos(a))
       .addScaledVector(axis, length * rise + along * cos(from) + lift * sin(a))
@@ -304,4 +306,23 @@ export function mound(b, r, h, c, opts = {}) {
     minCols: 12,
   })
   return surface
+}
+
+// Radii that cover a mound evenly. A plain spiral is even from above and leaves
+// the steep rim bare, so space the shoots by the area of the slope instead.
+export function cover(n, r, h) {
+  const steps = 64,
+    area = [0],
+    rise = (q) => h * max(0, 1 - q ** 3.2) ** 0.8
+  for (let i = 0; i < steps; i++) {
+    const a = i / steps,
+      b = (i + 1) / steps
+    area.push(area[i] + (a + b) * sqrt((r * (b - a)) ** 2 + (rise(a) - rise(b)) ** 2))
+  }
+  return (i) => {
+    const goal = ((i + 0.4) / n) * area[steps]
+    let k = 1
+    while (area[k] < goal) k++
+    return (k - 1 + (goal - area[k - 1]) / (area[k] - area[k - 1])) / steps
+  }
 }

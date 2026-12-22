@@ -1,20 +1,17 @@
 import { up, polar, shift, mix, shade, pi, tau, turn } from './brush.js'
-const { sin, cos, sqrt, abs } = Math
+import { hair } from './parts.js'
+const { sin, cos, sqrt } = Math
 
-function saltmarsh(b) {
+function glasswort(b) {
   const {
-    stem,
     sweep,
-    blade,
-    bead,
     base,
     accent,
     phase,
     rng,
     close,
-    m: { form: f, width: w, count },
+    m: { width: w, count },
   } = b
-  const glass = f === 'glasswort'
   function jointed(root, dir, n, size, depth = 0) {
     let from = root
     for (let j = 0; j < n; j++) {
@@ -36,56 +33,10 @@ function saltmarsh(b) {
   }
   for (let i = 0; i < count; i++) {
     const a = i * turn + phase,
-      k = sqrt(i / count),
-      h = (0.74 + 0.28 * rng()) * (1 - 0.28 * k)
-    const foot = polar(a, k * 0.193)
-    if (glass) {
-      jointed(foot, polar(a, k * 0.91, 1).normalize(), 9 + Math.floor(5 * rng()), w)
-      continue
-    }
-    const path = (t) =>
-      polar(a + 0.097 * sin(i + t * 6), k * 0.193 + t * 0.59 * k, t * h)
-    sweep(path, (t) => 0.014 * (1 - 0.58 * t), base, {
-      rows: 11,
-      cols: 6,
-      minRows: 4,
-    })
-    for (let j = 0; j < 6; j++) {
-      const t = j / 6
-      const pt = path(0.033 * t)
-      const len = w * 4.8 * (1.02 - 0.46 * t)
-      blade(pt, a + j * turn, len, 0.21 * len, w, base, {
-        arch: len * 0.33,
-        fold: 0.18,
-        ripple: 0.067,
-        flare: 0.74,
-        rows: close ? 21 : 14,
-        paint: (t, x, c) => shade(c, 1 + 0.58 * abs(x) ** 6),
-      })
-    }
-    for (let j = 0; j < 9; j++) {
-      const dir = a + j * turn,
-        node = path(0.59 + (0.39 * j) / 9)
-      const at = shift(node, polar(dir), j === 0 ? 0.003 : 0.14 + 0.09 * rng()).addScaledVector(
-        up,
-        j === 0 ? h * 0.44 : 0.11,
-      )
-      stem(node, at, 0.0069, 0.0043, base)
-      for (let m = 0; m < 4; m++) {
-        const d = polar(dir + m * turn),
-          tip = shift(at, d, 0.052 + rng() * 0.034).addScaledVector(up, 0.049)
-        stem(at, tip, 0.0029, 0.0016, base)
-        for (let n = 0; n < 6; n++) {
-          const pt = shift(mix(at, tip, (n + 0.52) / 6), polar(n * turn), 0.009)
-          bead(pt, 0.013, 0.022, b.varied(accent, 0.63), {
-            cols: 5,
-            rows: 3,
-            fine: n % 3 !== 0,
-            shape: (z) => 1 + 0.54 * z,
-          })
-        }
-      }
-    }
+      k = sqrt(i / count)
+    // Keep the random order of the published plant.
+    rng()
+    jointed(polar(a, k * 0.193), polar(a, k * 0.91, 1).normalize(), 9 + Math.floor(5 * rng()), w)
   }
 }
 
@@ -107,7 +58,7 @@ export function marshes(b) {
     papyrus = f === 'papyrus',
     rush = f === 'rush',
     joint = f === 'horsetail'
-  if (!sedge && !papyrus && !rush && !joint) return saltmarsh(b)
+  if (!sedge && !papyrus && !rush && !joint) return glasswort(b)
   for (let i = 0; i < count; i++) {
     const a = phase + turn * i,
       q = sqrt((i + 0.5) / count),
@@ -191,11 +142,26 @@ export function marshes(b) {
       }
       if (i % 2 === 0) bead(at, 0.018, 0.047, accent)
     } else if (i % 3 === 0) {
-      for (let j = 0; j < 9; j++) {
-        const pt = path(0.73),
-          end = shift(pt, polar(a + turn * j), 0.026 * rng() + 0.024).addScaledVector(up, 0.073 * rng())
-        stem(pt, end, 0.0018, 0.0011, base)
-        bead(end, 0.006, 0.012, b.varied(accent))
+      // The panicle bursts from one side of the stem. Slender rays of uneven
+      // length carry small pointed capsules.
+      const pt = path(0.73),
+        out = a + 2.4 * random()
+      for (let j = 0; j < 7; j++) {
+        const ray = polar(out + 0.95 * random(), 1, 0.9 - 0.27 * j + 0.3 * random()).normalize(),
+          len = 0.026 + 0.034 * rng()
+        const arm = (t) => shift(pt, ray, len * t)
+        hair(b, arm, 0.0022, mix(base, accent, 0.4), { rows: 1, taper: 0.4 })
+        for (let k = 0; k < 4; k++) {
+          const dir = shift(ray, polar(j + k * turn, 1, 0.3), k ? 0.75 : 0).normalize(),
+            at = arm(1 - 0.21 * k)
+          bead(shift(at, dir, 0.0085), 0.0036, 0.0085, b.varied(accent, 0.7), {
+            axis: dir,
+            rows: 3,
+            cols: 4,
+            shape: (z) => 1 - 0.35 * z,
+            fine: k % 2 === 1,
+          })
+        }
       }
     }
   }

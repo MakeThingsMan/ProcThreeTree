@@ -42,73 +42,53 @@ export function carpets(b) {
   const {
     sweep,
     blade,
-    bead,
     phase,
     base,
     accent,
     random,
     rng,
     close,
-    m: { form: f, width: w, count },
+    m: { count },
   } = b
-  const feather = f === 'feather'
   for (let i = 0; i < count; i++) {
     const a = i * turn + phase,
       q = sqrt(i / count)
-    const r = w * (1 + 0.24 * random())
-    const foot = polar(a, q * (feather ? 0.579 : 1.01))
+    // Keep the random order of the published plant.
+    random()
+    const foot = polar(a, q * 0.579)
     const h = (1 - 0.25 * q) * (0.68 + 0.32 * rng())
     const tint = b.varied(base, 0.59)
-    if (feather) {
-      for (let j = 0; j < 9; j++)
-        blade(foot, a + j * turn, 0.55, 0.267, 0.118, tint, {
-          rows: 5,
-          cols: 2,
-          edge: (t) => 0.74 + 0.26 * sin(t * 7 * pi),
-        })
-      const path = (t) =>
-        shift(foot, polar(a + 0.33 * sin(3 * t + i)), 1.65 * t).addScaledVector(
-          up,
-          h * (t + 0.25 * sin(t * pi)),
-        )
-      sweep(path, (t) => 0.024 * (1 - 0.9 * t), tint, { rows: 11, cols: 5 })
-      for (let j = 0; j < 29; j++) {
-        const t = (j + 0.8) / 30,
-          size = 0.36 * (1 - t * t)
-        blade(
-          path(t),
-          a + (j % 2 ? 1 : -1) * 1.06,
-          size,
-          0.071,
-          0.064 * (1 - 0.62 * t),
-          mix(tint, accent, 0.23 + 0.59 * t),
-          {
-            rows: close ? 15 : 9,
-            cols: 2,
-            minRows: 3,
-            edge: (v) => 0.64 + 0.37 * sin(9 * pi * v),
-            fold: 0.51,
-            arch: size * 0.29,
-          },
-        )
-      }
-    } else {
-      const path = (t) =>
-        shift(foot, polar(a), t * (0.087 + 0.07 * sin(t * 4 + i))).addScaledVector(up, t * h)
-      sweep(path, (t) => r * (0.5 - 0.17 * sin(t * pi) + 0.2 * t ** 6 + 0.04 * sin(23 * t + i)), tint, {
-        rows: 9,
-        cols: 8,
+    for (let j = 0; j < 9; j++)
+      blade(foot, a + j * turn, 0.55, 0.267, 0.118, tint, {
+        rows: 5,
+        cols: 2,
+        edge: (t) => 0.74 + 0.26 * sin(t * 7 * pi),
       })
-      for (let j = 0; j < 5; j++) {
-        const pt = shift(path(1), polar(a + j * turn), r * 0.79)
-        bead(pt, r * 0.594, r * (0.43 + 0.31 * rng()), accent, { rows: 4, cols: 7 })
-      }
-      for (let j = 0; j < 9; j++)
-        blade(path(0.15 * rng()), a + j * turn, 0.256, 0.118, 0.065, tint, {
-          fold: 0.52,
-          rows: 5,
+    const path = (t) =>
+      shift(foot, polar(a + 0.33 * sin(3 * t + i)), 1.65 * t).addScaledVector(
+        up,
+        h * (t + 0.25 * sin(t * pi)),
+      )
+    sweep(path, (t) => 0.024 * (1 - 0.9 * t), tint, { rows: 11, cols: 5 })
+    for (let j = 0; j < 29; j++) {
+      const t = (j + 0.8) / 30,
+        size = 0.36 * (1 - t * t)
+      blade(
+        path(t),
+        a + (j % 2 ? 1 : -1) * 1.06,
+        size,
+        0.071,
+        0.064 * (1 - 0.62 * t),
+        mix(tint, accent, 0.23 + 0.59 * t),
+        {
+          rows: close ? 15 : 9,
           cols: 2,
-        })
+          minRows: 3,
+          edge: (v) => 0.64 + 0.37 * sin(9 * pi * v),
+          fold: 0.51,
+          arch: size * 0.29,
+        },
+      )
     }
   }
 }

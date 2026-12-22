@@ -1,5 +1,5 @@
 import { up, polar, shift, mix, shade, colour, turn, pi, tau } from './brush.js'
-import { sheet, hair, mound } from './parts.js'
+import { sheet, hair, mound, cover } from './parts.js'
 const { sin, sqrt, max, min, abs } = Math
 
 // Axis of a shoot on the carpet: upright in the middle, splayed at the rim.
@@ -47,10 +47,11 @@ function sphagnum(b) {
 function bryum(b) {
   const { bead, base, accent, phase, rng, random, m } = b
   const surface = mound(b, 1.5, 0.5, mix(base, accent, 0.22), { rows: 9, cols: 28, bumps: 0.07 })
-  const shoots = m.count * 13
+  const shoots = Math.round(m.count * 12.5),
+    spread = cover(shoots, 1.5, 0.5)
   for (let i = 0; i < shoots; i++) {
     const a = phase + i * turn,
-      q = sqrt((i + 0.4) / shoots) * 0.99,
+      q = spread(i) * 0.995,
       at = surface(a, q)
     const axis = splay(b, a, q, 1.2),
       h = 0.085 + 0.035 * rng()
@@ -291,26 +292,30 @@ function marchantia(b) {
 
 function lungwort(b) {
   const { base, accent, phase, rng, random, m } = b
+  // Single samples sink between the ridges, staggered on every second row.
+  const pit = (t, x) => {
+    const row = Math.round(t * 9),
+      col = Math.round((x + 1) * 3)
+    return row % 2 === 1 && (row % 4 === 1 ? col % 2 === 1 : col === 2 || col === 4)
+  }
   const style = {
-    lift: 0.38,
-    droop: 0.3,
+    lift: 0.27,
+    droop: 0.2,
     cup: 0.1,
     wave: 0.16,
-    rows: 8,
+    rows: 9,
     cols: 6,
     lobes: (s) => 1 + 0.12 * sin(9 * s),
-    // Pale ridges net the surface around darker hollows, as in lung tissue.
-    paint: (t, x, c) => {
-      const net = max(abs(sin(9.5 * t + 2.2 * x)), abs(sin(4.7 * x - 5 * t)))
-      return mix(shade(c, net > 0.86 ? 1.18 : 0.86), accent, 0.2 + 0.5 * abs(x) ** 4)
-    },
+    // Raised pale ridges net the surface around dark pits, as in lung tissue.
+    relief: (t, x) => (pit(t, x) ? -0.16 : 0.07),
+    paint: (t, x, c) => mix(shade(c, pit(t, x) ? 0.66 : 1.12), accent, pit(t, x) ? 0.1 : 0.45),
   }
   for (let i = 0; i < m.count + 3; i++) {
     const q = i / (m.count + 3),
       a = phase + i * turn
     thallus(
       b,
-      polar(a, 0.34 * sqrt(q), 0.05 + 0.3 * (1 - q)),
+      polar(a, 0.34 * sqrt(q), 0.12 + 0.2 * (1 - q)),
       a + 0.3 * random(),
       0.42,
       0.115,
@@ -401,31 +406,32 @@ function shield(b) {
   }
 }
 
-// Reindeer lichen divides in threes and fours all the way to hair-fine tips
+// Reindeer lichen divides in fours all the way to short blunt grey-white tips
 // that lean over to one side, which closes each clump into a soft puff.
 function reindeer(b) {
   const { base, accent, phase, rng, random, m } = b
-  const grey = mix(base, accent, 0.55)
+  const grey = mix(base, accent, 0.6),
+    frost = mix(accent, colour('#e6eef0'), 0.8)
   function branch(root, dir, len, r, depth, comb) {
     const sag = depth < 2 ? 0.34 : 0.06
     const path = (t) =>
       shift(root, dir, len * t)
         .addScaledVector(comb, sag * len * t * t)
         .addScaledVector(up, -sag * 0.8 * len * t * t)
-    const tint = mix(grey, accent, 0.9 - 0.25 * depth)
+    const tint = mix(grey, frost, 0.95 - 0.22 * depth)
     if (depth > 1)
       b.sweep(path, (t) => r * (1 - 0.4 * t), tint, { rows: 2, cols: 4, minRows: 1, tile: 3 })
     else
-      hair(b, path, r * 2.5, tint, {
+      hair(b, path, r * 3, tint, {
         rows: depth ? 2 : 1,
-        taper: depth ? 0.45 : 0.8,
+        taper: depth ? 0.3 : 0.55,
         tile: 3,
         tilt: rng() * pi,
       })
     if (!depth) return
     const n = 4
     for (let i = 0; i < n; i++) {
-      const from = path(i === 0 ? 1 : 0.45 + 0.17 * i),
+      const from = path(i === 0 ? 1 : (depth > 3 ? 0.26 : 0.45) + 0.18 * i),
         spin = polar(rng() * tau + i * turn)
       const out = dir
         .clone()
@@ -433,10 +439,10 @@ function reindeer(b) {
         .addScaledVector(spin, 0.72 + 0.2 * random())
         .addScaledVector(up, 0.12)
         .normalize()
-      branch(from, out, len * (0.68 + 0.16 * rng()), r * 0.62, depth - 1, comb)
+      branch(from, out, len * (0.63 + 0.16 * rng()), r * 0.7, depth - 1, comb)
     }
   }
-  const clumps = m.count + 6
+  const clumps = m.count + 18
   for (let i = 0; i < clumps; i++) {
     const a = phase + i * turn,
       q = sqrt((i + 0.3) / clumps)
@@ -451,7 +457,78 @@ function reindeer(b) {
   }
 }
 
+// Thin crusty stalks fork near the top and end in small uneven scarlet caps.
+// Overlapping grey-green scales cover the ground between them.
+function soldiers(b) {
+  const { sweep, bead, base, accent, phase, rng, random, m } = b
+  const pale = mix(base, colour('#cfdcc4'), 0.62)
+  const surface = mound(b, 0.98, 0.1, mix(base, pale, 0.35), { rows: 5, cols: 24, bumps: 0.2 })
+  const scales = m.count * 9
+  for (let i = 0; i < scales; i++) {
+    const a = phase + i * turn,
+      q = sqrt((i + 0.5) / scales)
+    sheet(b, shift(surface(a, q), up, 0.01), a + 1.2 * random(), 0.13 + 0.05 * rng(), 0.05, pale, {
+      from: 0.5 + 0.9 * rng(),
+      to: 1.9,
+      narrow: 0.5,
+      widest: 0.65,
+      tip: 0.4,
+      cup: 0.3,
+      wave: 0.2,
+      tile: 3,
+      rib: 0,
+      rows: 3,
+      cols: 2,
+      light: [0.62, 1.08],
+      fine: i % 3 === 1,
+    })
+  }
+  const cap = (at, axis, size) => {
+    const k = rng() * tau
+    bead(shift(at, axis, 0.35 * size), size, size * (0.62 + 0.3 * rng()), b.varied(accent, 0.5), {
+      axis,
+      rows: 4,
+      cols: 7,
+      angle: k,
+      shape: (z, a) => 1 + 0.2 * sin(2 * a + k) + 0.13 * sin(3 * a - k) + 0.15 * z,
+    })
+  }
+  const stalks = Math.round(m.count * 1.65)
+  for (let i = 0; i < stalks; i++) {
+    const a = phase + 0.8 + i * turn,
+      q = sqrt((i + 0.3) / stalks),
+      h = (1 - 0.35 * q * q) * (0.55 + 0.4 * rng()),
+      k = rng() * tau
+    const foot = surface(a, 0.88 * q)
+    const lean = polar(a + 0.7 * random(), 0.05 + 0.16 * q),
+      sway = polar(k, 0.035)
+    const path = (t) => shift(foot, up, h * t).addScaledVector(lean, t * t).addScaledVector(sway, sin(5 * t + k))
+    const tint = b.varied(pale, 0.45),
+      r = 0.029 + 0.01 * rng()
+    // Flakes roughen the skin and leave darker bare patches.
+    sweep(path, (t) => r * (1.1 - 0.25 * t), tint, {
+      rows: 7,
+      cols: 6,
+      tile: 3,
+      minRows: 3,
+      sculpt: (pt, centre, t, u) => pt.lerp(centre, 0.24 * sin(3 * u + 17 * t + k)),
+      paint: (t, u, c) => shade(c, 0.84 + 0.2 * t + 0.16 * sin(3 * u + 17 * t + k)),
+    })
+    const forks = 2 + Math.floor(2.6 * rng())
+    for (let j = 0; j < forks; j++) {
+      const from = path(j ? 0.98 - 0.13 * j : 0.98),
+        dir = polar(k + j * turn, j ? 0.75 : 0.25, 1).normalize(),
+        len = 0.09 + 0.09 * rng()
+      const end = shift(from, dir, len)
+      b.stem(from, end, r * 0.74, r * 0.85, tint, { cols: 5, tile: 3 })
+      cap(end, dir, 0.04 + 0.022 * rng())
+      if (j < 2) cap(shift(end, polar(k + 2 * j, 0.05, -0.025), 1), dir, 0.028 + 0.012 * rng())
+    }
+  }
+}
+
 export const cushionForms = {
+  soldiers,
   sphagnum,
   bryum,
   cushion,

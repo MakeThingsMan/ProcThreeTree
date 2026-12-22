@@ -1,5 +1,5 @@
 import { up, polar, shift, mix, shade, colour, turn, pi, tau } from './brush.js'
-import { sheet, hair, stamens, flower, funnel, fan, mound } from './parts.js'
+import { sheet, hair, stamens, flower, funnel, fan, mound, cover } from './parts.js'
 const { sin, cos, sqrt, max, min, abs } = Math
 const white = colour('#ffffff')
 
@@ -205,11 +205,15 @@ function crowberry(b) {
 
 function saxifrage(b) {
   const { base, accent, phase, rng, random } = b
-  const surface = mound(b, 1.1, 0.5, shade(base, 0.8), { rows: 9, cols: 24, bumps: 0.04 })
+  const rosettes = 380,
+    blooms = 78,
+    spread = cover(rosettes, 1.1, 0.5),
+    open = cover(blooms, 1.1, 0.5)
+  const surface = mound(b, 1.1, 0.5, base, { rows: 9, cols: 36, bumps: 0.04, edge: 0.03 })
   // Opposite scale leaves overlap in four ranks on tightly packed shoots.
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < rosettes; i++) {
     const a = phase + i * turn,
-      q = sqrt((i + 0.4) / 300) * 0.985,
+      q = spread(i),
       at = surface(a, q)
     const axis = polar(a, 0.9 * q ** 2 + 0.1 * random(), 1).normalize()
     const tint = mix(base, colour('#8c5a3c'), 0.3 * rng() ** 3)
@@ -227,16 +231,16 @@ function saxifrage(b) {
     }
   }
   const violet = mix(accent, colour('#a743b5'), 0.4)
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < blooms; i++) {
     const a = phase + 1.1 + i * turn,
-      q = sqrt((i + 0.4) / 46) * 0.93,
+      q = open(i) * 0.97,
       at = surface(a, q)
     const axis = polar(a, 0.85 * q ** 2 + 0.2 * random(), 1).normalize()
     const top = shift(at, axis, 0.1 + 0.05 * rng())
     hair(b, (t) => mix(at, top, t), 0.02, mix(base, accent, 0.4), { rows: 1, taper: 0.2 })
-    flower(b, top, 0.145, b.varied(violet, 0.3), [[5, 0.55, 1.2, 1, 0.33]], {
+    flower(b, top, 0.145, b.varied(violet, 0.3), [[5, 0.55, 1.2, 1, 0.38]], {
       axis,
-      tip: 0.55,
+      tip: 0.5,
       cup: 0.22,
       stalk: 0.22,
       turnBy: i,
@@ -249,7 +253,7 @@ function saxifrage(b) {
         fine: false,
       },
     })
-    stamens(b, top, axis, 9, 0.05, 0.06, mix(violet, white, 0.2), {
+    stamens(b, top, axis, 6, 0.05, 0.06, mix(violet, white, 0.2), {
       anther: colour('#c9682f'),
       width: 0.007,
       inner: 0.3,
@@ -296,14 +300,14 @@ function dock(b) {
       const t = from + ((to - from) * k) / n,
         at = path(t),
         ring = 1 - 0.5 * (k / n)
-      for (let j = 0; j < 6; j++) {
-        const d = k + (j * tau) / 6 + 0.4 * random()
+      for (let j = 0; j < 7; j++) {
+        const d = k + (j * tau) / 7 + 0.4 * random()
         // Paired membranous wings hang on a thin stalk.
         sheet(
           b,
-          shift(at, polar(d, r * 0.25, 0.012 * random()), 1),
+          shift(at, polar(d, r * 0.2, 0.026 * random()), 1),
           d,
-          r * ring * (1.2 + 0.5 * rng()),
+          r * ring * (1.15 + 0.5 * rng()),
           size * ring,
           fruit[(j + k) % 3],
           {
@@ -316,7 +320,7 @@ function dock(b) {
             tile: 2,
             rows: 2,
             cols: 2,
-            fine: j % 3 === 1,
+            fine: j % 2 === 1,
           },
         )
       }
@@ -327,7 +331,7 @@ function dock(b) {
       h = i ? 0.68 + 0.26 * rng() : 1
     const path = (t) => polar(a, 0.03 + 0.17 * sqrt(i / m.count) * t + 0.02 * sin(4 * t), h * t)
     sweep(path, (t) => 0.0085 - 0.0055 * t, mix(base, accent, 0.45), { rows: 9, cols: 5 })
-    whorls(path, 0.52, 1.01, 15, 0.023, 0.014)
+    whorls(path, 0.52, 1.01, 13, 0.03, 0.019)
     for (let k = 0; k < 2; k++) {
       sheet(b, path(0.26 + 0.14 * k), a + k * 2.4 + 1, 0.19 - 0.05 * k, 0.038, base, {
         from: 0.7,
@@ -344,7 +348,7 @@ function dock(b) {
         len = 0.3 * h
       const side = (t) => shift(root, polar(d), 0.12 * sin(1.5 * t)).addScaledVector(up, len * t)
       sweep(side, (t) => 0.005 - 0.003 * t, mix(base, accent, 0.45), { rows: 5, cols: 4 })
-      whorls(side, 0.18, 1.01, 9, 0.021, 0.0125)
+      whorls(side, 0.18, 1.01, 6, 0.027, 0.017)
     }
   }
 }
@@ -446,22 +450,22 @@ function clover(b) {
     const path = (t) => polar(a, r + 0.04 * sin(3 * t), h * t)
     sweep(path, 0.0058, base, { rows: 4, cols: 4 })
     const top = path(1)
-    b.bead(shift(top, up, 0.03), 0.035, 0.035, mix(accent, base, 0.35), { rows: 3, cols: 7 })
+    b.bead(shift(top, up, 0.035), 0.04, 0.042, mix(accent, base, 0.25), { rows: 3, cols: 7 })
     // Slim pea florets stand on the crown and sag around the lower rim.
-    for (let k = 0; k < 44; k++) {
-      const y = 1 - (1.35 * (k + 0.5)) / 44,
+    for (let k = 0; k < 42; k++) {
+      const y = 1 - (1.6 * (k + 0.5)) / 42,
         d = polar(k * turn, sqrt(1 - y * y), y),
         low = max(0, -y + 0.1)
       sheet(
         b,
-        shift(shift(top, up, 0.03), d, 0.025),
+        shift(shift(top, up, 0.035), d, 0.03),
         polar(k * turn),
-        0.075,
-        0.0135,
-        mix(mix(accent, white, 0.6), blush, min(0.6, low * 1.2 + 0.1 * rng())),
+        0.058,
+        0.0165,
+        mix(mix(accent, white, 0.6), blush, min(0.5, low * 0.8 + 0.08 * rng())),
         {
           from: Math.acos(y),
-          to: Math.acos(y) + (y > 0 ? -0.35 : 0.5),
+          to: Math.acos(y) + (y > -0.2 ? -0.6 : 0.4),
           narrow: 0.4,
           widest: 0.55,
           tip: 0.6,

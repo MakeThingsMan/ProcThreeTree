@@ -17,7 +17,10 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
     // Radial blades run U around the stalk, so parallel ribs become spokes.
     ['lily', 'lotus', 'nouchali', 'whiteLotus', 'hydrocleys', 'victoria', 'cotton', 'redcurrant', 'blackcurrant', 'gooseberry', 'cloudberry'].includes(form)
   const broad = kind === 'tropical' || kind === 'plantation' || form === 'waterLettuce'
-  const satin = ['aquatic', 'berry', 'marsh', 'herb', 'moss', 'plantation', 'carnivorous'].includes(kind) ? 0.35 : 1
+  const satin = ['aquatic', 'berry', 'marsh', 'herb', 'moss', 'plantation', 'carnivorous'].includes(kind) ||
+    ['rose', 'peony', 'dahlia', 'marigold', 'globose'].includes(form)
+      ? 0.35
+      : 1
   const ribs = 6 + (p.seed % 8)
   for (let y = 0, k = 0; y < n; y++)
     for (let x = 0; x < n; x++, k++) {

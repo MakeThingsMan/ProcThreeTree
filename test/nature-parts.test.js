@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Vector3, Color } from 'three'
 import { grow, rules, createTree, createMeshLOD } from '../src/index.js'
 import { makeBrush, up, polar } from '../src/nature/brush.js'
-import { sheet, flower, stamens } from '../src/nature/parts.js'
+import { sheet, flower, stamens, cover } from '../src/nature/parts.js'
 
 // Record the vertices of single parts without building a whole plant.
 function record() {
@@ -58,6 +58,16 @@ test('petals bend from the axis, stamens stay inside them and arrow lobes reach 
   assert.ok(Math.min(...along) < -0.45 && Math.max(...along) > 0.95)
 })
 
+test('shoots cover a domed cushion evenly down to its rim', () => {
+  const n = 380,
+    at = cover(n, 1.1, 0.5),
+    radii = Array.from({ length: n }, (_, i) => at(i))
+  assert.ok(radii.every((q, i) => q > 0 && q < 1 && (!i || q > radii[i - 1])))
+  // The steep outer band holds far more shoots than its flat footprint.
+  const rim = radii.filter((q) => q > 0.95).length
+  assert.ok(rim > n * (1 - 0.95 ** 2) * 1.5, `${rim} at the rim`)
+})
+
 test('rebuilt water, moss, berry and carnivorous plants are repeatable and keep a usable distant mesh', () => {
   for (const species of [
     'White Water Lily',
@@ -70,6 +80,13 @@ test('rebuilt water, moss, berry and carnivorous plants are repeatable and keep 
     'Madagascar Pitcher Plant',
     'Puya hamata',
     'Sugarcane',
+    'British Soldiers Lichen',
+    'Purple Saxifrage',
+    'Sea Lavender',
+    'Soft Rush',
+    'Garden Rose',
+    'African Marigold',
+    'Easter Lily Cactus',
   ]) {
     const p = rules({ species, resolution: 128 })
     const [a, b] = [grow(p), grow(p)]

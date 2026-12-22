@@ -1,5 +1,5 @@
 import { up, polar, shift, mix, shade, colour, turn, pi, tau } from './brush.js'
-import { sheet, hair, stamens, flower, funnel, fan, mound } from './parts.js'
+import { sheet, hair, stamens, flower, funnel, fan, mound, cover, speck } from './parts.js'
 const { sin, cos, sqrt, max, min, abs, floor } = Math
 const white = colour('#ffffff')
 
@@ -228,18 +228,19 @@ function puya(b) {
 
 function plantago(b) {
   const { base, accent, phase, rng, random, m } = b
-  const surface = mound(b, 1.05, 0.3, mix(base, colour('#3d3a22'), 0.35), {
+  const surface = mound(b, 1.05, 0.3, mix(base, colour('#3d3a22'), 0.12), {
     rows: 9,
     cols: 30,
     bumps: 0.035,
   })
-  const n = Math.round(m.count * 3.1)
+  const n = Math.round(m.count * 3.1),
+    spread = cover(n, 1.05, 0.3)
   for (let i = 0; i < n; i++) {
     const a = phase + i * turn,
-      q = sqrt((i + 0.4) / n) * 0.985,
+      q = spread(i) * 0.99,
       at = surface(a, q)
     const axis = polar(a, 1.1 * q ** 4 + 0.05 * random(), 1).normalize(),
-      size = 0.098 * (0.86 + 0.25 * rng())
+      size = 0.112 * (0.86 + 0.25 * rng())
     const tint = b.varied(mix(base, accent, 0.1 + 0.25 * rng()), 0.35)
     for (let k = 0; k < 17; k++) {
       const s = k / 17,
@@ -425,8 +426,9 @@ function seaHolly(b) {
   for (let i = 0; i < m.count; i++) {
     const a = phase + i * turn,
       h = 0.66 + 0.14 * rng(),
-      r = 0.22 * sqrt(i / m.count)
-    const path = (t) => polar(a, 0.03 + r * (0.6 * t + 0.7 * t * t), h * t)
+      r = 0.3 * sqrt((i + 0.3) / m.count)
+    // Stems sprawl from the crown, then turn up towards the light.
+    const path = (t) => polar(a + 0.3 * sin(3 * t + i), 0.03 + r * sin(1.5 * t), h * t * (0.72 + 0.28 * t))
     sweep(path, (t) => 0.0135 - 0.006 * t, mix(base, steel, 0.12), { rows: 7, cols: 6 })
     for (let j = 0; j < 6; j++) {
       const d = a + j * turn,
@@ -437,17 +439,17 @@ function seaHolly(b) {
     }
     for (let j = 0; j < 4; j++) {
       const d = a + 0.7 + j * turn,
-        root = path(j ? 0.74 : 1),
-        top = shift(root, polar(d, j ? 0.13 : 0.01, j ? 0.17 + 0.05 * rng() : 0.09), 1)
+        root = path(j ? 0.6 + 0.11 * j : 1),
+        top = shift(root, polar(d, j ? 0.17 : 0.02, j ? 0.1 + 0.13 * rng() : 0.11), 1)
       sweep(
         (t) => mix(root, top, t).addScaledVector(polar(d), 0.02 * sin(pi * t)),
         0.0062,
         mix(base, steel, 0.4),
         { rows: 3, cols: 5 },
       )
-      const size = j ? 0.82 : 1
+      const size = j ? 1.12 : 1.4
       for (let k = 0; k < 6; k++)
-        spiny(top, d + (k * tau) / 6, 0.115 * size, 1.15 + 0.2 * random(), mix(silver, steel, 0.3), 7)
+        spiny(top, d + (k * tau) / 6, 0.098 * size, 1.15 + 0.2 * random(), mix(silver, steel, 0.3), 7)
       const head = shift(top, up, 0.03 * size)
       bead(head, 0.027 * size, 0.034 * size, shade(steel, 0.75), { rows: 5, cols: 8 })
       for (let k = 0; k < 64; k++) {
@@ -688,7 +690,66 @@ function typhonodorum(b) {
   })
 }
 
+// Leafless stems branch into flat arching sprays. Papery funnels line the upper
+// side of every twig above a rosette of long spoon-shaped leaves.
+function limonium(b) {
+  const { sweep, base, accent, phase, rng, random, m } = b
+  for (let i = 0; i < 22; i++) {
+    const a = phase + i * turn,
+      q = (i + 0.5) / 22
+    sheet(b, polar(a, 0.02, 0.01), a, 0.42 - 0.12 * q, 0.056, b.varied(base, 0.3), {
+      from: 0.35 + 0.6 * (1 - q),
+      to: 1.5 + 0.25 * random(),
+      narrow: 0.12,
+      widest: 0.68,
+      tip: 0.6,
+      cup: 0.12,
+      fold: 0.14,
+      wave: 0.06,
+      rows: 8,
+      cols: 4,
+      rib: 0.3,
+    })
+  }
+  const green = mix(base, colour('#8a8a5a'), 0.3),
+    bract = mix(base, colour('#a8596a'), 0.6)
+  for (let i = 0; i < m.count; i++) {
+    const a = phase + 0.6 + i * turn,
+      h = 0.78 + 0.22 * rng(),
+      r = 0.36 * sqrt((i + 0.2) / m.count)
+    const path = (t) => polar(a + 0.12 * sin(5 * t + i), 0.02 + r * t ** 1.3, h * t)
+    sweep(path, (t) => 0.0085 * (1 - 0.65 * t), green, { rows: 8, cols: 5, minRows: 4 })
+    for (let j = 0; j < 8; j++) {
+      const t = 0.42 + 0.083 * j,
+        root = path(t),
+        d = a + j * turn,
+        reach = 0.27 * (1.2 - 0.75 * t)
+      const arm = (s) => shift(root, polar(d), reach * s).addScaledVector(up, 0.17 * s * (1 - 0.35 * s))
+      hair(b, arm, 0.007, green, { rows: 3, taper: 0.4 })
+      for (let k = 0; k < 4; k++) {
+        const from = arm(k ? 0.35 + 0.2 * k : 0.98),
+          e = d + (k ? (k % 2 ? 0.75 : -0.75) : 0) + 0.2 * random(),
+          len = 0.1 + 0.035 * rng()
+        const twig = (s) => shift(from, polar(e), len * s).addScaledVector(up, len * (0.75 * s - 0.4 * s * s))
+        hair(b, twig, 0.0045, green, { rows: 3, taper: 0.3 })
+        for (let n = 0; n < 8; n++) {
+          const side = n % 2 ? 1 : -1,
+            at = twig(0.12 + 0.125 * n),
+            axis = polar(e + side * 0.9, 0.55, 1).normalize(),
+            mouth = shift(at, axis, 0.015)
+          hair(b, (s) => mix(at, mouth, s * 1.05), 0.008, bract, { rows: 1, taper: -0.4, tile: 2 })
+          speck(b, mouth, axis, 0.0115 + 0.003 * rng(), b.varied(mix(accent, white, 0.28 * rng()), 0.4), {
+            angle: n,
+            heart: mix(accent, white, 0.55),
+          })
+        }
+      }
+    }
+  }
+}
+
 export const wildForms = {
+  limonium,
   vellozia,
   hercules: puya,
   hamata: puya,
