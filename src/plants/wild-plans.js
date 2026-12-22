@@ -652,8 +652,8 @@ export const wildPlans = {
   'Werneria nubigena': {
     girdle: 1.65,
     // Stemless heads in rosettes of long strap leaves.
-    stems: 3, stature: 0.3, uneven: 0.2, girth: 0.0016, fine: 1, root: 0.55, splay: 0.12, bow: 0.05, stemColour: '#a8a070',
-    basal: { n: 30, crowns: 3, fan: 0.75, ring: 0.006, leaf: { ...strap, len: 0.085, w: 0.0045, pitch: 0.6, droop: 0.65, fold: 0.3 } },
+    stems: 3, stature: 0.35, uneven: 0.2, girth: 0.0016, fine: 1, root: 0.55, splay: 0.12, bow: 0.05, stemColour: '#a8a070',
+    basal: { n: 30, crowns: 3, fan: 0.75, ring: 0.006, leaf: { ...strap, len: 0.085, w: 0.0045, pitch: 0.7, droop: 0.65, fold: 0.3 } },
     head: { type: 'single', lean: 0.45 },
     flower: { r: 0.03, petals: [{ n: 21, w: 0.092, shape: 'ray', e0: 0.2, e1: -0.05, from: 0.26, rows: 5, cols: 2, ragged: 0.2 }], disc: [0.31, 0.12, '#efb81c', 60], calyx: { rows: [[-0.35, 0.12], [-0.2, 0.28], [0, 0.32]], sides: 10 } },
   },
@@ -1038,6 +1038,7 @@ export const wildPlans = {
     flower: { r: 0.0064, petals: [{ n: 4, w: 0.36, shape: 'oval', e0: 0.2, e1: -0.05, rows: 2, cols: 1, from: 0.03 }], stamens: { n: 4, len: 0.4, spread: 0.5, ring: true, colour: '#ffffff', anther: '#b05c56', fat: 0.12, thin: 0.03 }, bud: [0.4, 0.35], fruit: [0.35, 0.3] },
   },
   'Marsh Mallow': {
+    girdle: 1.2,
     stems: 6, stature: 0.95, uneven: 0.3, girth: 0.0062, root: 0.2, splay: 1.05, bow: 0.08, stemColour: '#a3b08a',
     leaves: [{ n: 16, from: 0.06, to: 0.99, taper: 0.55, leaf: { petiole: 0.036, stand: 0.7, girth: 0.0022, len: 0.128, outline: palm(3, 0.2, { arc: 2.5, back: 0.72, teeth: 0.09, steps: 9, point: 1.3 }), palmate: true, nerve: 0.1, pitch: 0.2, droop: 0.65, cup: 0.18 } }],
     head: { type: 'raceme', n: 15, from: 0.52, len: 0.034, rise: 0.65, buds: 0.28, taper: 0.1, shrink: 0.4, tilt: 0.45, girth: 0.0016, zoom: 1.6 },
