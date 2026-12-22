@@ -92,18 +92,30 @@ export function orchidFlower(b, at, axis, r, options) {
       b.patch(5, 4, 2, (u, t) => {
         const x = 2 * u - 1,
           w = 0.13 * sin(pi * (0.12 + 0.84 * t)) ** 0.7
-        return [place(s * (0.05 + 0.23 * t + 0.03 * x), -0.12 - 0.02 * t + x * w + 0.12 * t * t, 0.1 + 0.27 * t - 0.1 * t * t * x), mix(mix(gold, lipTint, clamp(t * 2.4)), red, (1 - t) * 0.5 * (abs(x) > 0.4 ? 1 : 0.2))]
+        return [place(s * (0.05 + 0.23 * t + 0.03 * x), -0.12 - 0.02 * t + x * w + 0.12 * t * t, 0.1 + 0.27 * t - 0.1 * t * t * x), mix(mix(gold, lipTint, clamp(t * 1.9 - 0.3)), red, (1 - t) * 0.5 * (abs(x) > 0.4 ? 1 : 0.2))]
       }, { minRows: 3, minCols: 3 })
     b.patch(7, 6, 2, (u, t) => {
       const x = 2 * u - 1,
         w = 0.055 + 0.17 * sin(pi * clamp((t - 0.12) / 0.8)) ** 1.1 * (1 - 0.35 * t)
-      return [place(x * w * (t > 0.96 ? 0.5 : 1), -0.13 - 0.43 * t, 0.13 + 0.2 * sin(pi * t * 0.8) + 0.05 * x * x), mix(gold, lipTint, clamp(t * 2.7 - 0.3 + 0.4 * abs(x)))]
+      return [place(x * w * (t > 0.96 ? 0.5 : 1), -0.13 - 0.43 * t, 0.13 + 0.2 * sin(pi * t * 0.8) + 0.05 * x * x), mix(gold, lipTint, clamp(t * 2.2 - 0.6 + 0.4 * abs(x)))]
     }, { minRows: 4, minCols: 3 })
     for (const s of [-1, 1])
       strand(b, (t) => place(s * (0.03 + 0.12 * sin(t * 3.6)), -0.55 - 0.13 * sin(t * 2.6), 0.24 + 0.2 * t), 0.03 * r, lipTint, { rows: 5, side: axis, fine: false })
   } else if (lip === 'skirt') fan(options.lipLength ?? 1, options.lipSpread ?? 1.25, { cleft: 0.3, wave: 0.05, out: 0.12, bend: 0.1, claw: 0.25, cols: 12, paint: options.lipPaint })
   else if (lip === 'tongue') fan(options.lipLength ?? 0.55, options.lipSpread ?? 0.5, { out: 0.3, bend: 0.35, claw: 0.75, rows: 6, cols: 6, wave: options.lipWave ?? 0, paint: options.lipPaint })
-  else if (lip === 'fringe') {
+  else if (lip === 'beak') {
+    // Dendrobium: raised sides cup the column, then the lip juts out to a point.
+    b.patch(close ? 12 : 8, close ? 10 : 6, 2, (u, t) => {
+      const x = 2 * u - 1,
+        cup = clamp(1.25 - 1.9 * t),
+        w = 0.25 * sin(pi * min(1, 0.22 + 0.78 * t) ** 0.9) ** 0.7 * (1 - 0.25 * t) + 0.004
+      const stripe = clamp(cos(9 * x) * 1.4) * clamp(1.5 - 1.9 * t)
+      return [
+        place(x * w * (1 - 0.25 * cup * x * x), -0.03 - 0.66 * t ** 1.15, 0.06 + 0.42 * sin(pi * min(1, 0.85 * t)) - 0.02 * t + (0.34 * cup + 0.05) * x * x),
+        mix(mix(throat, lipTint, clamp(t * 2.6 - 0.25)), throat, 0.6 * stripe),
+      ]
+    }, { minRows: 4, minCols: 4 })
+  } else if (lip === 'fringe') {
     fan(0.62, 1.75, { out: 0.12, bend: 0.12, claw: 1, rows: 5, cols: 14, paint: (c, t) => shade(c, 0.8 + 0.35 * t) })
     for (let i = 0; i < 46; i++) {
       const x = (i / 45) * 2 - 1,

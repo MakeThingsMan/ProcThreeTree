@@ -1,5 +1,5 @@
 import { v, origin, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
-import { lamina, heart, heartAxis, petiole, pulp, corolla, trumpet } from './parts.js'
+import { lamina, clefts, heart, heartAxis, petiole, pulp, corolla, trumpet } from './parts.js'
 const { sin, cos, abs, sqrt, max, min, floor, round } = Math
 
 // Lobed blades repeat four rows for each lobe: the bottom of a slit, then the
@@ -9,15 +9,24 @@ const lobeRows = (n, edges) => (j) => {
   return min(1, (k + edges[j % 4]) / n)
 }
 
+// Monstera lobes part at a hole beside the midrib, meet again and end in a slit.
+const holed = (q, k, s) => {
+  const hole = max(0, 1 - ((q - 0.27) / 0.12) ** 2) * ((k + (s > 0 ? 1 : 0)) % 3 ? 0.5 : 0.3)
+  const slit = clamp((q - (k % 2 ? 0.46 : 0.54)) * 5) * 0.2
+  return (1 - hole - slit) * (1 - clamp((q - 0.8) / 0.2) ** 3 * 0.62)
+}
+// Tree philodendron lobes are narrow, wavy and cut most of the way in.
+const wavy = (q, k, s) => (1 - clamp((q - 0.2) * 5) * (0.4 + 0.1 * sin(12 * q + k + s))) * (1 - clamp((q - 0.72) / 0.28) ** 2.4 * 0.8)
+
 // Size of the blade, stalk height and spread, blade pitch at the outside and
 // centre of the clump, and the outline of the leaf.
 const aroids = {
-  ear: { long: 0.5, high: 0.62, wide: 0.42, pitch: [0.25, 1.5], shape: { lobe: 0.46, width: 0.4, sharp: 0.9, gap: 0.04 }, stalk: 0.02, rows: 26, cols: 10, wave: 0.06, droop: 0.12 },
+  ear: { long: 0.5, high: 0.66, wide: 0.44, pitch: [-0.8, 1.3], shape: { lobe: 0.33, width: 0.5, sharp: 0.85, gap: 0.03 }, stalk: 0.02, rows: 26, cols: 10, wave: 0.07, droop: 0.16 },
   taro: { long: 0.52, high: 0.66, wide: 0.42, pitch: [-0.75, 0.5], shape: { lobe: 0.34, width: 0.42, sharp: 0.7, gap: 0.03 }, stalk: 0.021, rows: 26, cols: 10, wave: 0.07, droop: 0.2 },
   caladium: { long: 0.44, high: 0.62, wide: 0.42, pitch: [-0.7, 0.35], shape: { lobe: 0.4, width: 0.35, sharp: 1, gap: 0.03 }, stalk: 0.007, rows: 21, cols: 12, wave: 0.07, droop: 0.2 },
   anthurium: { long: 0.36, high: 0.56, wide: 0.42, pitch: [-0.6, 0.3], shape: { lobe: 0.3, width: 0.36, sharp: 0.9, gap: 0.02 }, stalk: 0.0075, rows: 20, cols: 8, wave: 0.03, droop: 0.16 },
-  monstera: { long: 0.48, high: 0.66, wide: 0.5, pitch: [-0.85, 0.2], shape: { lobe: 0.26, width: 0.48, sharp: 0.55, gap: 0.03 }, stalk: 0.013, lobes: 8, edges: [0, 0.16, 0.5, 0.84], cols: 10, wave: 0.02, droop: 0.24 },
-  split: { long: 0.5, high: 0.62, wide: 0.52, pitch: [-0.6, 0.5], shape: { lobe: 0.3, width: 0.43, sharp: 0.62, gap: 0.03 }, stalk: 0.0125, lobes: 10, edges: [0, 0.27, 0.5, 0.73], cols: 8, wave: 0.03, droop: 0.2 },
+  monstera: { long: 0.5, high: 0.66, wide: 0.5, pitch: [-0.85, 0.2], shape: { lobe: 0.3, width: 0.56, sharp: 0.42, gap: 0.02 }, stalk: 0.013, lobes: 8, bow: 0.1, droop: 0.24 },
+  split: { long: 0.5, high: 0.62, wide: 0.52, pitch: [-0.6, 0.5], shape: { lobe: 0.36, width: 0.52, sharp: 0.85, gap: 0.03 }, stalk: 0.0125, lobes: 9, bow: 0.12, droop: 0.24 },
 }
 export function aroid(b) {
   const { base, accent, phase, rng, random, varied, close, sweep, m } = b
@@ -41,32 +50,30 @@ export function aroid(b) {
   }
   const outline = heart(s.shape)
   const blade = (at, dir, size, c, extra = {}) => {
-    const rows = cut ? s.lobes * 4 : close ? round(s.rows * 1.4) : s.rows
-    const at4 = cut ? lobeRows(s.lobes, s.edges) : null
-    const ribs = cut ? 4 : 3
+    if (cut)
+      return clefts(b, at, dir, size, c, {
+        outline,
+        axisRow: (t) => max(0, (t - 0.17) / 0.83) ** 1.05,
+        lobes: s.lobes,
+        open: split ? wavy : holed,
+        rows: close ? (split ? 16 : 12) : split ? 12 : 11,
+        cols: close ? 4 : 2,
+        bow: s.bow,
+        droop: s.droop,
+        sway: split ? 0.06 : 0.025,
+        vein,
+        paint: (q, x, col) => mix(col, vein, 0.4 * max(0, 1 - 4 * abs(x)) * (1 - 0.6 * q)),
+      })
     lamina(b, at, dir, size, c, {
-      rows,
+      rows: close ? round(s.rows * 1.4) : s.rows,
       cols: close ? s.cols + 4 : s.cols,
-      outline: (t, side, j) => {
-        const [y, x] = outline(t)
-        const k = cut ? [1, split ? 0.8 : 0.97, split ? 1.06 : 1.03, split ? 0.86 : 0.98][j % 4] : 1
-        return [y * k, x * k]
-      },
-      row: at4 ?? undefined,
-      reach: cut
-        ? (j, side) => {
-            const k = floor(j / 4)
-            if (j % 4 || k === 0 || k > s.lobes - (split ? 1 : 2)) return 1
-            if (split) return k < 3 ? 0.36 : 0.22
-            return k < 2 ? 0.6 : [0.3, 0.44, 0.24][(k + (side > 0 ? 1 : 0)) % 3]
-          }
-        : undefined,
-      axisRow: cut ? (t) => max(0, (t - 0.2) / 0.8) ** 1.05 : heartAxis,
+      outline,
+      axisRow: heartAxis,
       droop: s.droop,
       fold: 0.2,
       wave: s.wave,
-      quilt: cut ? 0 : 0.012,
-      minRows: cut ? min(20, rows) : 9,
+      quilt: f === 'ear' ? 0.006 : 0.012,
+      minRows: 9,
       minCols: 4,
       vein,
       paint: (t, x, c, j) => {
@@ -75,9 +82,9 @@ export function aroid(b) {
           // White panels between green veins, inside a green margin.
           if (q > 0.86) return shade(base, 0.95)
           if (q < 0.03) return shade(base, 1.05)
-          return mix(accent, base, j % ribs === 0 ? 0.62 * (1 - 0.4 * q) : 0.05 + 0.5 * q ** 9)
+          return mix(accent, base, j % 3 === 0 ? 0.62 * (1 - 0.4 * q) : 0.05 + 0.5 * q ** 9)
         }
-        return j % ribs === (cut ? 2 : 0) ? mix(c, vein, 0.45 * (1 - q)) : c
+        return j % 3 ? c : mix(c, vein, (f === 'ear' ? 0.16 : 0.45) * (1 - q))
       },
       ...extra,
     })

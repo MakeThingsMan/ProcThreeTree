@@ -6,10 +6,10 @@ const { sin, cos, abs, sqrt, min } = Math
 // Flower measurements by form. See orchid.js for the meaning of each part.
 const flowers = {
   moth: { sepal: [0.92, 0.36, 1, 2.45], petal: [1, 0.62, 1, 1.32], lip: 'moth', curl: 0.06 },
-  cooktown: { sepal: [0.86, 0.27, 0.4, 2.35], petal: [0.92, 0.46, 1, 1.2], lip: 'tongue', lipLength: 0.62, lipSpread: 0.75, curl: 0.1 },
+  cooktown: { sepal: [0.98, 0.21, 0.3, 2.55], petal: [0.98, 0.45, 1, 1.32], lip: 'beak', curl: 0.03 },
   oncidium: { sepal: [0.42, 0.11, 0.3, 2.3], petal: [0.44, 0.15, 0.3, 1.2], lip: 'skirt', lipLength: 0.98, lipSpread: 1.15, curl: 0.12 },
   cattleya: { sepal: [1, 0.2, 0.4, 2.35], petal: [0.98, 0.5, 1, 1.22], lip: 'trumpet', ruffle: 0.05, curl: 0.04 },
-  purpurata: { sepal: [1.06, 0.14, 0.3, 2.35], petal: [1.02, 0.26, 0.6, 1.25], lip: 'trumpet', ruffle: 0.06, curl: 0.05 },
+  purpurata: { sepal: [1.36, 0.19, 0.3, 2.35], petal: [1.34, 0.34, 0.6, 1.25], lip: 'trumpet', lipLength: 0.75, ruffle: 0.06, curl: 0.05 },
   coccinea: { sepal: [0.8, 0.3, 0.6, 2.2], petal: [0.86, 0.52, 1, 1.3], lip: 'tongue', lipLength: 0.42, lipSpread: 0.45, curl: 0.05 },
 }
 function orchid(b, at, angle, radius) {
@@ -19,8 +19,8 @@ function orchid(b, at, angle, radius) {
   const barred = colour('#8a4a1c'),
     white = colour('#ffffff')
   const look = {
-    moth: { tint: mix(accent, white, 0.6), lipTint: white },
-    cooktown: { tint: accent, lipTint: shade(accent, 0.62), throat: colour('#5c1450') },
+    moth: { tint: mix(accent, white, 0.9), lipTint: white },
+    cooktown: { tint: mix(accent, colour('#f08be8'), 0.45), lipTint: mix(accent, colour('#a01468'), 0.6), throat: colour('#4a0a3c'), column: mix(accent, white, 0.5) },
     oncidium: {
       tint: accent,
       lipTint: accent,
@@ -28,7 +28,7 @@ function orchid(b, at, angle, radius) {
       lipPaint: (c, t, x) => (t < 0.3 ? mix(barred, c, clamp(t * 3 - 0.2 + abs(x) * 0.3)) : c),
     },
     cattleya: { tint: accent, lipTint: colour('#b81668'), throat: colour('#f6b52c'), edge: mix(accent, white, 0.35) },
-    purpurata: { tint: mix(accent, white, 0.4), lipTint: colour('#8a1450'), throat: colour('#e7b14a'), tube: colour('#c65b93'), edge: colour('#b04084') },
+    purpurata: { tint: mix(accent, white, 0.4), lipTint: colour('#b01a62'), throat: colour('#e7b14a'), tube: colour('#c65b93'), edge: colour('#b04084') },
     coccinea: { tint: accent, lipTint: colour('#ff8a1e'), throat: colour('#ffcf3a'), column: colour('#ffb040') },
   }[f]
   orchidFlower(b, at, axis, radius * (1 + 0.08 * random()), { ...flowers[f], ...look })

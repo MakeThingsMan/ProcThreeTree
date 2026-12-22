@@ -65,9 +65,9 @@ export function bamboo(b) {
     const c = varied(base)
     const radius = (t) => r * (1 - (cane ? 0.49 : 0.91) * t * t)
     // Buddha belly joints swell like bottles, widest just above each node.
-    const swell = (t) => 0.8 + 1.15 * sin(pi * ((t * n) % 1) ** 0.72) ** 1.2 * (1 - 0.55 * t)
+    const swell = (t) => 0.85 + 1.75 * sin(pi * ((t * n + 1e-6) % 1) ** 0.72) ** 1.2 * (1 - 0.8 * t)
     sweep(path, (t) => radius(t) * (f === 'belly' ? swell(t) : 1), c, {
-      rows: n * (close ? 5 : 3),
+      rows: n * (close ? 5 : f === 'belly' ? 4 : 3),
       cols: close ? 12 : 8,
       minRows: Math.min(n, 63),
       minCols: 4,
@@ -92,7 +92,7 @@ export function bamboo(b) {
     }
     if (!cane) {
       const branches = seeded(p.seed + 501 + j * 351)
-      const start = fountain ? 0.16 : (f === 'giant' || f === 'moso' ? 0.44 : 0.27) + 0.09 * (2 * branches() - 1)
+      const start = fountain ? 0.16 : (f === 'giant' || f === 'moso' || f === 'belly' ? 0.44 : 0.27) + 0.09 * (2 * branches() - 1)
       for (let k = 0; k < p.branchCount; k++) {
         const t = round(n * (start + (0.99 - start) * k / p.branchCount)) / n
         const at = path(t), dir = a + k * turn + 0.3 * (2 * branches() - 1)

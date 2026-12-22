@@ -17,6 +17,7 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
   const broad = kind === 'tropical' || kind === 'plantation' || form === 'waterLettuce'
   // Waxy skins, fleshy leaves and orchid petals have only a faint fine grain.
   const waxy = ['cactus', 'succulent', 'epiphyte', 'tropical', 'ornamental', 'climber'].includes(kind)
+  const lobed = form === 'monstera' || form === 'split'
   const ribs = 6 + (p.seed % 8)
   for (let y = 0, k = 0; y < n; y++)
     for (let x = 0; x < n; x++, k++) {
@@ -51,7 +52,8 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const rib = exp(-q * 58) + max(0, cos(2 * PI * coord)) ** 12 * 0.54
         const network = exp(-cells(u, v, 27, 33) * 16)
         if (waxy) elevation -= 0.16 * warp + 0.09 * cloud
-        elevation += (waxy ? 0.4 : 0.74) * (0.26 * rib + 0.108 * network)
+        // Each lobe of a divided leaf has this whole tile, so its relief is fainter.
+        elevation += (lobed ? 0.12 : waxy ? 0.4 : 0.74) * (0.26 * rib + 0.108 * network)
         shade += p.veins * (0.124 * rib + 0.047 * network - 0.032)
         if (broad) {
           const midrib = exp(-q * (25 + 36 * v))
@@ -60,12 +62,12 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
           elevation += (waxy ? 0.09 : 0.18) * vein
         }
       } else if (tile === 2) {
-        const pleat = sin(u * 95 + 5 * v + warp) * (waxy ? 0.2 : 1)
+        const pleat = sin(u * 95 + 5 * v + warp) * (waxy ? 0.1 : 1)
         if (waxy) {
           elevation -= 0.17 * warp + 0.11 * cloud
           shade += 0.045 - 0.06 * warp
         }
-        elevation += pleat * 0.097 + grain * (waxy ? 0.025 : 0.07)
+        elevation += pleat * 0.097 + grain * (waxy ? 0.012 : 0.07)
         shade += 0.045 * pleat - 0.048 * (1 - v) ** 3
       } else if (form === 'lithops') {
         const channel = cells(u + 0.019 * cloud, v, 28, 9)

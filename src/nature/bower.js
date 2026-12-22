@@ -76,9 +76,9 @@ export function vines(b) {
         // Leaves turn their faces outwards and hang from the stalk.
         const down = polar(dir + 0.3 * random(), 0.75, -0.95).normalize()
         const size = (pothos ? 2.35 : grape ? 2.1 : 1.75) * w * (0.8 + 0.4 * rng())
-        // Yellow marbling streaks follow the side veins, stronger on some leaves.
+        // Yellow marbling streaks break up into uneven patches, stronger on some leaves.
         const gold = pothos ? 0.2 + 0.8 * rng() : 0,
-          streaks = pothos ? Array.from({ length: 24 }, () => rng()) : null,
+          streaks = pothos ? Array.from({ length: 84 }, () => rng()) : null,
           tint = varied(pothos ? mix(base, colour('#4f9c35'), 0.6) : base, 0.4)
         lamina(b, hand, down, size, tint, {
           outline: pothos ? heart({ lobe: 0.2, width: 0.4, sharp: 0.85, gap: 0.03 }) : grape ? palmate(0.12, 0.05) : palmate(0.24, 0),
@@ -91,7 +91,7 @@ export function vines(b) {
           quilt: 0.008,
           vein: pothos ? undefined : mix(base, colour('#cfdc9a'), f === 'ivy' ? 0.28 : 0.35),
           paint: pothos
-            ? (y, x, c, k) => mix(c, accent, 0.85 * clamp((streaks[k + (x > 0 ? 12 : 0)] * gold * 1.5 - 0.42 - 0.3 * abs(abs(x) - 0.45)) * 2.6))
+            ? (y, x, c, k) => mix(c, accent, 0.85 * clamp(((0.65 * streaks[k * 7 + round(3 * x + 3)] + 0.35 * streaks[(k >> 1) * 7 + (x > 0 ? 6 : 0)]) * gold * 1.7 - 0.62) * 2.6))
             : undefined,
         })
       }
@@ -220,6 +220,18 @@ export function grassTree(b) {
   )
 }
 
+// A small round leaf on eight outline points, tilted about its own axis.
+function disc(b, at, dir, size, c, fine) {
+  const side = dir.clone().cross(up).normalize(),
+    n = side.clone().cross(dir).normalize()
+  side.addScaledVector(n, 0.5 * b.random()).normalize()
+  const wide = [0.12, 0.46, 0.44, 0.2]
+  b.patch(3, 1, 3, (u, t, j) => [
+    shift(at, dir, size * [0, 0.34, 0.76, 1][j]).addScaledVector(side, (2 * u - 1) * wide[j] * size).addScaledVector(n, 0.3 * size * t * (1 - t)),
+    shade(c, 0.88 + 0.16 * t),
+  ], { minRows: 2, fine, flutter: true })
+}
+
 // Old man saltbush. Small mealy leaves cover a dense, rounded crown.
 export function saltbush(b) {
   const { sweep, base, accent, rng, random, varied, phase, m } = b
@@ -238,12 +250,12 @@ export function saltbush(b) {
       const long = (0.2 - 0.07 * t) * (0.8 + 0.4 * rng()),
         dir = polar(q, 1, 0.35 + 0.9 * rng()).normalize()
       needle(b, from, dir, long, 0.006, wood, { fine: false })
-      for (let j = 0; j < 8; j++) {
-        const at = shift(from, dir, long * (0.12 + 0.115 * j)),
-          size = 0.066 * (0.72 + 0.5 * rng())
-        ray(b, at, q + j * turn, size, 0.2 + 0.9 * random(), size * 0.4, varied(mix(silver, accent, 0.4 * rng()), 0.6), { rows: 2, cols: 1, minRows: 1, minCols: 1, arch: 0.005, fold: 0.25, power: 0.55, flutter: true, fine: j % 2 === 1, tile: 3 })
+      for (let j = 0; j < 7; j++) {
+        const at = shift(from, dir, long * (0.12 + 0.13 * j)),
+          size = 0.056 * (0.72 + 0.5 * rng())
+        disc(b, at, polar(q + j * turn, 1, 0.2 + 0.9 * random()).normalize(), size, varied(mix(silver, accent, 0.4 * rng()), 0.6), j % 2 === 1)
       }
-      if (t > 0.8 && k % 2) for (let j = 0; j < 5; j++) b.bead(shift(from, dir, long * (0.8 + 0.09 * j)), 0.011, 0.011, varied(mix(accent, colour('#c9b48a'), 0.5)), { rows: 3, cols: 4, fine: j % 2 === 0 })
+      if (t > 0.8 && k % 2) for (let j = 0; j < 5; j++) b.bead(shift(from, dir, long * (0.8 + 0.09 * j)), 0.011, 0.011, varied(mix(accent, colour('#c9b48a'), 0.5)), { rows: 2, cols: 4, fine: j % 2 === 0 })
     }
   }
 }

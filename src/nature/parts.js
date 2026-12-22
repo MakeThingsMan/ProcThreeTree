@@ -275,6 +275,50 @@ export function lamina(b, at, dir, length, c, options) {
   return (x, t) => place(x, t, 0.5)
 }
 
+// A deeply divided blade. Every lobe is a strip from the midrib to the margin,
+// so its side vein, curved edges and rounded tip follow the lobe itself.
+// `open` gives the part of its space a lobe fills at each distance from the
+// midrib. Lobes that touch, part and touch again leave a hole between them.
+export function clefts(b, at, dir, length, c, options) {
+  const { outline, axisRow, lobes, open, rows = 10, cols = 2, bow = 0.1, droop = 0.2, fold = 0.2, sway = 0.02, vein, paint, minRows = 5 } = options
+  const side = dir.clone().cross(up).normalize(),
+    n = side.clone().cross(dir).normalize(),
+    tint = b.varied(c, 0.22)
+  const place = (t, q, s, z = 0) => {
+    const m = axisRow(t),
+      [ey, ex] = outline(t)
+    const y = m + (ey - m) * q + bow * q * q * (1 - t) * min(1, 3 * t),
+      w = ex * q
+    return shift(at, dir, y * length)
+      .addScaledVector(side, s * w * length)
+      .addScaledVector(n, (z - droop * (max(0, y) ** 2 + 0.55 * w * w) + fold * w * (1 - 0.9 * w)) * length)
+  }
+  for (const s of [-1, 1])
+    for (let k = 0; k < lobes; k++) {
+      const hang = sway * b.random(),
+        first = k === 0,
+        last = k === lobes - 1
+      b.patch(
+        rows,
+        cols,
+        1,
+        (u, v) => {
+          const x = (1 - 2 * u) * s,
+            q = 1 - (1 - v) ** 1.35
+          // The leaf tip and the notch at the stalk keep their full outline.
+          const part = (last && x > 0) || (first && x < 0) ? 1 : open(q, k, s)
+          const t = clamp((k + 0.5 + 0.5 * x * part) / lobes)
+          const reach = last || first ? q : q * (1 - 0.05 * x * x)
+          const col = shade(tint, 0.97 + 0.07 * (1 - abs(x)) - 0.05 * q)
+          return [place(t, reach, s, q * q * (hang - 0.012 * x * x)), paint ? paint(q, x, col) : col]
+        },
+        { minRows, minCols: 1, flutter: true },
+      )
+    }
+  // The raised midrib covers the line where the lobes meet.
+  b.sweep((t) => place(0.17 + 0.8 * t, 0, 1), (t) => length * 0.014 * (1 - 0.8 * t), vein, { rows: 7, cols: 4, tile: 3, minRows: 3, flutter: true })
+}
+
 // Margin of a heart or arrow blade. `lobe` is the length of the basal lobes,
 // `width` the half width and `sharp` the pull towards a long point.
 export function heart({ lobe = 0.3, width = 0.45, sharp = 1, gap = 0.06, shoulder = 0.12 } = {}) {
