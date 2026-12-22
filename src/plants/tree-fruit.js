@@ -13,15 +13,15 @@ const add = (a, b, t) => a.clone().addScaledVector(b, t)
 // cords, figs and jackfruit on old wood, berry clusters at the shoot tips.
 // [form, site, count, fruit size in metres, colour, second colour, per cluster]
 // Sizes are those of large ripe fruit. Sites: trunk = bole and heavy limbs,
-// bough = heavy limbs, tip = outer shoots.
+// bough = heavy limbs, tip = outer shoots, twig = shoots throughout the crown.
 const rows = {
   Jackfruit: ['knobbly', 'trunk', 26, 0.52, '#a9a03c', '#6f7f2c', 2],
   Chempedak: ['knobbly', 'trunk', 28, 0.4, '#c59a34', '#8f7a2a', 2],
   Durian: ['spiny', 'bough', 44, 0.3, '#96983f', '#59682a', 1],
   Breadfruit: ['round', 'tip', 34, 0.21, '#9dae48', '#74883a', 1],
-  Soursop: ['soursop', 'trunk', 26, 0.27, '#6f9a45', '#3f6b2c', 1],
+  Soursop: ['soursop', 'trunk', 17, 0.21, '#86ad4f', '#4c7433', 1],
   Cherimoya: ['scaled', 'tip', 44, 0.14, '#93ad62', '#66833f', 1],
-  'Sugar Apple': ['scaled', 'tip', 44, 0.105, '#b5c983', '#71904a', 1],
+  'Sugar Apple': ['scaled', 'twig', 54, 0.07, '#b5c983', '#71904a', 1],
   Rambutan: ['hairy', 'tip', 64, 0.07, '#bd1c26', '#c98a44', 7],
   Lychee: ['bunch', 'tip', 80, 0.045, '#c8323a', '#d9775a', 13],
   Longan: ['bunch', 'tip', 64, 0.034, '#b08a4d', '#cdaa68', 17],
@@ -43,12 +43,12 @@ const rows = {
   'English Holly': ['axil', 'tip', 210, 0.0135, '#c5131b', '#a90e18', 9],
   'American Holly': ['axil', 'tip', 185, 0.014, '#c9191c', '#ad1119', 6],
   'Longstalk Holly': ['stalked', 'tip', 170, 0.013, '#d8161d', '#c0131a', 3],
-  'Peruvian Pepper Tree': ['string', 'tip', 130, 0.011, '#d8465c', '#e88890', 20],
+  'Peruvian Pepper Tree': ['string', 'twig', 100, 0.011, '#d8465c', '#e88890', 20],
   'African Holly': ['axil', 'tip', 150, 0.014, '#b91c1c', '#a01717', 7],
   'Lilly Pilly': ['corymb', 'tip', 90, 0.018, '#c58fc4', '#e3c6e0', 11],
   'Broom Cluster Fig': ['figs', 'trunk', 46, 0.052, '#a83c2c', '#a3ab4c', 18],
   'African Wild Fig': ['figs', 'trunk', 60, 0.05, '#d08a3e', '#a3ab54', 15],
-  'Purple-pod Cluster-leaf': ['wings', 'tip', 170, 0.068, '#a53358', '#c65a72', 4],
+  'Purple-pod Cluster-leaf': ['wings', 'twig', 240, 0.046, '#8c2850', '#ad4366', 5],
   'Large-fruited Bushwillow': ['fourwing', 'tip', 150, 0.085, '#b9954f', '#9c7f3a', 2],
   'Forest Bushwillow': ['fourwing', 'tip', 120, 0.028, '#b06a46', '#c99a62', 5],
   'River Bushwillow': ['fourwing', 'tip', 115, 0.026, '#b08d4e', '#8a6c3a', 6],
@@ -154,7 +154,7 @@ function brush(batch, grids, fine, flat) {
   }
   // A thin papery wing between two edges.
   function sheet(base, axis, side, normal, length, width, colour, edge, cup = 0) {
-    grid(7, 2, 3 << 6, (t, u, j, i, q) => {
+    grid(length < 0.09 ? 4 : 7, 2, 3 << 6, (t, u, j, i, q) => {
       const x = u * 2 - 1
       const w = width * (0.06 + 0.94 * sin(PI * (0.04 + 0.92 * t)) ** 0.62)
       q.copy(base).addScaledVector(axis, length * t).addScaledVector(side, x * w)
@@ -190,16 +190,25 @@ const forms = {
   },
   soursop: (b, s) => {
     const len = s.size * (0.78 + 0.34 * s.rng())
-    s.hang(s.size * 0.3, s.size * 0.03)
-    b.solid(s.tip, s.axis, len, len * 0.33,
-      (t, a, j, i) => egg(t) * (1.08 - 0.22 * t) * (1 + 0.08 * cos(a + s.phase)) *
-        (j % 2 && (i + (j >> 1)) % 2 ? 1.16 : 0.95),
-      (t, a, j, i) => (j % 2 && (i + (j >> 1)) % 2 ? 1 : 0.12), s.a, s.b, 15, 16, 0.05, 6)
+    s.hang(s.size * 0.34, s.size * 0.045)
+    // Broad shoulders, a blunt lower point and short soft spines.
+    b.solid(s.tip, s.axis, len, len * 0.4,
+      (t, a, j, i) => egg(t) * (1.12 - 0.34 * t) * (1 + 0.07 * cos(a + s.phase)) *
+        ((i + j) % 2 ? 1.05 : 0.97),
+      (t, a, j, i) => ((i + j) % 2 ? 0.9 : 0.1), s.a, s.b, 15, 18, 0.04, 6)
+    if (s.fine) {
+      const ray = frame(s.axis)
+      for (let k = 0; k < 60; k++) {
+        const t = 0.08 + 0.84 * ((k + 0.5) / 60), out = ray(k * TURN)
+        const q = add(add(s.tip, s.axis, len * (0.5 - 0.5 * cos(PI * t))), out, len * 0.385 * egg(t) * (1.12 - 0.34 * t))
+        b.hair(q, out.clone().addScaledVector(s.axis, 0.45).normalize(), out.clone().cross(s.axis), len * 0.1, len * 0.028, s.b, s.b)
+      }
+    }
   },
   // Rounded segments with dark grooves between them.
   scaled: (b, s) => {
     const len = s.size * (0.85 + 0.25 * s.rng())
-    s.hang(s.size * 0.42, s.size * 0.045)
+    s.hang(s.size * (s.site === 'twig' ? 0.2 : 0.42), s.size * 0.045)
     b.solid(s.tip, s.axis, len, len * 0.52,
       (t, a, j, i) => egg(t) * (1.09 - 0.24 * t) * ((i + j) % 2 ? 1.07 : 0.92),
       (t, a, j, i) => ((i + j) % 2 ? 0 : 1), s.a, s.b, 10, 14, 0, 5)
@@ -335,7 +344,7 @@ const forms = {
       const t = (i + 0.4) / n
       const node = add(s.root, s.tip.clone().sub(s.root), t)
       const q = add(node, s.level(i * TURN + s.phase), s.size * (2.1 - 1.4 * t))
-      drupe(b, q, down, s.size * 0.5, s.a, s.b, i, 3, 5)
+      drupe(b, q, down, s.size * 0.5, s.a, s.b, i, 3, 4)
     }
   },
   // Leafless, branched stalks from old wood, loaded with figs.
@@ -359,14 +368,14 @@ const forms = {
   wings: (b, s) => {
     const n = round(s.group * (0.6 + 0.8 * s.rng()))
     for (let i = 0; i < n; i++) {
-      const ax = s.fan(i, n, 0.8), len = s.size * (0.8 + 0.35 * s.rng())
-      const foot = add(add(s.root, down, i * s.size * 0.16), ax, s.size * 0.3)
+      const ax = s.fan(i, n, 2.1), len = s.size * (0.8 + 0.35 * s.rng())
+      const foot = add(add(s.root, down, i * s.size * 0.12), ax, s.size * 0.3)
       b.cord(s.root, foot, s.size * 0.022, s.wood, 0, 3)
       const side = frame(ax)(s.phase + i * 2.2)
       const nrm = ax.clone().cross(side)
       b.sheet(foot, ax, side, nrm, len, len * 0.36, i % 2 ? s.a : s.b, s.b, 0.16)
       // The seed body thickens the middle of the wing.
-      b.solid(add(foot, ax, len * 0.18), ax, len * 0.6, len * 0.075, egg, () => 0, s.dark, s.a, 4, 5)
+      if (s.fine) b.solid(add(foot, ax, len * 0.18), ax, len * 0.6, len * 0.075, egg, () => 0, s.dark, s.a, 3, 3)
     }
   },
   fourwing: (b, s) => {
@@ -433,7 +442,7 @@ export function growFruit(batch, p, { tips, limbs, wood }) {
   const rng = random(p.seed + 60607)
   const fine = p.detail === 'closeup'
   const scale = min(1, max(0.3, p.height / presetHeight(p.species)))
-  const sites = spec.site === 'tip' ? outerTips(p, tips, spec) : oldWood(p, limbs, wood, spec, rng)
+  const sites = spec.site === 'tip' || spec.site === 'twig' ? outerTips(p, tips, spec) : oldWood(p, limbs, wood, spec, rng)
   if (!sites.length) return null
   const grids = [], mounts = []
   const first = batch.count, firstTriangle = batch.triangles
@@ -490,8 +499,16 @@ export function growFruit(batch, p, { tips, limbs, wood }) {
 }
 
 // Prefer shoots at the edge of the crown, and spread them round it evenly.
-function outerTips(p, tips, { count }) {
+function outerTips(p, tips, { count, site }) {
   if (!tips.length) return []
+  if (site === 'twig') {
+    // Short stalks among the leaves. The lowest strands stay clear.
+    const all = tips.filter(({ base }) => base.y > 0.24 * p.height), n = min(count, all.length)
+    return Array.from({ length: n }, (_, k) => {
+      const { base, branch } = all[floor(((k + 0.5) * all.length) / n)]
+      return { base, out: new Vector3(base.x, 0, base.z).normalize(), branch, extra: 0, clear: 0 }
+    })
+  }
   // Compare each shoot with the widest one in its own height band and bearing.
   const bin = ({ x, y, z }) =>
     12 * floor((8 * y) / p.height) + floor((Math.atan2(z, x) / PI + 1) * 5.99)
@@ -550,7 +567,7 @@ function oldWood(p, limbs, wood, { site, count, size, form }, rng) {
     if (base.y < size * 2 + 0.25) continue
     base.addScaledVector(out, -0.25 * min(radius, 0.05))
     out.y = max(0, out.y)
-    sites.push({ base, out, branch, t: row / segments, extra: size * (bole ? 0.36 : 0.12) * (0.8 + 0.4 * rng()) })
+    sites.push({ base, out, branch, t: row / segments, extra: size * (bole ? (form === 'soursop' ? 0.62 : 0.36) : 0.12) * (0.8 + 0.4 * rng()) })
   }
   return sites
 }
