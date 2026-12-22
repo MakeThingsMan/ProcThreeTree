@@ -308,6 +308,7 @@ function hareTail({ organ, point, axis, a, size, rng, show, green, petalColour, 
 const dockFruit = (r) => ({ r, petals: [{ n: 3, w: 0.55, shape: 'round', e0: 0.6, e1: 0.4, from: 0.02, rows: 2, cols: 2, stir: 0.4 }], bud: [0.4, 0.5], fruit: [0.5, 0.6, '#a8512e'] })
 const glow = (c) => c.multiplyScalar(1.5)
 const picotee = (c, t, x) => c.lerp(slate, 0.1 + 0.65 * Math.max(0, (Math.max(Math.abs(x), t * 1.05) - 0.62) / 0.4))
+const scarlet = new Color('#d8261c')
 const leafy = new Color('#9fb76a')
 const saffron = (c, t, x) => { c.lerp(white, 0.5 * Math.max(0, 1 - 2.4 * t)); if (Math.abs(x) < 0.06) c.lerp(white, 0.2) }
 const cloverLeaf = (len) => ({ len, w: len * 0.3, shape: 'oval', rows: 8, cols: 4, droop: 0.35, fold: 0.14, shade: (c, t, x) => {
@@ -386,8 +387,8 @@ export const wildPlans = {
     branches: { n: 4, from: 0.45, to: 0.78, len: 0.3, rise: 1.15, size: 0.9 },
     head: { type: 'single', lean: 0.55 },
     flower: { r: 0.031, petals: [
-      { n: 8, w: 0.27, shape: 'wedge', e0: 0.25, e1: 0, from: 0.12, fringe: 0.07, cols: 4, rows: 4 },
-      { n: 6, w: 0.24, shape: 'wedge', e0: 0.55, e1: 0.25, len: 0.72, from: 0.1, fringe: 0.07, cols: 4, rows: 4 }],
+      { n: 8, w: 0.25, shape: 'fan', e0: 0.25, e1: 0, from: 0.12, fringe: 0.07, cols: 4, rows: 4 },
+      { n: 6, w: 0.22, shape: 'fan', e0: 0.55, e1: 0.25, len: 0.72, from: 0.1, fringe: 0.07, cols: 4, rows: 4 }],
     disc: [0.17, 0.12, '#eda21c', 14], calyx: { n: 8, len: 0.32, w: 0.06, e0: 0.4, e1: 0.8 } },
   },
   'Wild Columbine': {
@@ -546,7 +547,7 @@ export const wildPlans = {
     head: { type: 'single', lean: 0.5 },
     flower: { r: 0.0205, calyx: { rows: [[-0.1, 0.05], [0, 0.13], [0.6, 0.15], [0.95, 0.12]], n: 4, len: 0.45, w: 0.09, e0: 1.2, e1: 1.3 },
       // Toothed blades on narrow claws, with a dark ring and dotted eye.
-      petals: [{ n: 5, w: 0.62, shape: 'wedge', e0: 0.22, e1: -0.05, from: 0.08, fringe: 0.16, cols: 14, rows: 9, fold: 0.05,
+      petals: [{ n: 5, w: 0.56, shape: 'fan', e0: 0.22, e1: -0.05, from: 0.08, fringe: 0.15, cols: 14, rows: 9, fold: 0.05,
         shade: (c, t, x) => { if (t > 0.26 && t < 0.4 + 0.04 * Math.cos(x * 9)) c.lerp(wine, 0.8); else if (t < 0.26) c.lerp(blush, 0.45) } }],
       stamens: { n: 7, len: 0.3, spread: 0.16, colour: '#f6cfe0', anther: '#c58bb5', fat: 0.04 }, bud: [0.13, 0.5] },
   },
@@ -600,12 +601,13 @@ export const wildPlans = {
   },
   'Gentianella hirculus': {
     girdle: 1.1,
-    stems: 7, stature: 0.86, uneven: 0.35, girth: 0.0014, root: 0.2, splay: 0.5, bow: 0.12, stemColour: '#7e7a3e',
+    stems: 7, stature: 0.7, uneven: 0.35, girth: 0.0014, root: 0.2, splay: 0.5, bow: 0.12, stemColour: '#7e7a3e',
     basal: { n: 34, crowns: 5, fan: 0.6, leaf: { len: 0.036, w: 0.0026, shape: 'lance', pitch: 0.8, droop: 0.5, rows: 5, cols: 2, fold: 0.25, colour: '#5e8040' } },
     leaves: [{ n: 4, from: 0.2, to: 0.85, whorl: 2, taper: 0.4, leaf: { len: 0.022, w: 0.0018, shape: 'linear', pitch: 1, droop: 0.4, rows: 4, cols: 2, colour: '#5e8040' } }],
-    head: { type: 'single', nod: 0.12, crook: 0.012, face: 0.8, zoom: 1.7 },
-    flower: { r: 0.015, calyx: { n: 5, len: 0.7, w: 0.1, e0: 1.3, e1: 1.2, colour: '#6e8a48' }, tube: [[0, 0.12], [0.35, 0.36], [0.75, 0.46]],
-      petals: [{ n: 5, w: 0.38, shape: 'oval', e0: 1.45, e1: 1.25, len: 0.95, from: 0.44, shade: (c, t) => c.lerp(orange, 0.55 * t * t) }], sides: 10, bud: [0.28, 0.8] },
+    head: { type: 'single', lean: 0.35, zoom: 1.7 },
+    // Furled bells that barely open: every lobe is half yellow, half red.
+    flower: { r: 0.0185, calyx: { n: 5, len: 0.55, w: 0.11, e0: 1.2, e1: 1.3, colour: '#8a4a38' }, tube: [[0, 0.12], [0.25, 0.36], [0.55, 0.5]], sides: 10,
+      petals: [{ n: 5, w: 0.44, shape: 'oval', e0: 1.2, e1: 2.15, len: 1.15, from: 0.42, rows: 7, cols: 4, fold: 0.14, roll: 0.22, stir: 0.05, shade: (c, t, x) => { if (x < 0 && t > 0.12) c.lerp(scarlet, 0.85) } }], bud: [0.36, 0.55, '#a8322c'] },
   },
   'Common Poppy': {
     stems: 8, stature: 0.9, uneven: 0.35, girth: 0.0021, fine: 0.7, root: 0.16, splay: 0.55, bow: 0.16, stemColour: '#8a9a62',
@@ -726,8 +728,8 @@ export const wildPlans = {
     girdle: 1.55,
     stems: 4, stature: 0.93, uneven: 0.25, girth: 0.0015, fine: 0.7, root: 0.1, splay: 0.28, bow: 0.08, stemColour: '#8f9566',
     basal: { n: 11, crowns: 2, fan: 0.6, leaf: { petiole: 0.1, stand: 0.85, girth: 0.0014, len: 0.058, outline: palm(5, 0.26, { arc: 2.7, back: 0.72, teeth: 0.07, steps: 7 }), palmate: true, nerve: 0.14, pitch: 0.25, droop: 0.45 } },
-    head: { type: 'raceme', n: 44, from: 0.56, len: 0.0095, rise: 0.3, buds: 0.26, taper: 0.25, shrink: 0.35, girth: 0.0006 },
-    flower: { r: 0.0064, petals: [{ n: 5, w: 0.13, shape: 'lance', e0: 0.35, e1: 0.05, rows: 3, cols: 2 }, { n: 5, w: 0.2, len: 0.62, shift: 0.5, shape: 'oval', e0: 0.45, e1: 0.25, rows: 3, cols: 2 }],
+    head: { type: 'raceme', n: 40, from: 0.6, len: 0.0095, rise: 0.3, buds: 0.26, taper: 0.25, shrink: 0.35, girth: 0.0006 },
+    flower: { r: 0.0082, petals: [{ n: 5, w: 0.17, shape: 'lance', e0: 0.35, e1: 0.05, rows: 3, cols: 2 }, { n: 5, w: 0.2, len: 0.62, shift: 0.5, shape: 'oval', e0: 0.45, e1: 0.25, rows: 3, cols: 2 }],
       stamens: { n: 6, len: 0.85, spread: 0.55, ring: true, colour: '#fffaf0', anther: '#f0a03c', fat: 0.07, thin: 0.025 }, bud: [0.28, 0.36, '#f6dcd8'] },
   },
   'Golden Ragwort': {
@@ -786,8 +788,8 @@ export const wildPlans = {
   'Broad-leaved Arrowhead': {
     stems: 2, stature: 0.86, uneven: 0.18, girth: 0.0046, root: 0.06, splay: 0.14, bow: 0.05,
     basal: { n: 11, crowns: 2, fan: 0.4, ring: 0.02, leaf: { petiole: 0.3, stand: 1.12, arch: 0.14, girth: 0.0046, len: 0.165, outline: 'arrow', width: 1.12, pitch: 0.62, droop: 0.35, cup: 0.16, rings: 4, roll: 0.7 } },
-    head: { type: 'raceme', n: 21, whorl: 3, from: 0.62, len: 0.026, rise: 0.4, buds: 0.24, taper: 0.2, shrink: 0.4, girth: 0.0014, tilt: 0.4 },
-    flower: { r: 0.0185, petals: [{ n: 3, w: 0.52, shape: 'round', e0: 0.3, e1: 0, from: 0.05, rows: 5, cols: 6, ripple: 0.05 }], disc: [0.2, 0.2, '#f2c12c', 18], bud: [0.24, 0.26], fruit: [0.42, 0.42, '#8fa050'] },
+    head: { type: 'raceme', n: 15, whorl: 3, from: 0.62, len: 0.026, rise: 0.4, buds: 0.24, taper: 0.2, shrink: 0.4, girth: 0.0014, tilt: 0.4 },
+    flower: { r: 0.0225, petals: [{ n: 3, w: 0.52, shape: 'round', e0: 0.3, e1: 0, from: 0.05, rows: 5, cols: 6, ripple: 0.05 }], disc: [0.2, 0.2, '#f2c12c', 18], bud: [0.24, 0.26], fruit: [0.42, 0.42, '#8fa050'] },
   },
   'Fragrant White Water Lily': {
     girdle: 4.55,
@@ -934,10 +936,10 @@ export const wildPlans = {
       { n: 4, w: 0.4, shape: 'round', e0: 0.7, e1: 2.3, len: 0.9, shift: 0.3, from: 0.02, rows: 6, cols: 4, fold: 0.2, colour: '#fff07a' }], bud: [0.4, 0.3] },
   },
   'Marsh Pennywort': {
-    girdle: 1.25,
+    girdle: 1.15,
     // Thread runners in the mud; every node lifts one round leaf.
     stems: 9, stature: 0.24, uneven: 0.3, girth: 0.001, fine: 0.8, root: 0.12, splay: 0.95, curl: 0.9, creep: 0.995, bow: 1.4,
-    leaves: [{ n: 7, from: 0.08, to: 0.98, taper: 0.1, leaf: { petiole: 0.055, stand: 1.15, scatter: 0.9, arch: 0.28, girth: 0.0009, len: 0.0165, outline: peltate, palmate: true, nerve: 0.08, rings: 3, pitch: 0.08, droop: 0.1, cup: 0.18, wave: 0.04, roll: 0.3, stir: 0.5 } }],
+    leaves: [{ n: 7, from: 0.08, to: 0.98, taper: 0.35, leaf: { petiole: 0.043, stand: 1.15, scatter: 0.9, arch: 0.28, girth: 0.0007, len: 0.0195, outline: peltate, palmate: true, nerve: 0.08, rings: 3, pitch: 0.2, droop: 0.1, cup: 0.18, wave: 0.04, roll: 0.3, stir: 0.5 } }],
     head: { type: 'heads', draw: ({ show, point }) => show(point(0.7).addScaledVector(up, 0.05), 0.05, new Vector3(0, 0.6, 0.8)) },
     flower: { r: 0.002 },
   },
@@ -1011,10 +1013,10 @@ export const wildPlans = {
   'Common Mallow': {
     stems: 5, stature: 0.93, uneven: 0.28, girth: 0.0056, root: 0.14, splay: 0.45, bow: 0.08,
     basal: { n: 7, crowns: 3, fan: 0.5, leaf: { petiole: 0.13, stand: 0.85, girth: 0.0024, len: 0.068, outline: palm(7, 0.2, { arc: 2.8, back: 0.8, teeth: 0.06, steps: 6 }), palmate: true, nerve: 0.14, pitch: 0.2, droop: 0.4, wave: 0.03, cup: 0.18 } },
-    leaves: [{ n: 9, from: 0.12, to: 0.92, taper: 0.5, leaf: { petiole: 0.06, stand: 0.75, girth: 0.0021, len: 0.068, outline: palm(5, 0.32, { arc: 2.65, back: 0.75, teeth: 0.07, steps: 7 }), palmate: true, nerve: 0.14, pitch: 0.2, droop: 0.45, wave: 0.03 } }],
-    head: { type: 'raceme', n: 22, whorl: 2, from: 0.42, len: 0.042, rise: 0.75, buds: 0.2, taper: 0.1, shrink: 0.4, tilt: 0.55, girth: 0.0015, zoom: 1.5 },
+    leaves: [{ n: 9, from: 0.12, to: 0.92, taper: 0.5, leaf: { petiole: 0.06, stand: 0.75, girth: 0.0021, len: 0.08, outline: palm(5, 0.32, { arc: 2.65, back: 0.75, teeth: 0.07, steps: 7 }), palmate: true, nerve: 0.14, pitch: 0.2, droop: 0.45, wave: 0.03 } }],
+    head: { type: 'raceme', n: 16, whorl: 2, from: 0.46, len: 0.042, rise: 0.75, buds: 0.2, taper: 0.1, shrink: 0.4, tilt: 0.35, girth: 0.0015, zoom: 1.5 },
     // Notched petals with dark radiating veins and clear gaps at the base.
-    flower: { r: 0.0245, petals: [{ n: 5, w: 0.36, shape: 'heart', e0: 0.4, e1: 0.02, notch: 0.2, from: 0.06, rows: 7, cols: 8, fold: 0.05, shade: pencil('#6d1159', 0.6) }], calyx: { n: 5, len: 0.4, w: 0.15, e0: 0.45, e1: 0.4 },
+    flower: { r: 0.031, petals: [{ n: 5, w: 0.36, shape: 'heart', e0: 0.4, e1: 0.02, notch: 0.2, from: 0.06, rows: 7, cols: 8, fold: 0.05, shade: pencil('#6d1159', 0.6) }], calyx: { n: 5, len: 0.4, w: 0.15, e0: 0.45, e1: 0.4 },
       pistil: [0.05, 0.3, '#e9b6d6'], stamens: { n: 14, len: 0.34, spread: 0.1, colour: '#e2a4cb', anther: '#d8b8d0', fat: 0.036 }, bud: [0.24, 0.32], fruit: [0.34, 0.14] },
   },
   'Cow Parsley': {
@@ -1029,10 +1031,10 @@ export const wildPlans = {
   'Bladder Campion': {
     stems: 6, stature: 0.93, uneven: 0.28, girth: 0.0026, root: 0.14, splay: 0.44, bow: 0.1,
     leaves: [{ n: 7, from: 0.05, to: 0.78, whorl: 2, taper: 0.4, leaf: { len: 0.062, w: 0.0105, shape: 'lance', pitch: 0.5, droop: 0.5, fold: 0.16 } }],
-    branches: { n: 4, from: 0.6, to: 0.84, len: 0.11, rise: 1, pair: true, size: 0.95 },
+    branches: { n: 3, from: 0.6, to: 0.84, len: 0.11, rise: 1, pair: true, size: 0.95 },
     head: { type: 'cyme', n: 3, len: 0.024, nod: 0.28, face: 0.9, stagger: 0.04, closed: 0.15 },
     // Papery, veined bladder behind five split petals.
-    flower: campion(0.0125, 0.27, 0.62, { rows: [[-0.1, 0.06], [0.08, 0.36], [0.45, 0.56], [0.95, 0.52], [1.3, 0.3], [1.36, 0.22]], colour: '#dfe0bd', sides: 14, panel: 1, n: 5, len: 0.16, w: 0.09, e0: 1.1, e1: 0.8, shade: (c, t, u, i) => { if (i % 2) c.multiplyScalar(0.84); if (t > 0.4) c.lerp(blush, 0.3 * t) } },
+    flower: campion(0.015, 0.27, 0.62, { rows: [[-0.1, 0.06], [0.08, 0.36], [0.45, 0.56], [0.95, 0.52], [1.3, 0.3], [1.36, 0.22]], colour: '#c9d3a8', sides: 14, panel: 1, n: 5, len: 0.16, w: 0.09, e0: 1.1, e1: 0.8, shade: (c, t, u, i) => { if (i % 2) c.multiplyScalar(0.84); if (t > 0.4) c.lerp(blush, 0.3 * t) } },
       { stamens: { n: 6, len: 0.95, spread: 0.34, colour: '#f6f2e6', anther: '#8a6a5c', fat: 0.05, long: 2.4 } }),
   },
   'Fringe Cups': {

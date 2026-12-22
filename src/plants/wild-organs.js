@@ -18,6 +18,8 @@ const profiles = {
   spoon: (t) => (t < 0.72 ? 0.2 + 0.8 * sin(PI * 0.5 * max(0, (t - 0.25) / 0.47)) ** 1.6
     : sqrt(max(0, 1 - ((t - 0.72) / 0.28) ** 2.4))),
   wedge: (t) => (0.1 + 0.9 * t ** 0.8) * sqrt(max(0, 1 - t ** 9)),
+  // Blunt blade whose toothed end is cut by `fringe`.
+  fan: (t) => 0.1 + 0.9 * t ** 0.8,
   heart: (t) => (0.1 + 0.9 * t ** 0.7) * max(0, 1 - t ** 12) ** 0.4,
   round: (t) => sqrt(max(0, 1 - (2 * t - 1) ** 2)) ** 0.8,
   obovate: (t) => (0.13 + 0.87 * sin(PI * 0.5 * min(1, t / 0.68))) * (t < 0.68 ? 1 : sqrt(max(0, 1 - ((t - 0.68) / 0.32) ** 2.2))),
@@ -129,10 +131,12 @@ export function organs(batch, p, scale, line = 0) {
     grid(rows, cols, panel, (t, u, j, i) => {
       const x = 2 * u - 1
       let w = width * max(j === rows ? 0.02 : 0.06, profile(t))
+      if (shape === 'fan' && j === rows) w *= 0.94
       if (lobes) w *= 1 - depth * (0.5 + 0.5 * cos((j * PI) / 2)) * min(1, 6 * t)
       else if (teeth && j % 2) w *= 1 - teeth
       let y = length * t + (lobes ? sweep * abs(x) * w * (t < 0.98 ? 1 : 0) : 0)
       if (notch) y -= length * notch * t ** 5 * (1 - abs(x)) ** 1.4
+      if (shape === 'fan') y -= length * 0.13 * t * x * x
       if (fringe && i % 2) y -= length * fringe * t ** 8
       const lift = w * (fold * x * x * 2 + ripple * sin(9 * t + 5 * x))
       const c = tint(colour, 0.8 + 0.24 * t + (abs(x) < 0.05 && !panel ? 0.1 : 0))
