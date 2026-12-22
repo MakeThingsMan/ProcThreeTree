@@ -12,9 +12,13 @@ permissions:
 
 jobs:
   unit:
-    name: Unit tests
+    name: Unit tests / ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,7 +28,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: node --test --test-shard=${{ matrix.shard }}/3 test/*.test.js
 
   build:
     name: Build and package
