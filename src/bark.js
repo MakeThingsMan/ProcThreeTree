@@ -49,7 +49,8 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
   const sculpt = shedding ?? structure(type, { noise, cells }, settings)
   // Persistent thorn bases stand proud of the surrounding cork. Jitter each
   // centre inside its cell so even the raised outer collar tiles seamlessly.
-  const knobs = type === 'cork' && {
+  const spines = type === 'fine' && settings.species === 'Sandbox Tree'
+  const knobs = spines ? 13 : type === 'cork' && {
     'Knob Thorn': 5,
     'Small Knobwood': 7,
     'Sacred Coral Tree': 9,
@@ -138,7 +139,7 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
         const cover = smooth(boss * 4)
         sample.relief = sample.relief * (1 - cover) + 0.91 * boss + 0.17 * collar
         sample.groove = max(sample.groove * (1 - cover), 0.86 * rim)
-        sample.stain += 0.21 * collar - 0.36 * smooth((boss - 0.66) * 4)
+        sample.stain += 0.21 * collar - (spines ? 0.62 : 0.36) * smooth((boss - (spines ? 0.05 : 0.66)) * 4)
       }
     }
     return sample
@@ -174,13 +175,14 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const weather = p.weathering
   const juvenile = 1 - smooth(p.barkDevelopment ?? 1)
   // Channel multipliers keep the chosen bark tint editable across peel stages.
+  // Fresh green skin turns blue, purple, orange and maroon as it ages.
   const layers = [
-    [0.61, 0.56, 0.77],
-    [0.88, 0.53, 0.36],
-    [1.09, 0.84, 0.49],
-    [0.81, 1.04, 0.57],
-    [0.43, 0.86, 0.69],
-    [0.68, 0.81, 0.82],
+    [0.79, 1.03, 0.66],
+    [0.55, 0.82, 0.6],
+    [0.55, 0.74, 1.13],
+    [0.78, 0.63, 0.98],
+    [1.36, 0.77, 0.47],
+    [0.82, 0.48, 0.56],
   ]
   for (let j = 0, i = 0; j < n; j++)
     for (let k = 0; k < n; k++, i++) {
@@ -264,8 +266,6 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
           layerTint = [0.95 - 0.09 * underLayer, 1.18 - 0.38 * underLayer, 1.43 - 0.61 * underLayer]
         if (type === 'lace' || type === 'spotted')
           layerTint = tones ?? [0.98 + 0.13 * underLayer, 1, 0.98 - 0.22 * underLayer]
-        if (type === 'lace' && p.species === 'Kauri')
-          layerTint = [0.975 + 0.041 * underLayer, 1, 0.982 + 0.041 * underLayer]
         if (type === 'satin' && p.species === 'Tibetan Cherry')
           layerTint = [1, 0.92 + 0.75 * underLayer, 0.89 + 0.93 * underLayer]
         if (type === 'satin' && p.species === 'Striped Maple')
@@ -303,19 +303,23 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         exposed = 0.52 * scar + 0.24 * slit + 0.18 * strip
         value = 1.01 + 0.26 * drift + 0.13 * chip + 0.17 * lip - 0.19 * scar + 0.19 * curl
       } else if (type === 'rainbow') {
-        const age =
-          0.64 * noise(x, y, 14, 3) +
-          0.36 * noise(x, y, 41, 5) +
-          0.18 * streak +
-          0.09 * fibre +
-          0.062 * flake
-        const layer = clamp(1.2 * age - 0.1) * 5.999
-        layerTint = layers[floor(layer)]
-        const edge = 1 - smooth(abs(layer - Math.round(layer)) * 5.5)
-        h = 0.57 - 0.035 * floor(layer) + 0.12 * edge + 0.084 * fibre + 0.047 * thread
-        cavity = 0.18 * edge
-        exposed = (0.24 * layer) / 6
-        value = 0.94 + 0.16 * drift + 0.14 * grain + 0.19 * streak + 0.18 * edge
+        // Strips peel one after another, each from its own part of the stem.
+        // Every strip is long, tapers at both ends and covers the ones before.
+        let top = 0, near = 1
+        for (let s = 1; s < 6; s++) {
+          const strip =
+            0.46 * noise(x + 0.171 * s, y + 0.37 * s, 9, 2) +
+            0.54 * noise(x + 0.31 * s, y + 0.23 * s, 27, 2) +
+            0.13 * streak + 0.09 * fibre + 0.02 * flake
+          const past = strip - 0.585 - 0.012 * s
+          if (past > 0) { top = s; near = past } else near = min(near, -past)
+        }
+        layerTint = layers[top]
+        const edge = 1 - smooth(near * 34)
+        h = 0.57 - 0.021 * top + 0.08 * edge + 0.05 * fibre + 0.03 * thread
+        cavity = 0.13 * edge
+        exposed = 0
+        value = 0.99 + 0.2 * drift + 0.16 * grain + 0.42 * streak + 0.2 * fibre
       } else if (type === 'ringed') {
         const ring =
           v * 13 +

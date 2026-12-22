@@ -260,11 +260,12 @@ function growBase(recipe) {
   // here, as it folds these marks into chevrons.
   const girdled = bands || ['satin', 'lenticel', 'scroll'].includes(p.barkType) || p.species === 'Cavanillesia platanifolia'
   const surfaceNoise = noiseSource(p.seed + 13)
+  const tight = new Set(['smooth', 'satin', 'lenticel', 'fine', 'mottled', 'lace', 'spotted', 'scribbly', 'paper'])
   const surfaceRecipe = barkSettings(p)
   const nativeSkin = evergreenPresets[surfaceRecipe.species]?.barkType === p.barkType
   const relief =
-    coarse.has(p.barkType) || nativeSkin
-      ? barkField(p.barkType, surfaceNoise, p.scars, surfaceRecipe)
+    coarse.has(surfaceRecipe.barkType) || nativeSkin
+      ? barkField(surfaceRecipe.barkType, surfaceNoise, p.scars, surfaceRecipe)
       : null
   const young = new T.Color(p.youngBark)
   const old = new T.Color(p.bark)
@@ -452,11 +453,13 @@ function growBase(recipe) {
       distance = 0
     // Whole turns meet at the seam. Keep the grain in proportion on thin twigs.
     const circumference = 2 * PI * radius
-    const loops = max(1, Math.round(circumference / (0.91 * p.barkScale)))
+    // A swollen bottle trunk is wider than its nominal radius for most of its height.
+    const swell = !level && crownForm?.bole ? max(1, (crownForm.bole[0] + crownForm.bole[1] + crownForm.bole[2]) / 3) : 1
+    const loops = max(1, Math.round((circumference * swell) / (0.91 * p.barkScale)))
     const tileHeight =
       p.barkType === 'ringed'
         ? 2.8 * p.barkScale
-        : min(1.14 * p.barkScale, max(0.15, circumference * 1.6)) * (gumCrown && shedding && !level && p.barkType !== 'scribbly' ? 1.8 : 1)
+        : min(1.14 * p.barkScale, max(0.15, circumference * 1.6)) * (gumCrown && shedding && !level && p.barkType !== 'scribbly' ? 1.8 : 1) * (!level && p.barkType === 'rainbow' ? 2.2 : 1)
     if (!level) parent = { path: points, axisPoints, sides, wood, loops, tileHeight, plank: 0 }
     const attachment = level === 1 && !palm && !(site && landing) && attachments.get(origin)
     const join = attachment && junction(parent, attachment, points, radius)
@@ -486,7 +489,7 @@ function growBase(recipe) {
       !level && (kapok || fig || tualang ? 1 : +(crownForm?.buttress ?? (swelling ? swelling.flutes : 0)))
     if (plank) parent.plank = plank
     // The nine root lobes of a plain flare would only notch a trunk with fins.
-    const lobes = palm ? 0.07 : (grounded ? 0.35 : 0.56) * max(0, 1 - 3 * plank)
+    const lobes = palm ? 0.07 : (p.barkType === 'lace' ? 0.17 : grounded ? 0.35 : 0.56) * max(0, 1 - 3 * plank)
     // Keep the drift of the grain a gentle wander. On a slender stem the same
     // offset in tiles is a large part of the girth and folds it into chevrons.
     const wander = 0.78 * min(1, (1.35 * radius) / tileHeight)
@@ -569,7 +572,7 @@ function growBase(recipe) {
         if (p.species === 'Iriartea deltoidea') rad *= 1 + 0.42 * Math.exp(-(((t - 0.56) / 0.17) ** 2))
       }
       // A prop root spreads into the soil where it lands.
-      if (landing === 'base') rad *= 1 + 1.15 * Math.exp(-t * 15)
+      if (landing === 'base') rad *= 1 + 0.3 * Math.exp(-t * 15)
       const flare = level ? 0 : p.flare * (palm ? 0.6 : 1) * Math.exp(-t * (bald ? 11 : 20))
       // Frame a real ring below the crown, even for leaning and swollen trunks.
       if (!level && i === Math.round(segments * min(0.16, max(0.085, p.start * 0.6))))
@@ -599,7 +602,7 @@ function growBase(recipe) {
           // A partial value gives low, rounded flutes instead of planks.
           const { wave, reach } = finAt(a, t, phase)
           const ridge = plank * reach * pow(wave, 3 + 8 * plank)
-          k += ridge * (fig ? 1.74 : 1.6 + 2.25 * p.flare) * pow(1 - t / 0.29, 2.6)
+          k += ridge * (fig ? 2.6 : 1.6 + 2.25 * p.flare) * pow(1 - t / 0.29, 2.6)
         }
         if (!level && (p.species === 'Red Tingle' || p.species === 'Yellow Tingle')) {
           const ridge = (0.5 + 0.5 * cos(6 * a + 0.48 * sin(10 * t))) ** 3
@@ -607,6 +610,8 @@ function growBase(recipe) {
         }
         if (!level && (yew || coast || cypress))
           k += (yew ? 0.149 : 0.064) * sin(8 * a + 1.57 * t + 0.31 * sin(13 * t)) * (1 - 0.6 * t)
+        // It parts into a few uneven ridges there, as its own roots take hold.
+        if (landing === 'base') k += (0.24 * cos(3 * a + phase) + 0.15 * cos(5 * a - 2 * phase)) * Math.exp(-t * 9)
         const b = wood.count
         let u = (s / sides) * loops + phase
         let v = distance / tileHeight + phase
@@ -672,8 +677,9 @@ function growBase(recipe) {
           site && (landing || (!level && t < 0.4))
             ? max(0, ring.y - site.height(ring.x, ring.z))
             : ring.y
+        // Swollen stems store water in dry, sunny places and stay clean.
         const moss =
-          p.weathering * max(0, 1 - clearance / (h * 0.21)) * (0.6 + 0.4 * sin(a * 4 + phase + t * 15))
+          (crownForm?.bole ? 0.25 : 1) * p.weathering * max(0, 1 - clearance / (h * 0.21)) * (0.6 + 0.4 * sin(a * 4 + phase + t * 15))
         const ao = (0.6 + 0.4 * min(1, t * 7)) * (0.68 + 0.32 * min(1, clearance / (0.06 * h)))
         const tint = ao * (1 + stain * 0.49)
         c.setRGB(tint * (1 - 0.52 * moss), tint * (1 + 0.09 * moss), tint * (1 - 0.45 * moss))
@@ -730,7 +736,7 @@ function growBase(recipe) {
         tileHeight,
       })
     }
-    if (!level) skirtTrunk(parent, radius, 0.91 * p.barkScale, tileHeight, joints)
+    if (!level) skirtTrunk(parent, radius, 0.91 * p.barkScale, tileHeight, joints, tight.has(surfaceRecipe.barkType))
     if (join) fitJunction(join, start, sides, points, tileHeight, joints)
     if (cropTips && level >= 1 && axisPoints.at(-1).y > p.height * .34)
       cropTips.push({ base: axisPoints.at(-1), branch: id })
@@ -2616,6 +2622,15 @@ function growBase(recipe) {
             const side = foot.clone().addScaledVector(radial(6.3 * props()), girth * (1 + 0.7 * props()))
             contactRoot('base', side, top.clone().sub(side), girth * (0.42 + 0.3 * props()), 10, 7, 1, 0, 0.5)
           }
+          // Thin rootlets run out from the foot and slip under the soil.
+          if (!site)
+            for (let q = 0; q < 3; q++) {
+              const way = radial(2.1 * q + 1.5 * props())
+              const start = foot.clone().addScaledVector(way, 0.6 * girth)
+              start.y = girth * (0.25 + 0.35 * props())
+              const reach = way.multiplyScalar(girth * (1.5 + 1.9 * props())).setY(-1.1 * start.y)
+              limb(start, reach, girth * (0.13 + 0.1 * props()), 5, 6, 2, -0.12, 0.3)
+            }
           rng = kept
         }
         else limb(top, foot.sub(top), p.radius * 0.035, 10, 6, 1)

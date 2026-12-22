@@ -12,7 +12,8 @@ function field(species) {
 test('shedding, flaking and ringed bark repeats across the texture seam', () => {
   for (const species of ['Yellow Birch', 'Broad-leaved Paperbark', 'Gumbo Limbo', 'Lacebark Pine',
     'American Sycamore', 'Shagbark Hickory', 'Tamboti', 'Tibetan Cherry', 'Açaí Palm', 'Licuri Palm',
-    'Cavanillesia platanifolia', 'Operculicarya pachypus']) {
+    'Cavanillesia platanifolia', 'Operculicarya pachypus', 'Hackberry', 'Kauri', 'Ant Tree', 'Dahurian Birch',
+    'Sandbox Tree', 'Sweet Birch', 'European Aspen', 'Madagascar Cycad']) {
     const sample = field(species)
     let low = Infinity, high = -Infinity
     for (let i = 0; i < 1024; i++) {

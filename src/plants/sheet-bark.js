@@ -59,9 +59,28 @@ export function lenses(noise, u, v, cols, rows, density) {
   return smooth(1.9 * (1 - dx * dx - abs(dy)))
 }
 
+// Separate marks scattered over jittered cells: 1 at the centre of a mark and 0
+// outside it. A diamond has straight sides and pointed ends, a blob is round.
+export function marks(noise, u, v, cols, rows, density, diamond = false) {
+  const x = u * cols, y = v * rows
+  const i = floor(x), j = floor(y)
+  const id = (i - cols * floor(i / cols)) + cols * (j - rows * floor(j / rows))
+  const rand = (k) => noise((id % 241) / 241, (k * 11 + 5 + floor(id / 241)) / 239, 241, 239)
+  if (rand(1) > density) return 0
+  const half = 0.2 + 0.27 * rand(2)
+  const dx = abs(x - i - half - 0.02 - (0.96 - 2 * half) * rand(3)) / half
+  const dy = abs(y - j - half - 0.02 - (0.96 - 2 * half) * rand(4)) / half
+  return max(0, 1 - (diamond ? dx + dy : sqrt(dx * dx + dy * dy)))
+}
+
 // Some species borrow the leaf-base pattern of a related palm trunk.
 const relatives = { 'Licuri Palm': 'Date Palm', 'Jelly Palm': 'Date Palm', 'Caranday Palm': 'Date Palm' }
 export function relatedBark(p) {
+  // The stem of the ant tree is smooth and sheds small thin plates.
+  if (p.species === 'Ant Tree' && p.barkType === 'shaggy') return { ...p, barkType: 'mottled', grooveDepth: 0.6 }
+  // Papery plates in no order, with dark gaps between them.
+  if (p.species === 'Dahurian Birch' && p.barkType === 'scroll')
+    return { ...p, barkType: 'mottled', grooveScale: 0.4 * (p.grooveScale ?? 1), grooveDepth: 3 * (p.grooveDepth ?? 1) }
   const species = p.barkType === 'ringed' && relatives[p.species]
   return species ? { ...p, species } : p
 }
@@ -141,6 +160,9 @@ const flaked = {
   'Chinese Quince': [[0.88, 0.9, 0.86], [1.19, 1.1, 0.84], [0.88, 1, 0.8]],
   'Leopard Tree': [[0.76, 0.78, 0.76], [1.14, 1.12, 1.05], [0.98, 0.98, 0.91]],
   'Commiphora leptophloeos': [[1.13, 0.94, 0.78], [0.84, 1.03, 0.82], [1.02, 0.94, 0.8]],
+  'Queensland Kauri': [[1.28, 1.29, 1.36], [1.32, 1.12, 0.94], [1.42, 1.37, 1.35]],
+  'Dahurian Birch': [[1.27, 1.31, 1.33], [0.6, 0.48, 0.42], [1.06, 0.95, 0.87]],
+  'Ant Tree': [[1.3, 1.31, 1.3], [1.62, 1.55, 1.38], [1.44, 1.42, 1.36]],
   'White Kirkia': [[0.9, 0.9, 0.9], [1.1, 1.08, 1.03], [0.99, 0.98, 0.95]],
 }
 // Planes shed larger plates than the small-scaled trees, at any crown age.

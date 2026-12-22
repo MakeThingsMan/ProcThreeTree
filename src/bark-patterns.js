@@ -1,5 +1,5 @@
 import { broadleaves } from './plants/broadleaves.js'
-import { girdle, lenses } from './plants/sheet-bark.js'
+import { girdle, lenses, marks } from './plants/sheet-bark.js'
 
 // The same low-frequency height field drives the mesh and the PBR maps.
 // Integer periods and a sinusoidal bias keep both axes seamless.
@@ -53,6 +53,7 @@ const nativeBark = {
   'Lilly Pilly': 'fine',
   'Sweet Orange': 'fine',
   Tawa: 'fine',
+  'Apricot Tree': 'furrowed',
   'Chilean Firebush': 'fine',
   'Golden Wattle': 'fine',
   'Golden Chain Tree': 'fine',
@@ -109,6 +110,7 @@ const nativeFinish = {
 const fracturesByType = {
   'Douglas Fir': { across: 10, along: 3, forks: 26, width: 0.29, checks: 0.16, rough: 1.18 },
   'Aleppo Pine': { across: 11, along: 5, forks: 28, width: 0.2, checks: 0.66, rough: 1.05 },
+  'Apricot Tree': { across: 15, along: 9, forks: 23, width: 0.23, checks: 0.85, rough: 1.0 },
   furrowed: { across: 18, along: 5, forks: 32, width: 0.235, checks: 0.24, rough: 0.83 },
   reticulate: { across: 16, along: 6, forks: 23, width: 0.245, checks: 0.28, rough: 0.93 },
   diamond: { across: 13, along: 5, forks: 16, width: 0.29, checks: 0.24, rough: 0.83 },
@@ -179,28 +181,51 @@ function fractures(type, pattern, noise, period, depth) {
 
 export function structure(type, field, settings) {
   const pattern = nativeBark[settings.species] === type ? settings.species : type
-  const treatment = pattern !== type && broadleaves[pattern] ? nativeFinish[type] : pattern
+  const treatment = pattern !== type && broadleaves[pattern] ? nativeFinish[type] : type === 'fine' && settings.species === 'Sandbox Tree' ? 'fine-grain' : pattern
   const { noise, cells } = field
   const hickory = type === 'shaggy' && /^Sh(ag|ell)bark Hickory$/.test(settings.species)
   const scale = settings.grooveScale ?? 1
   const depth = settings.grooveDepth ?? 1
   const period = (n) => min(255, max(2, round(n / scale)))
   const warty = settings.species === 'Operculicarya pachypus'
-  if (type === 'cork' && (settings.species === 'Hackberry' || warty)) {
-    // Interrupted stacks of cork project from the smoother grey trunk.
-    const columns = period(warty ? 23 : 18)
-    const rows = period(warty ? 21 : 12)
-    const layers = period(74)
-    return (sample) => {
-      const { x, y, chip, face, grain, grit } = sample
-      const cork = noise(x, y, columns, rows) + 0.14 * chip + 0.09 * grit
-      const knob = clamp(6 * (cork - 0.52))
-      const folds = ridge(layers * y + 0.62 * knob + 2.35 * grain + 0.38 * chip + 0.14 * grit)
-      const crack = knob * cut(folds, 0.46)
-      sample.groove = clamp(0.67 * crack + 0.53 * cut(cork - 0.525, 0.048))
-      sample.relief = sample.scar + depth * (0.61 * knob + 0.14 * chip - 0.43 * sample.groove)
-      sample.stain = 0.18 * (face - 0.5) - 0.13 * knob + 0.11 * grain
-      sample.fleck = 0.29 * knob * folds
+  if (type === 'cork' && warty) {
+    // Rounded knobs of every size stand close together on a grey skin.
+    const sizes = [period(13), period(23), period(41)]
+    return (sample, s, t) => {
+      const { chip, face, grain, grit, drift } = sample
+      const a = s + 0.05 * drift + 0.022 * grain + 0.006 * chip, b = t + 0.05 * drift + 0.024 * grain + 0.006 * grit
+      let dome = 0
+      for (let i = 0; i < 3; i++) {
+        const d = marks(noise, a + 0.19 * i, b + 0.27 * i, sizes[i], round(1.6 * sizes[i]), 0.86)
+        dome = max(dome, (1 - 0.2 * i) * (1 - (1 - d) ** 2))
+      }
+      const foot = cut(dome - 0.12, 0.12)
+      sample.groove = clamp(0.42 * foot + 0.3 * cut(grain + 0.6 * chip, 0.05))
+      sample.relief = sample.scar + depth * (0.4 * dome + 0.09 * chip + 0.05 * grit - 0.14 * foot)
+      sample.stain = 0.16 * (face - 0.5) + 0.2 * (dome - 0.4) + 0.08 * chip
+      sample.fleck = 0
+    }
+  }
+  if (type === 'cork' && settings.species === 'Hackberry') {
+    // Separate corky warts, often run together into short upright ridges,
+    // project from a much smoother grey trunk.
+    const columns = period(15), rows = period(9), layers = period(43)
+    return (sample, s, t) => {
+      const { chip, face, grain, grit, drift } = sample
+      const a = s + 0.03 * drift + 0.02 * grain + 0.03 * chip + 0.008 * grit, b = t + 0.02 * drift + 0.034 * chip + 0.012 * grit
+      const d = max(
+        marks(noise, a, b, columns, rows, 0.62),
+        0.9 * marks(noise, a + 0.31, b + 0.43, 2 * columns, 2 * rows, 0.42),
+      )
+      const wart = clamp(3 * d + 0.9 * chip * clamp(9 * d))
+      const crest = clamp(1.7 * d)
+      // Each wart is a stack of thin cork layers.
+      const step = cut(ridge(layers * t + 1.4 * grain + 0.4 * chip), 0.42) * wart
+      const foot = d > 0 ? cut(wart - 0.22, 0.22) : 0
+      sample.groove = clamp(0.4 * step + 0.5 * foot)
+      sample.relief = sample.scar + depth * (0.55 * wart + 0.4 * crest + 0.07 * chip - 0.2 * step - 0.16 * foot)
+      sample.stain = 0.14 * (face - 0.5) + 0.09 * grain + 0.07 * crest - 0.08 * foot
+      sample.fleck = 0.14 * wart
     }
   }
   if (hickory) {
@@ -250,6 +275,9 @@ export function structure(type, field, settings) {
   const tessellated = settings.species === 'Red Bloodwood' || settings.species === 'Marri'
   if (fracturesByType[type] && !(type === 'block' && tessellated))
     return fractures(type, pattern, noise, period, depth)
+  const poplar = type === 'lenticel' && ['European Aspen', 'Bigtooth Aspen'].includes(settings.species)
+  const bigtooth = settings.species === 'Bigtooth Aspen'
+  const birch = settings.species === 'Sweet Birch'
   const belted = type === 'smooth' && settings.species === 'Cavanillesia platanifolia'
   const w = period(13),
     h = period(9)
@@ -573,6 +601,15 @@ export function structure(type, field, settings) {
         const pore = lenses(noise, s, yy, period(7), period(23), 0.6)
         const small = lenses(noise, s + 0.37, yy + 0.21, period(17), period(67), 0.3)
         const film = noise(s, yy, period(4), period(43)) - 0.5
+        if (birch) {
+          // Long pale lenticels ring the dark bark, as on a cherry.
+          const line = max(pore, 0.8 * small, lenses(noise, s + 0.11, yy + 0.4, period(5), period(43), 0.5))
+          channel = 0.1 * line
+          lift = 0.17 * line + 0.05 * film
+          fleck = 0.5 * line
+          stain = 0.14 * film + 0.08 * drift + 0.85 * line
+          break
+        }
         channel = 0.15 * pore
         lift = 0.15 * pore + 0.07 * small + 0.05 * film + 0.05 * grain
         fleck = 0.45 * pore + 0.2 * small
@@ -587,6 +624,16 @@ export function structure(type, field, settings) {
           ? lenses(noise, s, yy, period(19), period(73), 0.3)
           : lenses(noise, s, yy, period(11), period(37), 0.55)
         const wrinkle = noise(s, yy, period(9), period(83)) - 0.5
+        if (poplar) {
+          // Dark diamonds in loose rows, and small dashes, on a clean pale skin.
+          const eye = clamp(3 * marks(noise, s + 0.006 * chip, yy, period(bigtooth ? 11 : 7), period(bigtooth ? 27 : 23), 0.33, true))
+          const dash = lenses(noise, s, yy, period(17), period(57), 0.36)
+          const mark = max(eye, 0.75 * dash)
+          lift = 0.05 * cut(eye - 0.35, 0.35) + 0.03 * wrinkle + 0.03 * grain
+          channel = 0.42 * mark
+          stain = 0.09 * drift + 0.06 * grain + 0.05 * wrinkle - 0.52 * mark
+          break
+        }
         const strength = smoothSkin ? 0.3 : 1
         lift = strength * (0.09 * pore + 0.06 * wrinkle) + 0.065 * grain
         channel = 0.3 * pore * strength

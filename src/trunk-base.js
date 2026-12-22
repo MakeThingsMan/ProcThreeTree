@@ -9,7 +9,7 @@ const { hypot, max, min, round, PI } = Math
 // has up to seven times the outline of the stem above it, which smears that
 // chart sideways. Give the foot a second chart measured on the real surface
 // and hand over through the same joint blend that carries grain over a fork.
-export function skirtTrunk(trunk, radius, tile, height, joints) {
+export function skirtTrunk(trunk, radius, tile, height, joints, soft = false) {
   const { wood, sides, path } = trunk
   const { pos, nor, uv } = wood
   const stride = sides + 1
@@ -22,7 +22,7 @@ export function skirtTrunk(trunk, radius, tile, height, joints) {
       sum += hypot(pos[i + 3] - pos[i], pos[i + 4] - pos[i + 1], pos[i + 5] - pos[i + 2])
     return sum / (2 * PI * radius)
   }
-  facets(trunk, rows)
+  facets(trunk, rows, soft && !trunk.plank)
   // Knotty stems with a plain flare read better on the one chart.
   if (!trunk.plank || outline(1) < 2.3) return
   // Blend where the trunk chart is stretched to about twice its size.
@@ -64,20 +64,22 @@ export function skirtTrunk(trunk, radius, tile, height, joints) {
 }
 
 // The growth pass shades the trunk as a round pole. Take the normals of the
-// flutes and fins from their actual faces, fading back into the bole.
-function facets({ wood, sides }, rows) {
+// flutes and fins from their actual faces, fading back into the bole. Smooth
+// bark is stretched tight, so read it over a wider span and lose the ripples.
+function facets({ wood, sides }, rows, soft) {
   const { pos, nor } = wood
   const stride = sides + 1
+  const span = soft ? max(1, round(sides / 26)) : 1
   const read = (v, row, col) => v.fromArray(pos, 3 * (row * stride + ((col + sides) % sides)))
   const a = new Vector3(),
     b = new Vector3(),
     n = new Vector3(),
     old = new Vector3()
   for (let row = 0; row <= rows; row++) {
-    const mix = 1 - smoothstep(row / rows, 0.55, 1)
+    const mix = (soft ? 0.7 : 1) * (1 - smoothstep(row / rows, 0.55, 1))
     if (!mix) break
     for (let s = 0; s <= sides; s++) {
-      read(a, row, s + 1).sub(read(n, row, s - 1))
+      read(a, row, s + span).sub(read(n, row, s - span))
       read(b, row + 1, s).sub(read(n, max(0, row - 1), s))
       n.crossVectors(b, a)
       if (n.lengthSq() < 1e-18) continue
@@ -115,14 +117,14 @@ export function finColumn(a, t) {
 }
 
 // Conical prickles, scattered over the bole and densest near the ground.
-export const prickles = { 'Sandbox Tree': 620 }
+export const prickles = { 'Sandbox Tree': 1500 }
 export function spikeTrunk(p, trunk, grids, links) {
   const amount = Math.round((prickles[p.species] ?? 0) * (p.detail === 'closeup' ? 1 : 0.5))
   if (!amount || p.habit === 'sapling') return
   const rng = random(p.seed + 90127)
   const { wood, sides, path } = trunk
   const rows = path.length - 1
-  const shade = new Color(0.5, 0.42, 0.36)
+  const shade = new Color(0.3, 0.27, 0.25)
   const out = new Vector3(),
     side = new Vector3(),
     rise = new Vector3(),
