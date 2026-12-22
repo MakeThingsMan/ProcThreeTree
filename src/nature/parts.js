@@ -1,4 +1,4 @@
-import { up, polar, shift, shade, mix, turn, pi, tau, clamp } from './brush.js'
+import { up, shift, shade, mix, pi, tau, clamp } from './brush.js'
 import { frame } from '../plants/surfaces.js'
 const { sin, cos, abs, min, max, round, sqrt } = Math
 
@@ -115,6 +115,11 @@ export function corolla(b, at, r, c, options = {}) {
     inner = 0.62,
     start = 0.02,
     ruffle = 0,
+    // `square` keeps small petals blunt, `dome` lifts the inner whorls.
+    square = 0,
+    dome = 0,
+    // `bowl` bends a petal out at its base and then upright.
+    bowl = 0,
     spin = b.phase,
     eye,
     fine = false,
@@ -138,13 +143,13 @@ export function corolla(b, at, r, c, options = {}) {
         2,
         (u, t) => {
           const x = 2 * u - 1
-          const w = size * width * (0.06 + t ** waist * sqrt(max(0, 1 - t ** blunt)) * 1.12)
-          const z = size * (lift * (t ** 0.75 - curl * 1.6 * t ** 3) + fold * x * x * (0.4 + w / size))
+          const w = size * width * (0.06 + t ** waist * max(square, sqrt(max(0, 1 - t ** blunt))) * 1.12)
+          const z = size * (lift * (t ** (0.75 + bowl) - curl * 1.6 * t ** 3) + fold * x * x * (0.4 + w / size))
           const wave = ruffle * size * t * t * sin(9 * x + 7 * t + i * 2.1) * abs(x)
           return [
-            shift(at, out, start * r + reach * t * (1 - 0.1 * x * x * t))
+            shift(at, out, start * r + reach * (t + (sin(t * pi * 0.6) - t) * min(1, bowl)) * (1 - (0.1 + 0.12 * bowl) * x * x * t))
               .addScaledVector(side, x * w)
-              .addScaledVector(axis, z + wave + l * 0.015 * r),
+              .addScaledVector(axis, z + wave + (l * 0.015 + dome * k) * r),
             shade(mix(throat, tint, clamp(t * 3.2 - 0.12)), 0.94 + 0.12 * t - 0.05 * x * x),
           ]
         },
@@ -158,7 +163,7 @@ export function corolla(b, at, r, c, options = {}) {
 
 // A tubular flower that opens into short lobes and joins its stalk at a point.
 export function trumpet(b, at, dir, length, r, c, options = {}) {
-  const { flare = 1.6, lobes = 5, sag = 0, throat = shade(c, 0.6), rows = 6, cols = 10, cut = 0.5, tip = c, waist = 0.62 } = options
+  const { flare = 1.6, lobes = 5, sag = 0, rows = 6, cols = 10, cut = 0.5, tip = c, waist = 0.62 } = options
   const mouth = 0.7
   b.sweep(
     (t) => shift(at, dir, length * t).addScaledVector(up, -sag * length * t * t),
@@ -172,14 +177,14 @@ export function trumpet(b, at, dir, length, r, c, options = {}) {
       minCols: 5,
       sculpt: (pt, o, t, a) =>
         shift(pt, dir, cut * r * cos(lobes * a) * clamp((t - mouth) / (1 - mouth))),
-      paint: (t, a, col) => shade(mix(mix(col, tip, clamp(t * 3 - 1.6)), throat, 0), 0.86 + 0.2 * t),
+      paint: (t, a, col) => shade(mix(col, tip, clamp(t * 3 - 1.6)), 0.86 + 0.2 * t),
     },
   )
 }
 
 // A solid fleshy leaf. The closed section has a flat face and a rounded back.
 export function pulp(b, at, dir, length, width, thick, c, options = {}) {
-  const { face = up, shape = (t) => t ** 0.62 * sqrt(max(0, 1 - t ** 4)) * 1.16, neck = 0.14, bend = 0, keel = 0.4, rows = b.close ? 12 : 7, cols = b.close ? 12 : 8, tile = 3, arc = 0, paint, wave, minRows = 3, minCols = 4 } = options
+  const { face = up, shape = (t) => t ** 0.62 * sqrt(max(0, 1 - t ** 4)) * 1.16, neck = 0.14, bend = 0, keel = 0.4, rows = b.close ? 12 : 7, cols = b.close ? 12 : 8, tile = 3, arc = 0, flutter = false, paint, wave, minRows = 3, minCols = 4 } = options
   const side = dir.clone().cross(face).normalize(),
     n = side.clone().cross(dir).normalize()
   const tint = b.varied(c, 0.3)
@@ -202,7 +207,7 @@ export function pulp(b, at, dir, length, width, thick, c, options = {}) {
       const col = shade(tint, 0.86 + 0.16 * y + 0.12 * s)
       return [pt, paint ? paint(y, x, col, s) : col]
     },
-    { wrap: true, minRows, minCols },
+    { wrap: true, minRows, minCols, flutter },
   )
   return mid(1)
 }
@@ -222,9 +227,9 @@ export function lamina(b, at, dir, length, c, options) {
     quilt = 0.02,
     wave = 0,
     waves = 5,
+    row = (j) => j / rows,
     axisRow = (t) => t,
     reach = () => 1,
-    row = (j) => j / rows,
     lift,
     paint,
     vein,
@@ -258,7 +263,7 @@ export function lamina(b, at, dir, length, c, options) {
     cols,
     tile,
     (u, _, j) => {
-      const t = row ? row(j) : j / rows,
+      const t = row(j),
         x = 2 * u - 1
       let col = shade(tint, 0.93 + 0.1 * cos(t * 9 + x * 2) - 0.05 * abs(x))
       if (vein && abs(x) < 0.03) col = mix(col, vein, 0.8)
@@ -295,4 +300,3 @@ export function petiole(b, from, to, r, c, { bow = 0.12, taper = 0.62, rows = 6,
   b.sweep(path, (t) => r * (1 - (1 - taper) * t) * (1 + sheath * (1 - t) ** 5), c, { rows, cols, tile: 3, minRows: 3 })
   return path
 }
-export { polar, turn }

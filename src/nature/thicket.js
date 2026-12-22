@@ -1,4 +1,4 @@
-import { pi, turn, origin, polar, up, shift, mix, shade, colour, clamp } from './brush.js'
+import { pi, turn, origin, polar, up, shift, mix, shade, colour } from './brush.js'
 import { corolla, needle, pulp, trumpet } from './parts.js'
 
 const { sin, cos, sqrt, max } = Math
@@ -46,7 +46,7 @@ function thorns({ m, phase, base, accent, random, stem, blade, close }) {
 // Alluaudia dumosa. A short trunk forks again and again into thick, almost
 // leafless grey rods with blunt tips and scattered short spines.
 function rods(b) {
-  const { m, phase, base, accent, random, rng, sweep, close } = b
+  const { phase, base, accent, random, rng, sweep, close } = b
   const grey = mix(base, colour('#9a8f7c'), 0.45)
   function rod(at, dir, length, r, depth) {
     const side = polar(phase + r * 5000, 0.14 * random())
@@ -206,54 +206,50 @@ function columns({ m, phase, base, accent, random, stem, blade, sweep, close }) 
   }
 }
 
-// Pachypodium brevicaule. One continuous, lumpy, silver-grey mass.
+// Pachypodium brevicaule. Rounded knobs crowd into one silver-grey mass.
 function cobble(b) {
-  const { m, phase, base, accent, patch, random, rng, stem, close } = b
-  const grey = colour('#b9b6ab'),
-    lumps = []
-  for (let i = 0; i < 24; i++) {
-    const r = sqrt((i + 0.4) / 24)
-    lumps.push([polar(phase + i * turn, r * 0.92 + 0.03 * random()), 0.165 + 0.055 * rng(), 0.12 + 0.07 * rng()])
+  const { phase, base, accent, bead, rng, stem, close } = b
+  const grey = colour('#c2bfb4')
+  const dome = (a, t) => {
+    const q = t * pi * 0.5
+    return polar(a, sin(q) * (1 + 0.07 * cos(3 * a + 1) + 0.04 * cos(5 * a)), 0.5 * cos(q))
   }
-  const dome = (r) => 0.46 * sqrt(max(0, 1 - (0.93 * Math.min(1, r)) ** 2.4))
-  const surface = (a, t) => {
-    const r = sin(t * pi * 0.5) ** 0.85,
-      p = polar(a, r * (1 + 0.06 * cos(3 * a + 1) + 0.04 * cos(5 * a)))
-    let h = dome(t),
-      seam = 0
-    for (const [c, w, d] of lumps) {
-      const q = (p.x - c.x) ** 2 + (p.z - c.z) ** 2,
-        g = max(0, 1 - q / (w * w * 1.7))
-      seam = max(seam, g)
-      h = max(h, dome(c.length()) + d * (sqrt(g) * 1.5 - 0.5))
-    }
-    return [p.multiplyScalar(1 + 0.12 * seam * t).setY(h * (1 - t ** 18) - 0.02), seam]
+  // Coils of old growth circle every knob, darker towards the seams.
+  const skin = (t, a, c) => shade(c, 0.58 + 0.46 * t ** 0.6 + 0.045 * cos(34 * t + a))
+  b.patch(9, 22, 3, (u, t) => [dome(u * pi * 2, max(0.01, t)), shade(grey, 0.5)], { wrap: true, minRows: 4, minCols: 9 })
+  const n = 40
+  for (let i = 0; i < n; i++) {
+    const t = i ? ((i + 0.3) / n) ** 0.62 : 0.02,
+      a = phase + i * turn
+    const at = dome(a, t),
+      out = shift(at, up, 0.12 + 0.34 * (1 - t)).setY(max(0.1, at.y * 1.7)).normalize()
+    const r = (0.25 - 0.045 * t) * (0.86 + 0.3 * rng())
+    bead(shift(at, out, -r * 0.18), r, r * 0.86, b.varied(grey, 0.25), {
+      axis: out,
+      rows: close ? 11 : 6,
+      cols: close ? 16 : 10,
+      tile: 3,
+      minRows: 4,
+      minCols: 6,
+      paint: skin,
+      shape: (z, q) => 1 + 0.07 * cos(2 * q + i) + 0.05 * cos(3 * q - i),
+    })
+    const top = shift(at, out, r * 0.66)
+    if (t < 0.93)
+      for (let j = 0; j < 3; j++) {
+        const dir = shift(polar(j * 2.1 + i, 0.9), out, 0.8).normalize()
+        pulp(b, top, dir, 0.1 + 0.03 * rng(), 0.034, 0.007, base, { face: out, rows: 4, cols: 6, bend: -0.2, minRows: 2 })
+      }
+    if (i % 6 !== 1 || t > 0.8) continue
+    const lean = shift(out, up, 0.7).normalize(),
+      tip = shift(top, lean, 0.16)
+    stem(top, tip, 0.008, 0.011, mix(base, accent, 0.4), { cols: 6 })
+    corolla(b, tip, 0.12, accent, { axis: shift(lean, polar(i), 0.35).normalize(), petals: 5, cup: 0.18, width: 0.44, round: 6, rows: 5, cols: 4, throat: shade(accent, 0.72) })
   }
-  patch(
-    close ? 46 : 30,
-    close ? 72 : 48,
-    3,
-    (u, t) => {
-      const [p, seam] = surface(u * pi * 2, max(0.004, t))
-      return [p, shade(grey, 0.62 + 0.42 * Math.min(1, seam * 2.2))]
-    },
-    { wrap: true, minRows: 9, minCols: 16 },
-  )
-  lumps.forEach(([c, , d], i) => {
-    const r = c.length(),
-      at = c.clone().setY(dome(r) + d * 0.9)
-    for (let j = 0; j < 4; j++)
-      pulp(b, shift(at, polar(j * 1.6 + i), 0.01), polar(j * 1.6 + i, 1, 0.75).normalize(), 0.085 + 0.02 * rng(), 0.027, 0.007, base, { rows: 4, cols: 6, bend: -0.2, minRows: 2 })
-    if (i % 4 !== 1) return
-    const lean = shift(up, c, 0.5).normalize(),
-      tip = shift(at, lean, 0.17)
-    stem(at, tip, 0.008, 0.011, mix(base, accent, 0.4), { cols: 6 })
-    corolla(b, tip, 0.115, accent, { axis: shift(lean, polar(i), 0.35).normalize(), petals: 5, cup: 0.18, width: 0.44, round: 6, rows: 5, cols: 4, throat: shade(accent, 0.72) })
-  })
 }
 
 function pachypodium(b) {
-  const { m, phase, base, accent, stem, sweep, bead, blade, bloom, random } = b
+  const { m, phase, base, accent, stem, sweep, blade, random } = b
   const column = m.form === 'geayi',
     tall = column || m.form === 'lamerei' || m.form === 'rutenbergianum'
   const dense = m.form === 'densiflorum',

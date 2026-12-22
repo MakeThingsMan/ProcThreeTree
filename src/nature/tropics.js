@@ -1,5 +1,5 @@
 import { v, origin, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
-import { lamina, heart, heartAxis, petiole, pulp, corolla, trumpet, needle } from './parts.js'
+import { lamina, heart, heartAxis, petiole, pulp, corolla, trumpet } from './parts.js'
 const { sin, cos, abs, sqrt, max, min, floor, round } = Math
 
 // Lobed blades repeat four rows for each lobe: the bottom of a slit, then the
@@ -20,7 +20,7 @@ const aroids = {
   split: { long: 0.5, high: 0.62, wide: 0.52, pitch: [-0.6, 0.5], shape: { lobe: 0.3, width: 0.43, sharp: 0.62, gap: 0.03 }, stalk: 0.0125, lobes: 10, edges: [0, 0.27, 0.5, 0.73], cols: 8, wave: 0.03, droop: 0.2 },
 }
 export function aroid(b) {
-  const { base, accent, phase, rng, random, varied, close, bead, sweep, m } = b
+  const { base, accent, phase, rng, random, varied, close, sweep, m } = b
   const { form: f, count: n } = m,
     s = aroids[f]
   const cut = !!s.lobes,
@@ -52,7 +52,7 @@ export function aroid(b) {
         const k = cut ? [1, split ? 0.8 : 0.97, split ? 1.06 : 1.03, split ? 0.86 : 0.98][j % 4] : 1
         return [y * k, x * k]
       },
-      row: at4,
+      row: at4 ?? undefined,
       reach: cut
         ? (j, side) => {
             const k = floor(j / 4)
@@ -124,7 +124,7 @@ export function aroid(b) {
 // A tall stem of wrapped leaf sheaths. The long paddle blades tear along
 // their side veins, and every strip hangs a little differently.
 export function banana(b) {
-  const { base, accent, phase, rng, random, varied, sweep, bead, stem, close, m } = b
+  const { base, accent, phase, rng, varied, sweep, bead, close, m } = b
   const height = 0.66,
     trunk = (t) => polar(phase, 0.03 * t * t, height * t)
   const sheath = mix(base, colour('#a9a45a'), 0.55)
@@ -184,7 +184,7 @@ export function banana(b) {
 
 // Star of glossy bracts or a spiny pyramid above a funnel of strap leaves.
 export function vase(b) {
-  const { base, accent, phase, rng, random, blade, bead, stem, close, m, p } = b
+  const { base, accent, phase, rng, random, blade, stem, m, p } = b
   const silver = m.form === 'vase'
   const n = m.count
   for (let i = 0; i < n; i++) {
@@ -273,7 +273,7 @@ export function vase(b) {
 
 // Stiff paddles on strong stalks. Each flower opens from a level, beaked bract.
 export function paradise(b) {
-  const { base, accent, phase, rng, random, varied, sweep, blade, m } = b
+  const { base, accent, phase, rng, random, varied, blade, m } = b
   for (let i = 0; i < m.count; i++) {
     const t = (i + 0.4) / m.count,
       a = phase + i * turn
@@ -281,7 +281,7 @@ export function paradise(b) {
       high = 0.42 + 0.28 * t * (0.9 + 0.2 * rng())
     const at = polar(a, 0.3 * (1 - 0.7 * t), high)
     petiole(b, from, at, 0.0125, varied(mix(base, accent, 0.03)), { bow: 0.05, cols: 6, taper: 0.7, sheath: 0.4 })
-    lamina(b, at, polar(a + 0.2 * random(), 1, 1.1 + 1.7 * t).normalize(), 0.35 * (0.88 + 0.2 * rng()), varied(mix(base, colour('#86a593'), 0.3)), {
+    lamina(b, shift(at, up, -0.014), polar(a + 0.12 * random(), 1, 1.6 + 1.5 * t).normalize(), 0.35 * (0.88 + 0.2 * rng()), varied(mix(base, colour('#86a593'), 0.3)), {
       outline: (y) => [y + 0.05 * (1 - y), 0.2 * sin(pi * min(1, 0.06 + 0.94 * y) ** 0.72) ** 0.72],
       rows: 12,
       cols: 8,
@@ -361,7 +361,7 @@ export function peace(b) {
 
 // Croton. A dense bush whose stiff leaves age from green and gold to red.
 export function croton(b) {
-  const { base, accent, phase, rng, random, varied, sweep, blade, m } = b
+  const { base, accent, phase, rng, random, sweep, blade } = b
   const bark = colour('#85745a')
   const gold = colour('#f2c233'),
     red = colour('#b8202c')
@@ -399,7 +399,7 @@ export function croton(b) {
 
 // Maranta. Oval leaves lie almost flat on short, spreading stems.
 export function prayer(b) {
-  const { base, accent, phase, rng, random, varied, stem, m } = b
+  const { base, accent, phase, rng, random, varied, m } = b
   const red = colour('#d8404a'),
     dark = shade(base, 0.42)
   const n = m.count + 4
@@ -430,7 +430,7 @@ export function prayer(b) {
 // Torch ginger. Leafy canes with leaves in two rows stand beside bare
 // stalks, each with a waxy cone of bracts above a broad skirt.
 export function ginger(b) {
-  const { base, accent, phase, rng, random, varied, sweep, blade, bead, m } = b
+  const { base, accent, phase, rng, random, varied, sweep, blade, bead } = b
   for (let i = 0; i < 7; i++) {
     const a = phase + i * turn,
       foot = polar(a, 0.17 * sqrt((i + 0.4) / 7))
@@ -474,7 +474,7 @@ export function ginger(b) {
 // Screw pine. The trunk forks, every branch ends in a spiral tuft of stiff
 // toothed straps, and stilt roots run down into the soil.
 export function pandanus(b) {
-  const { base, accent, phase, rng, random, varied, sweep, blade, close, m } = b
+  const { base, accent, phase, rng, random, varied, sweep, blade, close } = b
   const bark = colour('#9a8567'),
     ring = (t, a, c) => shade(c, 0.93 + 0.11 * cos(70 * t) + 0.05 * cos(4 * a))
   const trunk = (t) => polar(phase, 0.05 * sin(2.4 * t), 0.44 * t)

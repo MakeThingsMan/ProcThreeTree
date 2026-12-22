@@ -1,19 +1,29 @@
 import { v, origin, up, polar, shift, shade, mix, colour, turn, pi, tau } from './brush.js'
 import { bamboo } from './canopy.js'
+import { grassTree, saltbush, desertPea, emuBush, doubleFlowers, tulip, lavender } from './bower.js'
 const { sin, cos, abs, sqrt, max } = Math
 // Head structure: radius, petal count, whorls, cup depth, petal shape, spread.
 const heads = {
-  tulip: [0.105, 6, 2, 1.72, 0.48, 0.63],
-  rose: [0.098, 9, 4, 0.58, 0.47, 1],
-  dahlia: [0.151, 16, 5, 0.27, 0.82, 1],
-  peony: [0.183, 13, 5, 0.65, 0.42, 1],
-  marigold: [0.115, 11, 4, 0.42, 0.31, 1],
   avens: [0.174, 8, 1, 0.19, 0.48, 1],
   saxifrage: [0.128, 5, 1, 0.31, 0.55, 1],
   dandelion: [0.13, 27, 3, 0.16, 0.46, 1],
   bindweed: [0.146, 5, 1, 0.92, 0.39, 1],
 }
+const garden = {
+  grasstree: grassTree,
+  saltbush,
+  desertPea,
+  emu: emuBush,
+  rose: doubleFlowers,
+  peony: doubleFlowers,
+  marigold: doubleFlowers,
+  dahlia: doubleFlowers,
+  tulip,
+  lavender,
+}
 export function herbs(b) {
+  const make = garden[b.m.form]
+  if (make) return make(b)
   const {
     sweep,
     stem,
@@ -29,33 +39,9 @@ export function herbs(b) {
     varied,
     m: { form: f, count, width: w },
   } = b
-  if (f === 'grasstree') {
-    sweep(
-      (t) => v(0.031 * sin(3 * t), 0.518 * t, 0),
-      (t) => 0.099 + 0.011 * sin(12 * t),
-      colour('#40332b'),
-      { rows: 29, cols: 24 },
-    )
-    const at = v(0, 0.51, 0)
-    for (let i = 0; i < count; i++) {
-      const t = i / count
-      blade(
-        at,
-        i * turn,
-        0.43 * (1 - 0.76 * t),
-        0.55 * t - 0.238,
-        w,
-        t < 0.16 ? colour('#a48a58') : base,
-        { arch: 0.158, curve: random() * 0.06, cols: 2, rows: 8, fine: i % 3 !== 0 },
-      )
-    }
-    stem(at, up, 0.009, 0.007, base)
-    stem(up, v(0, 1.53, 0), 0.017, 0.014, accent, { cols: 12 })
-    return
-  }
-  const shrubby = ['arctic', 'saltbush', 'emu', 'crowberry'].includes(f)
-  const rosette = ['dandelion', 'tulip', 'dock', 'cottonGrass', 'saxifrage', 'avens'].includes(f)
-  const creeping = ['arctic', 'crowberry', 'bindweed', 'desertPea', 'clover'].includes(f)
+  const shrubby = ['arctic', 'crowberry'].includes(f)
+  const rosette = ['dandelion', 'dock', 'cottonGrass', 'saxifrage', 'avens'].includes(f)
+  const creeping = ['arctic', 'crowberry', 'bindweed', 'clover'].includes(f)
   for (let i = 0; i < count; i++) {
     const a = phase + turn * i,
       h = (0.58 + 0.42 * rng()) * (creeping ? 0.39 : 1),
@@ -97,18 +83,18 @@ export function herbs(b) {
       }
       continue
     }
-    const n = rosette ? (f === 'tulip' ? 3 : 6) : shrubby ? 22 : f === 'lavender' ? 11 : 9
+    const n = rosette ? 6 : shrubby ? 22 : 9
     for (let k = 0; k < n; k++) {
       const t = (k + 0.5) / n,
         dir = k * turn + a,
         len = w * (rosette ? 4.9 : shrubby ? 2.47 : 3.19) * (0.78 + 0.45 * rng())
       const pt = path(rosette ? 0.028 * k : 0.13 + 0.852 * t)
-      const serrated = ['thistle', 'nettle', 'dandelion', 'rose', 'marigold'].includes(f)
-      const incline = f === 'tulip' || f === 'cottonGrass'
+      const serrated = ['thistle', 'nettle', 'dandelion'].includes(f)
+      const incline = f === 'cottonGrass'
       const opts = {
         arch: len * 0.28,
         twist: 0.42 * random(),
-        fold: f === 'tulip' ? 0.66 : 0.23,
+        fold: 0.23,
         power: 0.66,
         rows: serrated ? 17 : close ? 9 : 5,
         cols: shrubby ? 2 : 4,
@@ -116,21 +102,13 @@ export function herbs(b) {
         edge: serrated
           ? (u, x) =>
               0.83 +
-              (f === 'nettle' || f === 'rose' ? 0.12 : 0.32) * cos((f === 'nettle' ? 46 : 29) * u + x)
+              (f === 'nettle' ? 0.12 : 0.32) * cos((f === 'nettle' ? 46 : 29) * u + x)
           : undefined,
         fine: shrubby && k % 3 === 1,
       }
       if (f === 'cottonGrass')
         blade(pt, dir, 0.13 + 0.24 * rng(), 0.32 + rng() * 0.41, w, base, { ...opts, arch: 0.13 })
-      else if (f === 'desertPea') {
-        const end = shift(pt, polar(dir), 0.196)
-        stem(pt, end, 0.004, 0.002, base)
-        for (let j = 0; j < 7; j++)
-          blade(mix(pt, end, j / 7), dir + (j % 2 ? -1 : 1), 0.075, 0.029, 0.023, base, {
-            cols: 2,
-            rows: 4,
-          })
-      } else
+      else
         blade(
           pt,
           dir,
@@ -141,11 +119,6 @@ export function herbs(b) {
           opts,
         )
       if (f === 'crowberry' && k % 5 === 0) bead(pt, 0.046, 0.041, accent)
-      if (f === 'emu' && k % 5 === 1) {
-        const end = shift(pt, polar(dir), 0.11)
-        stem(pt, end, 0.012, 0.024, accent)
-        bloom(end, 0.038, accent, 5, 1, 0.51, { axis: polar(dir), small: true })
-      }
     }
     if ((f === 'dandelion' && i % 3 === 1) || f === 'cottonGrass') {
       const ball = f === 'dandelion',
@@ -170,7 +143,7 @@ export function herbs(b) {
         spread,
         axis: polar(a, 0.22, 0.975).normalize(),
       })
-    } else if (['dock', 'lavender', 'nettle', 'arctic'].includes(f)) {
+    } else if (['dock', 'nettle', 'arctic'].includes(f)) {
       const spike = f === 'dock',
         n = spike ? 39 : f === 'arctic' ? 13 : 22
       for (let k = 0; k < n; k++) {
@@ -191,12 +164,6 @@ export function herbs(b) {
           cols: 3,
           fine: j % 2 === 0,
         })
-      }
-    } else if (f === 'desertPea') {
-      for (let k = 0; k < 4; k++) {
-        const tip = shift(top, polar((k * pi) / 2), 0.077)
-        blade(tip, (k * pi) / 2, 0.082, 0.219, 0.061, accent, { fold: 0.78, arch: -0.029 })
-        bead(tip, 0.042, 0.055, colour('#281321'))
       }
     }
   }

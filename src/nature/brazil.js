@@ -1,5 +1,6 @@
 import { origin, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
 import { epiphytes } from './epiphytes.js'
+import { wingedStems } from './bower.js'
 import { heliconia, arrowhead, gloxinia, wingBegonia, panicleBromeliad, dryBromeliad } from './jungle.js'
 
 // Keep each floating leaf in a separate sector. The last two rings turn
@@ -72,19 +73,17 @@ function spiralGinger({ stem, blade, phase, base, accent, rng, random, m: { coun
   }
 }
 
-function bromeliad({ stem, blade, bead, phase, base, accent, rng, random, m: { form, count, width } }) {
-  const blush = form === 'carolinae',
-    giant = form === 'imperialis',
-    flat = form === 'carinata'
+function bromeliad({ stem, blade, phase, base, accent, random, m: { form, count, width } }) {
+  const blush = form === 'carolinae'
   const golden = colour('#f9c642')
-  const scale = blush ? 1.5 : giant ? 0.78 : 1
+  const scale = blush ? 1.5 : 1
   for (let i = 0; i < count; i++) {
     const t = i / count,
       angle = i * turn + phase
     const at = polar(angle, 0.056 * (1 - t), 0.102 * t)
     const rise = scale * (0.05 + 0.41 * t + 0.051 * random())
     const length = scale * (0.642 - 0.528 * t + 0.043 * random())
-    const col = mix(base, accent, blush ? clamp(4.6 * (t - 0.56)) : giant ? 0.34 * t : 0.117 * t)
+    const col = mix(base, accent, blush ? clamp(4.6 * (t - 0.56)) : 0.117 * t)
     blade(at, angle, length, rise, width, col, {
       power: 0.39,
       rows: 24,
@@ -99,37 +98,18 @@ function bromeliad({ stem, blade, bead, phase, base, accent, rng, random, m: { f
     })
   }
   if (blush) return
-  const end = shift(origin, up, flat ? 0.76 : 1)
-  stem(origin, end, giant ? 0.026 : 0.014, 0.006, accent)
-  if (flat) {
-    for (let i = 0; i < 11; i++) {
-      const at = shift(end, up, -0.036 * i)
-      blade(at, phase + i * pi, 0.047 + 0.009 * i, 0.132 - 0.004 * i, 0.051, accent, {
-        power: 0.68,
-        rows: 14,
-        cols: 8,
-        fold: 0.652,
-        arch: -0.028,
-        paint: (t, x, c) => mix(c, golden, clamp(2.4 * t - 1.54)),
-      })
-    }
-    return
-  }
-  for (let i = 0; i < (giant ? 21 : 14); i++) {
-    const d = phase + i * turn
-    const foot = shift(end, up, -0.025 * i)
-    const tip = shift(
-      foot,
-      polar(d, 0.064 + i * (giant ? 0.004 : 0.018), giant ? 0.117 : 0.11 + 0.092 * random()),
-      1,
-    )
-    stem(foot, tip, giant ? 0.01 : 0.005, 0.003, accent)
-    blade(foot, d, 0.055, 0.096, giant ? 0.039 : 0.02, accent, { fold: 0.6 })
-    for (let j = 0; j < 10; j++) {
-      const node = mix(foot, tip, 0.13 + j * 0.096)
-      if (giant) blade(node, d + j * pi, 0.059, 0.061, 0.012, golden, { fold: 0.332, twist: 0.5 })
-      else bead(node, 0.009, 0.018, rng() < 0.76 ? accent : golden, { rows: 4, cols: 6 })
-    }
+  const end = shift(origin, up, 0.76)
+  stem(origin, end, 0.014, 0.006, accent)
+  for (let i = 0; i < 11; i++) {
+    const at = shift(end, up, -0.036 * i)
+    blade(at, phase + i * pi, 0.047 + 0.009 * i, 0.132 - 0.004 * i, 0.051, accent, {
+      power: 0.68,
+      rows: 14,
+      cols: 8,
+      fold: 0.652,
+      arch: -0.028,
+      paint: (t, x, c) => mix(c, golden, clamp(2.4 * t - 1.54)),
+    })
   }
 }
 
@@ -320,33 +300,8 @@ function sedge({ stem, blade, base, accent, phase, random, rng, m: { count, widt
   }
 }
 
-function wingedBroom({ stem, blade, base, accent, phase, rng, random, m: { count, width } }) {
-  for (let i = 0; i < count; i++) {
-    const d = phase + turn * i
-    const foot = polar(d, 0.114 * rng())
-    const tip = polar(d, 0.364 * rng(), 0.57 + 0.42 * rng())
-    stem(foot, tip, 0.007, 0.004, base)
-    for (let j = 0; j < 6; j++) {
-      const a = d + j * 0.15
-      const start = mix(foot, tip, j / 6),
-        end = mix(foot, tip, (j + 1) / 6)
-      for (let k = 0; k < 3; k++) {
-        const dir = a + (k * tau) / 3
-        const w = width * (0.92 + 0.09 * random())
-        blade(start, dir, 0, end.y - start.y, w, base, {
-          mid: (t) => mix(start, end, t).add(polar(dir - pi / 2, w * Math.sin(t * pi) ** 0.37)),
-          power: 0.37,
-          fold: 0.108,
-          flutter: true,
-        })
-      }
-      if (j > 3 && rng() < 0.4) blade(end, a, 0.027, 0.058, 0.013, accent, { arch: 0 })
-    }
-  }
-}
-
 export const brazilForms = {
-  trimera: wingedBroom,
+  trimera: wingedStems,
   sagittaria: wetland,
   pontederia: wetland,
   thalia: wetland,

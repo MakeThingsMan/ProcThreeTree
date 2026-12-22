@@ -121,7 +121,7 @@ export function cactus(b) {
 
 // Barrel cacti. Sharp ribs carry overlapping spines on their crests.
 function globe(b) {
-  const { base, accent, close, rng, random, varied, phase, stem, m } = b
+  const { base, accent, close, rng, random, varied, phase, m } = b
   const { form: f, width: w, count: ribs } = m
   const golden = f === 'barrel',
     hooked = f === 'fishhook',
@@ -531,7 +531,6 @@ export function succulent(b) {
     patch,
     bead,
     stem,
-    bloom,
     phase,
     base,
     accent,
@@ -685,7 +684,7 @@ function pearls({ sweep, bead, base, accent, phase, rng, varied, close, m: { cou
     const path = (t) =>
       polar(a + 0.3 * sin(5 * t + i), 0.03 + 0.17 * sqrt(t) * sqrt((i + 1) / count), 1 - l * t + 0.05 * sin(2 * pi * t))
     sweep(path, 0.0028, base, { rows: 12, cols: 3 })
-    const n = round(l * 20)
+    const n = round(l * 17)
     for (let k = 0; k < n; k++) {
       const at = path((k + 0.3) / n),
         dir = polar(k * turn, 0.9, -0.45).normalize(),
@@ -693,7 +692,7 @@ function pearls({ sweep, bead, base, accent, phase, rng, varied, close, m: { cou
       bead(shift(at, dir, r * 0.95), r, r * 1.05, varied(mix(base, accent, rng() * 0.4)), {
         axis: dir,
         cols: close ? 11 : 8,
-        rows: close ? 8 : 6,
+        rows: close ? 8 : 5,
         paint: (t, x, c) => shade(cos(x) > 0.9 ? mix(c, accent, 0.4) : c, 0.94 + 0.1 * t),
       })
     }
@@ -707,8 +706,8 @@ function stones({ patch, phase, base, accent, rng, varied, close, m: { count, wi
     const a = phase + i * turn,
       size = w * (0.82 + 0.3 * rng()),
       at = polar(a, sqrt(i) * 0.6, 0.02 * rng())
-    const face = varied(mix(base, colour('#cfa27a'), 0.45 + rng() * 0.35)),
-      skin = mix(face, colour('#b9ad95'), 0.6)
+    const face = varied(mix(base, colour('#dcc3a4'), 0.68 + rng() * 0.25)),
+      skin = mix(face, colour('#b3b3a0'), 0.85)
     for (const s of [-1, 1]) {
       const forward = polar(a, s),
         across = polar(a + pi / 2, s)
@@ -723,7 +722,7 @@ function stones({ patch, phase, base, accent, rng, varied, close, m: { count, wi
           // Sides fill the first part of the rows. The rest cross the flat top.
           const bend = t < 0.45 ? t * 1.55 : 0.6975 + (t - 0.45) * 1.588
           const top = clamp((t - 0.45) / 0.55),
-            rim = max(0, cos(bend)) ** 0.42 * (0.9 + 0.1 * sin(min(1, t * 2.2) * pi * 0.5))
+            rim = max(0, cos(bend)) ** 0.62 * (0.88 + 0.1 * sin(min(1, t * 2.2) * pi * 0.5))
           const h = 0.4 * sin(bend) ** 0.62
           const y = 0.025 + d * (0.36 * (1 - rim) + 0.88 * max(0, x) ** 0.8 * rim)
           const pt = shift(at, up, h * w * 1.5)
@@ -731,7 +730,7 @@ function stones({ patch, phase, base, accent, rng, varied, close, m: { count, wi
             .addScaledVector(across, z * rim * size * 0.95)
           const net = sin(9 * x * rim + 4 * sin(5 * z * rim + i)) * sin(11 * z * rim + 3 * sin(4 * x + i * 2))
           let c = mix(skin, face, clamp((t - 0.42) * 6))
-          if (t > 0.5 && top < 0.95) c = mix(c, colour('#6a402b'), 0.72 * clamp(net * 2 + 0.15))
+          if (t > 0.5 && top < 0.95) c = mix(c, colour('#6a402b'), 0.72 * clamp(net * 2.4 - 0.1))
           return [pt, shade(c, t < 0.45 ? 0.95 + 0.9 * t : 1.4)]
         },
         { wrap: true, minRows: 6, minCols: 12 },

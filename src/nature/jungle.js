@@ -1,6 +1,6 @@
 import { v, origin, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
 import { lamina, heart, heartAxis, petiole, pulp, corolla, trumpet, needle } from './parts.js'
-const { sin, cos, abs, sqrt, max, min, floor, round } = Math
+const { sin, cos, abs, sqrt, max, min, round } = Math
 
 const oval = (width, waist = 0.8, blunt = 0.62) => (y) => [y + 0.06 * (1 - y) * min(1, 5 * y), width * sin(pi * y ** waist) ** blunt]
 // A blade given by its pitch and length instead of its reach and rise.
@@ -18,7 +18,7 @@ const spikes = {
   stricta: { bracts: 7, long: 0.215, deep: 0.034, span: 0.27, heads: 4, tip: '#7d9a35', edge: 0.4 },
 }
 export function heliconia(b) {
-  const { base, accent, phase, rng, random, varied, sweep, stem, blade, m } = b
+  const { base, accent, phase, rng, random, varied, sweep, m } = b
   const s = spikes[m.form],
     edge = colour(s.tip)
   const canes = Math.max(9, m.count)
@@ -195,9 +195,38 @@ export function velvetLeaf(b) {
   }
 }
 
+// Ground philodendrons. Broad heart leaves nod on long stalks from the soil.
+export function heartLeaf(b) {
+  const { base, accent, phase, rng, random, varied, m } = b
+  const silver = m.form === 'mamei'
+  for (let i = 0; i < m.count; i++) {
+    const t = (i + 0.4) / m.count,
+      a = phase + i * turn
+    const at = polar(a, 0.5 * (1 - 0.68 * t) * (0.88 + 0.2 * rng()), 0.36 + 0.5 * t + 0.06 * random())
+    petiole(b, polar(a, 0.06 * (1 - t)), at, 0.0125, mix(base, accent, 0.25), { bow: 0.1, rows: 7, cols: 6, sheath: 0.5 })
+    lamina(b, at, polar(a + 0.2 * random(), 1, -0.95 + 1.1 * t).normalize(), 0.58 * (0.86 + 0.24 * rng()), varied(base, 0.3), {
+      outline: heart({ lobe: 0.36, width: 0.42, sharp: 0.72, gap: 0.02 }),
+      axisRow: heartAxis,
+      rows: 24,
+      cols: 10,
+      droop: 0.16,
+      fold: 0.18,
+      wave: 0.06,
+      quilt: 0.013,
+      vein: mix(base, accent, 0.7),
+      paint: (y, x, c, j) => {
+        const q = abs(x)
+        // Silver patches fill the spaces between the green side veins.
+        if (silver) return j % 4 && q > 0.12 && q < 0.88 ? mix(c, accent, 0.62 * (0.6 + 0.4 * sin(j * 2.3 + 6 * x))) : c
+        return j % 4 === 0 ? mix(c, accent, 0.42 * (1 - q)) : c
+      },
+    })
+  }
+}
+
 // Fittonia. Short rooting stems with small paired leaves form a low mat.
 export function nerve(b) {
-  const { base, accent, phase, rng, random, varied, sweep, m } = b
+  const { base, accent, phase, rng, random, varied, sweep } = b
   const leaf = mix(base, colour('#3f7a3f'), 0.4)
   for (let i = 0; i < 16; i++) {
     const a = phase + i * turn,
@@ -230,7 +259,7 @@ export function nerve(b) {
 
 // Costus. Leaves spiral up leaning canes that end in a smooth red cone.
 export function spiralFlag(b) {
-  const { base, accent, phase, rng, random, varied, sweep, blade, bead, m } = b
+  const { base, accent, phase, random, varied, sweep, m } = b
   for (let j = 0; j < m.count; j++) {
     const a = j * turn + phase,
       h = 0.8 + 0.08 * random()
@@ -271,7 +300,7 @@ export function spiralFlag(b) {
 
 // Sinningia. Quilted velvet leaves lie flat under nodding, closed bells.
 export function gloxinia(b) {
-  const { base, accent, phase, rng, random, varied, sweep, patch, m } = b
+  const { base, accent, phase, rng, random, varied, patch, m } = b
   for (let i = 0; i < m.count + 2; i++) {
     const t = i / (m.count + 2),
       a = phase + i * turn
@@ -396,7 +425,7 @@ export function wingBegonia(b) {
 
 // Large bromeliads. A wide rosette of waxy straps bears a branched panicle.
 export function panicleBromeliad(b) {
-  const { base, accent, phase, rng, random, varied, stem, sweep, m } = b
+  const { base, accent, phase, rng, random, varied, sweep, m } = b
   const giant = m.form === 'imperialis'
   const golden = colour('#f7c92f')
   for (let i = 0; i < m.count; i++) {
@@ -456,7 +485,7 @@ export function panicleBromeliad(b) {
 
 // Dry-country bromeliads. One has hooked straps, the other banded whips.
 export function dryBromeliad(b) {
-  const { base, accent, phase, rng, random, varied, sweep, stem, bead, blade, m } = b
+  const { base, accent, phase, rng, varied, sweep, stem, bead, blade, m } = b
   if (m.form === 'variegata') {
     const white = colour('#e9ece2')
     for (let i = 0; i < 13; i++) {
@@ -469,6 +498,7 @@ export function dryBromeliad(b) {
         cols: 5,
         tile: 3,
         minRows: 12,
+        flutter: true,
         paint: (t, x, c) => (round(t * 26) % 4 < 2 ? shade(c, 0.85) : mix(c, white, 0.85)),
       })
     }

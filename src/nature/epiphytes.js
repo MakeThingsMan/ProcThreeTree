@@ -1,6 +1,6 @@
 import { up, origin, v, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
 import { orchidFlower } from './orchid.js'
-import { corolla, needle, pulp, strand, trumpet } from './parts.js'
+import { corolla, pulp, strand, trumpet } from './parts.js'
 const { sin, cos, abs, sqrt, min } = Math
 
 // Flower measurements by form. See orchid.js for the meaning of each part.
@@ -148,7 +148,6 @@ function orchids(b) {
 
 export function epiphytes(b) {
   const {
-    sweep,
     stem,
     blade,
     base,
@@ -274,7 +273,7 @@ function spanishMoss(b) {
 // Tillandsia ionantha. A tight ball of stiff, silvery, tapering leaves that
 // blush towards the centre, with slim violet tubes and long stamens.
 function ionantha(b) {
-  const { base, accent, phase, rng, random, count = b.m.count, m } = b
+  const { base, accent, phase, rng, random, m } = b
   const n = m.count + 14
   for (let i = 0; i < n; i++) {
     const t = (i + 0.3) / n,
@@ -289,6 +288,7 @@ function ionantha(b) {
       bend: 0.24 + 0.2 * random() * (1 - t),
       keel: 0.5,
       neck: 1,
+      flutter: !!b.p.mount,
       shape: (y) => (1 - y) ** 0.8 * 0.98 + 0.02,
       paint: (y, x, c) => mix(c, colour('#d9ded2'), 0.22 * (1 - y) + (abs(x) > 0.9 ? 0.2 : 0)),
     })

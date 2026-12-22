@@ -48,7 +48,7 @@ function star(b, at, a, r) {
   )
 }
 function orchids(b) {
-  const { m, phase, base, accent, random, rng, stem, sweep, blade } = b
+  const { m, phase, base, random, rng, stem, sweep, blade } = b
   const f = m.form,
     tiny = f === 'citrata',
     chain = tiny || f === 'fastuosa' || f === 'articulata',
@@ -79,6 +79,7 @@ function orchids(b) {
         cols: 8,
         keel: 0,
         neck: 0.95,
+        flutter: true,
         shape: (y) => (1.02 - 0.25 * y) * sqrt(max(0, 1 - y ** 2.6)),
         arc: 0.3 * (i % 2 ? -1 : 1),
       })
@@ -185,6 +186,7 @@ function jewelPlant(b) {
       fold: 0.3,
       wave: 0.05,
       quilt: 0.006,
+      flutter: false,
       paint: (y, x, c, j) => {
         const q = abs(x)
         if (q < 0.03) return mix(c, accent, 0.9)

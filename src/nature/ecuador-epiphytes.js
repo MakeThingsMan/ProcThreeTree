@@ -1,10 +1,10 @@
-import { origin, polar, turn, pi, mix, colour, up, shift, shade, clamp } from './brush.js'
+import { origin, polar, turn, pi, mix, colour, up, shift, shade } from './brush.js'
 import { needle, pulp, strand, trumpet } from './parts.js'
 const { sin, cos, abs, sqrt, max, min } = Math
 
 // Ball moss. Wiry threads leave the centre in every direction and curl back.
 function ballMoss(b) {
-  const { m, phase, base, accent, random, rng, stem, blade } = b
+  const { m, phase, base, accent, random, rng, stem } = b
   const grey = mix(base, colour('#a3b094'), 0.7)
   for (let i = 0; i < m.count * 3; i++) {
     const n = m.count * 3,
@@ -36,7 +36,7 @@ function ballMoss(b) {
 
 // Tillandsia tectorum. Long white hairs give every thin leaf a fuzzy coat.
 function snowball(b) {
-  const { m, phase, base, accent, random, rng } = b
+  const { m, phase, base, random, rng } = b
   const snow = colour('#f8faf5')
   for (let i = 0; i < m.count; i++) {
     const t = (i + 0.5) / m.count,
@@ -193,7 +193,7 @@ function mistletoe(b) {
       shift(at, polar(a), fan * sin(min(1, t * 1.6) * pi * 0.5))
         .addScaledVector(polar(a + pi / 2), long * drift * sin(3 * t))
         .addScaledVector(up, (depth === 3 ? 0.05 * sin(pi * min(1, t * 1.4)) : 0) - long * t)
-    sweep(path, (t) => r * (1 - 0.12 * t), b.varied(green, 0.4), { rows: depth === 3 ? 7 : 4, cols: 3, tile: 3, minRows: 3, minCols: 3 })
+    sweep(path, (t) => r * (1 - 0.12 * t), b.varied(green, 0.4), { rows: depth === 3 ? 7 : 4, cols: 3, tile: 3, minRows: 3, minCols: 3, flutter: depth < 2 })
     if (depth < 2)
       for (let k = 0; k < 2; k++)
         if (rng() < 0.3) {

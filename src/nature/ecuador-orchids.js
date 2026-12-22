@@ -1,6 +1,6 @@
-import { polar, pi, turn, shift, mix, shade, colour, clamp } from './brush.js'
+import { polar, pi, turn, shift, mix, colour, clamp } from './brush.js'
 import { orchidFlower } from './orchid.js'
-const { sin, cos, abs } = Math
+const { sin, cos } = Math
 const ivory = colour('#fffbe8'),
   gold = colour('#f7bb28'),
   maroon = colour('#692033')

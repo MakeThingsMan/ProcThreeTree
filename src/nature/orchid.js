@@ -1,4 +1,4 @@
-import { polar, up, shift, shade, mix, colour, pi, tau, clamp } from './brush.js'
+import { up, shift, shade, mix, colour, pi, tau, clamp } from './brush.js'
 import { strand } from './parts.js'
 const { sin, cos, abs, sqrt, max, min } = Math
 const white = colour('#ffffff'),

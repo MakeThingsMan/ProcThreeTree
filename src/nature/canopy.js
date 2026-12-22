@@ -1,7 +1,7 @@
 import { random as seeded } from '../random.js'
-import { v, up, polar, shift, shade, mix, colour, turn, pi, origin, clamp } from './brush.js'
+import { v, up, polar, shift, shade, mix, colour, turn, pi } from './brush.js'
 import { tropicForms } from './tropics.js'
-const { sin, cos, abs, sqrt, max, round } = Math
+const { sin, cos, sqrt, max, round } = Math
 export function bamboo(b) {
   const {
     sweep,
@@ -154,73 +154,4 @@ export function tropical(b) {
     )
   }
 }
-export function climbers(b) {
-  const {
-    sweep,
-    blade,
-    bead,
-    bloom,
-    stem,
-    phase,
-    base,
-    accent,
-    rng,
-    varied,
-    m: { form: f, width: w, count },
-  } = b
-  const wood = colour('#735037')
-  for (let i = 0; i < count; i++) {
-    const a = phase + i * turn,
-      h = i ? 0.68 + 0.32 * rng() : 1
-    const path = (t) =>
-      v(
-        (i - (count - 1) * 0.5) * 0.068 + 0.077 * sin(9 * t + a) + 0.035 * cos(16 * t + 3 * a),
-        t * h,
-        0.077 * cos(7 * t + a) + 0.021 * sin(23 * t - a),
-      )
-    sweep(path, (t) => (f === 'liana' ? 0.014 : 0.006) * (1 - 0.73 * t), wood, { rows: 38, minRows: 12 })
-    for (let j = 1; j < 24; j++) {
-      const t = j / 24,
-        at = path(t),
-        dir = a + j * 2.93,
-        len = w * (1.27 + rng()),
-        tip = shift(at, polar(dir), len * 0.43).addScaledVector(up, len * 0.19)
-      stem(at, tip, 0.0018, 0.001, base, { cols: 4 })
-      if (f === 'wisteria' || f === 'liana') {
-        const end = shift(tip, polar(dir), len * 1.72).addScaledVector(up, -len * 0.37)
-        stem(tip, end, 0.002, 0.001, base)
-        for (let q = 0; q < 7; q++)
-          blade(mix(tip, end, q / 7), dir + (q % 2 ? -1 : 1), len * 0.66, -len * 0.23, w * 0.29, base, {
-            cols: 2,
-            rows: 5,
-            fine: q % 3 === 0,
-          })
-      } else
-        blade(tip, dir, len, -len * 0.84, w, f === 'pothos' ? mix(base, accent, rng() * 0.63) : base, {
-          flare: -0.54,
-          power: 0.54,
-          ripple: 0.12,
-          rows: 16,
-          edge: (t, x) => (f === 'ivy' || f === 'grape' ? 0.82 + 0.21 * cos(14 * t + 0.38 * x) : 1),
-        })
-      if (t > 0.42 && j % 6 === 0) {
-        if (f === 'climbingRose') bloom(tip, 0.038, accent, 9, 3, 0.51, { small: true })
-        if (f === 'grape' || f === 'wisteria') {
-          const len = f === 'grape' ? 0.115 : 0.241
-          stem(tip, shift(tip, up, -len), 0.0025, 0.0012, base)
-          for (let k = 0; k < 31; k++) {
-            const pt = shift(tip, up, (-len * k) / 31).addScaledVector(
-              polar(k * turn),
-              0.026 * (1 - k / 34),
-            )
-            bead(pt, 0.015, f === 'grape' ? 0.017 : 0.024, varied(accent), {
-              cols: 5,
-              rows: 4,
-              fine: k % 3 !== 0,
-            })
-          }
-        }
-      }
-    }
-  }
-}
+export { vines as climbers } from './bower.js'

@@ -300,45 +300,37 @@ const clamp = (x) => min(1, max(0, x))
 
 function kalanchoe(b) {
   if (['beharensis', 'tomentosa', 'synsepala', 'blossfeldiana', 'orgyalis'].includes(b.m.form)) return fleshyKalanchoe(b)
-  const { m, base, accent, random, phase, stem, blade, bloom } = b
-  const felt = m.form === 'beharensis',
-    panda = m.form === 'tomentosa',
-    mother = m.form === 'daigremontiana',
+  const { m, base, accent, random, phase, stem, blade } = b
+  const mother = m.form === 'daigremontiana',
     tubes = m.form === 'delagoensis'
-  const walking = m.form === 'synsepala',
-    katy = m.form === 'blossfeldiana',
-    scallops = m.form === 'fedtschenkoi',
-    copper = m.form === 'orgyalis'
-  const clusters = mother || tubes ? 1 : katy || scallops ? 6 : walking || copper ? 3 : 4
+  const scallops = m.form === 'fedtschenkoi'
+  const clusters = scallops ? 6 : 1
   for (let k = 0; k < clusters; k++) {
     const a = phase + k * turn
-    const root = walking && k ? polar(a, 0.71, 0.052) : origin
-    if (walking && k) stem(origin, root, 0.014, 0.008, base)
+    const root = origin
     const h =
-      (walking ? 0.086 : katy ? 0.249 : felt ? 0.874 : 0.594) *
+      0.594 *
       (1 - (0.477 * k) / clusters + 0.086 * random())
-    const spread = walking ? 0 : (k / clusters) ** 0.66 * (felt ? 0.409 : 0.329)
+    const spread = (k / clusters) ** 0.66 * 0.329
     const end = shift(root, polar(a, spread, h), 1)
-    stem(root, end, felt ? 0.044 : 0.018, felt ? 0.018 : 0.009, felt ? colour('#916e49') : base)
+    stem(root, end, 0.018, 0.009, base)
     for (let j = 0; j < m.count; j++) {
       const q = (j + 0.7) / m.count,
-        t = felt ? 0.537 + 0.463 * q : 0.082 + 0.918 * q
+        t = 0.082 + 0.918 * q
       const start = mix(root, end, t)
       const n = tubes ? 3 : 2
       for (let i = 0; i < n; i++) {
         const az = a + pi * ((i * 2) / n + j * (tubes ? 1 / 3 : 0.5)) + 0.138 * random()
-        const size = m.width * (1 - 0.396 * q ** 3 + 0.071 * random()) * (walking && k ? 0.46 : 1)
-        const width = size * (tubes ? 0.053 : panda ? 0.223 : mother ? 0.238 : felt ? 0.463 : 0.401)
-        const rise = size * (0.012 + q * (panda ? 0.843 : 0.53) + 0.078 * random())
+        const size = m.width * (1 - 0.396 * q ** 3 + 0.071 * random())
+        const width = size * (tubes ? 0.053 : mother ? 0.238 : 0.401)
+        const rise = size * (0.012 + q * 0.53 + 0.078 * random())
         const arch = size * (mother ? 0.15 : tubes ? 0.026 : 0.093)
         const side = polar(az + pi / 2)
         const curve = (t) => shift(start, polar(az, t * size, t * rise + 4 * arch * t * (1 - t)), 1)
         const tooth = (t) =>
-          (felt ? 0.15 : walking || scallops ? 0.089 : mother ? 0.067 : 0.039) *
-          cos((felt ? 9 : 16) * pi * t)
-        const flare = mother || felt ? -0.714 : tubes ? 0 : 0.871
-        const tint = copper ? mix(base, accent, q ** 1.56) : base
-        blade(start, az, size, rise, width, tint, {
+          (scallops ? 0.089 : mother ? 0.067 : 0.039) * cos(16 * pi * t)
+        const flare = mother ? -0.714 : tubes ? 0 : 0.871
+        blade(start, az, size, rise, width, base, {
           rows: 24,
           cols: 8,
           minRows: 8,
@@ -348,12 +340,10 @@ function kalanchoe(b) {
           fold: mother ? 0.514 : 0.243,
           power: tubes ? 0.147 : 0.57,
           flare,
-          ripple: felt ? 0.273 : 0.041,
+          ripple: 0.041,
           paint: (t, x, col) => {
             if (tubes && cos(23 * t - 4 * x) * sin(35 * t + 11 * x) > 0.35) return shade(col, 0.28)
-            if (panda && t > 0.53 && (abs(x) > 0.91 || t > 0.91))
-              return col.lerp(accent, 0.61 + 0.33 * cos(12 * pi * t))
-            if ((walking || scallops) && abs(x) > 0.91) return col.lerp(accent, 0.86)
+            if (scallops && abs(x) > 0.91) return col.lerp(accent, 0.86)
             return col
           },
         })
@@ -378,17 +368,15 @@ function kalanchoe(b) {
         }
       }
     }
-    if (!katy && !scallops) continue
-    const centre = shift(end, polar(a, 0.076, katy ? 0.192 : 0.244), 1)
+    if (!scallops) continue
+    const centre = shift(end, polar(a, 0.076, 0.244), 1)
     stem(end, centre, 0.013, 0.008, base)
-    for (let j = 0; j < (katy ? 19 : 11); j++) {
+    for (let j = 0; j < 11; j++) {
       const angle = a + turn * j,
         r = 0.033 * Math.sqrt(j)
       const pt = shift(centre, polar(angle, r, 0.092 - 0.5 * r), 1)
       stem(centre, pt, 0.005, 0.008, base)
-      if (katy)
-        bloom(pt, 0.038, accent, 4, 1, 0.188, { small: true, axis: polar(angle, r * 4, 1).normalize() })
-      else bell(b, pt, angle, 0.078, accent, -1.12, 0.227)
+      bell(b, pt, angle, 0.078, accent, -1.12, 0.227)
     }
   }
 }
