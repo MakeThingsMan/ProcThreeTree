@@ -67,7 +67,7 @@ const records = [
  crown(.84,[.78,.97,1,.76,.21],.189,1.22),{width:.521,lobes:5,depth:.74,tooth:.04},{leafTwist:.42,peelAmount:.27}],
  [['Radiata Pine','Pinus radiata','Conifer','north-america usa california mexico','coastal mediterranean plantation','evergreen tufted cones'],
  tree(83147,[26,.584,.27,.311,.47,31,7,.18,.455,.18],['pine',.282,1.24,'#204631','#7aa340'],['furrowed','#594539',1.81,.83,.18]),
- crown(.96,[.92,1,.82,.62,.19],.052,.53,true,9),{...spray(.434,8,.53,3),tipSpray:true},{organ:'cone',organDensity:.026,organColour:'#8f6037',organSize:.64}],
+ crown(.96,[.92,1,.82,.62,.19],.052,.53,true,9),{...spray(.434,8,.53,3),tipSpray:true},{organ:'cone',organDensity:.045,organColour:'#8f6037',organSize:.3}],
  [['Japanese Umbrella Pine','Sciadopitys verticillata','Conifer','asia japan','mountain temperate forest','evergreen conical whorled'],
  tree(65345,[19,.416,.092,.248,.33,49,8,.056,.186,.12],['needle',.233,1.48,'#20502f','#8abc53'],['fibrous','#935839',1.25,.74,.19]),
  crown(.994,[1,.86,.62,.36,.065],.026,.36,true,11),spray(.416,6,.37,2),{arrangement:'whorled',whorlSize:6,leafSpacing:.86}],

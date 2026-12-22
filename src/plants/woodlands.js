@@ -523,6 +523,15 @@ export const woodlandCrowns = {
   ...landscapeCrowns,
   ...regionCrowns,
   ...floraCrowns, ...woodyCrowns,
+  // The orange trunk of an old Scots pine carries a few separate cloud-like pads.
+  'Scots Pine': {
+    stem: 0.94,
+    widths: [0.62, 0.82, 1, 0.9, 0.5],
+    arch: 0.02,
+    forkLift: 0.4,
+    tiers: 5,
+    domed: true,
+  },
   'Wollemi Pine': {
     stem: 1,
     widths: [0.73, 0.97, 1, 0.72, 0.09],
@@ -533,9 +542,10 @@ export const woodlandCrowns = {
   },
   'Bunya Pine': {
     stem: 0.98,
-    widths: [0.61, 0.75, 1, 0.94, 0.48],
+    widths: [0.72, 0.9, 1, 0.9, 0.5],
     arch: -0.06,
     forkLift: 0.49,
+    domed: true,
     spire: true,
     tiers: 7,
   },
@@ -544,6 +554,7 @@ export const woodlandCrowns = {
     widths: [1, 0.94, 0.86, 0.63, 0.34],
     arch: 0.055,
     forkLift: 0.49,
+    domed: true,
     tiers: 5,
     spire: true,
   },

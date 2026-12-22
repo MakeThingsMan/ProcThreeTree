@@ -24,6 +24,13 @@ const leafLight = T.ShaderChunk.lights_fragment_begin.replace(
   $2`,
 )
 
+// A needle shoot is a tuft, not a blade with an underside. Light both faces of
+// its card from above, or half of a blue crown takes on the colour of the soil.
+const needleNormal = T.ShaderChunk.normal_fragment_begin.replace(
+  'gl_FrontFacing ? 1.0 : - 1.0',
+  '1.0',
+)
+
 // The graph preview and the generated mesh share the same thin-leaf lighting.
 export function applyLeafLighting(shader, p) {
   shader.uniforms.leafTransmission = {
@@ -175,6 +182,7 @@ export class ThreeJSTreeGen extends T.Group {
     ]) {
       const isLeaf = kind === 'leaf'
       const panel = isLeaf ? nativePanel(p) : ''
+      const needles = isLeaf && !!foliage.userData.coniferShoots
       const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(this.recipe, kind))
       const material = new T.MeshStandardMaterial({
         name: kind,
@@ -214,9 +222,15 @@ export class ThreeJSTreeGen extends T.Group {
           if (!p.asset) applyBarkShader(shader, p)
         } else {
           applyLeafLighting(shader, p)
+          if (needles)
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <normal_fragment_begin>',
+              needleNormal,
+            )
         }
       }
-      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel)
+      material.customProgramCacheKey = () =>
+        p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel + (needles ? 'needles' : '')
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)
       mesh.name = kind

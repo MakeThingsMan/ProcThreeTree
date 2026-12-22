@@ -7,7 +7,7 @@ import { shootLayout } from '../src/shoot-layout.js'
 import { random } from '../src/rules.js'
 
 test('native conifer branchlets follow the parent with two flanks and a terminal leader', () => {
-  for (const species of ['Blue Spruce', 'Norway Spruce', 'Scots Pine', 'Eastern White Pine']) {
+  for (const species of ['Blue Spruce', 'Norway Spruce', 'Douglas Fir', 'European Larch']) {
     const p = rules({ species })
     const profile = foliageProfile(p)
     const axis = new Vector3(),
@@ -35,6 +35,59 @@ test('native conifer branchlets follow the parent with two flanks and a terminal
         else assert.ok(Math.abs(side) < 0.08, species)
       }
     }
+  }
+})
+
+test('pine sprays surround the twig tip in a brush and long lax needles hang', () => {
+  function directions(species) {
+    const p = rules({ species })
+    const axis = new Vector3(),
+      across = new Vector3()
+    const rand = random(p.seed)
+    const layout = shootLayout(p, foliageProfile(p), axis, across, () => 2 * rand() - 1)
+    layout.start([new Vector3(), new Vector3(1, 0, 0)], new Vector3(1, 0, 0), 0)
+    return Array.from({ length: 24 }, (_, i) => {
+      assert.ok(layout.place(0, i, 0.5 + (i + 1) / 48) > 0)
+      assert.ok(Math.abs(axis.dot(across)) < 1e-6, species)
+      // The lit face is uppermost.
+      assert.ok(across.clone().cross(axis).y > -1e-6, species)
+      return axis.clone()
+    })
+  }
+  for (const species of ['Scots Pine', 'Longleaf Pine', 'Eastern White Pine']) {
+    const all = directions(species)
+    for (const side of [
+      (v) => v.y > 0.3,
+      (v) => v.y < -0.05,
+      (v) => v.z > 0.3,
+      (v) => v.z < -0.3,
+    ])
+      assert.ok(all.filter(side).length > 1, species)
+    assert.ok(all.at(-1).x > 0.8, species)
+  }
+  const mean = (species) => directions(species).reduce((sum, v) => sum + v.y / 24, 0)
+  assert.ok(mean('Mexican Weeping Pine') < -0.3)
+  assert.ok(mean('Scots Pine') > 0)
+})
+
+test('the crown of a spire conifer closes in a narrow, leafy tip', () => {
+  for (const species of ['Norway Spruce', 'Noble Fir', 'Western Hemlock', 'Tamarack']) {
+    const { wood, foliage } = grow({ species })
+    const pos = foliage.attributes.position
+    foliage.computeBoundingBox()
+    const { min, max } = foliage.boundingBox
+    const width = (low, high) => {
+      const xs = []
+      for (let i = 0; i < pos.count; i++) {
+        const t = pos.getY(i) / max.y
+        if (t >= low && t < high) xs.push(pos.getX(i))
+      }
+      assert.ok(xs.length, species)
+      return xs.reduce((a, b) => Math.max(a, b)) - xs.reduce((a, b) => Math.min(a, b))
+    }
+    assert.ok(width(0.97, 1.01) < 0.16 * (max.x - min.x), species)
+    wood.dispose()
+    foliage.dispose()
   }
 })
 

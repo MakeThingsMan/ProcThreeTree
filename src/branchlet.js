@@ -58,6 +58,10 @@ const designs = {
   Mataī: ['yew', 0.57, 14, 0.99, 1.08, 16],
   'Chilean Plum Yew': ['yew', 0.53, 19, 1.24, 1.07, 13],
   'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
+  'Cape Cypress': ['cypress', 0.36, 3.4, 0.9, 1.05, 12],
+  'Willowmore Cedar': ['cypress', 0.4, 3.6, 0.95, 1.1, 12],
+  'Flaky Juniper': ['awl', 0.17, 6.4, 0.72, 0.82, 7],
+  'Creeping Juniper': ['awl', 0.15, 4.2, 0.72, 0.78, 8],
 }
 
 export function branchletProfile(name, preset) {
@@ -71,6 +75,8 @@ export function branchletProfile(name, preset) {
     aspect,
     forks,
     scale: length / preset.leafSize,
+    // Araucaria and tōtara leaves crowd into tufts at the branch ends.
+    ...(layout === 'lance' || name === 'Tōtara' ? { burst: true } : {}),
   }
 }
 
@@ -110,18 +116,20 @@ export function branchletShoot(p, profile, tile) {
       span * (fan ? -0.34 * t * t : t * t * 0.21 - 0.07 * t),
     )
   const phase = rand() * PI * 2
+  // The shoots of a low shrub are thinner in proportion, and still green.
+  const girth = min(1, length / 0.3)
   function twig(a, b, main, start, end) {
     const axis = b.clone().sub(a)
     const run = axis.length()
     axis.normalize()
     const side = axis.clone().cross(forward).normalize()
     const face = side.clone().cross(axis)
-    const radius = (main ? 0.0037 : 0.0024) * (1 - 0.46 * end) * (fan ? 0.48 : 1)
+    const radius = (main ? 0.0037 : 0.0024) * (1 - 0.46 * end) * (fan ? 0.48 : 1) * girth
     stems.push({
       a,
       b,
       radius,
-      green: (fan || sequoia || (awl && profile.scales)) && (!main || end > 0.46),
+      green: (fan || sequoia || (awl && profile.scales) || girth < 1) && (!main || end > 0.46),
     })
     if (end === 1 && (whorl || spur || fir || layout === 'yew'))
       buds.push({ b, dir: axis, radius: radius * 1.6 })

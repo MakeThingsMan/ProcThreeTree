@@ -23,6 +23,20 @@ const habits={
  plume:[.97,[.82,1,.97,.69,.15],.062,.58,.42,.24,.34,1.22,8,8],
  windswept:[.84,[.91,.87,1,.67,.28],.08,.56,.41,.82,.18,1.02,7,5],
 }
+// Conifers grow one trunk with near-level boughs. The broadleaf forks of the
+// same names would turn a pine into a vase. Only these habits differ.
+// prettier-ignore
+const coniferHabits={
+ tower:[.97,[.74,.97,1,.72,.26],.02,.65,.3,.16,.32,1.16,8,8],
+ open:[.92,[.72,.96,.92,.76,.42],.03,.72,.28,.45,.35,1.05,7,7],
+ dome:[.87,[.9,1,.95,.76,.4],.09,.9,.42,.3,.21,1.5,9],
+ low:[.84,[1,1,.93,.74,.42],.06,1,.31,.6,.26,1.3,8],
+ mound:[.52,[1,.98,.86,.64,.34],-.06,1.1,.46,.5,.2,1.3,8],
+ twisted:[.86,[.8,1,.86,.93,.46],.06,.8,.25,.8,.35,1.12,8,6],
+ umbrella:[.92,[.62,.82,1,.97,.66],.02,.5,.25,.4,.16,1.32,8,5],
+ layered:[.94,[.84,.8,1,.82,.48],.03,.45,.22,.3,.17,1.17,8,5],
+ windswept:[.91,[.8,.86,1,.79,.45],.05,.6,.27,.6,.18,1.1,8,6],
+}
 const bladeDetails = {
   'Field Elm': { acuminate: 0.16 },
   'Siberian Elm': { acuminate: 0.21 },
@@ -115,6 +129,10 @@ const presetDetails = {
   'Hungarian Oak': { grooveScale: 0.89, grooveDepth: 1.24 },
   'Pyrenean Oak': { grooveScale: 0.78, grooveDepth: 1.36 },
   'Shortleaf Pine': { grooveScale: 1.14, grooveDepth: 0.88 },
+  Tōtara: { start: 0.1, branches: 25, lift: 0.18 },
+  'Korean Fir': { organColour: '#6b628c', organSize: 0.32, organDensity: 0.03 },
+  'Knobcone Pine': { organSize: 0.42, organDensity: 0.05 },
+  'Mountain Pine': { start: 0.03, branches: 19, radius: 0.12, spread: 0.62 },
   'Red Spruce': { grooveScale: 0.79, grooveDepth: 0.94 },
   'Black Ash': { grooveScale: 0.69, grooveDepth: 0.71 },
   'Shellbark Hickory': { grooveScale: 1.23, grooveDepth: 1.26 },
@@ -184,15 +202,24 @@ for (const [index, row] of arboretum.entries()) {
     leaf,
     features,
   ] = row
-  const [stem, widths, arch, forkLift, lift, bend, droop, density, forks, tiers] = habits[habit]
+  const conifer = conifers.has(form)
+  const domed = conifer && !!coniferHabits[habit] && habit !== 'tower'
+  const [stem, widths, arch, forkLift, lift, bend, droop, density, forks, tiers] =
+    (conifer && coniferHabits[name === 'Mountain Pine' ? 'mound' : habit]) || habits[habit]
   const [shape, profile] = leafProfile(form, width / 1000, n, m)
   Object.assign(profile, bladeDetails[name])
-  const conifer = conifers.has(form)
   const spire = ['cone', 'spire', 'plume'].includes(habit)
   const flowering = features.split(' ').includes('flowering')
   const extra = { ...presetDetails[name] }
   if (form === 'gum') Object.assign(extra, { venation: 'marginal', leafTwist: 0.29 })
-  if (features.includes('silver')) Object.assign(extra, { underside: '#e5eadc', undersideMix: 0.51 })
+  // Both faces of a needle spray are alike. The bloom only pales the blue.
+  if (features.includes('silver'))
+    Object.assign(
+      extra,
+      conifer
+        ? { underside: '#b4d2c6', undersideMix: 0.16 }
+        : { underside: '#e5eadc', undersideMix: 0.51 },
+    )
   if (features.includes('glossy')) extra.leafRoughness = 0.31
   if (features.includes('opposite')) extra.arrangement = 'opposite'
   if (features.includes('peeling')) extra.peelAmount = 0.71
@@ -231,7 +258,10 @@ for (const [index, row] of arboretum.entries()) {
   const reach = widths.map(
     (w, i) => w * (1 + (i - 2) * (0.003 * (start - 26) - 0.04 * (radius / height - 2))),
   )
-  arboretumCrowns[name] = crown(stem, reach, arch, forkLift, spire, tiers)
+  arboretumCrowns[name] = {
+    ...crown(stem, reach, arch, forkLift, spire, tiers),
+    ...(domed ? { domed: true } : {}),
+  }
   arboretumLeaves[name] = profile
   arboretumRows.push([
     name,
@@ -242,7 +272,9 @@ for (const [index, row] of arboretum.entries()) {
     traits,
   ])
   const tips = features.includes('silver')
-    ? '#c3d4ba'
+    ? conifer
+      ? '#90ba9f'
+      : '#c3d4ba'
     : features.includes('bronze')
       ? '#c98457'
       : conifer
@@ -255,6 +287,7 @@ for (const [index, row] of arboretum.entries()) {
   const narrow = width < 170 && size <= 23 && !conifer
   const short = conifer && size <= 21
   const fill = short || narrow
+  if (features.includes('cone-bearing')) Object.assign(extra, presetDetails[name])
   const recipe = tree(
     101421 + index * 131,
     [

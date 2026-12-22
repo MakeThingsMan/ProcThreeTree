@@ -58,11 +58,27 @@ export function pineProfile(name, preset) {
   const needle = reach[name] / 1000
   // Match the preset's crown scale. Editing height alone keeps needle size stable.
   // Keep the stem longer than the longest terminal fascicle on dwarf forms.
-  const length = Math.max(0.11, needle * 1.95, Math.min(1.13, preset.height * preset.leafSize * 0.151))
+  const foxtail = needle <= 0.03
+  const length = foxtail
+    ? 0.36
+    : Math.max(0.24, needle * 1.95, Math.min(1.13, preset.height * preset.leafSize * 0.151))
   // The donor supplies needle flexibility. The editable droop control
   // changes branch direction without invalidating the leaf atlas.
-  const weep = min(1, max(0, (preset.droop ?? 0) - 0.27) * 2.4)
-  return { needle, length, weep, scale: length / preset.leafSize, aspect: needle < 0.07 ? 0.74 : 0.94 }
+  // Longleaf pine holds even its longest needles out in a round pom-pom.
+  const weep =
+    needle > 0.3
+      ? 0
+      : min(1, max(needle > 0.25 ? 0.4 : 0, ((preset.droop ?? 0) - 0.27) * 2.4))
+  return {
+    needle,
+    length,
+    weep,
+    scale: length / preset.leafSize,
+    // The two bristlecones grow long, narrow, unbranched brushes.
+    // Hanging needles fold together into slim tassels.
+    aspect: foxtail ? 0.47 : needle < 0.07 ? 0.74 : 0.94 * (1 - 0.4 * weep),
+    burst: true,
+  }
 }
 
 const { cos, sin, min, max, PI } = Math
@@ -85,11 +101,20 @@ export function pineShoot(p, profile, tile) {
   const lean = span * ((profile.bend ?? 0) + 0.19 * jitter())
   // A long woody axis with short needles carries more lateral shoots.
   // Radiata has one terminal whorl. Longleaf has a single tuft.
-  const forks = bristlecone ? 1 : min(7, max(3, Math.round(length / (needle * 1.75))))
-  const forkCount = profile.tipSpray ? (needle / length > 0.2 ? 0 : 3) : forks + Math.floor(rand() * 3)
+  // Stiff short needles make a few long bottlebrushes, not a lobed frond.
+  const forks = needle < 0.045 ? 2 : min(7, max(3, Math.round(length / (needle * 1.75))))
+  const extra = Math.floor(rand() * 3)
+  const forkCount = bristlecone ? 0 : profile.tipSpray ? (needle / length > 0.2 ? 0 : 3) : forks + extra
+  // Needles stay for two or three years. The wood behind them is bare, so
+  // each branchlet ends in its own brush instead of a feathered frond.
+  const clad = max(0.15, needle * 1.7, length * 0.24)
   const bent = needle >= 0.07
   const fall = bent ? min(0.27, needle * 0.56 + 0.18 * weep) : 0
-  const bareBase = bristlecone ? 0.028 : profile.tipSpray ? 0.23 + 0.29 * rand() : short ? 0.09 : 0.19
+  const bareBase = bristlecone
+    ? 0.028
+    : profile.tipSpray
+      ? 0.23 + 0.29 * rand()
+      : min(0.58, max(0.2, 1 - (2.6 * clad) / tip))
   const phase = rand() * PI * 2
   const axisAt = (t) => new Vector3(lean * t + 0.085 * span * sin(PI * t), tip * t, span * 0.16 * t * t)
   function branch(a, b, leader, start, end) {
@@ -101,7 +126,7 @@ export function pineShoot(p, profile, tile) {
     if (end === 1) buds.push({ b, dir, radius: radius * 1.38 })
     const side = dir.clone().cross(forward).normalize()
     const front = side.clone().cross(dir)
-    const bare = leader ? bareBase : 0.09
+    const bare = leader ? bareBase : bristlecone ? 0.09 : min(0.6, max(0.12, 1 - clad / distance))
     if (end <= bare) return
     const low = max(0, (bare - start) / (end - start))
     // The short, persistent needles of the two bristlecones form a dense brush.
@@ -118,7 +143,12 @@ export function pineShoot(p, profile, tile) {
       const az = turn + i * 2.39996 + 0.21 * jitter()
       const slope = min(
         1.44,
-        max(0.16, profile.rise * 0.92 + 0.31 * age + 0.44 * age ** 4 + 0.2 * jitter()),
+        max(
+          0.1,
+          bristlecone
+            ? profile.rise * 0.92 + 0.31 * age + 0.44 * age ** 4 + 0.2 * jitter()
+            : profile.rise * 0.72 + 0.16 * age + 0.3 * age ** 6 + 0.34 * jitter(),
+        ),
       )
       const size = needle * (0.72 + 0.36 * rand()) * (1 - 0.13 * age ** 7)
       // The sheath holds the bases together, then the tips spread apart.
