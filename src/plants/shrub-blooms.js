@@ -283,8 +283,8 @@ const painters = {
       : s.taper === 'blunt' ? sqrt(max(0.015, 1 - max(0, (t - 0.97) / 0.05, (0.08 - t) / 0.12) ** 2))
       : s.taper === 'round' ? sqrt(max(0.1, 1 - (2 * t - 1) ** 2)) : min(1, (1 - t) * 3.2 + 0.32)
     if (s.taper === 'blunt') art.draw(0, 0, 1.1, 0, (u, v, ink) => {
-      const w = R * 0.86 * outline((v + 1) / 2)
-      for (let c = 0; c < 3; c++) ink.c[c] = colour[c] * (0.62 - 0.14 * (u / w) ** 2)
+      const w = R * 0.62 * outline((v + 1) / 2)
+      for (let c = 0; c < 3; c++) ink.c[c] = colour[c] * (0.46 - 0.08 * (u / w) ** 2)
       ink.h = 0.1
       return min(w - abs(u), 0.94 - abs(v))
     }, 0)
@@ -307,7 +307,7 @@ const painters = {
           const Y = y + 0.05 * (k - 0.5)
           if (abs(x) < 0.8) {
             line(art, x * long * 0.86, Y - 0.012, x * long * 0.95, Y + 0.022, s.hair * 2.4, lit(tint, 0.62 * tone), lit(tint, tone * 1.12), 0.8, 0.01)
-          } else line(art, x * long * 0.62, Y, x * long * (0.84 + 0.18 * k), Y + s.hook, s.hair * 1.5, lit(tint, 0.8 * tone), lit(tint, tone * 1.08), 0.7)
+          } else line(art, x * long * 0.5, Y, x * long * (0.8 + 0.24 * k), Y + s.hook, s.hair * 1.5, lit(tint, 0.8 * tone), lit(tint, tone * 1.08), 0.7)
           continue
         }
         if (z > 0.75) {
@@ -556,7 +556,7 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear, both }) {
     case 'column': {
       // A round spike: curved panels close a cylinder under a domed tip.
       const n = s.panels ?? 6, axis = up.clone().addScaledVector(out, s.lean ?? 0.12).normalize(), [u, v] = across(axis)
-      const R = size * w * 0.95, body = size - R * 0.85, half = R * sin(PI / n) * 1.3, bulge = R * (1 - cos(PI / n)) * 1.6
+      const R = size * w * 0.95, body = size - R * 0.85, half = R * sin(PI / n) * 1.75, bulge = R * (1 - cos(PI / n)) * 2.8
       for (let i = 0; i < n; i++) {
         const a = (i * 2 * PI) / n
         const ring = u.clone().multiplyScalar(cos(a)).addScaledVector(v, sin(a))
@@ -564,9 +564,9 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear, both }) {
         const normal = ring.clone().addScaledVector(up, 0.35).normalize()
         card(node.clone().addScaledVector(ring, R), axis, side, body, half / body, tile, tone, normal, -bulge / body, 0.6)
         // Rounded scales lean together over the top and meet at the tip.
-        const arc = axis.clone().multiplyScalar(0.85).sub(ring).normalize(), crown = ring.clone().addScaledVector(axis, 1.2).normalize()
-        const mid = node.clone().addScaledVector(axis, body + R * 0.28).addScaledVector(ring, R * 0.5)
-        card(mid.addScaledVector(arc, -R * 0.82), arc, side, R * 1.64, 0.41, 3, tone * 0.95, crown, -0.07, 0.6)
+        const arc = axis.clone().multiplyScalar(0.5).sub(ring).normalize(), crown = ring.clone().addScaledVector(axis, 1.2).normalize()
+        const mid = node.clone().addScaledVector(axis, body + R * 0.2).addScaledVector(ring, R * 0.46)
+        card(mid.addScaledVector(arc, -R * 0.68), arc, side, R * 1.36, 0.5, 3, tone * 0.95, crown, -0.07, 0.6)
       }
       // Full-length cross sections carry the loose outer styles.
       for (let k = 0; k < 4; k++) {

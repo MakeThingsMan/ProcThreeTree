@@ -35,7 +35,7 @@ const skins = {
   'Three-hook Thorn': skin('sheet', 5, 6, 0.4, [0.78, 0.71, 0.6], [1.15, 1.13, 1.06]),
   'Paperbark Thorn': skin('sheet', 6, 5, 0.42, [0.79, 0.72, 0.61], [1.13, 1.12, 1.06]),
   'Paperbark Albizia': skin('sheet', 4, 3, 0.45, [1.16, 1.17, 1.16], [0.87, 0.65, 0.49]),
-  'Peeling Plane': skin('sheet', 4, 3, 0.5, [1.1, 1.08, 1.04], [0.8, 0.72, 0.64]),
+  'Peeling Plane': skin('sheet', 4, 3, 0.42, [0.6, 0.47, 0.37], [1.2, 1.17, 1.1]),
   'Velvet Corkwood': skin('sheet', 5, 5, 0.27, [0.84, 0.92, 0.75], [1.12, 1.11, 1.05]),
   'Tall Corkwood': skin('sheet', 5, 5, 0.38, corkwood, [1.17, 1.12, 1]),
   'Glossy-leaved Corkwood': skin('sheet', 5, 5, 0.3, [0.76, 0.86, 0.68], [1.16, 1.12, 1.02]),

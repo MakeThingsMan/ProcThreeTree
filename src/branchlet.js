@@ -59,7 +59,7 @@ const designs = {
   'Chilean Plum Yew': ['yew', 0.53, 19, 1.24, 1.07, 13],
   'English Yew': ['yew', 0.386, 26, 1.36, 1.13, 7],
   'Cape Cypress': ['cypress', 0.36, 3.4, 0.9, 1, 10],
-  'Willowmore Cedar': ['cypress', 0.4, 3.6, 0.95, 1.05, 10],
+  'Willowmore Cedar': ['cypress', 0.62, 4.4, 1.15, 1.1, 14],
   'Flaky Juniper': ['awl', 0.17, 6.4, 0.72, 0.82, 7],
   'Creeping Juniper': ['awl', 0.15, 4.2, 0.72, 0.78, 8],
 }

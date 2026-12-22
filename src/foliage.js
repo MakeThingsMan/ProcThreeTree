@@ -173,7 +173,7 @@ export const foliageProfiles = {
   Oleander: simple(0.11, 'lance', 17),
   'Japanese Spirea': simple(0.29, 'pointed', 12, 16),
   'King Protea': simple(0.34, 'obovate', 9),
-  'Silver Birch': { ...simple(0.4, 'diamond', 7, 19), twigs: 3.6 },
+  'Silver Birch': { ...simple(0.4, 'diamond', 7, 19), twigs: 2.6 },
   'Himalayan Birch': simple(0.37, 'ovate', 10, 27),
   'Mountain Birch': simple(0.45, 'round', 7, 16),
   Lombardy: simple(0.49, 'triangle', 6, 22),
