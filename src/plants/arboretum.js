@@ -164,7 +164,7 @@ const presetDetails = {
   'Water Birch': { radius: 0.07, start: 0.05, bark: '#6e4a3d', density: 1.4 },
   'Grey Willow': { radius: 0.06, start: 0.04, spread: 0.55, density: 1.75, leaf: '#5f7a4a', tips: '#a9bd84' },
   'Silver Beech': { leafSize: 0.045, density: 1.5 },
-  'American Holly': { spread: 0.36, start: 0.1, lift: 0.2, branches: 30, density: 0.7, forks: 5, organ: 'fruit', organColour: '#c5281c', organDensity: 0.01, organSize: 0.3, irregularity: 0.15 },
+  'American Holly': { spread: 0.36, start: 0.1, lift: 0.2, branches: 30, density: 0.7, forks: 5, irregularity: 0.15 },
   'Turkish Hazel': { spread: 0.4, irregularity: 0.15 },
   Mangosteen: { spread: 0.4, irregularity: 0.15 },
   'Italian Alder': { spread: 0.37, start: 0.17, irregularity: 0.15 },

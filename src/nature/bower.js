@@ -336,7 +336,6 @@ export function emuBush(b) {
 const doubles = {
   rose: { r: 0.112, petals: 6, layers: 6, cup: 0.8, width: 0.58, round: 8, inner: 0.4, dome: 0.1, bowl: 0.9, curl: 0.1, ruffle: 0.02, grid: [5, 4] },
   peony: { r: 0.165, petals: 8, layers: 6, cup: 0.95, width: 0.46, round: 8, inner: 0.55, dome: 0.14, bowl: 1, curl: 0.06, ruffle: 0.06, grid: [4, 4] },
-  marigold: { r: 0.105, petals: 14, layers: 7, cup: 0.12, width: 0.2, round: 9, inner: 0.46, dome: 0.5, square: 0.6, curl: 0.35, ruffle: 0.13, grid: [3, 2] },
   dahlia: { r: 0.145, petals: 15, layers: 7, cup: 0.06, width: 0.185, round: 3, inner: 0.3, dome: 0.26, curl: 0.12, ruffle: 0, grid: [4, 2] },
 }
 export function doubleFlowers(b) {
@@ -344,7 +343,6 @@ export function doubleFlowers(b) {
   const f = m.form,
     d = doubles[f]
   const rose = f === 'rose',
-    feathery = f === 'marigold',
     peony = f === 'peony'
   const count = peony ? m.count + 1 : m.count
   for (let i = 0; i < count; i++) {
@@ -355,13 +353,12 @@ export function doubleFlowers(b) {
     const cane = rose ? mix(base, colour('#7a5a3a'), 0.35) : base
     sweep(path, (t) => (rose ? 0.0085 : 0.0075) * (1.1 - 0.4 * t), cane, { rows: 8, cols: 6, tile: 3 })
     if (rose) for (let k = 0; k < 9; k++) needle(b, path(0.1 + 0.09 * k), polar(k * turn, 1, -0.3).normalize(), 0.018, 0.009, colour('#8c4a36'))
-    const n = rose ? 8 : feathery ? 9 : peony ? 7 : 8
+    const n = rose ? 8 : peony ? 7 : 8
     for (let k = 0; k < n; k++) {
       const t = 0.14 + (0.72 * k) / n,
-        q = a + (f === 'dahlia' || feathery ? k * pi * 0.5 + floor(k / 2) : k * turn),
+        q = a + (f === 'dahlia' ? k * pi * 0.5 + floor(k / 2) : k * turn),
         at = path(t)
       if (rose) pinnate(b, at, q, 0.15 * (1 - 0.3 * t), 0.55, 2, 0.092, 0.029, varied(base, 0.3), { rows: 6, power: 0.55, splay: 1.15, sag: 0.35 })
-      else if (feathery) pinnate(b, at, q, 0.16, 0.5, 6, 0.068, 0.0095, base, { rows: 3, splay: 0.95, sag: 0.3 })
       else if (peony) {
         // Leaves divide into three stalked parts, each cut into lance lobes.
         const tip = shift(at, polar(q, 1, 0.6).normalize(), 0.09)
@@ -374,9 +371,9 @@ export function doubleFlowers(b) {
       top = path(1),
       green = mix(base, colour('#8aa556'), 0.35)
     // A green calyx joins the stem to the bloom.
-    bead(shift(top, lean, 0.004), size * (feathery ? 0.17 : 0.15), size * (feathery ? 0.28 : 0.17), green, { axis: lean, rows: 5, cols: 8, tile: 3 })
+    bead(shift(top, lean, 0.004), size * 0.15, size * 0.17, green, { axis: lean, rows: 5, cols: 8, tile: 3 })
     corolla(b, shift(top, lean, size * 0.03), size * (rose ? 0.62 : 0.5), green, { axis: lean, petals: 5, cup: rose ? -0.35 : 0.1, width: 0.24, round: 2, rows: 3, cols: 2, throat: green })
-    corolla(b, shift(top, lean, size * (feathery ? 0.26 : 0.1)), size, varied(accent, 0.3), {
+    corolla(b, shift(top, lean, size * 0.1), size, varied(accent, 0.3), {
       axis: lean,
       petals: d.petals,
       layers: d.layers,
@@ -386,7 +383,6 @@ export function doubleFlowers(b) {
       inner: d.inner,
       curl: d.curl,
       ruffle: d.ruffle,
-      square: d.square,
       dome: d.dome,
       bowl: d.bowl,
       waist: 0.55,

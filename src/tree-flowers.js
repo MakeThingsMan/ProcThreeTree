@@ -122,7 +122,6 @@ const flowers = {
   'Pacific Dogwood': {kind: 'open', petals: 6, style: 'round', wide: .36, cup: .1, fold: .12, boss: '#8f9d45', bossSize: .16, stem: .1, pale: .4, size: 1.57, per: 0.75, along: [.5, 1], pose: 'out'},
   'Cornelian Cherry': {head: 'ball', kind: 'floret', petals: 4, style: 'point', wide: .3, n: [11, 22], f: .13, r: .26, stem: .16, cover: .86, size: 0.35, per: 4, along: [.05, 1], pose: 'out', bare: .94},
   'Black Elder': {head: 'flat', ...froth, n: [36, 110], f: 0.075, r: .46, rise: .12, stem: 0.6, pale: .35, size: 1.25, per: 0.75, pose: 'up'},
-  'American Mountain Ash': {head: 'flat', kind: 'fruit', colour: '#e8401a', n: [18, 48], f: 0.056, r: .4, rise: .24, stem: .22, sides: [4, 7], profile: 'ball', size: 0.84, per: 0.45, pose: 'hang'},
   // Hanging chains
   'Indian Laburnum': {...chain, kind: 'open', colour: '#ffd620', style: 'round', wide: .43, cup: .3, n: [13, 26], f: .1, r: .13, stamens: [2, 5], stamen: .8, stamenSpread: .25, filament: '#f7cf3a', anther: '#a8752a', size: 1.35, per: .9, along: [.3, 1], bare: .45},
   'Black Locust': {...chain, colour: '#fffdf5', eye: '#e9e6a0', n: [13, 32], f: .18, r: .09, size: 2, per: 1.2, along: [.4, 1], bare: .35, light: 1.3},
@@ -162,7 +161,6 @@ const flowers = {
   'Sea Hibiscus': {kind: 'open', style: 'round', wide: .56, cup: .72, curl: -.3, fold: .25, eye: '#5a1226', clawAt: .38, boss: '#8a2438', bossSize: .06, bossHeight: .32, bossAt: .3, stem: 0.2, colour: '#ffdc3a', tips: '#ffe280', size: 1.35, per: .42, along: [.5, 1], pose: 'out'},
   // Fruit that names or identifies the tree
   'Coconut Palm': {head: 'ball', kind: 'fruit', profile: 'nut', colour: '#c9a03a', shades: ['#a9a83c', '#d0a23c', '#b9803a'], shade: .75, n: [7, 9], f: .2, girth: .84, r: .24, stem: 0.4, cover: .8, stalk: '#b0a05a', stemWidth: .03, sides: [8, 12], size: 3.6, per: 0, apex: 8, apexAt: [.865, .91], pose: 'hang', light: 1.3},
-  'Sausage Tree': {kind: 'fruit', profile: 'sausage', colour: '#9b8a67', f: 0.26, girth: 0.34, stem: 1.05, stemWidth: .011, stalk: '#6f5c40', size: 3, per: 0.17, pose: 'plumb', tilt: 0, sides: [8, 14]},
   'Hanging Pod Tree': {kind: 'puff', colour: '#661a17', core: .84, hairs: [40, 110], hair: .09, round: true, light: .85, f: .12, stem: 1, stemWidth: .012, stalk: '#6d2a20', size: 3.4, per: .34, pose: 'plumb', tilt: 0},
   'Strawberry Tree': {head: 'ball', kind: 'fruit', colour: '#e2331c', shades: ['#e2331c', '#f0801e', '#c92516'], n: [3, 4], f: .16, r: .26, stem: .24, cover: .6, sides: [6, 12], ribs: 6, rib: .05, size: 0.85, per: .75, along: [.4, 1], pose: 'down'},
   Starfruit: {head: 'ball', kind: 'fruit', profile: 'star', colour: '#e9b51f', ribs: 5, rib: 0.38, sides: [10, 20], n: [2, 2], f: .32, girth: .58, r: .4, stem: .22, cover: .3, size: 0.95, per: 0.6, along: [.2, .9], pose: 'plumb', tilt: .2},
