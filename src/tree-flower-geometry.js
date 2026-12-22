@@ -28,6 +28,7 @@ const outlines = {
 // Solid of revolution: station along the axis, then radius.
 const lathes = {
   ball: [[-1, 0], [-0.6, 0.8], [0.35, 0.94], [1, 0]],
+  sphere: [[-1, 0], [-0.78, 0.62], [-0.25, 0.97], [0.35, 0.94], [0.82, 0.57], [1, 0]],
   drop: [[-1, 0], [-0.75, 0.3], [0.1, 0.72], [0.6, 1], [1, 0]],
   sausage: [[-1, 0], [-0.88, 0.62], [-0.3, 0.92], [0.55, 1], [0.92, 0.62], [1, 0]],
   pod: [[-1, 0], [-0.8, 0.9], [0.8, 1], [1, 0]],
@@ -200,6 +201,8 @@ export function buildFlower(batch, spec, p, item, full) {
     },
     // Fused corolla with a ruffled or lobed lip.
     bell(at, axis, r, spin) {
+      // A wide frilled mouth hides its tube at crown distance.
+      if (!full && spec.frill) return rosette(at, axis, r * spec.frill, 5, spin, 0.35)
       const sides = full ? 15 : 5
       const long = spec.long ?? 2
       const lip = spec.lip ?? 1
@@ -260,7 +263,7 @@ export function buildFlower(batch, spec, p, item, full) {
         const foot = add(at, way, r * (spec.core ?? 0.1) * 0.8)
         filament(foot, add(at, way, r * (0.93 + 0.09 * sin(i * 13))), r * (spec.hair ?? 0.05) * (full ? 0.62 : 1), filaments, spec.anther ? anther : petal, i)
       }
-      if (spec.core) lathe(at, axis, full || head === 'one' ? lathes.ball : lathes.bead, full ? 9 : head === 'one' ? 5 : 4, boss ?? petal, boss ?? petal, { radius: r * spec.core, half: r * spec.core })
+      if (spec.core && (full || !spec.airy)) lathe(at, axis, spec.round || full ? lathes.sphere : lathes.ball, full ? 10 : spec.round ? 8 : 5, boss ?? petal, boss ?? petal, { radius: r * spec.core, half: r * spec.core, panel: spec.round ? 1 : 3 })
     },
     fruit(at, axis, r, spin) {
       const kind = spec.profile ?? 'ball'

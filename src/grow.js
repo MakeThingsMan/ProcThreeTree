@@ -1693,7 +1693,7 @@ function growBase(recipe) {
       const size = scale * p.leafSize * blossoms.size * bloomSize * (0.86 + 0.28 * flowerRand())
       // A detailed crown replaces each card by one solid head.
       for (let k = 0; k < (detail ? 1 : 2); k++)
-        blade(start, dir, k ? side.clone().applyAxisAngle(dir, PI / 2) : side, size, cluster, 1.5, half, true, k)
+        blade(start, dir, k ? side.clone().applyAxisAngle(dir, PI / 2) : side, size, cluster, detail ? 1.5 * (blossoms.light ?? 1) : 1.5, half, true, k)
     }
   }
   // Use the foliage RNG so changing blossom density cannot move a branch.
@@ -2709,7 +2709,7 @@ function growBase(recipe) {
   }
   if (!cut && blossoms?.apex)
     for (const line of leaders.length ? leaders : [trunk])
-      inflorescences(line, blossoms.apex, 0.93, 0.965, line[0], (t) => 0.8 * taperRadius(p.radius, t, 0))
+      inflorescences(line, blossoms.apex, ...(blossoms.apexAt ?? [0.93, 0.965]), line[0], (t) => 0.8 * taperRadius(p.radius, t, 0))
   if (!cut && blossoms?.trunk)
     inflorescences(trunk, blossoms.trunk, 0.03, 0.62, trunk[0], (t) => 0.94 * taperRadius(p.radius, t, 0))
   if (!cut && !drawnTrunk && fruit && p.species === 'Cannonball Tree' && reproductive) {
