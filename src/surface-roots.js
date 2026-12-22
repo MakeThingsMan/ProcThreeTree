@@ -45,7 +45,7 @@ export function surfaceRoots(p, trunk, grids, links, joints) {
   const paper = p.barkType === 'paper' || p.barkType === 'scroll'
   const bark = new Color()
   // Young, slender and smooth-barked stems barely show their roots.
-  const sleek = paper || ['smooth', 'fine', 'lenticel', 'ringed'].includes(p.barkType)
+  const sleek = paper || ['smooth', 'fine', 'lenticel', 'ringed', 'lace'].includes(p.barkType) || p.species === 'Queensland Kauri'
   const stout = (paper ? 0.05 : sleek ? 0.13 : 0.4) * (0.6 + 0.4 * smoothstep(r, 0.12, 0.45))
   const rim = Array.from({ length: trunk.sides }, (_, i) =>
     new Vector3().fromArray(wood.pos, i * 3).setY(0),
