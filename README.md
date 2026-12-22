@@ -7,20 +7,20 @@
     <a href="https://samg-coder.github.io/ProcThreeTree/docs/index.html"><strong>Docs</strong></a> &nbsp;·&nbsp;
     <a href="https://samg-coder.github.io/ProcThreeTree/docs/tutorials/first-tree.html">First tutorial</a> &nbsp;·&nbsp;
     <a href="docs/reference/downloads.md">Downloads</a> &nbsp;·&nbsp;
-    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.22.0">v2.22.0</a>
+    <a href="https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.23.0">v2.23.0</a>
   </p>
   <a href="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml"><img alt="Build and deployment status" src="https://github.com/SamG-Coder/ProcThreeTree/actions/workflows/pages.yml/badge.svg?branch=main"></a>
 </div>
 
 [![A scene with trees, terrain and a path in Scene Designer](docs/images/scene-designer.webp)](https://samg-coder.github.io/ProcThreeTree/?view=scene)
 
-Every tree comes from a recipe, so you can change its height, age, branches, bark and leaves and keep the result editable. Geometry and textures are generated on your computer. Nothing is uploaded, and there is an [offline version](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.22.0/TreeGen.zip).
+Every tree comes from a recipe, so you can change its height, age, branches, bark and leaves and keep the result editable. Geometry and textures are generated on your computer. Nothing is uploaded, and there is an [offline version](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.23.0/TreeGen.zip).
 
 ## What you can do
 
 | | |
 | --- | --- |
-| **[Pick from 2,037 models](docs/library/overview.md)** | 906 trees plus shrubs, flowers, crops, ferns, fungi and rocks, including [Michigan native plants](docs/library/michigan.md). |
+| **[Pick from 2,137 models](docs/library/overview.md)** | 958 trees plus shrubs, flowers, crops, ferns, fungi and rocks, including [Michigan native plants](docs/library/michigan.md). |
 | **[Shape and draw trees](docs/tutorials/draw-a-tree.md)** | Draw branches, grow a tree over time, or [describe it in English](docs/tutorials/describe-a-tree.md). |
 | **[Paint bark and leaves](docs/guides/materials.md)** | Project strokes onto a tree or edit shared textures in 2D with automatic material maps. |
 | **[Style materials](docs/tutorials/cel-shaded-tree.md)** | Procedural bark and leaves, with a shader graph for anything from PBR to anime. |
@@ -57,7 +57,7 @@ Bengali, Russian and Ukrainian. The same Bengali pack works for India and Bangla
 | GIANTS Engine (Farming Simulator 25) | [Converter to .i3d](docs/engines/giants.md) | — |
 | Three.js | [Module](docs/tutorials/threejs-tree.md) | Web player |
 
-[What transfers in a scene export](docs/engines/scene-projects.md) · [Engine kit download](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.22.0/TreeGen-Engines.zip)
+[What transfers in a scene export](docs/engines/scene-projects.md) · [Engine kit download](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.23.0/TreeGen-Engines.zip)
 
 [![The same 100 trees in Unity, Unreal Engine, Godot and Blender](docs/images/screens/grove.webp)](https://youtu.be/YPlR0Tr0738)
 
@@ -66,7 +66,7 @@ Bengali, Russian and Ukrainian. The same Bengali pack works for India and Bangla
 ## Three.js
 
 ```sh
-npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.22.0/threejs-tree-gen-2.22.0.tgz
+npm install three@0.187.0 https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.23.0/threejs-tree-gen-2.23.0.tgz
 ```
 
 ```js

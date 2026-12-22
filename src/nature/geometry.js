@@ -23,13 +23,17 @@ import { groundForms } from './ecuador-ground.js'
 import { orchidForms } from './ecuador-orchids.js'
 import { epiphyticForms } from './ecuador-epiphytes.js'
 import { fernForms } from './ecuador-ferns.js'
+import { newZealandFerns } from './new-zealand-ferns.js'
 import { pondForms } from './pond.js'
 import { fieldForms } from './field.js'
 import { cushionForms } from './cushions.js'
 import { dewForms } from './dew.js'
 import { wildForms } from './wilds.js'
+import { newZealandScrubForms } from './new-zealand-scrub.js'
+import { alpineForms } from './new-zealand-alpine.js'
 const byForm = {
   ...fernForms,
+  ...newZealandFerns,
   ...epiphyticForms,
   ...orchidForms,
   ...groundForms,
@@ -47,6 +51,8 @@ const byForm = {
   ...cushionForms,
   ...dewForms,
   ...wildForms,
+  ...newZealandScrubForms,
+  ...alpineForms,
 }
 const special = { reef, tideline, marshes, woodlandFungi, carpets, epiphytes, berries, kitchen }
 const generators = {

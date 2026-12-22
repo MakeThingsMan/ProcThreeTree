@@ -4,6 +4,7 @@ import { shadeMaps } from './shader/bake.js'
 import { nativeLeaf, leafPanels } from './plants/native-leaves.js'
 import { customOrgan, organShape } from './designer.js'
 import { gumBlossom } from './plants/australian-trees.js'
+import { markLeaf } from './plants/countries/new-zealand/coast-models.js'
 import { paintGumSpray, paintBranchCards, branchCardTiles } from './plants/gum-spray.js'
 import { outlineWidth, veinPattern, edgeOffset } from './leaf-design.js'
 import { conditionMaterial } from './conditions.js'
@@ -25,6 +26,7 @@ import { autumnMix, parchment } from './autumn.js'
 import { paintBark } from './bark.js'
 import { random, rules } from './rules.js'
 import { treeFlower } from './tree-flowers.js'
+import { paintSprigs } from './plants/countries/new-zealand/forest-leaves.js'
 import { paintFlowers } from './tree-flower-geometry.js'
 const { abs, sin, cos, pow, floor, PI, exp } = Math
 const sat = (x) => Math.max(0, Math.min(1, x))
@@ -67,6 +69,8 @@ export function generateMaps(input = {}, kind = 'bark') {
   const buffers = { albedo, orm, height, n }
   paint(p, field, tint, buffers)
   const blossom = !wood && treeFlower(p)
+  const sprig = !wood && !p.asset && foliageProfile(p).leafSpray
+  if (sprig) paintSprigs(p, sprig, tint, buffers)
   if (blossom) paintFlowers(p, blossom, buffers)
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
   const spec = !wood && nativeLeaf(p)
@@ -198,6 +202,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
     )
   const profile = foliageProfile(p),
     sample = {}
+  const dry = profile.dry && new T.Color(profile.dry).convertLinearToSRGB().toArray()
   const { form, ribs = 8, teeth = 0, bend = 0 } = profile
   const veins = profile.arcuate && p.venation === 'native' ? { ...p, venation: 'arcuate' } : p
   const ulmo = !extra && organ === 'bloom' && profile.axillary === 'ulmo'
@@ -461,15 +466,18 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         if (profile.blade) {
           // Each pinna has its own midrib and rows of smaller pinnules.
           const silver = profile.blade === 'Silver Tree Fern'
+          const cut = profile.pinnule
           const y =
             (f - x * (silver ? 0.104 : 0.16)) * (profile.pairs ?? 14) +
             side * 0.22 +
             0.064 * sin(10 * x + variant)
           const dist = abs(y - Math.round(y))
-          const len = pow(lobes, silver ? 0.5 : 0.41) * (1.2 - 0.73 * f)
+          const len = pow(lobes, cut ? cut.round : silver ? 0.5 : 0.41) * (1.2 - 0.73 * f)
           const tip = x / Math.max(0.001, len)
           const groove = pow(0.5 + 0.5 * cos((x - dist * 0.074) * (silver ? 61 : 79) + side + y), 3)
-          const edge = (silver ? 0.413 : 0.46) * (1 - tip ** 3) - (silver ? 0.13 : 0.22) * groove
+          const edge = cut
+            ? cut.half * (1 - tip ** cut.tip) - cut.depth * pow(0.5 + 0.5 * cos((x - dist * 0.09) * cut.lobes + y), 2)
+            : (silver ? 0.413 : 0.46) * (1 - tip ** 3) - (silver ? 0.13 : 0.22) * groove
           alpha = v > 0 && v < 1 && (x < 0.037 || (y > 0.43 && x < len && dist < edge)) ? 1 : 0
           vein = 0.91 * rib + 0.68 * exp(-dist * 16) + 0.18 * groove
         }
@@ -955,6 +963,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           vein = (0.36 * vein + rib + inner + 0.81 * outer) * p.veinWidth
         } else if (p.veinWidth !== 1) vein = pow(Math.max(0, vein), 1 / p.veinWidth)
       }
+      const mark = !flower && profile.marks ? markLeaf(profile.marks, x, side, f, outline, variant, alpha) : null
+      if (mark) alpha = mark.alpha
       // A transparent texel at every edge keeps neighbouring atlas tiles
       // out of the alpha test at all supported source resolutions.
       // The stalk of a paddle stops one texel short, where it meets the petiole.
@@ -977,6 +987,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       const wax =
         !flower && profile.gumWax ? profile.gumWax * (0.57 + 0.37 * mottled + 0.11 * variant) : 0
       rough += 0.17 * wax
+      // Pale islands between the veins of a marbled blade.
+      const marble = !flower && profile.marble
+        ? profile.marble * smooth(sat((0.55 * mottled + 0.45 * mottling - 0.43) * 7)) * sat(1 - 1.2 * vein)
+        : 0
       let value = 0.82 + 0.18 * f + mottle + 0.226 * vein - 0.25 * freckles
       if ((fruit || berry) && flower) {
         const d = sat(Math.hypot(signed, (f - 0.54) * 2.19))
@@ -997,6 +1011,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         // The olive stalk fades into the midrib of the blade.
         if (p.shape === 'paddle' && !flower)
           colour = mix(colour, [0.56, 0.58, 0.29][c], sat((0.075 - x) * 40) * sat(1.35 - 5 * v))
+        if (marble) colour = mix(colour, tip[c] * 1.12, marble)
         if (wax) colour = mix(colour, c === 0 ? 0.53 : c === 1 ? 0.64 : 0.68, wax)
         if (p.shape === 'bloom' && flower) {
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
@@ -1057,7 +1072,10 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           const fade = c === 0 ? 0.91 + 0.12 * age : 1.19 - (c === 1 ? 0.46 : 0.61) * age
           colour = mix(colour, parchment[c] * (0.93 + 0.17 * t + mottle) * fade, season)
         }
+        if (mark) colour = mix(colour, mark.tint[c], mark.amount) * mark.light
         colour = mix(colour, c === 0 ? 0.47 : c === 1 ? 0.25 : 0.106, rust)
+        // The third tile of some tree ferns holds a dead brown pinna.
+        if (dry && variant === 2) colour = dry[c] * (0.8 + 0.4 * t)
         albedo[i * 4 + c] = 255 * value * colour
       }
       albedo[i * 4 + 3] = alpha * 255

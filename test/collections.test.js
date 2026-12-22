@@ -49,7 +49,7 @@ test('every model has a collection and the original 568 IDs retain their names',
 
 test('search combines words from tags and names, and botanical and scenery filters stay separate', () => {
   for (const [search, ...matches] of [
-    ['red fan', 'Red Sea Fan'],
+    ['red fan', 'Red Sea Fan', 'Harakeke'],
     ['Australia orchid', 'White Moth Orchid', 'Cooktown Orchid'],
     ['lions mane', 'Lion’s Mane'],
     ['purple kitchen', 'Chives'],

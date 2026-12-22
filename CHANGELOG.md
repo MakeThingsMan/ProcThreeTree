@@ -1,3 +1,29 @@
+# TreeGen Studio 2.23.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.23.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.23.0/TreeGen-Engines.zip) · [New Zealand guide](https://samg-coder.github.io/ProcThreeTree/docs/library/new-zealand.html)
+
+## 100 New Zealand plants
+
+The library now has 2,137 models. The new ones were modelled from reference photos of the real species.
+
+- **Forest:** southern beeches, rātā, kāmahi, pukatea, kohekohe, nīkau and more, with their own bark, leaves, flowers and fruit.
+- **Coast and hills:** kānuka, rangiora, horopito, toothed lancewood, large-leaved kōwhai and mountain neinei.
+- **Fern gullies:** four tree ferns, nine ground ferns, puawānanga and kiekie.
+- **Tussock and scrub:** red tussock, toetoe, harakeke, hebes, kākābeak and matagouri.
+- **High country and islands:** Mount Cook lily, Chatham Island forget-me-not, giant vegetable sheep, Ross lily and other alpine plants.
+
+The New Zealand collection has 128 plants with the species that were already in the library, and six groups to filter by. Names and descriptions are translated into every Studio language.
+
+## Faster trees
+
+Trees build faster than in 2.22.0. In a local test, a typical tree went from 61 ms to 33 ms. Shapes and textures of existing models are unchanged.
+
+## Good to know
+
+- The alpine flowers are listed under Herbs, not Wildflowers.
+
+[Changes since 2.22.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.22.0...v2.23.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.23.0/SHA256SUMS)
+
 # TreeGen Studio 2.22.0
 
 [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.22.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.22.0/TreeGen-Engines.zip) · [Before and after](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.22.0/docs/images/quality-2-22.webp)

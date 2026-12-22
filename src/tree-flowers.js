@@ -6,6 +6,9 @@
 // `bare` is the share of leaves held back while the tree flowers. A colour is
 // given only where the recipe's tip colour describes new growth, not petals.
 import { floweringShape } from './plants/catalog.js'
+import { coastFlowers, coastFlowerOrgans } from './plants/countries/new-zealand/coast-models.js'
+import { giantFlowers, giantFlowerOrgans } from './plants/countries/new-zealand/giants-models.js'
+import { forestFlowers } from './plants/countries/new-zealand/forest-models.js'
 
 const coral = {
   head: 'spike', kind: 'sabre', n: [15, 34], f: 0.5, r: 0.045, from: 0.32, lean: -0.25, leanTip: 1, taper: 0.2,
@@ -169,6 +172,9 @@ const flowers = {
   'Strawberry Tree': {head: 'ball', kind: 'fruit', colour: '#e2331c', shades: ['#e2331c', '#f0801e', '#c92516'], n: [3, 4], f: .16, r: .26, stem: .24, cover: .6, sides: [6, 12], ribs: 6, rib: .05, size: 0.85, per: .75, along: [.4, 1], pose: 'down'},
   Starfruit: {head: 'ball', kind: 'fruit', profile: 'star', colour: '#e9b51f', ribs: 5, rib: 0.38, sides: [10, 20], n: [2, 2], f: .32, girth: .58, r: .4, stem: .22, cover: .3, size: 0.95, per: 0.6, along: [.2, .9], pose: 'plumb', tilt: .2},
   Jaboticaba: {kind: 'fruit', colour: '#2a1730', f: .48, stem: 0, sides: [8, 10], boss: '#5b4152', bossSize: .14, size: 0.42, per: 0, trunk: 260, wood: 30, pose: 'out'},
+  ...coastFlowers,
+  ...giantFlowers,
+  ...forestFlowers,
 }
 for (const [name, spec] of Object.entries(flowers)) flowers[name] = { size: 1, per: 0.5, pose: 'out', ...spec }
 
@@ -204,6 +210,8 @@ export const flowerOrgans = {
   'Malay Apple': [...plain, '#f5a3b8'],
   'Silky Oak': [...plain, '#f68927'],
   'Silver Wattle': [0.151, 0.543, '#f9d252'],
+  ...coastFlowerOrgans,
+  ...giantFlowerOrgans,
 }
 export const flowerSpecies = Object.keys(flowers)
 

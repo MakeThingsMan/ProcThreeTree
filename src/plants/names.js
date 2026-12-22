@@ -4,6 +4,7 @@ export const regionalNames = new Map([
   ['Ghaf Tree', { alias: 'Khejri', region: 'kutch' }],
   ['Patagonian Cypress', { alias: 'Alerce', region: 'chile' }],
   ['Winter’s Bark', { alias: 'Canelo', region: 'chile' }],
+  ['Houhere', { alias: 'Lacebark', region: 'new-zealand' }],
   ['Chilean Hazelnut', { alias: 'Avellano chileno', region: 'chile' }],
 ])
 

@@ -1,3 +1,5 @@
+import { coastShrubStyles, coastShrubLeaves, coastShrubHabits } from './countries/new-zealand/coast-models.js'
+
 // Flowers and fruit of the shrubs. `cm` is the size of one flower, head or
 // raceme, and `count` the number on a full plant of the native height.
 // Everything else describes the drawing or how the cards are arranged.
@@ -199,6 +201,7 @@ export const shrubStyles = {
   'Japanese Barberry': { fruit: berry(1.9, 330, { w: 0.34, along: 3 }) },
   'Camu Camu': { fruit: berry(3.2, 480, { w: 0.42, along: 3, tone: 2 }) },
   'Japanese Skimmia': { fruit: beads(1.15, 62, 13, { rise: 1.2, gloss: 0.55, lift: 1 }) },
+  ...coastShrubStyles,
 }
 
 // Stems that depart from the usual thicket of slender, leafy canes.
@@ -213,6 +216,7 @@ export const shrubHabits = {
   Goji: { stout: 0.62 },
   // Trailing canes rest on the soil and root at their tips.
   'European Dewberry': { trailing: 0.45, stout: 0.8 },
+  ...coastShrubHabits,
 }
 
 // Leaf blades that need another form or size than their first profile. A
@@ -264,4 +268,5 @@ export const shrubLeaves = {
   'Dwarf Delonix': { divided: true, finePinnules: true, pairs: 6, pinnae: 8, lengthScale: 1.3 },
   'Scalesia helleri': { divided: true, lobedPinnae: true, pairs: 4, pinnae: 4 },
   'Lecocarpus pinnatifidus': leaflets({ width: 0.3, pairs: 5, slender: 0.4, tooth: 0.1, petiolule: 0, lengthScale: 1.7 }),
+  ...coastShrubLeaves,
 }

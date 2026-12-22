@@ -211,12 +211,12 @@ export function buildFlower(batch, spec, p, item, full) {
     bell(at, axis, r, spin) {
       // A wide frilled mouth hides its tube at crown distance.
       if (!full && spec.frill) return rosette(at, axis, r * spec.frill, 5, spin, 0.35)
-      const sides = full ? 15 : 5
+      const sides = full ? 15 : (spec.sides ?? spec.around ?? 5)
       const long = spec.long ?? 2
       const lip = spec.lip ?? 1
       const rows = full
         ? [[0, 0.24], [0.3, spec.waist ?? 0.4], [0.72, spec.throat ?? 0.6], [0.93, mix(spec.throat ?? 0.6, lip, 0.8)], [spec.reflex ? 0.9 : 1, lip]]
-        : [[0, 0.3], [0.62, spec.throat ?? 0.6], [1, lip]]
+        : spec.sides ? [[0, 0.3], [1, lip]] : [[0, 0.3], [0.62, spec.throat ?? 0.6], [1, lip]]
       lathe(at, axis, rows, sides, eye ?? petal, petal, { radius: r, half: r * long, ribs: 5, rib: full ? 0.12 : 0, panel: 1, spin, blend: spec.eyeReach })
       if (full && spec.lobes !== 0) {
         const ray = across(axis)
@@ -264,6 +264,20 @@ export function buildFlower(batch, spec, p, item, full) {
         return
       }
       const hub = put(at, 1, 0.5, 0, eye ?? petal, 0.9)
+      // Separate petals, one triangle each, round an optional raised disc.
+      if (spec.rays) {
+        for (let i = 0; i < n; i++) {
+          const a = spin + (2 * PI * i) / n
+          for (const s of [-1, 1]) put(add(add(at, ray(a + s * spec.rays), r), axis, r * (0.2 + 0.1 * sin(i * 4))), 1, 0.5 + 0.4 * s, 0.9, petal)
+          batch.tri(hub, hub + 1 + 2 * i, hub + 2 + 2 * i)
+        }
+        if (boss) {
+          const q = batch.count
+          for (let i = 0; i < 4; i++) put(add(add(at, ray(spin + (PI * i) / 2), r * (spec.bossSize ?? 0.3)), axis, r * 0.17), 3, i / 4, 0.5, boss)
+          batch.quad(q, q + 1, q + 2, q + 3)
+        }
+        return
+      }
       const m = min(n, 5)
       for (let i = 0; i < m; i++) put(add(add(at, ray(spin + (2 * PI * i) / m), r * (1 + 0.12 * cos(i * 9))), axis, r * 0.24 * (1 + sin(i * 4))), 1, i / m, 0.8, petal)
       for (let i = 0; i < m; i++) batch.tri(hub, hub + 1 + i, hub + 1 + ((i + 1) % m))
@@ -334,6 +348,42 @@ export function buildFlower(batch, spec, p, item, full) {
       }
       if (twigs) pedicel(hub, at, i)
       flower(at, axis, r * (0.94 + 0.1 * cos(i * 5)), i * 1.9, i)
+    }
+    return
+  }
+  if (head === 'mop') {
+    // Beaded fingers fan out from one stout stalk and bend over by their weight.
+    const hub = v(0, 0, spec.stem ?? 0.2)
+    stem(v(0, 0, 0), hub, spec.stemWidth ?? 0.03)
+    const fall = v(-u.y, -w.y, -dir.y)
+    const steps = full ? (spec.steps ?? 12) : (spec.coarse ?? 4), sides = spec.berries ? 3 : full ? 6 : 4
+    const thick = spec.f ?? 0.03, c = new Color()
+    for (let i = 0; i < n; i++) {
+      const a = i * turn + phase, q = sqrt((i + 0.5) / n)
+      const way = v(q * cos(a), q * sin(a), 1.15 - q).normalize()
+      const long = (spec.r ?? 0.7) * (0.78 + 0.22 * sin(i * 5 + phase))
+      const at = hub.clone()
+      const base = shades ? shades[i % shades.length] : petal
+      let last
+      for (let j = 0; j <= steps; j++) {
+        const t = j / steps
+        if (j) at.addScaledVector(way.addScaledVector(fall, (spec.sag ?? 1) / steps).normalize(), long / steps)
+        const ray = across(way)
+        // Rows alternate between packed buds and the gaps that part them.
+        const r = thick * (j === steps ? 0.2 : (j ? 1 : 0.55) * (j % 2 || spec.berries ? 1 : full ? 0.6 : 0.9) * (1 - 0.3 * t))
+        c.copy(base).lerp(stalk, spec.berries ? 1 : j ? 0 : 0.8)
+        if (spec.berries && j) {
+          // Separate round berries stand on short stalks around a thin arm.
+          const size = spec.berries * (0.8 + 0.4 * abs(sin(i * 7 + j * 3)))
+          const q = add(at, ray(j * 2.4 + i), thick + size * 0.8)
+          const c = shades ? shades[(i * 3 + j * j) % shades.length] : petal
+          lathe(q, way.clone(), full ? lathes.star : lathes.bead, full ? 6 : 3, c, c, { radius: size, half: size })
+        }
+        const first = batch.count
+        for (let k = 0; k <= sides; k++) put(add(at, ray((2 * PI * k) / sides + j), r), 3, k / sides, t, c, (j + k) % 2 ? 1.08 : 0.82)
+        if (j) for (let k = 0; k < sides; k++) batch.quad(last + k, last + k + 1, first + k + 1, first + k)
+        last = first
+      }
     }
     return
   }

@@ -2,6 +2,7 @@
 // contour bands, so each layer has a lit lip above the skin it has exposed.
 // `under` multiplies the bark tint where a layer has come away, `lip` colours
 // the dry curled margin. Both leave the editor's bark colour in charge.
+import { giantSkins } from './countries/new-zealand/giants-models.js'
 const { abs, floor, max, min, round, sqrt } = Math
 const clamp = (x) => max(0, min(1, x))
 const smooth = (x) => {
@@ -42,7 +43,11 @@ const skins = {
   'Satin-bark Corkwood': skin('sheet', 4, 4, 0.25, [0.79, 0.9, 0.7], [1.1, 1.08, 1.02], 0.8),
   'Copper-stem Corkwood': skin('sheet', 5, 5, 0.45, [0.45, 0.8, 0.72], [1.2, 1.24, 1.16]),
   'African Myrrh': skin('sheet', 5, 5, 0.27, [0.77, 0.86, 0.68], [1.15, 1.12, 1.07], 0.8),
+  // Long loose strips of kānuka, small papery flakes of mountain holly.
+  'Kānuka': skin('layers', 12, 2, 0.6, [0.66, 0.56, 0.48], [1.32, 1.3, 1.24], 1.7),
+  'Mountain Holly': skin('layers', 8, 6, 0.5, [0.82, 0.76, 0.68], [1.2, 1.2, 1.18], 1.35),
   'Green Corkwood': skin('sheet', 7, 7, 0.62, [0.83, 0.98, 0.73], [1.7, 1.33, 1.12]),
+  ...giantSkins,
 }
 
 // Horizontal pores with tapered ends. One jittered lens per cell, clear of the

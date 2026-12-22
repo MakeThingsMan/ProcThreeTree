@@ -343,6 +343,7 @@ export function foliageProfile(p) {
   const native = donor === species || p.leafSource === donor
   // Leafy twigs belong to the host crown, so a grafted blade leaves them out.
   if (donor !== species) delete profile.twigs
+  if (!profile.twigs) delete profile.sprig
   const gum = native && (shape === 'lance' || donor === 'Dwarf Apple') ? eucalypts[donor] : null
   if (gum) profile.adultLength = gum.adultLength
   if (native && broadleaves[donor] && (!p.leafForm || p.leafForm === 'native')) {

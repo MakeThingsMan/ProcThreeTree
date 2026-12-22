@@ -189,7 +189,7 @@ export class ThreeJSTreeGen extends T.Group {
     ]) {
       const isLeaf = kind === 'leaf'
       const panel = isLeaf ? nativePanel(p) : ''
-      const needles = isLeaf && !!foliage.userData.coniferShoots
+      const needles = isLeaf && (!!foliage.userData.coniferShoots || ['kanuka', 'rangiora'].includes(foliageProfile(p).marks))
       const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(this.recipe, kind))
       const material = new T.MeshStandardMaterial({
         name: kind,

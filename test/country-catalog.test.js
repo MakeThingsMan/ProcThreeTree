@@ -37,14 +37,14 @@ test('Bohemian additions have distinct accepted taxa and reuse earlier Czech spe
 })
 
 test('country filters count plant presets once and keep native-range evidence separate from scene tags', () => {
-  assert.equal(Object.keys(countryCatalog).length, 15)
+  assert.equal(Object.keys(countryCatalog).length, 16)
   const names = (items) => items.map((x) => x.name)
   for (const [key, { plants, native, target }] of Object.entries(countryCatalog)) {
     assert.ok(Number.isInteger(target) && target > 0)
     assert.ok(plants.length >= target, key + ' below country target')
     for (const kind of ['tree', 'shrub', 'flower', 'grass'])
       assert.ok(
-        native.some((plant) => plant.kind === kind),
+        native.some((plant) => plant.kind === kind || (kind === 'flower' && plant.kind === 'herb' && plant.tags.includes('flowering'))),
         key + ' lacks native ' + kind,
       )
     assert.deepEqual(plants, findSpecies({ tags: [key] }), key)

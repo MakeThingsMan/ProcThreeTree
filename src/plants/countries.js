@@ -17,6 +17,7 @@ export const countryPlans = {
   ecuador: ['Ecuador', 'south-america', 190],
   chile: ['Chile', 'south-america', 50],
   czechia: ['Czechia', 'europe', 300],
+  'new-zealand': ['New Zealand', 'oceania', 120],
 }
 
 const lookup = (name) => (Object.hasOwn(ranges, name) ? ranges[name] : undefined)
@@ -50,6 +51,11 @@ export const farmTaxa = {
   'Schedonorus pratensis': 'Lolium pratense',
   'Poterium sanguisorba': 'Sanguisorba minor',
   'Bromopsis erecta': 'Bromus erectus',
+  'Nestegis cunninghamii': 'Notelaea cunninghamii',
+  'Olearia paniculata': 'Shawia paniculata',
+  'Olearia ilicifolia': 'Shawia ilicifolia',
+  'Pellaea rotundifolia': 'Hemionitis rotundifolia',
+  'Pachystegia insignis': 'Shawia insignis',
 }
 
 // References without a confirmed native area in the supported countries.

@@ -11,6 +11,7 @@ import { appendBlossoms } from './crown-blooms.js'
 import { treeBloom } from './tree-blooms.js'
 import { treeFlower } from './tree-flowers.js'
 import { drawFlower } from './tree-flower-geometry.js'
+import { growSprig } from './plants/countries/new-zealand/forest-leaves.js'
 import { floweringShape, fruitShape, shrubs } from './plants/catalog.js'
 import { shrubOrgans } from './plants/shrub-blooms.js'
 
@@ -74,7 +75,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     const alignment = abs(normal.dot(view))
     const score = (lobed ? p.height : 0) + b.dot(view) + 0.55 * d.dot(view) + d.length() * 0.84 * alignment
     if (!best[organ] || score > best[organ].score) best[organ] = { i, score }
-    if (!fan) candidates.push(i)
+    if (!fan && !profile.keepGrid) candidates.push(i)
     if (organ) organs.push(i)
     if (organ && fruit) i++ // the two crossed fruit cards represent one fruit
   }
@@ -164,6 +165,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
       folded(detail, spec, base, dir, item.side, len, item.width, item.tint, item.tile)
       brush.tube(base, offset(base, dir, len * spec.petiole), len * 0.009, len * 0.006, green, 5)
     }
+    else if (profile.leafSpray) growSprig(detail, brush, profile.leafSpray, item, inspect || detail.triangles < 14000)
     else if (conifer) meshConifer(detail, brush, plan(item.tile), item)
     else if (profile.pairs || profile.scales) spray(brush, p, profile, item)
     else if (profile.fingers || p.shape === 'raceme') fingers(brush, profile, item)
@@ -208,7 +210,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     const tile = tileAt(i * stride)
     const type = Number(mixed && tile === 2)
     const cost = !type && conifer ? plan(tile).triangles : costsByType[type]
-    if (detail.triangles + cost > 64000) {
+    if (detail.triangles + cost > (profile.refine ?? 64000)) {
       if (conifer) continue
       break
     }
@@ -289,7 +291,8 @@ function lamina(batch, item, outline, profile, p) {
         (fold + p.leafFold) * abs(edge) +
         p.leafCup * edge ** 2 +
         p.leafTwist * edge * t +
-        edge * ((t - 0.4) * 0.32 * cos(phase) + 0.048 * sin(17 * t + phase))
+        edge * ((t - 0.4) * 0.32 * cos(phase) + 0.048 * sin(17 * t + phase)) +
+        (profile.wave ?? 0) * edge * abs(edge) * sin(22 * t + phase + (x < 0 ? 1.6 : 0))
       const pleat = 0.014 * sin(t * (profile.ribs ?? 9) * PI * 2 - abs(edge) * 7) * edge ** 2
       const pos = offset(base, dir, t * len)
         .addScaledVector(side, width * u)

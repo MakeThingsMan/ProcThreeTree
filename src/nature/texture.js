@@ -2,6 +2,7 @@ import { coralChannels } from './coral-pattern.js'
 import { nature } from './catalog.js'
 import { morelPits } from './turned.js'
 import { leafCarpet } from './clipped.js'
+import { alpineParallel, woolRosettes } from './new-zealand-alpine.js'
 const { sin, cos, abs, exp, max, min, PI } = Math
 
 // Colours are in the mesh so stems, margins and flowers can share a single draw.
@@ -12,6 +13,7 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
     fungus = kind === 'fungus'
   const channels = form === 'brain' ? coralChannels(p.seed, nature[p.species].count) : null
   const pits = form === 'morel' ? morelPits(p.seed) : null
+  const wool = form === 'alpineEximia' ? woolRosettes(p.seed % 97) : null
   const carpet =
     kind === 'landscaping' && form !== 'lawn'
       ? leafCarpet(p.seed % 97, form === 'spiral' ? 27 : 12, form === 'spiral' ? 0.2 : 0.52)
@@ -22,10 +24,11 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
   const shell = kind === 'shore' && !timber && form !== 'wrackline'
   const coral = kind === 'reef' && form !== 'bubble'
   const parallel =
+    alpineParallel.has(form) ||
     ['bamboo', 'marine', 'succulent', 'epiphyte', 'marsh'].includes(kind) ||
     ['banana', 'ti', 'cane', 'tulip', 'cattail', 'espeletia'].includes(form) ||
     // Radial blades run U around the stalk, so parallel ribs become spokes.
-    ['lily', 'lotus', 'nouchali', 'whiteLotus', 'hydrocleys', 'victoria', 'cotton', 'redcurrant', 'blackcurrant', 'gooseberry', 'cloudberry'].includes(form)
+    ['lily', 'lotus', 'nouchali', 'whiteLotus', 'hydrocleys', 'victoria', 'cotton', 'redcurrant', 'blackcurrant', 'gooseberry', 'cloudberry', 'harakeke', 'wharariki'].includes(form)
   const broad = kind === 'tropical' || kind === 'plantation' || form === 'waterLettuce'
   const satin = ['aquatic', 'berry', 'marsh', 'herb', 'moss', 'plantation', 'carnivorous'].includes(kind) ||
     ['rose', 'peony', 'dahlia', 'marigold', 'globose'].includes(form)
@@ -133,6 +136,18 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         }
         elevation += pleat * 0.097 + grain * (waxy ? 0.012 : 0.07 * satin)
         shade += 0.045 * pleat - 0.048 * (1 - v) ** 3
+      } else if (form === 'whipcord') {
+        // Crossed pairs of pointed scale leaves, each over the pair above.
+        const row = v * 12,
+          y = row % 1,
+          x = abs((((u * 2 + 0.5 * (Math.floor(row) % 2)) % 1) - 0.5) * 2)
+        const rim = max(0, 1 - abs(y - 0.25 - 0.6 * (1 - x * x)) * 7)
+        shade += 0.34 * y - 0.12 - 0.62 * rim * (y > 0.25 + 0.6 * (1 - x * x) ? 1 : -0.35)
+        elevation = 0.45 + 0.3 * (1 - y) + 0.12 * grain - 0.25 * rim
+      } else if (wool) {
+        const [light, top] = wool(u + 0.012 * cloud, v + 0.012 * warp)
+        shade = light + 0.16 * grain
+        elevation = top + 0.16 * grain
       } else if (form === 'lithops') {
         const channel = cells(u + 0.019 * cloud, v, 28, 9)
         const spot = min(1, 4 * channel) * min(1, max(0, (v - 0.53) * 6))
@@ -223,7 +238,7 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
       albedo[k * 4 + 2] = (shade - 0.02 * warp + blue) * 255
       albedo[k * 4 + 3] = 255
       orm[k * 4] = 205 + height[k] * 55
-      const gloss = (kind === 'tropical' || form === 'pothos') && tile === 1 ? 0.24 : 0
+      const gloss = (kind === 'tropical' || form === 'pothos' || form === 'napuka') && tile === 1 ? 0.24 : 0
       orm[k * 4 + 1] = 255 * max(0.16, p.roughness - polish - gloss + 0.082 * grain + 0.11 * cloud)
       orm[k * 4 + 3] = 255 * height[k]
     }

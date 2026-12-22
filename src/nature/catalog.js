@@ -375,12 +375,12 @@ function makePreset(m) {
     variation: 0.62,
     leaf: m.leaf,
     tips: m.tips,
-    roughness:
+    roughness: m.roughness ?? (
       m.kind === 'shore' && !['drift', 'wrackline', 'barnacle'].includes(m.form)
         ? 0.35
         : ['aquatic', 'marine', 'succulent', 'epiphyte', 'berry'].includes(m.kind) || m.form === 'bubble'
           ? 0.49
-          : 0.76,
+          : 0.76),
     veins: 0.74,
     variant: 'natural',
   }
