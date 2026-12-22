@@ -132,6 +132,8 @@ const args = [
   // Edge signs a fresh profile into the Windows account and syncs its extensions. One of
   // them opened a tab, which hid the fixture and stopped its animation frames.
   '--disable-sync',
+  // Edge otherwise restarts itself and leaves this process without its browser.
+  '--edge-skip-compat-layer-relaunch',
   '--disable-extensions',
   '--disable-background-networking',
   '--disable-component-update',
