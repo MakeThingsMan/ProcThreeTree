@@ -1,5 +1,7 @@
 import { Vector3 } from 'three'
 import { shrubs } from './catalog.js'
+import { shrubHabits } from './shrub-styles.js'
+import { shrubBloom, shrubOrgans } from './shrub-blooms.js'
 
 const radial = (a) => new Vector3(Math.cos(a), 0, Math.sin(a))
 const up = new Vector3(0, 1, 0)
@@ -44,11 +46,14 @@ function floweringSpray(kind, tip, a, scale, light, blade, j, spike) {
 }
 // Several woody canes emerge from the same root collar. The outer canes
 // spread and arch, while the inner ones fill in the top of the mound.
-export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRand }) {
+export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRand, bloomCard }) {
   const h = p.height,
     profile = shrubs[p.species],
     kind = profile.bloom
   const fruit = p.farmFruit ?? (profile.berries ? profile : null)
+  const organs = shrubOrgans(p, profile)
+  const build = shrubHabits[p.species] ?? {}
+  const flowering = { at, card: bloomCard, rnd: leafRand }
   const overlap = p.farmFruit && p.season.flowerOpen
   const pendant = kind === 'pendant'
   const u = (i + 0.45) / p.branches
@@ -86,7 +91,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   }
   if (low) {
     step.multiplyScalar(1.94)
-    step.y = h * (0.35 - 0.29 * u + 0.046 * r())
+    step.y = h * (0.35 - 0.29 * u + 0.046 * r()) * (build.trailing ?? 1)
   } else if (arch) {
     step.multiplyScalar(1.34)
     step.y = h * (0.77 - 0.48 * u + 0.06 * r())
@@ -135,7 +140,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     step.z *= 1.24
     if (kerda) step.y *= 0.94
   }
-  const radius = p.radius * ((gugal ? 0.72 : kerda ? 0.55 : 0.3) + 0.18 * r())
+  const radius = p.radius * ((gugal ? 0.72 : kerda ? 0.55 : 0.3) + 0.18 * r()) *
+    (gugal || kerda || pilu || ber || aak || profile.caudex ? 1 : 0.74 * (build.stout ?? 1))
   if (profile.caudex) {
     // Cluster the canes on the shoulder of the swollen stem.
     origin.copy(at(trunk, 0.98 - 0.38 * u))
@@ -144,6 +150,20 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     limb(at(trunk, 0.16), origin.clone().sub(at(trunk, 0.16)), radius * 1.3, 4, 5, 1, 0.03, 0.6)
   const archHeight = arch ? (pilu ? 0.36 : 0.48) : vase ? -0.22 : low ? 0.04 : -0.046
   const cane = limb(origin, step, radius, 10, 7, 1, archHeight)
+  // Dark leaf colours keep some shape in shade; pale ones need no help.
+  const hex = parseInt(p.leaf.slice(1), 16)
+  const luma = (0.3 * (hex >> 16) + 0.59 * ((hex >> 8) & 255) + 0.11 * (hex & 255)) / 255
+  const lively = Math.min(1.45, Math.max(1, 0.37 / Math.max(luma, 0.05)) ** 0.85)
+  // Low side shoots clothe the foot of the canes, which otherwise stand bare.
+  const skirt = low || profile.caudex || build.leggy || ber || pilu || kerda || gugal || aak || kind === 'catkin' ? [] : arch ? [0.04, 0.09, 0.15, 0.22] : [0.07, 0.16]
+  for (const [k, t] of skirt.entries()) {
+    const base = at(cane, t)
+    const reach = radial(a + (k % 2 ? 1 : -1) * (0.5 + 0.5 * r())).multiplyScalar(h * spread * (0.27 + 0.13 * r()))
+    if (hedge) reach.z *= 0.46
+    reach.y = Math.max(h * (0.03 + 0.05 * r()), 0.05 * h - base.y)
+    const low = limb(base, reach, radius * 0.24, 5, 3, 2, 0.16)
+    spray(low, base, 0.84 * lively, (p.variant === 'sparse' ? 0.4 : 1) * (kind === 'bracts' ? 0.6 : arch ? 1.6 : 1.3), 0.2)
+  }
   for (let k = 0; k < p.forks; k++) {
     const v = (k + 0.72 + 0.2 * r()) / p.forks
     const start = at(cane, p.start + (1 - p.start) * v)
@@ -161,7 +181,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     }
     if (low) {
       branch.multiplyScalar(1.3)
-      branch.y = h * (0.043 + 0.062 * v)
+      branch.y = h * (0.043 + 0.062 * v) * (build.trailing ?? 1)
     } else if (arch) branch.y += h * (0.16 - 0.35 * v) * u
     else if (upright) {
       branch.multiplyScalar(0.57)
@@ -201,7 +221,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       // Opposite, broad leaves sit in pairs below the terminal flower cluster.
       const light = 0.76 + 0.27 * v
       spray(fork, start, light, p.variant === 'sparse' ? 0.21 : 0.42)
-      if (p.shape !== 'bloom' || leafRand() > p.density * 0.48) continue
+      if (organs) shrubBloom(p, profile, organs, { shoot: fork, m: 2, ...flowering })
+      if (organs || p.shape !== 'bloom' || leafRand() > p.density * 0.48) continue
       for (let n = 0; n < 8; n++) {
         const bearing = n * 2.4 + angle
         const dir = radial(bearing)
@@ -230,7 +251,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       if (kind === 'bracts' && m === 4) twig.multiplyScalar(1.62)
       if (profile.bellScale && m >= 3) twig.multiplyScalar(1.28)
       if (box) twig.multiplyScalar(0.58)
-      if (low) twig.y += 0.052 * h
+      if (low) twig.y += 0.052 * h * (build.trailing ? -0.7 : 1)
       if (arch) twig.y -= 0.055 * h * v
       if (hedge) twig.z *= 0.55
       if (ber && habit === 'cushion') twig.y *= 0.68
@@ -252,7 +273,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         pilu ? 0.21 : 0.04,
         kerda ? 0.42 : 0,
       )
-      const light = 0.68 + 0.3 * v + 0.15 * r()
+      const light = (0.84 + 0.33 * v + 0.15 * r()) * lively
       const sparse = p.variant === 'sparse'
       if (kind === 'catkin' && p.season?.woodyId === 1527) {
         spray(shoot, base, light, .76)
@@ -260,6 +281,10 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       }
       if (kind === 'catkin') {
         if (!p.density) continue
+        if (organs) {
+          shrubBloom(p, profile, organs, { shoot, m, ...flowering })
+          continue
+        }
         // Bare spring shoots: alternate silver buds seated directly on wood.
         for (let n = 0; n < 5; n++) {
           const joint = at(shoot, .23 + n * .18)
@@ -302,6 +327,11 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         if (leafRand() < (sparse ? 0.26 : 0.64)) spray(shoot, base, light, 0.28)
         continue
       }
+      if (kind === 'forsythia' && organs) {
+        if (m === 0) spray(shoot, base, light, 0.5)
+        shrubBloom(p, profile, organs, { shoot, m, ...flowering })
+        continue
+      }
       if (kind === 'forsythia' && p.shape === 'bloom') {
         if (m === 0) spray(shoot, base, light, 0.24)
         for (let node = 1; node <= 5; node++) {
@@ -338,6 +368,10 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
           (kind === 'globe' ? 0.6 : kind === 'bracts' ? (m === 4 ? 0.19 : 0.64) : 1.26),
       )
       if (m === 0) spray(fork, start, light, 0.97)
+      if (organs) {
+        shrubBloom(p, profile, organs, { shoot, m, ...flowering })
+        continue
+      }
       const tip = shoot.at(-1)
       const unit = h * p.leafSize * 0.1 * (profile.flowerScale ?? 1)
       if (kind === 'rings' || kind === 'cylinder') {

@@ -19,9 +19,11 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
       name
     ] ?? 0.4) / 0.4
   const spread = Math.sqrt((i + 0.5) / p.branches)
-  const reach = p.spread * spread * (0.79 + 0.12 * r())
-  const rise = 0.77 - 0.24 * spread ** 2 + 0.09 * r()
-  const radius = p.radius * ((sumac ? 0.84 : 0.33) + 0.12 * r())
+  // Ninebark opens into a fountain. Fruiting thickets stay more upright.
+  const fountain = name === 'Common Ninebark'
+  const reach = p.spread * spread * (0.79 + 0.12 * r()) * (fountain ? 1.42 : choke ? 1.25 : 1)
+  const rise = 0.77 - (fountain ? 0.42 : 0.24) * spread ** 2 + 0.09 * r()
+  const radius = p.radius * ((sumac ? 0.84 : elder ? 0.33 : 0.22) + 0.12 * r()) * (choke ? 0.8 : 1)
   // Suckers emerge independently from a shallow horizontal root.
   const run = (sumac ? 0.17 : choke ? 0.104 : 0.04) * spread * h
   const root = limb(at(trunk, 0.12), ray(a, run, -0.009 * h), radius, 4, 5, 1, -0.06, 0.94)
@@ -32,7 +34,7 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
     10,
     8,
     1,
-    elder || name === 'Common Ninebark' ? 0.19 : 0.055,
+    fountain ? 0.3 : elder ? 0.19 : 0.055,
     0.23,
   )
   function head(path, t, angle) {
@@ -94,7 +96,7 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
       const theta = angle + (elder ? (k * Math.PI) / 2 : k * turn) + 0.26 * j()
       for (let side = 0; side < (elder ? 2 : 1); side++) {
         const az = theta + side * Math.PI
-        const axis = ray(az, 1, (sumac ? -0.52 + (0.55 * k) / count : 0.32) + 0.38 * j()).normalize()
+        const axis = ray(az, 1, (sumac ? -0.52 + (0.55 * k) / count : fountain ? 0.12 : 0.32) + (fountain ? 1.1 : 0.38) * j()).normalize()
         const length = h * (p.leafSize * lengthScale) * 0.1 * (1 + 0.19 * j())
         blade(at(path, t), axis, ray(az + Math.PI / 2), length, path[0], 1.19 + 0.16 * j())
       }
@@ -102,7 +104,7 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
     const display = p.detail === 'closeup' && (choke || name === 'Common Ninebark')
     if (j() < (display ? 0.97 : sumac ? 0.77 : choke ? 0.62 : elder ? -0.08 : 0.71)) head(path, 1, angle)
   }
-  if (!card && !sumac && !choke && !bare) dress(stem, a)
+  if (!card && !sumac && !bare) dress(stem, a)
   for (let k = 0; k < p.forks; k++) {
     const t = (sumac ? 0.58 : 0.22) + ((sumac ? 0.4 : 0.76) * (k + 0.5)) / p.forks
     const angle = a + (k % 2 ? 1 : -1) * (1.02 + 0.75 * r())

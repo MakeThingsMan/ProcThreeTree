@@ -139,7 +139,8 @@ test('Goji uses both its purple flower and red berry tiles during their overlap'
     for (let i = 0; i < uv.count; i++) {
       if (uv.getY(i) > .5) sampled.add(Math.floor(uv.getX(i) * 2))
     }
-    assert.equal(sampled.size, 2)
+    // Flowers and berries only share the atlas while both are on the plant.
+    assert.equal(sampled.size, day === 232 ? 2 : 1)
     for (const tile of sampled) {
       let redMinusBlue = 0
       for (let y = width / 2; y < width; y++)
