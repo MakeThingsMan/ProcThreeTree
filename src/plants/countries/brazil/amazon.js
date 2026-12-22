@@ -98,7 +98,7 @@ export const amazon = [
   plant(1106, 'Camu Camu', 'Myrciaria dubia', 'Amazon riverbanks',
     'wetland riparian scrub', 'evergreen red berries dense',
     'Red fruits sit close against the twigs between pairs of small glossy leaves.',
-    bush([2.86,.452,14,.223,'#275429','#ce3947','oval','berries',.712],
+    bush([2.86,.452,14,.223,'#347038','#a5283c','bloom','berries',.712],
       simple(.226,'pointed',7,0,.043),{forks:6,bark:'#8c6851',barkType:'scaly',berries:2,nodes:4,architecture:'vase'})),
   plant(1107, 'Amazon Water Lily', 'Victoria amazonica', 'Amazon riverbanks',
     'freshwater pond floodplain', 'floating circular pink ridged',

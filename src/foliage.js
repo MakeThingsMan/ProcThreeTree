@@ -3,6 +3,7 @@ import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
 import { eucalypts } from './plants/australian-trees.js'
 import { bushLeaves } from './plants/bushes.js'
+import { shrubLeaves } from './plants/shrub-styles.js'
 import { countryLeaves } from './plants/countries/index.js'
 import { colombiaLeaves } from './plants/colombia.js'
 import { kutchLeaves } from './plants/kutch.js'
@@ -331,6 +332,7 @@ export function foliageProfile(p) {
         ? species
         : familySources[shape]
   const profile = { ...foliageProfiles[donor] }
+  if (shrubLeaves[donor] && (!p.leafForm || p.leafForm === 'native')) Object.assign(profile, shrubLeaves[donor])
   // Bloom profiles share an atlas layout, not the host's flowers or fruit.
   if (donor !== species && shape === 'bloom' && presets[species]?.shape === 'bloom') {
     const host = foliageProfiles[species]
@@ -619,7 +621,7 @@ export function needles(profile, x, v, side, variant, out) {
     if (x > length) continue
     const d = abs(local - id + 0.26 * jitter * x + 0.105 * sin(5.7 * id + variant))
     const endWidth = profile.blunt ? Math.sqrt(clamp((length - x) * 26)) : clamp((length - x) * 8 + 0.03)
-    const width = (tuft === 1 ? 0.37 : tuft === 2 ? 0.237 : 0.12) * endWidth
+    const width = (profile.thin ?? 1) * (tuft === 1 ? 0.37 : tuft === 2 ? 0.237 : 0.12) * endWidth
     if (d < width) {
       alpha = true
       vein = max(vein, 0.59 * (1 - d / width))

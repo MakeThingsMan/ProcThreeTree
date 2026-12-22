@@ -1297,6 +1297,10 @@ function growBase(recipe) {
       color[c] = organAtlas
         ? shade * (1 + (ratio - 0.3) * 0.45)
         : min(4.2, color[c] / max(0.012, leafColor[c] * 0.7 + tipColor[c] * 0.3)) * shade
+    if (bush && blossom && bloom) {
+      color.g *= 1.04
+      color.b *= 1.14
+    }
     const roll = rand()
     const curl = (roll * 2 - 1) * 0.12 + 0.085
     let variant =
@@ -1416,6 +1420,37 @@ function growBase(recipe) {
     }
     leaves++
   }
+  // A flower card carries its own shading normal. `cup` lifts the margins
+  // towards the viewer, and `round` turns the normals of the two flanks.
+  function bloomCard(base, dir, side, size, w, tile, tint, normal, cup, round) {
+    if (!reproductive || p.organ !== 'native' || p.season?.woodyId || (cards && tile > 2)) return
+    attachBlade(base)
+    placements.add(base, dir, side, size * w * 2, size, 'organ')
+    // Slightly offset the yellow cast of warm light on pale petals.
+    tint *= 0.76
+    color.setRGB(tint, tint * 1.02, tint * 1.07)
+    const front = smoothNormal.crossVectors(side, dir).dot(normal) > 0
+    const b = foliage.count
+    for (let row = 0; row < bladeRows; row++)
+      for (let col = 0; col <= bladeCols; col++) {
+        const y = row / (bladeRows - 1), x = 2 * col / bladeCols - 1
+        const edge = x * x + (bladeRows > 2 ? (2 * y - 1) ** 2 : 0)
+        pt.copy(base).addScaledVector(dir, size * y).addScaledVector(side, size * w * x)
+          .addScaledVector(normal, size * cup * edge)
+        smoothNormal.copy(normal).addScaledVector(side, x * round).normalize()
+        foliage.vertex(pt, smoothNormal, ((tile % 2) + 0.5 + x * 0.495) * 0.5,
+          (Math.floor(tile / 2) + 0.005 + y * 0.99) * 0.5, color)
+      }
+    for (let r = 0; r < bladeRows - 1; r++)
+      for (let col = 0; col < bladeCols; col++) {
+        const i = b + r * (bladeCols + 1) + col
+        // The front must face the way the normal points, or the renderer
+        // turns the normal round and lights the flower from behind.
+        if (front) foliage.quad(i, i + 1, i + bladeCols + 2, i + bladeCols + 1)
+        else foliage.quad(i + 1, i, i + bladeCols + 1, i + bladeCols + 2)
+      }
+    leaves++
+  }
   let cardFocus, focusScore = -Infinity
   function branchCard(line, tint, multiplier = 1) {
     const base = line[0]
@@ -1497,6 +1532,7 @@ function growBase(recipe) {
               ? 19
               : 17) *
         multiplier *
+        (profile.dense ?? 1) *
         (1 + j() * 0.25),
     )
     const phase = leafRand() * 6.28
@@ -1996,7 +2032,7 @@ function growBase(recipe) {
       continue
     }
     if (bush) {
-      shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRand })
+      shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRand, bloomCard })
       continue
     }
     if (coast) {

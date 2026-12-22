@@ -9,7 +9,8 @@ import { meshConifer, coniferShoot } from './conifer.js'
 import { surfaces } from './plants/surfaces.js'
 import { appendBlossoms } from './crown-blooms.js'
 import { treeBloom } from './tree-blooms.js'
-import { floweringShape, fruitShape } from './plants/catalog.js'
+import { floweringShape, fruitShape, shrubs } from './plants/catalog.js'
+import { shrubOrgans } from './plants/shrub-blooms.js'
 
 const { sin, cos, PI, abs } = Math
 const up = new V(0, 1, 0)
@@ -48,11 +49,14 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     normal = new V()
   const edge = new V()
   const originalTris = bladeTriangles / count
+  // Shrub flower heads are assembled from painted cards, so keep them whole.
+  const painted = shrubs[p.species] && shrubOrgans(p, shrubs[p.species])
   for (let i = 0; i < count; i++) {
     const k = i * stride
     const tile = tileAt(k)
     // A whole spray must not turn into one giant tessellated leaf.
     if (gumSpray && tile === 1) continue
+    if (painted && tile > 1) continue
     const organ = Number(mixed && tile === 2)
     const base = k + root,
       tip = k + tipOffset

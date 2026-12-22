@@ -13,6 +13,7 @@ import { seasonalRecipe } from './phenology.js'
 import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
+import { paintShrubBlooms } from './plants/shrub-blooms.js'
 import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs, plantKind, usesBranchCards } from './plants/catalog.js'
 import { paintCover } from './plants/paint.js'
 import * as T from 'three'
@@ -888,12 +889,13 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         (p.shape === 'needle' ||
           p.shape === 'pine' ||
           profile.scales ||
+          profile.needled ||
           p.shape === 'compound' ||
           flame ||
           profile.pinnae ||
           profile.compound)
       ) {
-        if (profile.scales || p.shape === 'needle' || p.shape === 'pine')
+        if (profile.scales || profile.needled || p.shape === 'needle' || p.shape === 'pine')
           needles(profile, x, v, side, variant, sample)
         else leaflet(profile, x, v, side, variant, sample)
         alpha = sample.alpha ? 1 : 0
@@ -1033,6 +1035,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       orm[i * 4 + 1] = rough * 255
       orm[i * 4 + 3] = 255
     }
+  if (shrubs[p.species]) paintShrubBlooms(p, shrubs[p.species], { albedo, orm, height, n })
   if (profile.adultLength && !usesBranchCards(p)) paintGumSpray(p, profile, { albedo, orm, height, n })
 }
 

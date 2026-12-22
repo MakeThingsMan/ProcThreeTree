@@ -34,17 +34,17 @@ const shrubGroups = [
   [
     'lenticel',
     '#81604b',
-    'Common Hazel|Dwarf Birch|Blackthorn|Japanese Quince|Japanese Kerria|American Beautyberry|Japanese Beautyberry|Highbush Blueberry|Japanese Spirea|Buttonbush',
+    'Common Hazel|Dwarf Birch|Blackthorn|Japanese Quince|American Beautyberry|Japanese Beautyberry|Highbush Blueberry|Japanese Spirea|Buttonbush',
   ],
   [
     'smooth',
     '#728042',
-    'Creosote Bush|Spanish Broom|Western Gorse|Red Sesbania|Dog Rose|Sweet Bursaria',
+    'Japanese Kerria|Spanish Broom|Western Gorse|Red Sesbania|Dog Rose|Sweet Bursaria',
   ],
   [
     'smooth',
     '#867869',
-    'Oleander|Mountain Snowberry|Himalayan Honeysuckle|Chilean Guava|Myrtle|Common Box|Jungle Geranium|Princess Flower|Magellan Fuchsia',
+    'Creosote Bush|Oleander|Mountain Snowberry|Himalayan Honeysuckle|Chilean Guava|Myrtle|Common Box|Jungle Geranium|Princess Flower|Magellan Fuchsia',
   ],
   [
     'fibrous',

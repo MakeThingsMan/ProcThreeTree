@@ -208,7 +208,7 @@ export const shrubs = {
   'Common Heather': shrub(0.48, 0.78, 29, 0.19, '#414b20', '#d258ad', 'bloom', 'spire', 0.46),
   'Satsuki Azalea': shrub(1.16, 0.72, 19, 0.33, '#2c5724', '#ff618d', 'bloom', 'single', 0.52),
   'Bigleaf Hydrangea': shrub(1.52, 0.62, 15, 0.4, '#387331', '#799df5', 'bloom', 'globe'),
-  Rosemary: shrub(1.25, 0.52, 26, 0.26, '#446040', '#9ea989', 'lance', null, 0.88),
+  Rosemary: shrub(1.25, 0.52, 26, 0.26, '#4d6a4a', '#8ea2ec', 'bloom', 'single', 0.88),
   'Big Sagebrush': shrub(1.28, 0.75, 16, 0.23, '#7b866c', '#bcc0a1', 'oval', null, 0.57),
   Mānuka: shrub(2.55, 0.49, 17, 0.13, '#374f28', '#fc72af', 'bloom', 'single', 0.81),
   Oleander: shrub(2.6, 0.49, 16, 0.39, '#21482a', '#f47c9c', 'bloom', 'cluster', 0.91),
