@@ -119,7 +119,7 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
             : 0.0025
   // Needles shade each other inside a brush. Dark sockets and light tips keep
   // single needles readable against the next layer of the crown.
-  const depthShade = profile.pine ? 0.3 : 0.16
+  const depthShade = profile.pine || profile.spruce ? 0.3 : 0.16
   const side = n / 2
   // Needles are sampled a second time when packed into a branch card.
   const minWidth = usesBranchCards(p) ? max(1.5, side * 0.007) : 0.78
@@ -198,7 +198,12 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
     // keep the light between them, or a tuft closes into one solid blade.
     const tuft = profile.pine ? profile.tuft : 1
     const sparse = profile.pine
-      ? min(0.62, max(tuft > 3 ? 0.58 : 0.42, 0.34 / length))
+      ? profile.pine.foxtail
+        ? 0.62
+        : // Small tufts dissolve into grain at a distance unless they are fuller.
+          max(0.5, 0.95 - (1.4 * profile.pine.needle) / length)
+      : profile.spruce
+        ? 0.5
       : layout === 'fir'
         ? 0.72
         : layout === 'spur' || layout === 'alternate'

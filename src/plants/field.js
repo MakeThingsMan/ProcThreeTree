@@ -124,7 +124,7 @@ export const floraRows = [
 
 // prettier-ignore
 export const floraTrees = {
-  'Longleaf Pine': tree(85112,[26,0.52,0.49,0.36,0.3,16,6,0.21,0.37,0.12],['pine',0.306,1.1,'#48682e','#afbe51'],['plate','#9d643e',1.86,1.52,0.11]),
+  'Longleaf Pine': tree(85112,[26,0.52,0.4,0.27,0.3,21,5,0.21,0.37,0.12],['pine',0.306,1.1,'#3d5830','#7f984d'],['plate','#9d643e',1.86,1.52,0.11]),
   'Water Oak': tree(85185,[19,0.54,0.28,0.514,0.64,21,8,0.31,0.46,0.34],['oval',0.164,1.32,'#315436','#96b14a'],['furrowed','#595048',1.45,0.76,0.31]),
   'Flowering Dogwood': tree(85258,[6.7,0.196,0.22,0.646,0.56,15,7,0.4,0.69,0.14],['bloom',0.283,1.09,'#4a7335','#fffbed'],['plate','#625248',1.81,0.63,0.39]),
   'Sweetbay Magnolia': tree(85331,[10.2,0.255,0.18,0.372,0.82,18,7,0.26,0.37,0.24],['magnolia',0.342,1.21,'#29482f','#fff7db'],['fine','#948b79',0.57,0.77,0.2]),
@@ -168,7 +168,7 @@ export const floraTrees = {
 
 // prettier-ignore
 export const floraCrowns = {
-  'Longleaf Pine': {...crown(0.92,[0.8,0.92,1,0.8,0.42],0.02,0.7,false,6),domed:true},
+  'Longleaf Pine': crown(0.96,[0.66,0.92,1,0.8,0.42],0.02,0.5,false,7),
   'Water Oak': crown(0.76,[0.68,0.94,1,0.81,0.37],0.12,0.78,false,0),
   'Flowering Dogwood': crown(0.72,[0.73,1,0.93,0.75,0.39],0.085,0.55,false,5),
   'Sweetbay Magnolia': crown(0.84,[0.61,0.96,0.97,0.66,0.28],0.03,1.09,false,0),

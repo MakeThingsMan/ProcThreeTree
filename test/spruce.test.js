@@ -114,8 +114,8 @@ test('close-up spruce meshes keep the physical needle lengths and stay within th
 })
 
 test('Game and Mobile sprays remain rooted on a surviving branch at the original fork', () => {
-  checkRoots(norway, 152584, 27550)
-  checkRoots({ species: 'Blue Spruce', resolution: 128 }, 180904, 32786)
+  checkRoots(norway, 151650, 27424)
+  checkRoots({ species: 'Blue Spruce', resolution: 128 }, 179978, 32662)
   checkRoots({ species: 'Scots Pine', resolution: 128 }, 143856, 26072)
 })
 
@@ -139,7 +139,7 @@ function checkRoots(recipe, full, game) {
       if ((i * 0.61803398875) % 1 >= keep) continue
       let id = crown.rigLinks[i * 2],
         t = crown.rigLinks[i * 2 + 1]
-      if (factor === 0.028) {
+      while (factor === 0.028 && wood.lodGrids[id * 3 + 2] >= 3) {
         t = wood.rigLinks[id * 3 + 1]
         id = wood.rigLinks[id * 3]
       }

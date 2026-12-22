@@ -542,12 +542,11 @@ export const woodlandCrowns = {
   },
   'Bunya Pine': {
     stem: 0.98,
-    widths: [0.72, 0.9, 1, 0.9, 0.5],
-    arch: -0.06,
-    forkLift: 0.49,
-    domed: true,
+    widths: [0.95, 1, 0.9, 0.68, 0.3],
+    arch: -0.1,
+    forkLift: 0.3,
     spire: true,
-    tiers: 7,
+    tiers: 13,
   },
   'Cedar of Lebanon': {
     stem: 0.91,
