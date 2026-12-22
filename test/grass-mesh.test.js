@@ -91,3 +91,20 @@ test('creeping grasses root along runners and canes from one crown', () => {
   assert.ok(reach('Seashore Dropseed') > 0.25)
   assert.ok(reach('Common Reed') < 0.2)
 })
+
+test('Japanese Blood Grass reddens with height and keeps a green foot', () => {
+  const tree = createTree({ species: 'Japanese Blood Grass', detail: 'closeup', resolution: 128 })
+  const { position, color } = tree.children[1].geometry.attributes
+  const red = [0, 0]
+  const all = [0, 0]
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i) / tree.recipe.height
+    const zone = y < 0.12 ? 0 : y > 0.5 ? 1 : -1
+    if (zone < 0) continue
+    all[zone]++
+    if (color.getX(i) > color.getY(i) * 3) red[zone]++
+  }
+  tree.dispose()
+  assert.ok(red[0] / all[0] < 0.05, `${red[0]} of ${all[0]} low vertices are red`)
+  assert.ok(red[1] / all[1] > 0.7, `${red[1]} of ${all[1]} high vertices are red`)
+})

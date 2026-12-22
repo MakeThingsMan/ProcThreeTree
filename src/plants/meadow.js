@@ -134,8 +134,9 @@ export function drawMeadow(batch, p, s, rng) {
     leaf.lerp(straw, 0.84)
     seed.lerp(straw, 0.62)
   }
+  const carpet = form === 'carpet'
   const share = shoots ? (shoots.tufted ?? 0) : 1
-  const blades = Math.ceil(s.count * (tussock.count ?? 1) * share * p.density * (lush ? 1.28 : 1))
+  const blades = Math.ceil(s.count * (tussock.count ?? 1) * (carpet ? 1.65 : 1) * share * p.density * (lush ? 1.28 : 1))
   const phase = 2 * Math.PI * rng()
   const stiff = form === 'fine' || form === 'spike'
   const push = tussock.push ?? (head ? 0 : form === 'silk' ? 0.156 : form === 'spike' ? 0.05 : 0)
@@ -144,17 +145,21 @@ export function drawMeadow(batch, p, s, rng) {
     const a = i * turn + phase
     const outer = Math.sqrt((i + rng()) / blades)
     const foot = radial(a, spread * outer * (0.05 + 0.15 * rng()) * (tussock.root ?? 1))
-    if (form === 'carpet') {
-      // Creeping stolons root at the nodes. Place leaf pairs along each
-      // runner, maintaining the same node spacing when density changes.
+    if (carpet) {
+      // Creeping stolons root at the nodes, half sunk in the soil. Leaves stand
+      // on the nodes and on side shoots that close the mat between the runners.
       const bearing = (i % 9) * turn
-      const node = (Math.floor(i / 18) % 10) + 1
+      const node = (Math.floor(i / 27) % 10) + 1
       const at = (n) => radial(bearing + 0.16 * Math.sin(n * 1.7 + bearing), n * 0.073 * spread)
-      foot.copy(at(node))
-      if (i % 18 < 9) tube(at(node - 1), foot, 0.005, 0.004, leaf, 4)
+      if (i % 27 < 9) {
+        foot.copy(at(node))
+        if (i < 270) tube(at(node - 1), foot, 0.004, 0.0035, leaf, 4, true)
+      } else foot.copy(radial(i * turn * 7, 0.76 * spread * Math.sqrt(rng())))
+      foot.add(radial(a, 0.02 * spread * rng()))
+      foot.y = -0.02
     }
     // Low leaves of every length hide the foot of the clump and trail on the soil.
-    const low = i % (tussock.low ?? 5) === 2 && form !== 'carpet'
+    const low = i % (tussock.low ?? 5) === 2
     const age = low ? 0.93 + 0.07 * rng() : outer ** (stiff ? 3.1 : 2.36)
     const reach = spread * (0.04 + outer ** 1.7 * (0.37 + 0.42 * rng())) * (low ? 0.45 + 0.55 * rng() : 1)
     const direction = radial(a + 0.63 * (rng() - 0.5))
@@ -178,9 +183,10 @@ export function drawMeadow(batch, p, s, rng) {
       arch,
       colour,
       {
-        rows: stiff || (head && s.size * (tussock.size ?? 1) * s.height < 0.0075) ? 8 : 12,
+        rows: stiff || carpet || (head && s.size * (tussock.size ?? 1) * s.height < 0.0075) ? 8 : 12,
         ripple: stiff ? 0.035 : 0.112,
-        tipColour: s.habit === 'flameBlade' ? seed : null,
+        // Only the tall leaves reach the light that turns them red.
+        tipColour: s.habit === 'flameBlade' && !low ? seed : null,
         cols: 2,
         fold: form === 'spike' ? 0.87 : 0.34,
         shape: 0.42,
@@ -377,7 +383,7 @@ function drawShoots({ blade, tube }, o, { p, s, leaf, straw, phase, variation, l
         torsion: (rng() - 0.5) * 1.1,
       })
     }
-    tops.push(at(1))
+    tops.push({ point: at(1), way: at(1).sub(at(0.9)).normalize() })
   }
   return tops
 }
@@ -399,15 +405,24 @@ function placeHead(tools, o, { p, s, i, heads, side, top, leaf, seed, line, vari
     rise = Math.max(rise, axis.y * t * (1 - 0.3 * nod * t) - 0.62 * nod * t ** 3 + branch)
   }
   const tall = low + (high - low) * (i ? rng() : 1)
-  const foot = top ?? side.clone().multiplyScalar(rng() * spread * 0.15)
-  const base = top ? offset(top, side, lean * 0.12) : offset(foot, side, lean * 0.6)
-  if (o.sweep) base.x += o.sweep
-  base.y = Math.max(foot.y + 0.03, Math.min(tall, 1) - length * rise)
+  const foot = top?.point ?? side.clone().multiplyScalar(rng() * spread * 0.15)
+  const crest = Math.min(tall, 1) - length * rise
+  let base, bend
+  if (top) {
+    // The culm goes on in the direction of its leafy shoot and curves into the head.
+    axis.lerp(top.way, 0.5).normalize()
+    const half = Math.max(0.03, crest - foot.y) / (top.way.y + axis.y)
+    bend = offset(foot, top.way, half)
+    base = offset(bend, axis, half)
+  } else {
+    base = offset(foot, side, lean * 0.6)
+    if (o.sweep) base.x += o.sweep
+    base.y = Math.max(foot.y + 0.03, crest)
+    bend = offset(base, axis, -foot.distanceTo(base) * 0.42)
+  }
   const c = seed.clone().lerp(leaf, o.green ?? 0).multiplyScalar(variation())
   const stem = leaf.clone().lerp(c, 0.4)
   const girth = Math.max(line, Math.min(0.0024, 0.0016 / Math.sqrt(s.height)))
-  const reach = foot.distanceTo(base)
-  const bend = offset(base, axis, -reach * 0.42)
   const at = (t) =>
     foot.clone().multiplyScalar((1 - t) ** 2).addScaledVector(bend, 2 * t * (1 - t)).addScaledVector(base, t * t)
   for (let j = 0; j < 3; j++) tools.tube(at(j / 3), at((j + 1) / 3), girth * (1.25 - 0.1 * j), girth * (1.15 - 0.1 * j), stem, 3, true)

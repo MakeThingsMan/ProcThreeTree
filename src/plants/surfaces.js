@@ -107,7 +107,9 @@ export function surfaces(batch, p, grids) {
         width * (0.022 + pow(Math.max(0, sin(PI * t)), shape) * (1 + flare * (t - 0.5))) * edge
       const mid = shifted(base, dir, length * t).addScaledVector(axis, rise * t + arch * 4 * t * (1 - t))
       for (let i = 0; i <= cols; i++) {
-        const x = (i / cols) * 2 - 1
+        let x = (i / cols) * 2 - 1
+        // Move the inner columns out, so that a pale margin stays a narrow rim.
+        if (margin && abs(x) === 0.5) x *= 1.36
         const lift =
           fold * x * x + ripple * (sin(12 * t + phase + 6 * x) + 0.41 * sin(27 * t + 13 * x)) * t
         const twist = torsion * t * t

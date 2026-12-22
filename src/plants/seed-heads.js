@@ -24,6 +24,7 @@ const tint = (c, k) => c.clone().multiplyScalar(k)
 //   hang, loose    pull of the spikelets to the ground, and their scatter
 //   awns, awn, knee, flare   awns per spikelet, bent once at most
 //   hairs, hair    silky hairs around each spikelet
+//   silky          spikelets drawn as single long hairs
 //   scales         flat spikelet of overlapping scales, in pairs
 //   heads, length, tall, lean, sweep   placing of the heads on the plant
 //   pale, dark, glow   seed colour towards cream, shade, and light held by silk
@@ -41,7 +42,7 @@ export const seedHeads = {
   'Purple Pampas Grass': { ...plume, nodes: 20, whorl: 3, reach: 0.34, open: 0.5, sag: 0.45, nod: 0.2, spikelet: [0.1, 0.0064], line: 0.0036, tall: [0.76, 1], lean: 0.8, pale: 0.2, heads: 0.75, glow: 1.25 },
   'Kans Grass': { ...plume, reach: 0.24, open: 0.42, spikelet: [0.09, 0.0062], line: 0.004, lean: 0.75, pale: 0.55, glow: 1.4, nodes: 18, heads: 0.75 },
   'Common Reed': { ...plume, nodes: 14, whorl: 3, reach: 0.52, taper: 0.55, shape: 'cone', open: 0.5, close: 0.25, sag: 0.55, nod: 0.3, oneSided: 0.5, grains: 7, from: 0.2, spikelet: [0.042, 0.0034], line: 0.0014, length: 0.21, pale: 0, glow: 1.1 },
-  'Cogon Grass': { ...plume, nodes: 28, whorl: 3, reach: 0.12, shape: 'even', taper: 0.2, open: 0.5, close: 0.2, sag: 0, nod: 0.07, grains: 2, spikelet: [0.025, 0.0024], line: 0.0012, length: 0.19, tall: [0.78, 1], lean: 0.7, pale: 0.7, glow: 1.4, heads: 0.9 },
+  'Cogon Grass': { ...plume, nodes: 28, whorl: 3, reach: 0.12, shape: 'even', taper: 0.2, open: 0.5, close: 0.2, sag: 0, nod: 0.07, grains: 4, silky: true, spikelet: [0.024, 0.0013], loose: 0.6, line: 0.0009, length: 0.19, tall: [0.78, 1], lean: 0.7, pale: 0.7, glow: 1.4, heads: 0.9 },
   'Ichu Grass': { ...plume, nodes: 20, whorl: 2, reach: 0.22, open: 0.3, nod: 0.25, sag: 0.3, grains: 3, spikelet: [0.014, 0.0011], hairs: 1, hair: [0.028, 0.0005], line: 0.0005, lean: 0.55, pale: 0.35 },
   'Himalayan Fairy Grass': { ...plume, nodes: 5, whorl: 4, last: 0.4, reach: 0.72, taper: 0.2, shape: 'cone', open: 0.5, close: 0.3, sag: 0.6, nod: 0.3, oneSided: 0.3, grains: 10, from: 0.1, spikelet: [0.019, 0.0017], line: 0.0008, sweep: 0.06, pale: 0, heads: 0.75 },
   // Silky finger-like racemes from a short axis
@@ -78,10 +79,11 @@ export const seedHeads = {
   'False Brome': { ...needles, nodes: 9, whorl: 1, reach: 0.03, taper: 0, open: 0.4, close: 0.2, sag: 0, nod: 0.42, grains: 1, from: 0.5, twig: 0, alternate: true, spikelet: [0.031, 0.0021], solid: true, awns: 2, awn: [0.011, 0.0003], knee: 0, flare: 0.1, length: 0.2, tall: [0.74, 1.02], lean: 0.75, pale: 0.05, green: 0.2 },
   'California Oatgrass': { ...needles, nodes: 4, whorl: 1, reach: 0.38, taper: 0.3, open: 0.7, close: 0.2, sag: 0, nod: 0.05, grains: 1, from: 0.7, twig: 0, spikelet: [0.019, 0.0036], solid: true, awns: 2, awn: [0.012, 0.0004], knee: 0.6, flare: 0.25, length: 0.13, tall: [0.8, 1], pale: 0.25 },
   'Weeping Grass': { ...needles, nodes: 13, whorl: 1, reach: 0.12, taper: 0.4, open: 0.4, sag: 0.5, nod: 0.5, grains: 2, hang: 0.4, spikelet: [0.012, 0.0009], awns: 2, awn: [0.013, 0.0002], knee: 0, flare: 0.1, length: 0.26, tall: [0.9, 1.04] },
-  'Jaragua Grass': { ...needles, nodes: 10, whorl: 2, reach: 0.3, taper: 0.4, open: 0.38, close: 0.2, sag: 0.35, nod: 0.18, grains: 3, from: 0.55, twig: 0.06, spikelet: [0.013, 0.0012], awn: [0.02, 0.0003], knee: 0.5, length: 0.24, leaves: 2 },
+  'Jaragua Grass': { ...needles, nodes: 5, whorl: 2, reach: 0.42, taper: 0.45, open: 0.4, close: 0.2, sag: 0.3, nod: 0.2, grains: 7, from: 0.62, twig: 0, ranks: 0.2, spikelet: [0.012, 0.0024], awn: [0.018, 0.0003], knee: 0.5, length: 0.27, line: 0.0006, leaves: 2 },
   // Fine open panicles
   'Pink Muhly': { ...mist, nodes: 13, whorl: 3, reach: 0.3, open: 0.85, close: 0.4, taper: 0.6, grains: 6, twig: 0.3, from: 0.15, spikelet: [0.0085, 0.0008], line: 0.00026, heads: 0.62, pale: 0.12, glow: 1.15, lean: 0.75 },
   'Tufted Hairgrass': { ...mist, nodes: 11, reach: 0.38, sag: 0.2, spikelet: [0.0065, 0.0009], line: 0.00028, heads: 0.85, pale: 0.1, lean: 0.8 },
+  'Snow Tussock': { ...mist, nodes: 10, whorl: 2, reach: 0.4, open: 0.6, close: 0.3, sag: 0.4, nod: 0.4, grains: 5, twig: 0.14, spikelet: [0.013, 0.0021], line: 0.0005, length: 0.24, tall: [0.82, 1.02], lean: 1.1, pale: 0.1, heads: 1.5 },
   'Wavy Hair-grass': { ...mist, nodes: 9, whorl: 2, reach: 0.34, open: 0.7, spikelet: [0.0065, 0.0009], line: 0.00024, length: 0.27, heads: 0.85 },
   'Indian Ricegrass': { ...mist, nodes: 7, whorl: 2, reach: 0.6, open: 0.95, grains: 6, twig: 0.42, from: 0.45, spikelet: [0.0065, 0.0014], line: 0.0003, pale: 0.2 },
   Switchgrass: { ...mist, nodes: 10, whorl: 3, reach: 0.5, open: 0.8, taper: 0.75, grains: 5, twig: 0.2, spikelet: [0.0085, 0.0016], line: 0.0005, leaves: 2, heads: 0.85 },
@@ -100,7 +102,7 @@ export const seedHeads = {
   // One-sided flag of hanging spikes
   'Sideoats Grama': { nodes: 20, whorl: 1, first: 0.02, reach: 0.028, taper: 0.4, shape: 'even', open: 1.3, close: 1, oneSided: 1, sag: 0.4, nod: 0.28, grains: 2, from: 0.5, hang: 2.1, loose: 0.4, spikelet: [0.0125, 0.0021], solid: true, line: 0.0008, length: 0.26, tall: [0.86, 1.02], pale: 0.08, heads: 0.8 },
   // Dense cylinders
-  'Alpine Timothy': { cylinder: 0.0052, rows: 60, bristle: [0.0055, 0.0006], bristles: 2, length: 0.085, tall: [0.72, 1], lean: 0.6, core: 0.62, stout: true, line: 0.0008, heads: 0.85 },
+  'Alpine Timothy': { cylinder: 0.0056, rows: 125, scale: 0.8, bristle: [0.0062, 0.00034], bristles: 1, length: 0.07, tall: [0.72, 1], lean: 0.6, core: 0.62, stout: true, line: 0.0008, heads: 0.78 },
   'Common Bristle Grass': { cylinder: 0.0054, rows: 170, bristle: [0.0085, 0.00036], bristles: 2, length: 0.17, tall: [0.84, 1], nod: 0.12, core: 0.8, lean: 0.8, pale: 0.05 },
   'West Indian Marsh Grass': { cylinder: 0.0034, rows: 96, bristle: [0.0075, 0.0007], bristles: 1, length: 0.18, tall: [0.86, 1], nod: 0.08, core: 0.8 },
   'Pine Muhly': { ...mist, nodes: 24, whorl: 2, reach: 0.085, taper: 0.55, open: 0.3, close: 0.2, grains: 3, twig: 0.05, spikelet: [0.0105, 0.0011], line: 0.0004, length: 0.33, tall: [0.8, 1], lean: 0.72, pale: 0.28 },
@@ -122,7 +124,7 @@ export const leafyShoots = {
   'Common Reed': { shoots: 17, tall: [0.66, 0.86], tilt: 0.06, leaves: 9, from: 0.2, leaf: [0.21, 0.0062, 0.3], angle: 0.72, stem: 0.0036, root: 0.34 },
   'Amur Silvergrass': { shoots: 27, tall: [0.5, 0.74], tilt: 0.09, leaves: 8, from: 0.1, leaf: [0.32, 0.0062, 0.75], angle: 0.62, stem: 0.0032, root: 0.36 },
   'Frost Grass': { shoots: 18, tall: [0.6, 0.82], tilt: 0.13, leaves: 7, from: 0.08, leaf: [0.25, 0.0085, 0.3], angle: 1.12, stem: 0.0026, root: 0.26 },
-  'Kuma Bamboo': { shoots: 30, tall: [0.42, 0.84], tilt: 0.16, leaves: 8, from: 0.28, fan: true, leaf: [0.27, 0.026, 0.24], angle: 1.02, stem: 0.0028, root: 0.6, margin: '#f3e6c0', shape: 0.5 },
+  'Kuma Bamboo': { shoots: 27, tall: [0.42, 0.84], tilt: 0.16, leaves: 7, from: 0.06, fan: true, leaf: [0.33, 0.023, 0.24], angle: 1.02, stem: 0.0028, root: 0.6, margin: '#fffbe6', shape: 0.45, light: 1.3 },
   Basketgrass: { shoots: 34, runner: 0.86, tall: [0.4, 0.68], tilt: 0.85, leaves: 7, from: 0.05, leaf: [0.25, 0.021, 0.3], angle: 1.1, stem: 0.0034, shape: 0.62, wave: 0.12 },
   'Seashore Paspalum': { shoots: 60, runner: 0.92, tall: [0.24, 0.52], tilt: 0.45, leaves: 7, from: 0.1, leaf: [0.34, 0.0075, 0.12], angle: 0.72, stem: 0.0052 },
   'Seashore Dropseed': { shoots: 44, runner: 0.88, tall: [0.42, 0.8], tilt: 0.16, leaves: 8, from: 0.1, leaf: [0.24, 0.0055, 0.08], angle: 0.72, stem: 0.003 },
@@ -145,6 +147,8 @@ export const tussocks = {
   'Amur Silvergrass': { count: 0 },
   'Esparto Grass': { size: 0.75 },
   'Pine Muhly': { size: 0.8 },
+  'Snow Tussock': { count: 1.15, size: 0.72, root: 0.9, arch: 0.85, low: 3 },
+  'Alpine Timothy': { count: 0.92 },
   'Cogon Grass': { root: 2, arch: 1.4 },
   'Pampas Grass': { count: 1.25, size: 0.66, arch: 1.2 },
 }
@@ -176,7 +180,9 @@ export function seedHead({ tube, bead, strip }, o, { base, axis, side, length, h
     const w = fine(wide)
     const c = tint(seed, vary(1.4))
     const tip = offset(pos, dir, len)
-    if (o.scales) {
+    if (o.silky) {
+      hair(pos, dir, len, wide, c)
+    } else if (o.scales) {
       // Two rows of keeled scales, folded over a shared flat midline.
       const plane = perpendicular(dir)
       const face = plane.clone().cross(dir)
@@ -256,8 +262,10 @@ export function seedHead({ tube, bead, strip }, o, { base, axis, side, length, h
       const node = at(t)
       const grain = offset(node, ray, profile(t) * 0.8)
       const dir = offset(axis, ray, 0.75).normalize()
-      const size = wide * 0.62 * Math.sqrt(170 / o.rows)
-      strip([grain, offset(grain, dir, size * 0.7), offset(grain, dir, size * 1.5)], [size * 0.2, size * 0.42, size * 0.06], around(j * turn + Math.PI / 2), tint(seed, vary(1.5)))
+      const size = (o.scale ?? 1) * wide * 0.62 * Math.sqrt(170 / o.rows)
+      const widths = o.scale ? [size * 0.5, size * 0.06] : [size * 0.2, size * 0.42, size * 0.06]
+      const scale = o.scale ? [grain, offset(grain, dir, size * 1.5)] : [grain, offset(grain, dir, size * 0.7), offset(grain, dir, size * 1.5)]
+      strip(scale, widths, around(j * turn + Math.PI / 2), tint(seed, vary(1.5)))
       for (let k = 0; k < o.bristles; k++)
         hair(grain, offset(axis, around(j * turn + k - 0.5), 0.9 + 0.3 * rng()).normalize(), o.bristle[0] * metres * vary(), o.bristle[1], silk)
     }
