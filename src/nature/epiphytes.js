@@ -1,88 +1,37 @@
-import { up, origin, v, polar, shift, shade, mix, colour, turn, pi, clamp } from './brush.js'
-const { sin, cos, abs, sqrt } = Math
+import { up, origin, v, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
+import { orchidFlower } from './orchid.js'
+import { corolla, pulp, strand, trumpet } from './organs.js'
+const { sin, cos, abs, sqrt, min } = Math
 
-// Orchids have bilateral flowers. Make the dorsal sepal, pair of lower
-// sepals, lateral petals, lip and column in a frame facing away from the cane.
+// Flower measurements by form. See orchid.js for the meaning of each part.
+const flowers = {
+  moth: { sepal: [0.92, 0.36, 1, 2.45], petal: [1, 0.62, 1, 1.32], lip: 'moth', curl: 0.06 },
+  cooktown: { sepal: [0.98, 0.21, 0.3, 2.55], petal: [0.98, 0.45, 1, 1.32], lip: 'beak', curl: 0.03 },
+  oncidium: { sepal: [0.42, 0.11, 0.3, 2.3], petal: [0.44, 0.15, 0.3, 1.2], lip: 'skirt', lipLength: 0.98, lipSpread: 1.15, curl: 0.12 },
+  cattleya: { sepal: [1, 0.2, 0.4, 2.35], petal: [0.98, 0.5, 1, 1.22], lip: 'trumpet', ruffle: 0.05, curl: 0.04 },
+  purpurata: { sepal: [1.36, 0.19, 0.3, 2.35], petal: [1.34, 0.34, 0.6, 1.25], lip: 'trumpet', lipLength: 0.75, ruffle: 0.06, curl: 0.05 },
+  coccinea: { sepal: [0.8, 0.3, 0.6, 2.2], petal: [0.86, 0.52, 1, 1.3], lip: 'tongue', lipLength: 0.42, lipSpread: 0.45, curl: 0.05 },
+}
 function orchid(b, at, angle, radius) {
-  const {
-    blade,
-    bead,
-    accent,
-    m: { form },
-    close,
-    random,
-  } = b
-  const dancing = form === 'oncidium',
-    moth = form === 'moth',
-    corsage = form === 'cattleya' || form === 'purpurata'
-  const r = radius * (1 + 0.12 * random())
-  const axis = polar(angle, 1, 0.18 + 0.16 * random()).normalize()
-  const right = polar(angle + pi / 2)
-  const top = right.clone().cross(axis).normalize()
-  const lip = colour(
-    form === 'coccinea'
-      ? '#fb641c'
-      : form === 'purpurata'
-        ? '#98215d'
-        : moth
-          ? '#ffc32c'
-          : dancing
-            ? '#ffdb28'
-            : '#b30d69',
-  )
-  const throat = colour(dancing ? '#a53f19' : '#f9b638')
-  for (let j = 0; j < 6; j++) {
-    const lower = j === 5,
-      sepal = j < 3
-    const a = [0, -2.29, 2.29, -1.25, 1.25, pi][j]
-    const direction = shift(top.clone().multiplyScalar(cos(a)), right, sin(a))
-    const size = r * (lower ? (dancing ? 1.08 : corsage ? 0.9 : 0.48) : sepal ? 0.89 : 1)
-    const width =
-      size *
-      (lower
-        ? dancing
-          ? 0.79
-          : 0.61
-        : sepal
-          ? moth
-            ? 0.34
-            : 0.234
-          : moth
-            ? 0.618
-            : corsage
-              ? 0.59
-              : 0.38)
-    const start = shift(at, axis, j * 0.033 * r)
-    blade(
-      start,
-      direction,
-      size,
-      lower ? 0.48 * r : 0.17 * r,
-      width,
-      lower ? lip : sepal ? shade(accent, 0.84) : accent,
-      {
-        axis,
-        tile: 2,
-        arch: lower ? 0.126 * r : 0.066 * r,
-        flare: lower ? 1.43 : 0.61,
-        fold: lower ? 0.82 : 0.15,
-        power: lower ? 0.42 : 0.65,
-        ripple: corsage ? 0.162 : 0.052,
-        twist: random() * 0.19,
-        rows: close ? 14 : 8,
-        cols: close ? 8 : 4,
-        minRows: 5,
-        minCols: 4,
-        edge: (t, x) => (lower ? 1 - 0.48 * sin(t * 2 * pi) * abs(x) : 1),
-        paint: (t, x, c) =>
-          lower
-            ? mix(c, throat, clamp(1.35 - t * 2 - abs(x)))
-            : shade(c, 1 - 0.39 * (1 - t) ** 2 + 0.073 * cos(16 * x)),
-      },
-    )
-  }
-  bead(shift(at, axis, r * 0.238), r * 0.123, r * 0.172, throat, { axis })
-  bead(shift(at, axis, r * 0.373), r * 0.086, r * 0.114, colour('#fff3c2'), { axis, rows: 4, cols: 6 })
+  const { accent, random, m } = b
+  const f = m.form
+  const axis = polar(angle, 1, (f === 'moth' ? 0.02 : 0.14) + 0.14 * random()).normalize()
+  const barred = colour('#8a4a1c'),
+    white = colour('#ffffff')
+  const look = {
+    moth: { tint: mix(accent, white, 0.9), lipTint: white },
+    cooktown: { tint: mix(accent, colour('#f08be8'), 0.45), lipTint: mix(accent, colour('#a01468'), 0.6), throat: colour('#4a0a3c'), column: mix(accent, white, 0.5) },
+    oncidium: {
+      tint: accent,
+      lipTint: accent,
+      blotch: (c, t, x) => (sin(t * 19) > 0.1 ? mix(c, barred, 0.75) : c),
+      lipPaint: (c, t, x) => (t < 0.3 ? mix(barred, c, clamp(t * 3 - 0.2 + abs(x) * 0.3)) : c),
+    },
+    cattleya: { tint: accent, lipTint: colour('#b81668'), throat: colour('#f6b52c'), edge: mix(accent, white, 0.35) },
+    purpurata: { tint: mix(accent, white, 0.4), lipTint: colour('#b01a62'), throat: colour('#e7b14a'), tube: colour('#c65b93'), edge: colour('#b04084') },
+    coccinea: { tint: accent, lipTint: colour('#ff8a1e'), throat: colour('#ffcf3a'), column: colour('#ffb040') },
+  }[f]
+  orchidFlower(b, at, axis, radius * (1 + 0.08 * random()), { ...flowers[f], ...look })
 }
 function orchids(b) {
   const {
@@ -117,19 +66,24 @@ function orchids(b) {
       )
     } else if (!moth) {
       const axis = tip.clone().sub(foot).normalize()
-      bead(mix(foot, tip, 0.5), h * 0.243, h * 0.55, base, { axis, shape: (z) => 1 - 0.32 * z })
+      bead(mix(foot, tip, 0.5), h * (dancing ? 0.243 : 0.19), h * 0.55, mix(base, colour('#8fa85c'), 0.35), {
+        axis,
+        cols: 12,
+        shape: (z, q) => (1 - 0.32 * z) * (1 + 0.05 * cos(6 * q)),
+        paint: (t, q, c) => shade(c, 0.94 + 0.1 * t + 0.07 * cos(6 * q)),
+      })
     }
     const blades = f === 'purpurata' || f === 'coccinea' ? 1 : moth ? 7 : cane ? 6 : dancing ? 4 : 2
     for (let j = 0; j < blades; j++) {
       const dir = a + j * pi + 0.237 * random()
-      const len = (moth ? 0.362 : cane ? 0.224 : dancing ? 0.428 : 0.278) * (0.82 + 0.31 * rng())
+      const len = (moth ? 0.362 : cane ? 0.224 : dancing ? 0.428 : 0.19) * (0.82 + 0.31 * rng())
       const start = mix(foot, tip, cane ? 0.31 + j * 0.125 : moth ? 0.02 + j * 0.16 : 0.91)
       blade(
         start,
         dir,
         len,
-        len * (moth ? 0.13 * j - 0.19 : cane ? 0.32 : dancing ? 0.92 : 0.8),
-        len * (moth ? 0.31 : cane ? 0.151 : dancing ? 0.066 : 0.244),
+        len * (moth ? 0.13 * j - 0.19 : cane ? 0.32 : dancing ? 0.92 : 1.7),
+        len * (moth ? 0.31 : cane ? 0.151 : dancing ? 0.066 : 0.3),
         base,
         {
           arch: len * 0.28,
@@ -157,9 +111,9 @@ function orchids(b) {
     }
     const spikes = moth ? count : i < (dancing ? 4 : cane ? 4 : 3) ? 1 : 0
     for (let j = 0; j < spikes; j++) {
-      const dir = a + pi * j + 0.31 * random()
-      const reach = (moth ? 0.53 : dancing ? 0.31 : cane ? 0.27 : 0.21) * (0.93 + 0.19 * random())
-      const rise = (moth ? 0.79 : dancing ? 0.86 : cane ? 0.38 : 0.33) * (0.94 + 0.16 * random())
+      const dir = (moth ? 0.35 + pi * j : a + pi * j) + 0.31 * random()
+      const reach = (moth ? 0.53 : dancing ? 0.31 : cane ? 0.27 : 0.26) * (0.93 + 0.19 * random())
+      const rise = (moth ? 0.79 : dancing ? 0.86 : cane ? 0.38 : 0.52) * (0.94 + 0.16 * random())
       const path = (t) =>
         shift(tip, polar(dir), reach * t ** (moth ? 2.58 : 1.66)).addScaledVector(
           up,
@@ -168,23 +122,25 @@ function orchids(b) {
       sweep(path, (t) => 0.0094 * (1 - 0.75 * t), shade(base, 0.69), { rows: 14, cols: 6, minRows: 6 })
       const levels = f === 'coccinea' ? 2 : moth ? 7 : dancing ? 8 : cane ? 5 : 3
       for (let k = 0; k < levels; k++) {
-        const t = 0.39 + (0.59 * k) / (levels - 1),
+        const first = moth || cane || dancing ? 0.39 : 0.66
+        const t = first + ((0.98 - first) * k) / (levels - 1),
           node = path(t)
-        const facing = dir + (k % 2 ? 1 : -1) * (0.93 + 0.29 * random())
+        // Moth orchids turn every bloom to one side of the arching spray.
+        const facing = moth ? pi / 2 + (k % 2 ? 0.75 : -0.75) : dir + (k % 2 ? 1 : -1) * ((cane || dancing ? 0.93 : 0.5) + 0.29 * random())
         const length = dancing ? 0.209 * (1 - 0.54 * t) : w * 0.72
         const end = shift(node, polar(facing), length).addScaledVector(up, 0.44 * length)
         stem(node, end, 0.004, 0.0023, base)
         if (k === levels - 1)
-          bead(end, w * 0.24, w * 0.37, mix(base, accent, 0.56), { axis: polar(facing, 0.8, 0.6) })
+          bead(end, w * 0.17, w * 0.34, mix(base, accent, 0.7), { axis: polar(facing, 0.8, 0.6), rows: 6, shape: (z) => 1 - 0.25 * z })
         else if (dancing)
           for (let m = 0; m < 3; m++) {
             const root = mix(node, end, 0.33 + m * 0.33),
               d = facing + (m % 2 ? 1 : -1) * 1.14
             const pt = shift(root, polar(d), 0.041).addScaledVector(up, 0.024)
             stem(root, pt, 0.0025, 0.001, base)
-            orchid(b, pt, d, w * 0.72)
+            orchid(b, pt, d, w * 0.66)
           }
-        else orchid(b, end, facing, w * (1 - 0.23 * t))
+        else orchid(b, end, moth ? pi / 2 + (k % 2 ? 0.4 : -0.3) + 0.15 * random() : facing, w * (moth ? 0.82 : 1) * (1 - 0.23 * t))
       }
     }
   }
@@ -192,7 +148,6 @@ function orchids(b) {
 
 export function epiphytes(b) {
   const {
-    sweep,
     stem,
     blade,
     base,
@@ -207,36 +162,14 @@ export function epiphytes(b) {
     red = f === 'blush',
     quill = f === 'quill'
   if (!['spanish', 'xeric', 'blush', 'quill'].includes(f)) return orchids(b)
+  if (hanging) return spanishMoss(b)
+  if (red) return ionantha(b)
   for (let i = 0; i < count; i++) {
     const a = phase + i * turn,
       k = i / count
-    if (hanging) {
-      const h = 0.46 + 0.53 * rng(),
-        loops = 5 + rng() * 6,
-        root = b.p.mount ? origin : polar(a, sqrt(k) * 0.128, 1)
-      const path = (t) =>
-        shift(
-          root,
-          polar(a + loops * t),
-          0.088 * t + 0.029 * sin(t * 21 + i) * (b.p.mount ? Math.min(1, 8 * t) : 1),
-        ).addScaledVector(up, -h * t)
-      sweep(path, (t) => 0.0049 * (1 - 0.79 * t), b.varied(base), { rows: 31, cols: 4, minRows: 11 })
-      for (let j = 0; j < 24; j++) {
-        const at = path(j / 24),
-          d = a + j * turn
-        blade(at, d, 0.071, -0.128, w, j % 3 ? base : accent, {
-          mid: (t) => shift(at, polar(d + t * 4), 0.053 * sin(t * 2)).addScaledVector(up, -0.131 * t),
-          flutter: b.p.mount,
-          twist: 1.53,
-          rows: 8,
-          cols: 2,
-        })
-      }
-      continue
-    }
-    const tint = red ? mix(base, accent, clamp((k - 0.22) * 1.9)) : b.varied(base)
+    const tint = b.varied(base)
     const length = (0.97 - 0.42 * k) * (0.9 + 0.19 * rng())
-    if (quill || red) {
+    if (quill) {
       blade(origin, a, length * (1 - 0.93 * k), length * (1.33 * k + 0.25), w, tint, {
         flutter: b.p.mount,
         arch: length * (0.46 - 0.31 * k),
@@ -269,32 +202,109 @@ export function epiphytes(b) {
       })
     }
   }
-  const violet = colour('#6737ab')
-  if (quill) {
-    stem(origin, up, 0.02, 0.008, base)
-    for (let j = 0; j < 23; j++) {
-      const t = j / 23,
-        dir = phase + pi * j,
-        at = v(0, 0.44 + t * 0.58, 0)
-      blade(at, dir, 0.177 * (1 - 0.83 * t ** 3), 0.153, 0.086, accent, {
-        fold: 0.87,
-        twist: 0.49,
-        axis: up,
-        tile: 2,
-        arch: -0.042,
-      })
-      if (j === 10 || j === 15 || j === 7) {
-        const axis = polar(dir + 0.54, 0.93, 0.367).normalize()
-        const pt = shift(at, axis, 0.174)
-        stem(at, pt, 0.011, 0.007, violet)
-        b.bloom(pt, 0.11, violet, 3, 1, 0.21, { axis, heart: colour('#ffedbf'), point: 0.55 })
-      }
+  if (!quill) return
+  // A flat paddle of overlapping bracts, two-ranked in one plane.
+  const violet = colour('#5a35b8'),
+    side = polar(phase),
+    face = polar(phase + pi / 2)
+  if (face.z < 0) face.negate()
+  stem(origin, v(0, 0.66, 0), 0.0085, 0.0085, mix(base, accent, 0.25))
+  const n = 19
+  for (let j = 0; j < n; j++) {
+    const t = j / (n - 1),
+      sign = j % 2 ? 1 : -1,
+      at = v(0, 0.6 + t * 0.42, 0).addScaledVector(side, sign * 0.004)
+    const wide = 0.62 + 0.5 * sin(pi * (0.12 + 0.62 * t))
+    const dir = shift(side.clone().multiplyScalar(sign * (0.66 - 0.55 * t * t)), up, 0.8).normalize()
+    pulp(b, at, dir, 0.17 * wide, 0.052 * wide, 0.0105, b.varied(accent, 0.3), {
+      face,
+      rows: 6,
+      cols: 8,
+      keel: 0,
+      neck: 0.75,
+      bend: 0,
+      shape: (y) => (0.72 + 0.4 * sin(pi * min(1, y * 1.25))) * sqrt(Math.max(0, 1 - y ** 3.2)),
+      paint: (y, x, c) => mix(shade(c, 0.95 + 0.1 * y), mix(base, colour('#a8c25a'), 0.4), abs(x) > 0.9 ? 0.4 : y > 0.92 ? 0.5 : 0),
+    })
+    if (j === 6 || j === 11 || j === 14) {
+      const edge = shift(at, dir, 0.17 * wide * 0.92),
+        axis = shift(side.clone().multiplyScalar(sign), up, 0.35).addScaledVector(face, 0.8).normalize()
+      trumpet(b, shift(edge, dir, -0.03), dir, 0.045, 0.008, violet, { lobes: 3, flare: 1, cut: 0, rows: 3, cols: 6 })
+      corolla(b, shift(edge, dir, 0.012), 0.088, violet, { axis, petals: 3, cup: 0.12, width: 0.62, round: 5, waist: 0.75, rows: 6, cols: 4, spin: j, throat: colour('#efe6ff') })
     }
-  } else if (red)
-    for (let i = 0; i < 4; i++) {
-      const root = polar(i * turn, 0.065, 0.57),
-        end = shift(root, up, 0.33 + i * 0.042)
-      stem(root, end, 0.047, 0.036, violet, { rows: 6, cols: 10 })
-      b.bloom(end, 0.061, violet, 3, 1, 0.23, { small: true })
+  }
+}
+
+// Tillandsia usneoides. Countless fine, curling threads hang in soft ropes.
+function spanishMoss(b) {
+  const { base, accent, phase, rng, random, p, m } = b
+  const silver = shade(mix(mix(base, accent, 0.5), colour('#d2dccd'), 0.72), 1.32)
+  const ropes = m.count + 6
+  for (let i = 0; i < ropes; i++) {
+    const a = phase + i * turn,
+      h = i ? 0.42 + 0.58 * rng() : 1,
+      swing = random(),
+      drop = p.mount ? 0 : 0.06 * rng()
+    const root = p.mount ? origin : polar(a, sqrt(i / ropes) * 0.15, 1 - drop)
+    const path = (t) =>
+      shift(root, polar(a), 0.05 * t + 0.02 * sin(5 * t + i))
+        .addScaledVector(polar(a + pi / 2), 0.045 * swing * sin(3.4 * t) * t)
+        .addScaledVector(up, -(h - drop) * t)
+    b.sweep(path, (t) => 0.0026 * (1 - 0.6 * t), silver, { rows: 9, cols: 3, tile: 3, minRows: 5 })
+    const n = Math.round(88 * h)
+    for (let j = 0; j < n; j++) {
+      const at = path((j + rng()) / (n + 2)),
+        q = rng() * tau,
+        long = 0.075 + 0.08 * rng(),
+        loops = 3 + 4 * rng(),
+        wide = 0.016 + 0.022 * rng(),
+        flip = random() > 0 ? 1 : -1
+      strand(
+        b,
+        (t) => at.clone().add(polar(q + flip * loops * t, wide * sin(min(1, t * 2.2) * pi * 0.5), -long * t + 0.012 * sin(9 * t))),
+        0.0074,
+        b.varied(mix(silver, colour('#8c9a84'), 0.45 * rng()), 0.5),
+        { rows: 5, side: polar(q + 1.2, 1, 0.4), fine: j % 3 === 0, flutter: !!p.mount },
+      )
     }
+  }
+}
+
+// Tillandsia ionantha. A tight ball of stiff, silvery, tapering leaves that
+// blush towards the centre, with slim violet tubes and long stamens.
+function ionantha(b) {
+  const { base, accent, phase, rng, random, m } = b
+  const n = m.count + 14
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.3) / n,
+      a = phase + i * turn
+    const pitch = -0.1 + 2.7 * t ** 1.5,
+      dir = polar(a, 1, pitch).normalize(),
+      long = 0.62 * (1 - 0.36 * t) * (0.9 + 0.2 * rng())
+    const tint = mix(mix(base, colour('#a9b7a2'), 0.42), accent, 0.95 * clamp((t - 0.42) * 2.1))
+    pulp(b, polar(a, 0.05 * (1 - t)), dir, long, 0.052 * (1 - 0.3 * t), 0.02, tint, {
+      rows: b.close ? 9 : 6,
+      cols: 6,
+      bend: 0.24 + 0.2 * random() * (1 - t),
+      keel: 0.5,
+      neck: 1,
+      flutter: !!b.p.mount,
+      shape: (y) => (1 - y) ** 0.8 * 0.98 + 0.02,
+      paint: (y, x, c) => mix(c, colour('#d9ded2'), 0.22 * (1 - y) + (abs(x) > 0.9 ? 0.2 : 0)),
+    })
+  }
+  const violet = colour('#5b34ad')
+  for (let i = 0; i < 4; i++) {
+    const a = phase + i * turn,
+      dir = polar(a, 0.24, 1).normalize(),
+      at = polar(a, 0.025, 0.34)
+    trumpet(b, at, dir, 0.3 - 0.03 * i, 0.0145, violet, { lobes: 3, flare: 1.02, cut: 0.35, rows: 5, cols: 7, tip: colour('#7a4fd0') })
+    const mouth = shift(at, dir, 0.29 - 0.03 * i)
+    for (let k = 0; k < 5; k++) {
+      const out = shift(dir, polar(k * 1.257), 0.16).normalize(),
+        long = 0.07 + 0.015 * rng()
+      b.stem(shift(mouth, dir, -0.03), shift(mouth, out, long), 0.0028, 0.0022, k ? violet : colour('#ffffff'), { cols: 3 })
+      b.bead(shift(mouth, out, long), 0.007, 0.012, k ? colour('#f2c51f') : colour('#fbfbf4'), { axis: out, rows: 3, cols: 5 })
+    }
+  }
 }

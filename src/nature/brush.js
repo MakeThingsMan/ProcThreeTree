@@ -69,6 +69,7 @@ export function makeBrush(batch, p, m, rng) {
       minRows = 2,
       minCols = 3,
       fine = false,
+      flutter = false,
     } = {},
   ) {
     let centre, axis, side, other, r
@@ -93,7 +94,7 @@ export function makeBrush(batch, p, m, rng) {
         const point = sculpt ? sculpt(pt, centre, t, a, axis, side, other) : pt
         return [point, paint ? paint(t, a, c, point) : shade(c, 0.78 + 0.26 * t)]
       },
-      { wrap: true, minRows, minCols, fine },
+      { wrap: true, minRows, minCols, fine, flutter },
     )
   }
   function stem(a, b, r, s, c, opts = {}) {

@@ -1,226 +1,62 @@
 import { compound } from './edible.js'
 import { flower } from './parts.js'
-import { v, origin, up, polar, shift, shade, mix, colour, turn, pi, tau } from './brush.js'
-const { sin, cos, abs, sqrt, max } = Math
-// Head structure: radius, petal count, whorls, cup depth, petal shape, spread.
-const heads = {
-  tulip: [0.105, 6, 2, 1.72, 0.48, 0.63],
-}
-// Double flowers as whorls of smooth petals from the outside in:
+import { origin, up, polar, shift, shade, mix, colour, turn, pi } from './brush.js'
+import { grassTree, saltbush, desertPea, emuBush, doubleFlowers, tulip, lavender } from './bower.js'
+const { sin, cos, sqrt, max } = Math
+// Round double heads as whorls of ruffled petals from the outside in:
 // count, tilt at the base, tilt at the tip, length and width.
-const doubles = {
-  rose: {
-    r: 0.1,
-    tip: 0.42,
-    cup: 0.45,
-    leaf: [0.094, 2, { wide: 0.34, tooth: 0.16, rows: 7, cols: 2, droop: 0.6 }],
-    whorls: [
-      [5, 1.05, 1.62, 1, 0.45],
-      [5, 0.8, 1.2, 0.95, 0.45],
-      [5, 0.55, 0.75, 0.88, 0.4],
-      [5, 0.35, 0.25, 0.78, 0.32],
-      [4, 0.18, -0.15, 0.66, 0.24],
-      [3, 0.05, -0.4, 0.55, 0.16],
-    ],
-  },
-  peony: {
-    r: 0.14,
-    tip: 0.38,
-    cup: 0.4,
-    wave: 0.05,
-    leaf: [0.13, 1, { wide: 0.21, tooth: 0, rows: 5, cols: 2, droop: 0.7, tip: 1 }],
-    whorls: [
-      [8, 1.15, 1.55, 1, 0.36],
-      [9, 0.9, 1.3, 0.94, 0.33],
-      [9, 0.65, 0.95, 0.86, 0.28],
-      [9, 0.42, 0.55, 0.76, 0.24],
-      [8, 0.22, 0.2, 0.66, 0.19],
-      [6, 0.05, -0.15, 0.56, 0.15],
-    ],
-  },
-  dahlia: {
-    r: 0.115,
-    tip: 0.6,
-    cup: 0.75,
-    leaf: [0.12, 1, { wide: 0.29, tooth: 0.15, rows: 7, cols: 2, droop: 0.7 }],
-    whorls: [
-      [15, 1.6, 1.8, 1, 0.16],
-      [15, 1.3, 1.5, 0.96, 0.155],
-      [14, 1.02, 1.2, 0.88, 0.145],
-      [12, 0.75, 0.9, 0.77, 0.13],
-      [10, 0.48, 0.55, 0.64, 0.11],
-      [8, 0.2, 0.15, 0.5, 0.09],
-    ],
-  },
-  marigold: {
-    r: 0.078,
-    tip: 0.3,
-    cup: 0.2,
-    wave: 0.3,
-    leaf: [0.078, 3, { wide: 0.19, tooth: 0, rows: 3, cols: 2, droop: 0.4, tip: 1 }],
-    whorls: [
-      [12, 1.7, 2.15, 1, 0.23],
-      [12, 1.35, 1.75, 1, 0.22],
-      [12, 1.02, 1.35, 0.98, 0.21],
-      [10, 0.7, 0.95, 0.95, 0.2],
-      [8, 0.4, 0.55, 0.92, 0.19],
-      [5, 0.12, 0.15, 0.9, 0.18],
-    ],
-  },
-}
-export function herbs(b) {
-  const {
-    sweep,
-    stem,
-    bead,
-    blade,
-    bloom,
-    base,
-    accent,
-    phase,
-    close,
-    rng,
-    random,
-    varied,
-    m: { form: f, count, width: w },
-  } = b
-  if (f === 'grasstree') {
-    sweep(
-      (t) => v(0.031 * sin(3 * t), 0.518 * t, 0),
-      (t) => 0.099 + 0.011 * sin(12 * t),
-      colour('#40332b'),
-      { rows: 29, cols: 24 },
-    )
-    const at = v(0, 0.51, 0)
-    for (let i = 0; i < count; i++) {
-      const t = i / count
-      blade(
-        at,
-        i * turn,
-        0.43 * (1 - 0.76 * t),
-        0.55 * t - 0.238,
-        w,
-        t < 0.16 ? colour('#a48a58') : base,
-        { arch: 0.158, curve: random() * 0.06, cols: 2, rows: 8, fine: i % 3 !== 0 },
-      )
-    }
-    stem(at, up, 0.009, 0.007, base)
-    stem(up, v(0, 1.53, 0), 0.017, 0.014, accent, { cols: 12 })
-    return
-  }
-  const shrubby = f === 'saltbush' || f === 'emu'
-  const rosette = f === 'tulip'
-  const creeping = f === 'desertPea',
-    double = doubles[f]
+const pompom = [
+  [12, 1.7, 2.15, 1, 0.23],
+  [12, 1.35, 1.75, 1, 0.22],
+  [12, 1.02, 1.35, 0.98, 0.21],
+  [10, 0.7, 0.95, 0.95, 0.2],
+  [8, 0.4, 0.55, 0.92, 0.19],
+  [5, 0.12, 0.15, 0.9, 0.18],
+]
+function marigold(b) {
+  const { sweep, base, accent, phase, rng, random, varied, m: { count } } = b
   for (let i = 0; i < count; i++) {
     const a = phase + turn * i,
-      h = (0.58 + 0.42 * rng()) * (creeping ? 0.39 : 1),
+      h = 0.58 + 0.42 * rng(),
       r = sqrt(i / count)
-    const path = (t) =>
-      polar(
-        a + 0.15 * sin(6 * t + i),
-        r * (0.23 + t * (creeping ? 0.82 : shrubby ? 0.59 : 0.25)),
-        h * t + 0.037 * sin(t * pi * 2),
-      )
-    const top = path(1)
-    sweep(
-      path,
-      (t) => (shrubby ? 0.014 : 0.007) * (1.07 - 0.58 * t),
-      shrubby ? colour('#765539') : base,
-      { rows: 8, cols: 5 },
-    )
-    const n = rosette ? 3 : shrubby ? 22 : f === 'lavender' ? 11 : 9
-    for (let k = 0; k < n; k++) {
-      const t = (k + 0.5) / n,
-        dir = k * turn + a,
-        len = w * (rosette ? 4.9 : shrubby ? 2.47 : 3.19) * (0.78 + 0.45 * rng())
-      const pt = path(rosette ? 0.028 * k : 0.13 + 0.852 * t)
-      if (double) {
-        const [size, pairs, shape] = double.leaf
-        compound(b, pt, dir, size * (0.8 + 0.35 * rng()) * (1.1 - 0.4 * t), pairs, varied(base), {
-          rise: 0.45 + 0.3 * random(),
-          ...shape,
-        })
-        continue
-      }
-      const opts = {
-        arch: len * 0.28,
-        twist: 0.42 * random(),
-        fold: rosette ? 0.66 : 0.23,
-        power: 0.66,
-        rows: close ? 9 : 5,
-        cols: shrubby ? 2 : 4,
-        fine: shrubby && k % 3 === 1,
-      }
-      if (f === 'desertPea') {
-        const end = shift(pt, polar(dir), 0.196)
-        stem(pt, end, 0.004, 0.002, base)
-        for (let j = 0; j < 7; j++)
-          blade(mix(pt, end, j / 7), dir + (j % 2 ? -1 : 1), 0.075, 0.029, 0.023, base, {
-            cols: 2,
-            rows: 4,
-          })
-      } else
-        blade(
-          pt,
-          dir,
-          len,
-          rosette ? 0.29 + rng() * 0.41 : len * (0.13 + 0.59 * random()),
-          w,
-          base,
-          opts,
-        )
-      if (f === 'emu' && k % 5 === 1) {
-        const end = shift(pt, polar(dir), 0.11)
-        stem(pt, end, 0.012, 0.024, accent)
-        bloom(end, 0.038, accent, 5, 1, 0.51, { axis: polar(dir), small: true })
-      }
-    }
-    if (double) {
-      flower(b, top, double.r * max(0.8, h), varied(accent), double.whorls, {
-        axis: polar(a, 0.3, 0.95).normalize(),
-        tip: double.tip,
-        cup: double.cup,
-        sepals: 5,
-        stalk: 0.2,
-        turnBy: i,
-        petal: {
-          wave: double.wave ?? 0,
-          waves: 1.5,
-          rows: close ? 9 : double.whorls[0][0] > 11 ? 5 : 7,
-          cols: double.whorls[0][0] > 11 ? 2 : 4,
-          light: [0.62, 1.08],
-          tile: 2,
-        },
+    const path = (t) => polar(a + 0.15 * sin(6 * t + i), r * (0.23 + 0.25 * t), h * t + 0.037 * sin(t * pi * 2))
+    sweep(path, (t) => 0.007 * (1.07 - 0.58 * t), base, { rows: 8, cols: 5 })
+    for (let k = 0; k < 9; k++) {
+      const t = (k + 0.5) / 9
+      compound(b, path(0.13 + 0.852 * t), k * turn + a, 0.078 * (0.8 + 0.35 * rng()) * (1.1 - 0.4 * t), 3, varied(base), {
+        rise: 0.45 + 0.3 * random(),
+        wide: 0.19,
+        tooth: 0,
+        rows: 3,
+        cols: 2,
+        droop: 0.4,
+        tip: 1,
       })
-    } else if (heads[f]) {
-      const [radius, n, layers, cup, point, spread] = heads[f]
-      bloom(top, radius * max(0.77, h), varied(accent), n, layers, cup, {
-        point,
-        spread,
-        axis: polar(a, 0.22, 0.975).normalize(),
-      })
-    } else if (f === 'lavender') {
-      const n = 22
-      for (let k = 0; k < n; k++) {
-        const width = 0.021 * (1 - (0.58 * k) / n)
-        bead(
-          shift(path(0.72 + (0.28 * k) / n), polar(k * turn), width),
-          width * 0.73,
-          width * 1.28,
-          varied(accent),
-          { rows: 3, cols: 5, fine: k % 2 === 0 },
-        )
-      }
-    } else if (f === 'desertPea') {
-      for (let k = 0; k < 4; k++) {
-        const tip = shift(top, polar((k * pi) / 2), 0.077)
-        blade(tip, (k * pi) / 2, 0.082, 0.219, 0.061, accent, { fold: 0.78, arch: -0.029 })
-        bead(tip, 0.042, 0.055, colour('#281321'))
-      }
     }
+    flower(b, path(1), 0.078 * max(0.8, h), varied(accent), pompom, {
+      axis: polar(a, 0.3, 0.95).normalize(),
+      tip: 0.3,
+      cup: 0.2,
+      sepals: 5,
+      stalk: 0.2,
+      turnBy: i,
+      petal: { wave: 0.3, waves: 1.5, rows: b.close ? 9 : 5, cols: 2, light: [0.62, 1.08], tile: 2 },
+    })
   }
 }
+const garden = {
+  grasstree: grassTree,
+  saltbush,
+  desertPea,
+  emu: emuBush,
+  rose: doubleFlowers,
+  peony: doubleFlowers,
+  marigold,
+  dahlia: doubleFlowers,
+  tulip,
+  lavender,
+}
+export const herbs = (b) => garden[b.m.form](b)
 export function plantations(b) {
   const {
     bead,

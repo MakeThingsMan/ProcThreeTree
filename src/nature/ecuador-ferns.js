@@ -49,12 +49,17 @@ function fern(b) {
         arch: 0.161,
         twist: random() * 0.428,
         power: 0.548,
-        ripple: 0.157,
+        ripple: 0.1,
         flare: 0.482,
-        rows: 27,
-        cols: 8,
-        paint: (t, x, c) =>
-          abs(x) < 0.04 ? mix(c, accent, 0.568) : shade(c, 1 + 0.17 * sin(98 * t - 6 * abs(x))),
+        rows: 32,
+        cols: 6,
+        tile: 3,
+        // A fine toothed edge and a narrow midrib on plain bright green.
+        edge: (t, x) => 1 + (abs(x) > 0.9 ? 0.035 * cos(32 * pi * t) : 0),
+        paint: (t, x, c) => {
+          const green = shade(mix(c, colour('#5c9a3a'), 0.55), 1.05)
+          return abs(x) < 0.04 ? mix(green, colour('#3d4a22'), 0.4) : green
+        },
       })
       continue
     }
