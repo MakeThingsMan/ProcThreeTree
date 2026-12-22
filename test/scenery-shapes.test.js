@@ -71,3 +71,33 @@ test('rapeseed carries its flowers on side shoots above spaced stem leaves', () 
   assert.ok(low > 0.1 * top && wide > 0.08 * top)
   model.dispose()
 })
+
+test('tree spinach keeps vivid magenta shoot tips from the lowest branches to the top', () => {
+  const model = createTree({ species: 'Tree Spinach', detail: 'closeup', resolution: 128 })
+  const { position: pos, color } = model.children[1].geometry.attributes,
+    top = model.bounds.max.y
+  const bands = new Set()
+  for (let i = 0; i < pos.count; i++)
+    if (color.getX(i) > 0.3 && color.getY(i) < 0.35 * color.getX(i) && color.getZ(i) > 1.5 * color.getY(i))
+      bands.add(Math.floor((5 * pos.getY(i)) / top))
+  assert.ok([1, 2, 3, 4].every((band) => bands.has(band)), [...bands].join())
+  model.dispose()
+})
+
+test('both arms of a bladderwrack fork start on the edge of the blade they leave', () => {
+  const { wood, foliage } = grow(rules({ species: 'Bladderwrack' }))
+  const grids = foliage.lodGrids,
+    pos = position(foliage)
+  const at = (i) => [pos.getX(i), pos.getY(i), pos.getZ(i)]
+  const far = (a, b) => Math.hypot(...a.map((x, k) => x - b[k]))
+  // The first strap is followed by its first arm.
+  const end = grids[0] * (grids[1] + 1),
+    arm = end + grids[1] + 1
+  const corners = [at(end), at(end + grids[1])],
+    span = far(...corners)
+  const start = [at(arm), at(arm + grids[4])]
+  assert.ok(Math.min(...corners.map((c) => far(c, start[0]))) < 0.02 * span)
+  assert.ok(Math.abs(far(...start) / span - 0.5) < 0.02)
+  wood.dispose()
+  foliage.dispose()
+})

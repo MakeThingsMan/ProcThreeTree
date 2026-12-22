@@ -40,7 +40,11 @@ export function deadwood(b, from, to, radius, { broken = 0.1, foot = false, bark
     const r =
       radius * s * (1 + 0.05 * sin(3 * a + seed) + 0.025 * sin(7 * a + 3 * t) + 0.03 * sin(5 * t + 2 * a))
     const torn =
-      foot && t < 0.5 ? 0 : 0.3 * sin(2 * a + seed) + 0.2 * sin(5 * a) + 0.14 * sin(9 * a + seed)
+      foot
+        ? t < 0.5
+          ? 0
+          : 0.62 * sin(a + seed) + 0.16 * sin(3 * a - seed) + 0.1 * sin(5 * a)
+        : 0.3 * sin(2 * a + seed) + 0.2 * sin(5 * a) + 0.14 * sin(9 * a + seed)
     return shift(from, axis, length * t + broken * radius * torn * s * (2 * t - 1) * abs(2 * t - 1) ** 5)
       .addScaledVector(side, cos(a) * r)
       .addScaledVector(other, sin(a) * r)
@@ -158,7 +162,7 @@ export function brackets(b) {
   }
   const sulphur = f === 'sulphur'
   const r = sulphur ? 0.23 : 0.2
-  deadwood(b, v(0, 0, 0), v(0.05, 1, 0.02), r, { broken: 0.6, foot: true })
+  deadwood(b, v(0, 0, 0), v(0.05, 1, 0.02), r, { broken: 0.42, foot: true })
   for (let i = 0; i < count; i++) {
     // Imbricate groups: each large cap has neighbours tucked beneath its edge.
     const tier = Math.floor(i / 3),

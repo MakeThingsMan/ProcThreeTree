@@ -101,9 +101,13 @@ export function paintStone(p, _field, tint, { n, albedo, orm, height }) {
         )
         form(d, level, spot, kind === 3)
         const size = kind > 1 ? 0.8 : 0.95
-        s.x = spot.x * size
+        // Columns are drawn several times as tall as wide, so narrow the pattern to match.
+        const slab = kind > 1 && floor(u) + 3 * floor(v) === 3
+        if (slab) spot.set(2 * u - 1, 0.5, 2 * v - 3)
+        const slim = kind > 1 && !slab ? 0.32 : 1
+        s.x = spot.x * size * slim
         s.y = spot.y * size
-        s.z = spot.z * size + 3
+        s.z = spot.z * size * slim + 3
         const broad = noise(s.x, s.y, s.z, 1.9)
         s.macro = broad
         s.warp = 0.1 * broad + 0.03 * noise(s.x, s.y, s.z, 5)
@@ -149,6 +153,22 @@ export function paintStone(p, _field, tint, { n, albedo, orm, height }) {
         case 'slate':
         case 'folds':
         case 'schist': {
+          if (kind === 1) {
+            // Massive desert sandstone: a few broad, soft-edged beds, mottled and pitted
+            // stone, and open joints. Fine level streaks would read as wood grain.
+            const rise = spot.y + 0.03 * macro + 0.012 * wash
+            const tier = noise(0.4, rise, 2.7, 4.6),
+              seam = clamp(1 - abs(noise(0.7, rise, 5.1, 5.2)) * 13) * clamp(0.55 + 1.5 * wash)
+            const slant = noise(0.2, rise + 0.32 * (x + z), 7.7, 21) * clamp(1.6 * tier + 0.2)
+            const joint = edge(noise(x + 0.08 * macro, y * 0.3, z, 2.7) + 0.06 * chips, 26) * clamp(0.5 + 1.6 * macro)
+            const hollow = cells(lattice, x, y * 1.5, z, 9) * clamp(-2.4 * tier + 1.8 * wash),
+              grit = noise(x, y, z, 74)
+            inclusion = p.layers * clamp(0.32 + 0.95 * tier + 0.2 * wash + 0.13 * slant + 0.12 * chips) * 0.62
+            shade += 0.13 * tier + 0.035 * slant + 0.05 * grit - 0.24 * seam - 0.1 * hollow
+            texture = 0.07 * tier + 0.02 * slant + 0.05 * grit - 0.12 * seam
+            cavity = 0.42 * hollow + 0.62 * joint + 0.16 * seam
+            break
+          }
           const slate = p.pattern === 'slate',
             folded = p.pattern === 'folds'
           const line = bed + 0.011 * wash + 0.004 * chips + 0.002 * grain
@@ -195,12 +215,15 @@ export function paintStone(p, _field, tint, { n, albedo, orm, height }) {
           if (shaped) {
             // Wet flowstone: pale calcite with drip rings and a few rusty runs.
             const ring = noise(0.3 + 0.2 * macro, y + 0.03 * warp, 1.7, 34),
-              run = noise(x * 1.7, y * 0.12, z * 1.7, 6)
+              run = noise(x * 4.6, y * 0.12, z * 4.6, 6)
             inclusion = clamp(0.86 + 0.24 * ring + 0.22 * wash - 0.55 * clamp(run * 1.8 - 0.3))
             shade = 0.98 + 0.06 * wash + 0.05 * ring + 0.03 * grain
-            texture = 0.13 * ring + 0.05 * chips
-            cavity = 0
-            gloss = 0.16
+            // Fine crystal grain and small popcorn knobs keep the surface matt.
+            const knob = clamp(cells(lattice, x, y * 1.4, z, 17)) * clamp(0.5 + 2 * macro)
+            shade += 0.07 * grain + 0.06 * chips + 0.08 * knob
+            texture = 0.16 * ring + 0.09 * chips + 0.05 * grain + 0.14 * knob
+            cavity = 0.12 * clamp(-chips * 2 - 0.3)
+            gloss = 0.02
             break
           }
           inclusion = clamp(macro + wash * 0.66 + 0.14) * 0.58

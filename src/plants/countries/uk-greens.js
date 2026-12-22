@@ -58,8 +58,8 @@ function drawGreen(p, s, batch, rng) {
     const foot = offset(node, dir, length * reach, length * (mantle ? .64 + .64 * rng() : .25))
     stem(node, foot, length * .032, length * .021)
     const colour = leaf.clone().multiplyScalar(.72 + .78 * rng())
-    if (flush && !dry) colour.lerp(new Color('#d62980'), Math.max(0, .95 * flush - fade))
-    const rise = Math.max(-.87 * foot.y, length * ((flush > .6 ? .8 : rng() * .73 - .46) - fade * .25))
+    if (flush && !dry) colour.lerp(new Color('#d62980'), .95 - fade)
+    const rise = Math.max(-.87 * foot.y, length * ((flush ? .8 : rng() * .73 - .46) - fade * .25))
     if (mantle) {
       // Overlap the flanks of nine folded lobes, leaving a notch at the petiole.
       for (let j = -4; j <= 4; j++) {
@@ -73,7 +73,7 @@ function drawGreen(p, s, batch, rng) {
     const arrow = s.form === 'blitum'
     blade(foot, up, dir, length, width, rise, length * .15, colour, {
       flare: mint ? -.63 : -1.48, shape: mint ? .67 : mustard ? .45 : .55, ripple: mint ? .14 : .072,
-      tipColour: flush ? colour.clone().lerp(leaf, .72) : null,
+      tipColour: flush ? colour.clone().lerp(leaf, 1 - flush) : null,
       serration: arrow ? 0 : mint ? .092 : .16, rows: mint ? 22 : 14, phase: a, torsion: rng() - .5,
     })
     if (arrow || mustard)
@@ -160,8 +160,9 @@ function drawGreen(p, s, batch, rng) {
         stem(node, tip, .0026, .0016)
         for (let k = 1; k <= 8; k++)
           foliage(node.clone().lerp(tip, Math.min(1, k / 6)), azimuth + turn * k, size * (.95 - .073 * k),
-            // The mealy flush covers the shoot tips and fades down each branch and down the stem.
-            Math.max(0, (k - 2.5) / 5.5) * Math.min(1, .2 + .95 * t))
+            // The innermost leaves of every shoot are magenta. The next one keeps only a magenta
+            // base below a green tip, so no whole leaf takes the brown between both colours.
+            k > 7 ? 1 : k > 6 ? .9 : k > 5 ? .2 : 0)
         if (t > .57) spike(tip, offset(tip, ray(azimuth), .014, .064), azimuth)
       }
     }

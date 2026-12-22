@@ -13,8 +13,9 @@ function cup(b, root, a, r, h, nest) {
       : (k, d) => {
           const wavy = 0.05 * sin(3 * d + a) + 0.03 * sin(5 * d - 2 * a)
           return [
-            r * (0.2 * Math.min(1, k * 9) + 0.78 * k ** 1.15 - 0.05 * k ** 9) * (1 + wavy * k ** 3),
-            h * (0.1 * Math.min(1, k * 6) + 0.84 * k ** 2.4) * (1 + wavy * k ** 3),
+            // A short, flat-footed stub that opens into the bowl.
+            r * (0.27 * Math.min(1, k * 7.1) + 0.7 * Math.max(0, (k - 0.2) / 0.8) ** 0.95 - 0.05 * k ** 9) * (1 + wavy * k ** 3),
+            h * (0.12 * Math.min(1, Math.max(0, k - 0.141) * 7) + 0.82 * Math.max(0, k - 0.1) ** 2.2 * 1.26) * (1 + wavy * k ** 3),
           ]
         },
     r * (nest ? 0.1 : 0.085),
@@ -142,9 +143,10 @@ export function woodlandFungi(b) {
     } else if (f === 'mane') {
       // One large pom-pom with a few smaller ones against it.
       if (i > 2) continue
-      const r = w * [1.32, 0.86, 0.74][i]
+      const r = w * [1.32, 0.86, 0.74][i],
+        white = mix(accent, colour('#ffffff'), 0.6)
       const centre = polar(a, i ? w * 1.12 : 0, [0.78, 0.55, 0.46][i])
-      bead(centre, r * 0.99, r * 0.84, shade(accent, 0.82), {
+      bead(centre, r * 0.99, r * 0.84, shade(white, 0.82), {
         rows: 12,
         cols: 18,
         shape: (z, x) => 1 + 0.03 * sin(x * 5 + z * 7),
@@ -162,7 +164,7 @@ export function woodlandFungi(b) {
             out = r * (1 + 0.1 * t * sin(Math.min(bend, pi / 2)))
           return shift(centre, polar(d), out * sin(bend)).addScaledVector(up, 0.84 * out * cos(bend) - over)
         }
-        sweep(path, (t) => r * 0.058 * (1.05 - 0.97 * t * t) * Math.min(1, 0.2 + 4 * t), b.varied(accent, 0.12), {
+        sweep(path, (t) => r * 0.058 * (1.05 - 0.97 * t * t) * Math.min(1, 0.2 + 4 * t), b.varied(white, 0.12), {
           cols: close ? 7 : 4,
           rows: close ? 7 : 4,
           fine: j % 3 === 0,

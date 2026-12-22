@@ -65,8 +65,11 @@ export function wall(c, seed, out) {
 
 export function span(c, seed, out) {
   // Angle runs from one abutment over the opening to the other.
-  const t = c.x * 1.72,
-    y = (c.y + 1) / 2
+  // The square section is rounded, more at the free top than at the ground.
+  const round = 0.62 - 0.22 * c.x ** 4,
+    across = c.z * sqrt(1 - round * c.y * c.y * 0.5)
+  const t = (c.x * PI) / 2,
+    y = (c.y * sqrt(1 - round * c.z * c.z * 0.5) + 1) / 2
   const inner =
     (0.6 + 0.05 * sin(2.2 * t + seed) + 0.03 * sin(5 * t + 1.7 * seed)) * (1 - 0.13 * smooth(clamp(abs(t) - 0.75)))
   const n = 3.4
@@ -75,14 +78,17 @@ export function span(c, seed, out) {
       (1 + 0.16 * smooth(clamp(abs(t) - 0.5)))) /
     (abs(sin(t)) ** n + abs(cos(t)) ** n) ** (1 / n)
   const r = inner + (outer - inner) * y
-  const px = sin(t) * r,
-    py = max(0, cos(t) * r)
+  const py = max(0, cos(t) * r)
+  // Both feet spread into an uneven, buttressed toe.
+  const toe = exp(-py * 6),
+    lump = 0.5 + 0.5 * sin(3.1 * c.y + 4.3 * c.z + 2 * sin(t) + seed)
+  const px = sin(t) * r * (1 + toe * (0.13 * lump * (y > 0.5 ? 1 : -0.6) * abs(2 * y - 1)))
   const bed = beds(py * 1.05, seed)
   const ledge = 1 + 0.13 * (bed - 0.5)
   out.set(
     px * (1 + 0.05 * (bed - 0.5)),
     py,
-    c.z * (0.24 + 0.1 * abs(sin(t)) ** 2 + 0.05 * exp(-py * 5)) * ledge * (1 + 0.1 * sin(3 * px + seed) + 0.05 * sin(9 * px + 6 * py)),
+    across * (0.27 + 0.1 * abs(sin(t)) ** 2 + toe * (0.05 + 0.13 * lump)) * ledge * (1 + 0.1 * sin(3 * px + seed) + 0.05 * sin(9 * px + 6 * py)),
   )
   out.gap = 0
   return out

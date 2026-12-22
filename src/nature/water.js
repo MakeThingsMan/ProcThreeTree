@@ -97,7 +97,9 @@ export function water(b) {
   }
   if (f === 'wrack') return bladderwrack(b)
   if (f === 'kelp') return giantKelp(b)
-  for (let i = 0; i < count; i++) {
+  // Sea lettuce is many thin sheets, so it needs more of them with fewer cells each.
+  const sheets = f === 'lettuce' ? Math.round(count * 1.7) : count
+  for (let i = 0; i < sheets; i++) {
     const a = phase + i * turn,
       l = 0.66 + 0.34 * rng(),
       foot = polar(a, sqrt(i / count) * 0.31)
@@ -106,18 +108,19 @@ export function water(b) {
         .addScaledVector(polar(a), 0.21 * t * t)
         .addScaledVector(polar(phase), 0.063 * sin(t * 7 + i) * t)
     if (f === 'lettuce') {
-      const k = sqrt(i / count),
+      const k = sqrt(i / sheets),
         tint = varied(mix(base, accent, rng() * 0.6))
-      ruffle(b, polar(a, 0.12 * k), a, w * (2.5 + 0.9 * rng()) * (0.8 + 0.25 * k), {
-        spread: 1.35,
-        rise: 1.5 - 1.15 * k,
-        curl: 0.5 + 0.4 * k,
-        fold: 0.13,
+      ruffle(b, polar(a, 0.16 * k), a + 0.5 * random(), w * (1.8 + 1.2 * rng()) * (0.85 + 0.25 * k), {
+        spread: 0.8 + 0.5 * rng(),
+        rise: 1.5 - 1.2 * k + 0.25 * random(),
+        curl: 0.3 + 0.5 * rng(),
+        fold: 0.15,
         waves: 2 + (i % 2),
         seed: i * 2.3 + phase,
-        rows: close ? 22 : 13,
-        cols: close ? 48 : 32,
-        paint: (t, x, wave) => shade(tint, 0.62 + 0.42 * t + 0.09 * wave),
+        rows: close ? 16 : 10,
+        cols: close ? 38 : 26,
+        // One or two cells thick: light passes through the free margin.
+        paint: (t, x, wave) => shade(mix(tint, accent, 0.55 * t ** 2), 0.5 + 0.72 * t + 0.08 * wave),
       })
     } else if (f === 'eelgrass') {
       blade(foot, a, 0.28, l, w, base, {

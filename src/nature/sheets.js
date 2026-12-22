@@ -38,7 +38,8 @@ export function ruffle(
 }
 
 // Fucus: one strap that keeps its width and forks again and again, with a raised
-// midrib and paired air bladders set into the blade.
+// midrib and paired air bladders set into the blade. The two arms of a fork start on
+// the two halves of the edge they grow from, so the blade reads as one sheet.
 export function bladderwrack(b) {
   const {
     patch,
@@ -52,65 +53,95 @@ export function bladderwrack(b) {
     varied,
     m: { count, width },
   } = b
-  function strap(from, dir, face, lean, len, w, depth, tint) {
-    const last = !depth
-    const across = dir.clone().cross(face).normalize()
-    const end = shift(dir, across, lean).normalize()
+  const levels = 3
+  function strap(from, dir, face, lean, len, start, w, depth, tint) {
+    const last = !depth,
+      twist = 0.35 * random()
+    const side = dir.clone().cross(face).normalize()
+    const end = shift(dir, side, lean).normalize()
+    const bow = len * 0.09
     const path = (t) =>
       shift(from, dir, len * (t - 0.5 * t * t))
         .addScaledVector(end, len * 0.5 * t * t)
-        .addScaledVector(face, len * 0.1 * sin(pi * t))
-    const wide = (t) =>
-      last
-        ? w * (1 + 0.35 * sin(pi * min(1, t * 1.2)) * t) * sqrt(max(0.0004, 1 - t ** 9))
-        : w * (1 + 0.45 * t ** 4)
-    const c = mix(tint, accent, (3 - depth) * 0.14)
+        .addScaledVector(face, bow * sin(pi * t) * t)
+    const frameAt = (t) => {
+      const along = path(min(1, t + 0.01)).sub(path(max(0, t - 0.01))).normalize()
+      if (t === 0) along.copy(dir)
+      const across = along.clone().cross(face).normalize()
+      const normal = across.clone().cross(along)
+      const q = twist * t * t
+      return {
+        along,
+        across: across.clone().multiplyScalar(cos(q)).addScaledVector(normal, sin(q)),
+        normal: normal.multiplyScalar(cos(q)).addScaledVector(across, -sin(q)),
+      }
+    }
+    const blister = depth && depth < levels ? 0.62 : -1
+    const wide = (t) => {
+      const k = min(1, t * 2.6)
+      const body = start + (w - start) * k * k * (3 - 2 * k)
+      if (last) return body * (1 + 0.3 * sin(pi * min(1, t * 1.2)) * t) * sqrt(max(0.0004, 1 - t ** 9))
+      const swell = blister > 0 ? 0.24 * Math.exp(-(((t - blister) * 6) ** 2)) : 0
+      return body * (1 + 0.45 * t ** 4 + swell)
+    }
+    // Tone follows the distance from the holdfast and never jumps at a fork.
+    const age = (t) => (levels - depth + t) / (levels + 1)
+    const tone = (t) => mix(tint, accent, 0.12 + 0.62 * age(t) ** 1.5)
+    let f
     patch(
       close ? 10 : last ? 7 : 5,
       close ? 8 : 4,
       1,
-      (u, t) => {
+      (u, t, j, i) => {
         const x = 2 * u - 1,
           s = last ? 1 - (1 - t) ** 1.6 : t
-        const pt = shift(path(s), across, x * wide(s)).addScaledVector(
-          face,
-          w * (0.24 * (1 - x * x) ** 2 + 0.12 * sin(9 * s + 5 * x) * x * x + (last ? 0.25 * s * (1 - x * x) : 0)),
+        if (!i) f = { ...frameAt(s), at: path(s), w: wide(s) }
+        const free = last ? min(1, 3 * s) : min(1, 4 * s, 4 * (1 - s))
+        const pt = shift(f.at, f.across, x * f.w).addScaledVector(
+          f.normal,
+          w * free * (0.2 * (1 - x * x) ** 2 + 0.1 * sin(9 * s + 5 * x) * x * x + (last ? 0.22 * s * (1 - x * x) : 0)),
         )
-        return [pt, shade(mix(c, accent, last ? 0.5 * s : 0), 0.82 + 0.2 * s - 0.14 * (1 - x * x) ** 4)]
+        return [pt, shade(tone(s), 0.8 + 0.26 * age(s) - 0.12 * free * (1 - x * x) ** 4)]
       },
       { minRows: 2, minCols: 2 },
     )
-    if (depth && depth < 3)
+    if (blister > 0) {
+      const { along, across } = frameAt(blister),
+        at = path(blister)
       for (const sign of [-1, 1])
-        bead(shift(path(0.6), across, sign * w * 0.52), w * 0.5, w * 0.78, shade(mix(c, accent, 0.8), 1.15), {
-          axis: dir,
-          rows: 5,
-          cols: 7,
-          tile: 3,
-          fine: depth === 1,
-        })
+        bead(
+          shift(at, across, sign * w * 0.68).addScaledVector(along, sign * w * 0.12),
+          w * 0.68,
+          w * 0.98,
+          shade(mix(tone(blister), accent, 0.8), 1.35),
+          { axis: along, rows: 5, cols: 7, tile: 3 },
+        )
+    }
     if (last) return
     const tip = path(1),
-      next = path(1).sub(path(0.97)).normalize(),
-      turned = face.clone().addScaledVector(across, 0.3 * random()).normalize()
+      edge = frameAt(1),
+      half = wide(1) / 2
     for (const sign of [-1, 1])
       strap(
-        shift(tip, next, -0.01),
-        next,
-        turned.clone().addScaledVector(next, -turned.dot(next)).normalize(),
-        sign * (0.5 + 0.22 * rng()),
+        shift(tip, edge.across, sign * half),
+        edge.along,
+        edge.normal,
+        sign * (0.42 + 0.3 * rng()),
         len * (0.76 + 0.2 * rng()),
-        w * 0.9,
+        half,
+        w * 0.92,
         depth - 1,
         tint,
       )
   }
   for (let i = 0; i < count; i++) {
     const a = phase + (i * tau) / count + 0.4 * random(),
-      open = 0.12 + 0.5 * rng()
+      open = 0.12 + 0.55 * rng()
     const dir = polar(a, sin(open), cos(open)),
       face = polar(a, -cos(open), sin(open))
-    strap(polar(a, 0.03), dir, face, 0.2 * random(), 0.24 + 0.07 * rng(), width * 0.7, 3, varied(base))
+    // Each plant narrows to a short stipe above the holdfast.
+    const w = width * 0.68
+    strap(polar(a, 0.025), dir, face, 0.25 * random(), 0.22 + 0.08 * rng(), w * 0.3, w, levels, varied(base))
   }
 }
 

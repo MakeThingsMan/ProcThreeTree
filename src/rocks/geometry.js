@@ -13,7 +13,7 @@ export function rockGeometry(p) {
 export function supportRock(p) {
   return fragment(p, 16)
 }
-function fragment(p, n, { place, crisp } = {}) {
+function fragment(p, n, { place, crisp, crop } = {}) {
   const count = 6 * (n + 1) ** 2
   const pos = new Float32Array(count * 3),
     color = new Float32Array(count * 3),
@@ -51,8 +51,11 @@ function fragment(p, n, { place, crisp } = {}) {
             1 - 0.18 * s.cut - 0.08 * s.lip - 0.21 * s.pit - 0.28 * clamp(-direction.y * 1.42 - 0.43)
         }
         color.fill(shade, id * 3, id * 3 + 3)
-        uv[id * 2] = ((face % 3) + 0.5 + u * (0.5 - inset)) / 3
-        uv[id * 2 + 1] = (Math.floor(face / 3) + 0.5 + v * (0.5 - inset)) / 2
+        // A small part of a formation can borrow a window of a larger face, so the
+        // painted stone keeps its scale instead of squeezing the whole pattern in.
+        const [tile, x, y] = crop ? crop(face, u, v) : [face, u, v]
+        uv[id * 2] = ((tile % 3) + 0.5 + x * (0.5 - inset)) / 3
+        uv[id * 2 + 1] = (Math.floor(tile / 3) + 0.5 + y * (0.5 - inset)) / 2
         if (row && col) {
           const a = id - n - 2
           index[offset++] = a
@@ -122,9 +125,9 @@ function formation(p) {
       }),
     )
   }
-  if (cliff || scree) {
+  if (cliff || scree || arch) {
     // Angular blocks with skewed corners. Each one is sunk until it touches its bed.
-    const count = cliff ? 14 : 150
+    const count = cliff ? 14 : arch ? 22 : 150
     const mound = (d) => 0.24 * max(0, 1 - d) ** 1.25
     if (scree)
       pieces.push(
@@ -139,12 +142,17 @@ function formation(p) {
         }),
       )
     for (let i = 0; i < count; i++) {
-      const dist = cliff ? 0 : sqrt((i + 0.5) / count),
+      const dist = scree ? sqrt((i + 0.5) / count) : 0,
         angle = i * 2.399963
       const grade = rng()
-      const scale = cliff ? 0.035 + 0.06 * grade ** 2 : (0.05 + 0.115 * grade ** 2.2) * (0.75 + 0.5 * dist)
-      const x = cliff ? (rng() * 2 - 1) * 1.05 : cos(angle) * dist * 0.98,
+      const scale = cliff || arch ? 0.035 + (arch ? 0.075 : 0.06) * grade ** 2 : (0.05 + 0.115 * grade ** 2.2) * (0.75 + 0.5 * dist)
+      let x = cliff ? (rng() * 2 - 1) * 1.05 : cos(angle) * dist * 0.98,
         z = cliff ? 0.42 + 0.16 * rng() : sin(angle) * dist * 0.98
+      if (arch) {
+        // Fallen blocks gather around both feet.
+        x = (i % 2 ? 1 : -1) * (0.86 + 0.47 * cos(angle))
+        z = 0.5 * sin(angle)
+      }
       const spin = rng() * PI * 2,
         lean = (rng() - 0.5) * 0.9,
         roll = (rng() - 0.5) * 0.9,
@@ -161,12 +169,13 @@ function formation(p) {
           .applyAxisAngle(axisZ, roll)
           .applyAxisAngle(axisY, spin)
       })
-      const lift = (cliff ? 0 : mound(dist)) - Math.min(...corners.map((c) => c.y)) - 0.18 * scale,
+      const lift = (scree ? mound(dist) : 0) - Math.min(...corners.map((c) => c.y)) - 0.18 * scale,
         tone = 0.78 + 0.36 * rng(),
         bump = rng() * 9
       pieces.push(
         fragment(p, 3 * fine, {
           crisp: true,
+          crop: scree ? null : (face, u, v) => [face % 2 ? 5 : 4, 0.5 * sin(5 * i) + 0.16 * u, 0.2 * cos(3 * i) + 0.2 * v],
           place(c) {
             at.set(0, 0, 0)
             corners.forEach((corner, k) =>
@@ -209,6 +218,8 @@ function formation(p) {
     // One shared floor of flowstone, or the ceiling that carries every column.
     pieces.push(
       fragment(p, 12 * fine, {
+        // The foot of every column is hidden, so its chart holds the stone of the slab.
+        crop: (face, u, v) => [3, u, face === 2 || face === 3 ? v : 0.86 + 0.12 * v],
         place(c) {
           const top = c.y
           ceiling(c, seed, at)
