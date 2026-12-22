@@ -1214,7 +1214,7 @@ export const southAfricanTrees = [
     'rocky slopes outcrops', 'low-forking silver furrowed whorl',
     'The 5.2 m model has a low-forking crown with whorled lance-shaped leaves. Look for the furrowed dark bark.',
     'https://www.zimbabweflora.co.zw/speciesdata/species.php?species_id=134810',
-    canopy('Broadleaf',[5.2,.055,.05,.4,.77,24,4,.31,.27,.12],
+    canopy('Broadleaf',[5.2,.055,.05,.4,.77,23,4,.31,.27,.12],
       ['lance',.13,1.4,'#768e7b','#cedab1'],
       ['furrowed','#49433e',1.43,.813,.071],
       {...crown(.59,[.92,1,.8,.67,.4],.19,.9),stems:5,dome:1},{...simple(.17,'lance',9,0,.07),twigs:2.8},{arrangement:'whorled'})),
