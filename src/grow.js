@@ -1158,7 +1158,12 @@ function growBase(recipe) {
       if (quadrijuga) {
         // Unequal low forks keep the reddish stems visible below the crowns.
         delta.multiplyScalar(0.78 + 0.4 * rng())
-        leaders.push(limb(at(trunk, 0.095 + 0.22 * rng()), delta, p.radius * 0.8, 22, 15, 1, -0.048))
+        const foot = at(trunk, 0.095 + 0.22 * rng())
+        // A stem that reaches the crown surface would turn there at a right
+        // angle. End it inside, so its last bough can carry on upwards.
+        if (crownDome(crownForm, p))
+          crownShell(p, trunk, crownForm).trim(delta.add(foot), 0.7).sub(foot)
+        leaders.push(limb(foot, delta, p.radius * 0.8, 22, 15, 1, -0.048))
       } else
         leaders.push(limb(acai ? shootBase(delta, 3.1) : at(trunk, 0.017), delta, p.radius * 0.79, 24, 16, 1, -0.038, acai ? 0.78 : 0))
     }
@@ -1224,9 +1229,9 @@ function growBase(recipe) {
   // their twigs and their sprays together, so the crown closes in a point.
   const domed =
     crownForm?.domed || blackPine || stone || bristle || yew || cedar || coast || ['Scots Pine', 'Jack Pine'].includes(p.species)
-  const spired = nativeBoughs && !bush && !cut && !drawnTrunk && !clipped && !domed && p.habit !== 'pollarded'
+  const spired = (nativeBoughs || crownForm?.pointed) && !bush && !cut && !drawnTrunk && !clipped && !domed && p.habit !== 'pollarded'
   const crownTop = spired ? trunk.at(-1).y : 0
-  const taper = (y) => (spired ? min(1, 0.16 + (crownTop - y) / ((profile.pine || narrow || deodar ? 0.27 : 0.2) * h)) : 1)
+  const taper = (y) => (spired ? min(1, 0.16 + (crownTop - y) / ((crownForm?.pointed ? 0.5 : profile.pine || narrow || deodar ? 0.27 : 0.2) * h)) : 1)
   const shootNormal = new V(),
     shootU = new V(),
     shootV = new V()
@@ -2555,6 +2560,11 @@ function growBase(recipe) {
       d.x += reach * p.exposure * 0.2
     }
     if (shell && !fork) d.lerp(shell.limb(a, last ? (stem ? 0.5 + 0.34 * spread : 0.9) : stem > 0 ? 0.1 + 0.62 * rung : stem ? u : 0.5 + 0.38 * rung, reach / (h * p.spread * profile)).sub(base), dome)
+    if (quadrijuga && highest) {
+      // This bough carries its stem on, so it must not double back over the crown.
+      const heading = leaders[i % leaders.length].at(-1).clone().sub(leaders[i % leaders.length].at(-4)).normalize()
+      d.addScaledVector(heading, max(0, 0.75 * d.length() - d.dot(heading)))
+    }
     if (shell && !fork) d.copy(shell.trim(d.add(base))).sub(base)
     const radius = fork
       ? p.radius * Math.sqrt(expansion) * fork.radius

@@ -625,7 +625,7 @@ export const southAfricanTrees = [
     canopy('Broadleaf',[10.0,.237,.27,.446,.6,20,7,.218,.27,.08],
       ['oval',.25,1.25,'#3b672b','#96b04c'],
       ['lenticel','#817a70',.72,.88,.071],
-      {...crown(.71,[.81,1,.93,.77,.43],.06,.6),parasol:8,dome:1},simple(.22,'obovate',9,11,.07))),
+      {...crown(.71,[.5,1,.93,.77,.43],.06,.6),parasol:8,dome:1},simple(.22,'obovate',9,11,.07))),
   tree(1914, 'Kei White Bauhinia', 'Bauhinia bowkeri', 'Coastal forests and dunes',
     'coastal forest dunes', 'low-forking bright smooth cleft',
     'A deep central cleft divides each leaf into two rounded lobes on low branching stems.',

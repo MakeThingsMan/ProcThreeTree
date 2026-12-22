@@ -334,7 +334,7 @@ export const australianDefaults = {
   Marri: { branches: 22, bend: 0.4 },
   'White Box': { density: 1.25, branches: 19 },
   'Broad-leaved Ironbark': { density: 1.22, branches: 17 },
-  'Rough-barked Apple': { spread: 0.5, branches: 19, density: 1.42 },
+  'Rough-barked Apple': { spread: 0.45, branches: 33, density: 0.72 },
   'Dwarf Apple': {
     start: 0.04,
     density: 1.58,
@@ -437,8 +437,8 @@ export const australianDefaults = {
     lean: 0.155,
     start: 0.096,
   },
-  'Swamp Paperbark': { density: 1.15, leafSize: 0.1, branches: 21, droop: 0.4, surfaceRoots: 0.19 },
-  'Narrow-leaved Paperbark': { leafSize: 0.092, density: 1.2, droop: 0.36, spread: 0.35, branches: 22 },
+  'Swamp Paperbark': { density: 1, leafSize: 0.1, branches: 21, droop: 0.4, surfaceRoots: 0.19 },
+  'Narrow-leaved Paperbark': { leafSize: 0.115, density: 0.75, droop: 0.36, spread: 0.35, branches: 18 },
 }
 
 // Visible forks retain girth through the clear bole. Above the fork, more

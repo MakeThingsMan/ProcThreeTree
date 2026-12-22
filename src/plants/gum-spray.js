@@ -51,31 +51,32 @@ function drawGumBranchlet(stamp, { stems, leaves }) {
   for (const [x, y, dx, dy, bow] of leaves) stamp(x, y, dx, dy, false, 0, bow)
 }
 
-// Fine linear leaves crowd along every twig of a paperbark, like the bristles
-// of a bottle brush. Side shoots lean forward and carry leaves to their tips.
+// Linear leaves stand clear of every twig of a paperbark, with daylight
+// between them. Closer spacing would merge them into a flat, fern-like frond.
 function paintBrush(stamp, length, rand) {
   const tip = 1 - length * 0.9
-  const lean = (rand() - 0.5) * 0.1
+  const lean = (rand() - 0.5) * 0.12
   const shoots = [[0, 0, lean, tip]]
-  const count = 5
-  for (let i = 0; i < count; i++) {
-    const t = 0.08 + (0.74 * (i + 0.6 * rand())) / count
-    const dx = (i % 2 ? 1 : -1) * (sprayWidth - length * 0.75) * (1 - 0.55 * t) * (0.6 + 0.4 * rand())
-    const dy = Math.min(tip * (1 - t) + length * 0.2, Math.abs(dx) * (1.35 + 0.8 * rand()))
+  const first = rand() < 0.5 ? 1 : -1
+  for (let i = 0; i < 3; i++) {
+    const t = 0.06 + 0.2 * (i + 0.5 * rand())
+    const dx = (i % 2 ? first : -first) * (sprayWidth - length * 0.62) * (0.72 + 0.28 * rand())
+    const dy = Math.min(tip * (1 - t), Math.abs(dx) * (1.25 + 0.5 * rand()))
     shoots.push([lean * t, tip * t, dx, dy])
   }
-  for (const shoot of shoots) stamp(...shoot, 1.2)
+  for (const shoot of shoots) stamp(...shoot, 1.1)
   for (const [k, [x, y, dx, dy]] of shoots.entries()) {
     const heading = Math.atan2(dx, dy)
-    const leaves = Math.round(Math.hypot(dx, dy) / (length * 0.13))
-    for (let i = k ? 1 : 2; i <= leaves; i++) {
+    const leaves = Math.round(Math.hypot(dx, dy) / (length * 0.21))
+    for (let i = k ? 2 : 1; i <= leaves; i++) {
       const t = i / leaves
       const side = i === leaves ? 0 : i % 2 ? 1 : -1
-      const angle = heading + side * (0.74 - 0.36 * t + 0.3 * (rand() - 0.5))
-      const size = length * (0.72 + 0.28 * rand()) * (1 - 0.15 * t)
+      const angle = heading + side * (0.86 - 0.34 * t + 0.34 * (rand() - 0.5))
+      const size = length * (0.74 + 0.26 * rand())
       const bx = x + dx * t, by = y + dy * t
       const ex = size * Math.sin(angle), ey = size * Math.cos(angle)
       if (Math.abs(bx + ex) > sprayWidth - 0.01 || by + ey > 0.99) continue
+      stamp(bx, by, ex * 0.16, ey * 0.16, 0.8)
       stamp(bx, by, ex, ey, false, 0, 0.05 * side)
     }
   }
