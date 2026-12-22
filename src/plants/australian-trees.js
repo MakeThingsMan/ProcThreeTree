@@ -24,7 +24,7 @@ const thicket = form(5, 0.71, 0.42, 0.18, 0.68, { basal: true, fill: true })
 const g = (crown, adultLength) => ({ ...crown, adultLength })
 export const eucalypts = {
   'River Red Gum': g(form(5, 0.78, 0.64, 0.28, 0.94), 0.19),
-  'Snow Gum': g(form(3, 0.69, 0.46, 0.14, 1.26, { basal: true }), 0.12),
+  'Snow Gum': g(form(3, 0.69, 0.46, 0.14, 1.26, { basal: true }), 0.15),
   Jarrah: g(forest, 0.13),
   'Yellow Box': g(woodland, 0.11),
   'Blakely’s Red Gum': g(woodland, 0.15),
@@ -58,18 +58,18 @@ export const eucalypts = {
   'Mountain Gum': g(forest, 0.15),
   'Brown Stringybark': g(crooked, 0.13),
   'Narrow-leaved Peppermint': g(woodland, 0.12),
-  'Broad-leaved Peppermint': g(woodland, 0.12),
+  'Broad-leaved Peppermint': g(woodland, 0.14),
   'Red Tingle': g(forest, 0.11),
   Wandoo: g(crooked, 0.12),
   'Coral Gum': g(dense, 0.12),
   'Salmon Gum': g(form(4, 0.8, 0.52, 0.13, 0.61), 0.1),
   'Sugar Gum': g(forest, 0.12),
-  'Red Flowering Gum': g(form(5, 0.78, 0.41, 0.35, 0.76, { fill: true }), 0.14),
+  'Red Flowering Gum': g(form(5, 0.78, 0.41, 0.35, 0.76, { fill: true }), 0.15),
   'Lemon-scented Gum': g(tall, 0.17),
   'Red Bloodwood': g(woodland, 0.14),
-  Marri: g(spreading, 0.13),
+  Marri: g(spreading, 0.15),
   'Dwarf Apple': g(thicket, 0.1),
-  'Rough-barked Apple': g(spreading, 0.12),
+  'Rough-barked Apple': g(spreading, 0.14),
   'Yellow Tingle': g(tall, 0.11),
 }
 export function gumBlossom(p) {
@@ -334,7 +334,7 @@ export const australianDefaults = {
   Marri: { branches: 22, bend: 0.4 },
   'White Box': { density: 1.25, branches: 19 },
   'Broad-leaved Ironbark': { density: 1.22, branches: 17 },
-  'Rough-barked Apple': { spread: 0.5, branches: 19, density: 1.42 },
+  'Rough-barked Apple': { spread: 0.45, branches: 33, density: 0.72 },
   'Dwarf Apple': {
     start: 0.04,
     density: 1.58,
@@ -437,8 +437,8 @@ export const australianDefaults = {
     lean: 0.155,
     start: 0.096,
   },
-  'Swamp Paperbark': { density: 1.5, leafSize: 0.1, branches: 21, droop: 0.4, surfaceRoots: 0.19 },
-  'Narrow-leaved Paperbark': { leafSize: 0.092, density: 1.5, droop: 0.36, spread: 0.35, branches: 22 },
+  'Swamp Paperbark': { density: 1, leafSize: 0.1, branches: 21, droop: 0.4, surfaceRoots: 0.19 },
+  'Narrow-leaved Paperbark': { leafSize: 0.115, density: 0.75, droop: 0.36, spread: 0.35, branches: 18 },
 }
 
 // Visible forks retain girth through the clear bole. Above the fork, more
