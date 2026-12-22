@@ -6,6 +6,7 @@ export const sprayWidth = 0.42
 // Cluster blades on native crowns only. Grafting a gum leaf onto another
 // species must transfer the blade, not the original tree's shoot spacing.
 export function gumSprayScale(p, profile) {
+  if (profile.twigs) return p.leafForm === 'native' ? profile.twigs : 0
   if (!profile.adultLength || profile.blade !== p.species || p.leafForm !== 'native') return 0
   const span = presetHeight(p.species) / profile.adultLength
   // Broad blades need a longer branchlet. A handful of them on a short one
@@ -21,6 +22,15 @@ export function paintGumSpray(p, profile, { albedo, orm, height, n }) {
   if (!scale) return
   const rand = random(p.seed + 419)
   const length = 1 / scale
+  if (profile.twigs) {
+    const stamp = sprayStamp({ albedo, orm, height, n }, profile.width, length, rand)
+    const tip = 1 - length
+    const lean = (rand() - 0.5) * 0.12
+    stamp(0, 0, lean, tip, true)
+    stamp(lean, tip, -lean, length)
+    paintTwig(stamp, length, lean, tip, profile.width, rand)
+    return
+  }
   const stamp = sprayStamp({ albedo, orm, height, n }, profile.width, length, rand, undefined, 1, 1, undefined, 0.9)
   const total = Math.round(0.27 / (length * length * Math.max(0.1, profile.width)))
   drawGumBranchlet(stamp, gumBranchlet(profile.width, length, rand, Math.max(7, Math.min(64, total))))
@@ -33,6 +43,37 @@ function drawGumBranchlet(stamp, { stems, leaves }) {
   for (const [x, y, dx, dy, bow] of leaves) stamp(x, y, dx, dy, false, 0, bow)
 }
 
+// Broad blades need air between them, or the twig reads as one lobed leaf.
+// Alternate short side shoots, each with a terminal blade and one or two pairs.
+function paintTwig(stamp, length, lean, tip, width, rand) {
+  const slim = Math.min(1, 0.3 / Math.max(0.05, width))
+  const nodes = Math.round((1.15 * slim ** 0.45) / length)
+  const leaves = []
+  for (let j = 0; j < nodes; j++) {
+    const t = (j + 0.25 + 0.5 * rand()) / nodes
+    const sign = j % 2 ? 1 : -1
+    const x = lean * t
+    const y = tip * t
+    const reach = Math.max(length * 0.35, (sprayWidth - length * 0.86) * (1 - 0.72 * t) * (0.72 + 0.28 * rand()))
+    const dx = sign * reach
+    const dy = Math.min(tip - y, reach * (0.55 + 0.5 * rand()))
+    stamp(x, y, dx, dy, true)
+    const sites = Math.max(1, Math.round((Math.hypot(dx, dy) * (1.5 + slim * 0.8)) / length))
+    for (let k = 0; k <= sites; k++) {
+      const a = (k + 0.35) / (sites + 0.35)
+      const last = k === sites
+      const turn = Math.atan2(dx, dy) + (last ? 0 : (k % 2 ? 1 : -1) * (0.75 + 0.35 * rand()))
+      const size = length * (0.74 + 0.24 * rand())
+      leaves.push([x + dx * a, y + dy * a, size * Math.sin(turn), size * Math.cos(turn)])
+    }
+  }
+  for (const [x, y, dx, dy] of leaves) {
+    const room = sprayWidth - 0.004 - length * width * 0.6
+    const over = Math.max(0, Math.abs(x + dx) - room)
+    stamp(x, y, dx - Math.sign(dx) * over, Math.min(dy, 0.985 - y))
+  }
+}
+
 // One hanging branchlet. Adult gum leaves dangle almost parallel from a few
 // wiry twigs with sky between them. Blades that fan out from the shoot and
 // overlap at the base would fuse into one lobed, maple-like silhouette.
@@ -41,7 +82,7 @@ function gumBranchlet(width, length, rand, total, fan = 1, mirror = 1) {
   const stems = []
   const sites = []
   const top = 1 - length * 0.92
-  const twig = (x, y, dx, dy, weight) => {
+  const twig = (x, y, dx, dy) => {
     const kink = (rand() - 0.5) * 0.16 * Math.hypot(dx, dy)
     stems.push([x, y, dx * 0.52 + kink, dy * 0.5], [x + dx * 0.52 + kink, y + dy * 0.5, dx * 0.48 - kink, dy * 0.5])
     return (t) => t < 0.5
@@ -120,8 +161,8 @@ function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark, targe
     const sag = Math.abs(bow) * len
     const left = Math.max(1, column(x + Math.min(0, dx) - radius - sag))
     const right = Math.min(side - 2, column(x + Math.max(0, dx) + radius + sag))
-    const low = Math.max(bark && stem ? 0 : 1, Math.floor((y - radius - sag) * side))
-    const high = Math.min(side - 2, Math.ceil((y + dy + radius + sag) * side))
+    const low = Math.max(bark && stem ? 0 : 1, Math.floor((y + Math.min(0, dy) - radius - sag) * side))
+    const high = Math.min(side - 2, Math.ceil((y + Math.max(0, dy) + radius + sag) * side))
     for (let row = low; row <= high; row++) {
       const v = (row + 0.5) / side - y
       for (let col = left; col <= right; col++) {
@@ -166,7 +207,7 @@ function paintBranchCard(p, profile, buffers, flowering, tile) {
   const rand = random(p.seed + 73129 * tile)
   const gum = gumSprayScale(p, profile)
   const needles = profile.branchlet || profile.spruce || profile.pine
-  if (gum && !p.cardSplits) {
+  if (gum && !profile.twigs && !p.cardSplits) {
     // The same open branchlet as the leaf spray, on the card's leaf budget.
     // Bark-coloured twigs would show as a white skeleton on pale gums.
     const blade = Math.max(0.1, profile.width)

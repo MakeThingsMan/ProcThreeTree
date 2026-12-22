@@ -23,7 +23,7 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
   const fountain = name === 'Common Ninebark'
   const reach = p.spread * spread * (0.79 + 0.12 * r()) * (fountain ? 1.42 : choke ? 1.25 : 1)
   const rise = 0.77 - (fountain ? 0.42 : 0.24) * spread ** 2 + 0.09 * r()
-  const radius = p.radius * ((sumac ? 0.84 : elder ? 0.33 : 0.22) + 0.12 * r()) * (choke ? 0.8 : 1)
+  const radius = p.radius * ((sumac ? 0.46 : elder ? 0.33 : 0.22) + 0.12 * r()) * (choke ? 0.8 : 1)
   // Suckers emerge independently from a shallow horizontal root.
   const run = (sumac ? 0.17 : choke ? 0.104 : 0.04) * spread * h
   const root = limb(at(trunk, 0.12), ray(a, run, -0.009 * h), radius, 4, 5, 1, -0.06, 0.94)

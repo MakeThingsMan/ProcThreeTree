@@ -19,7 +19,7 @@ const trees = {
       'temperate riparian floodplain woodland urban',
       'deciduous vase arching',
     ],
-    crown: { stem: 0.68, widths: [0.93, 1, 0.87, 0.64, 0.33], arch: 0.19, forkLift: 0.56 },
+    crown: { stem: 0.68, widths: [0.93, 1, 0.87, 0.64, 0.33], arch: 0.19, forkLift: 0.56, dome: 0.2 },
     recipe: {
       seed: 56741,
       height: 21,
@@ -564,6 +564,7 @@ export const woodlandCrowns = {
     arch: 0.112,
     forkLift: 0.75,
   },
+  'Desert Oak': { stem: 0.86, widths: [0.85, 1, 0.9, 0.7, 0.35], arch: 0.1, forkLift: 0.8, dome: 0.85, curtain: 0.36 },
   'Horse Chestnut': { stem: 0.83, widths: [0.82, 1, 0.94, 0.75, 0.46], arch: 0.17, forkLift: 0.93 },
   'English Holly': { stem: 0.96, widths: [0.86, 1, 0.87, 0.59, 0.16], arch: 0.089, forkLift: 0.79 },
   'White Poplar': { stem: 0.93, widths: [0.64, 0.84, 0.97, 0.69, 0.19], arch: 0.118, forkLift: 0.87 },
@@ -574,4 +575,60 @@ export function branchReach({ widths }, u) {
   const t = u * (widths.length - 1)
   const i = Math.min(Math.floor(t), widths.length - 2)
   return widths[i] + (t - i) * (widths[i + 1] - widths[i])
+}
+
+// Strength of the rounded outline, from an open vase (0) to a full dome (1).
+// Spires, palms, bottle trees, tiers and hand-tuned skirts keep their own form.
+export function crownDome(form, p) {
+  if (!form) return 0
+  if (form.flat) return form.flat
+  if (form.dome !== undefined) return form.dome
+  if (form.spire || form.rosette || form.tuft || form.bole || form.tiers || form.lowerDrop) return 0
+  if (form.forkStart || form.arch > 0.195 || ['needle', 'pine', 'scale'].includes(p.shape)) return 0
+  return 0.7
+}
+// Points outside an ovoid crown are drawn back to its surface. The widest
+// part sits below the middle and the skirt tapers towards the lowest limb.
+// A flat crown keeps the same reach but gathers its limbs in one high layer.
+export function crownShell(p, trunk, form) {
+  const axis = trunk[Math.round((trunk.length - 1) * 0.7)]
+  const top = p.height * 0.965
+  const foot = p.height * p.start
+  const flat = form?.flat
+  const middle = foot + (top - foot) * (flat ? 0.68 : 0.4)
+  const wide = p.height * p.spread
+  const depth = 1.5 * (middle - foot)
+  return {
+    // Spread the main limbs evenly over the shell, from the skirt to the top.
+    limb(a, u, jitter) {
+      jitter = Math.min(1.08, Math.max(0.84, jitter))
+      const s = Math.min(0.97, 1.4 * u - 0.42)
+      // The lowest limb stands alone, so keep it from outreaching the rest.
+      // The uppermost limbs close the crown over the middle.
+      const peak = Math.max(0, (u - 0.75) / 0.25)
+      const k = 0.77 * jitter * (1 - 0.24 * (1 - u) ** 7) * (1 - peak) + 0.9 * peak
+      if (flat) {
+        const out = wide * 0.86 * jitter * (1 - u) ** 0.6
+        const lift = top * (0.85 + 0.1 * u)
+        return axis.clone().set(axis.x + Math.cos(a) * out, lift, axis.z + Math.sin(a) * out)
+      }
+      const r = wide * Math.sqrt(1 - s * s) * k * (1 - 0.55 * peak)
+      return axis.clone().set(
+        axis.x + Math.cos(a) * r,
+        middle + s * k * (s > 0 ? top - middle : depth),
+        axis.z + Math.sin(a) * r,
+      )
+    },
+    trim(point, limit = 1) {
+      const x = point.x - axis.x
+      const y = point.y - middle
+      const z = point.z - axis.z
+      const far = Math.hypot(x / wide, z / wide, y / (y > 0 ? top - middle : depth))
+      if (far > limit) {
+        const k = limit / far
+        point.set(axis.x + x * k, middle + y * k, axis.z + z * k)
+      }
+      return point
+    },
+  }
 }

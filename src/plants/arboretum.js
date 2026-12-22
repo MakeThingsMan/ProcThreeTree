@@ -19,6 +19,7 @@ const habits={
  umbrella:[.79,[1,.96,.76,.52,.25],.074,.81,.39,.46,.16,1.32,8],
  layered:[.94,[.99,.83,.97,.71,.31],.048,.62,.41,.24,.17,1.17,8,6],
  cone:[.99,[1,.82,.61,.32,.04],-.049,.42,.26,.074,.21,1.35,8,11],
+ pyramid:[.985,[.78,.88,.7,.42,.1],.03,.62,.36,.12,.2,.92,6],
  spire:[1,[.9,1,.71,.41,.06],-.03,.33,.33,.045,.12,1.53,8,15],
  plume:[.97,[.82,1,.97,.69,.15],.062,.58,.42,.24,.34,1.22,8,8],
  windswept:[.84,[.91,.87,1,.67,.28],.08,.56,.41,.82,.18,1.02,7,5],
@@ -59,7 +60,7 @@ const bladeDetails = {
   'Bigtooth Maple': { palm: 'sugar', tooth: 0.002, petiole: 0.196 },
   'Fullmoon Maple': { palm: 'rounded', tooth: 0.034, petiole: 0.182 },
   'Korean Maple': { palm: 'fine', tooth: 0.039, petiole: 0.164 },
-  'Trident Maple': { palm: 'trident', tooth: 0, petiole: 0.21 },
+  'Trident Maple': { palm: 'trident', tooth: 0, petiole: 0.13 },
   'Shantung Maple': { palm: 'broad', tooth: 0, petiole: 0.195 },
   'Cappadocian Maple': { palm: 'broad', tooth: 0, petiole: 0.174 },
   'Montpellier Maple': { palm: 'rounded', tooth: 0, petiole: 0.205 },
@@ -88,6 +89,9 @@ const bladeDetails = {
   'Mockernut Hickory': { slender: 0.282, tooth: 0.094, terminalWidth: 0.218 },
   'Northern Catalpa': { pointedHeart: true, petiole: 0.18 },
   'Turkish Hazel': { pointedHeart: true },
+  'Mountain Cabbage Tree': { width: 0.052 },
+  'Swamp Paperbark': { width: 0.115 },
+  'Narrow-leaved Paperbark': { width: 0.088 },
   'Wild Service Tree': { palm: 'broad', tooth: 0.032, petiole: 0.154 },
   'Service Tree': { slender: 0.351, tooth: 0.073 },
   'Large-leaved Lime': { pointedHeart: true, petiole: 0.154 },
@@ -107,7 +111,7 @@ const bladeDetails = {
   'Indian Laburnum': { slender: 0.369, stagger: 0.038 },
   'Indian Beech': { slender: 0.303, terminalWidth: 0.188 },
   Rambutan: { slender: 0.283, stagger: 0.089 },
-  Lychee: { slender: 0.225, stagger: 0.14, curve: 0.32 },
+  Lychee: { slender: 0.33, stagger: 0.14, curve: 0.32 },
   Longan: { slender: 0.277, stagger: 0.096, curve: 0.19 },
   Starfruit: { slender: 0.331, stagger: 0.27, terminalWidth: 0.211 },
   'White Sapote': { petiolule: 0.125, fingerWidth: 0.81 },
@@ -121,11 +125,60 @@ const bladeDetails = {
   'Brazilian Rosewood': { slender: 0.37, stagger: 0.314 },
   'Silky Oak': { divided: true, stagger: 0.48, lobedPinnae: true, rise: 0.151, curve: 0.75 },
 }
+// Small-leaved crowns mix single blades with leafy twigs on the same cards.
+// The number is the twig length in blades; leaf sizes stay botanical.
+const twigs = {
+  'Kermes Oak': 5,
+  'Southern Live Oak': 4.6,
+  'Coast Live Oak': 5,
+  'Canyon Live Oak': 4.6,
+  'Portuguese Oak': 3,
+  'Blue Oak': 3,
+  'Coastal Tea Tree': 5.5,
+  'Swamp Paperbark': 4.6,
+  'Narrow-leaved Paperbark': 4,
+  'Trident Maple': 2.6,
+  'Korean Maple': 2.2,
+  'Montpellier Maple': 3,
+  'Water Birch': 3.2,
+  'Gray Birch': 2.6,
+  'Erman’s Birch': 2.6,
+  'Dahurian Birch': 2.6,
+  'Manchurian Birch': 2.6,
+  'Honey Locust': 2.2,
+  Tamarind: 2.6,
+  'Silver Beech': 5.5,
+  'Antarctic Beech': 4,
+  'Roble Beech': 3,
+  'Field Elm': 2.6,
+  'Siberian Elm': 2.8,
+  'Chinese Elm': 3,
+  'Oriental Hackberry': 2.8,
+  'Chilean Myrtle': 3.4,
+}
 const presetDetails = {
+  'Kermes Oak': { leafSize: 0.088, density: 1.2, radius: 0.085, start: 0.04, spread: 0.62, branches: 22 },
+  'Southern Live Oak': { leafSize: 0.098, density: 1.35, branches: 21 },
+  'Coast Live Oak': { leafSize: 0.085, density: 1.35, branches: 21 },
+
+  'Water Birch': { radius: 0.07, start: 0.05, bark: '#6e4a3d', density: 1.4 },
+  'Grey Willow': { radius: 0.06, start: 0.04, spread: 0.55, density: 1.75, leaf: '#5f7a4a', tips: '#a9bd84' },
+  'Silver Beech': { leafSize: 0.045, density: 1.5 },
+  'American Holly': { spread: 0.36, start: 0.1, lift: 0.2, branches: 30, density: 0.7, forks: 5, organ: 'fruit', organColour: '#c5281c', organDensity: 0.01, organSize: 0.3, irregularity: 0.15 },
+  'Turkish Hazel': { spread: 0.4, irregularity: 0.15 },
+  Mangosteen: { spread: 0.4, irregularity: 0.15 },
+  'Italian Alder': { spread: 0.37, start: 0.17, irregularity: 0.15 },
+  'White Beam': { underside: '#e9f4e6', undersideMix: 0.8 },
+  'Queensland Kauri': { start: 0.4, spread: 0.26, branches: 26 },
+  'Swamp Paperbark': { radius: 0.075, start: 0.05, spread: 0.45, leaf: '#55754a' },
+  'Mountain Cabbage Tree': {
+    radius: 0.17, branches: 1, leafSize: 0.8, density: 1.1, shape: 'sword', droop: 0.42, leaf: '#4c6f3c', tips: '#9fae63',
+  },
+  'Canyon Live Oak': { leafSize: 0.066, density: 1.8 },
   'Siberian Elm': { margin: 'serrate', toothDepth: 0.042 },
   Durian: { leafRoughness: 0.31 },
   'Java Plum': { venation: 'marginal', leafRoughness: 0.31 },
-  'Malay Apple': { venation: 'marginal' },
+  'Malay Apple': { venation: 'marginal', irregularity: 0.2 },
   'Hungarian Oak': { grooveScale: 0.89, grooveDepth: 1.24 },
   'Pyrenean Oak': { grooveScale: 0.78, grooveDepth: 1.36 },
   'Shortleaf Pine': { grooveScale: 1.14, grooveDepth: 0.88 },
@@ -144,6 +197,25 @@ const presetDetails = {
   'Sweet Birch': { lichen: 0.08 },
 }
 
+// Outlines that depart from the shared habit. Stems count the slender trunks
+// of a shrub or thicket; dome sets how closely limbs follow a rounded shell.
+const crownDetails = {
+  'Kermes Oak': { stems: 7, dome: 1 },
+  'Coast Live Oak': { dome: 1 },
+  'Southern Live Oak': { dome: 1 },
+
+  'Swamp Paperbark': { stem: 0.8, stems: 6, dome: 0.9 },
+  'Water Birch': { stems: 6, dome: 0.6 },
+  'Grey Willow': { stems: 7, dome: 1 },
+  'White Beam': { dome: 1 },
+  Lychee: { dome: 1 },
+  Longan: { dome: 1 },
+  Tamarind: { dome: 1 },
+  'Queensland Kauri': { stem: 0.97, dome: 0.9 },
+  'Mountain Cabbage Tree': { stem: 0.7, tuft: 118 },
+}
+// Broad-leaved pyramids are continuous, without the shelves of a conifer.
+const pyramids = new Set(['American Holly', 'Turkish Hazel', 'Mangosteen', 'Malay Apple', 'Italian Alder'])
 const conifers = new Set(['needle', 'pine', 'scale', 'cedar'])
 const smooth = new Set(['fine', 'smooth', 'satin', 'spotted', 'scribbly', 'lenticel', 'lace'])
 function leafProfile(form, w, n, m) {
@@ -209,12 +281,14 @@ for (const [index, row] of arboretum.entries()) {
     features,
   ] = row
   const conifer = conifers.has(form)
+  const pyramid = pyramids.has(name)
   const domed = conifer && !!coniferHabits[habit] && habit !== 'tower'
   const [stem, widths, arch, forkLift, lift, bend, droop, density, forks, tiers] =
-    (conifer && coniferHabits[name === 'Mountain Pine' ? 'mound' : habit]) || habits[habit]
+    (conifer && coniferHabits[name === 'Mountain Pine' ? 'mound' : habit]) || habits[pyramid ? 'pyramid' : habit]
   const [shape, profile] = leafProfile(form, width / 1000, n, m)
   Object.assign(profile, bladeDetails[name])
-  const spire = ['cone', 'spire', 'plume'].includes(habit)
+  if (twigs[name]) profile.twigs = twigs[name]
+  const spire = ['cone', 'spire', 'plume'].includes(habit) && !pyramid
   const flowering = features.split(' ').includes('flowering')
   const extra = { ...presetDetails[name] }
   if (form === 'gum') Object.assign(extra, { venation: 'marginal', leafTwist: 0.29 })
@@ -267,6 +341,8 @@ for (const [index, row] of arboretum.entries()) {
   arboretumCrowns[name] = {
     ...crown(stem, reach, arch, forkLift, spire, tiers),
     ...(domed ? { domed: true } : {}),
+    ...(pyramid ? { dome: 0 } : {}),
+    ...crownDetails[name],
   }
   arboretumLeaves[name] = profile
   arboretumRows.push([
@@ -323,5 +399,8 @@ for (const [index, row] of arboretum.entries()) {
       habitat.includes('dry') ? 0.12 : habitat.includes('rainforest') ? 0.48 : 0.26,
     ],
   )
+  if (pyramids.has(name)) recipe.leafSize = Math.round(recipe.leafSize * 1160) / 1000
+  // A twig card spans about twice the old blade, whatever the leaf size.
+  if (twigs[name]) recipe.leafSize = Math.round((recipe.leafSize * 2150) / twigs[name]) / 1000
   arboretumPresets[name] = { ...recipe, ...extra }
 }

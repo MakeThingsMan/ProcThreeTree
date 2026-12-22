@@ -20,7 +20,7 @@ import {
   normalLocal,
   positionLocal,
   sin,
-  sqrt,
+  pow,
   texture,
   uniform,
   uv,
@@ -315,7 +315,7 @@ export function createWebGPUTreeMaterial(
       material.colorNode = Fn(() => {
         const base = tex.rgb.mul(vCol).toVar()
         const luma = dot(base, vec3(0.2126, 0.7152, 0.0722))
-        const under = mix(base, underCol.mul(sqrt(max(float(0), luma))), underMix)
+        const under = mix(base, underCol.mul(pow(max(float(0), luma), 0.5 - 0.24 * (recipe.undersideMix ?? 0) ** 2)), underMix)
         return vec4(frontFacing.select(base, under), tex.a)
       })()
     } else {

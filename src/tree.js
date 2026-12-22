@@ -57,7 +57,7 @@ export function applyLeafLighting(shader, p) {
         `#include <map_fragment>
    if(!gl_FrontFacing && undersideMix>0.) {
      float brightness=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-     diffuseColor.rgb=mix(diffuseColor.rgb,underColour*sqrt(max(0.,brightness)),undersideMix);
+     diffuseColor.rgb=mix(diffuseColor.rgb,underColour*pow(max(0.,brightness),.5-.24*undersideMix*undersideMix),undersideMix);
    }`,
       )
       .replace('#include <lights_fragment_begin>', leafLight)

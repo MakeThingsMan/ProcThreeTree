@@ -51,7 +51,7 @@ export const kutchCrowns = {
 export const kutchTrees = {
   Babul: tree(231155, [8.5,.262,.25,.607,.5,25,8,.38,.7,.24], ['wattle',.228,1.47,'#628231','#ffca1e'], ['furrowed','#504436',1.76,.85,.08]),
   'Ber Tree': tree(231144, [4.7,.163,.18,.75,.54,21,7,.62,.89,.71], ['oval',.222,1.43,'#487531','#9eb35f'], ['plate','#695343',1.31,.65,.09]),
-  Hingot: tree(231152, [7.1,.214,.27,.55,.55,19,8,.49,.83,.55], ['compound',.222,1.22,'#576c38','#9ca755'], ['furrowed','#615042',1.58,.8,.07]),
+  Hingot: tree(231152, [7.1,.214,.27,.55,.55,19,8,.49,.83,.55], ['compound',.1,1.5,'#576c38','#9ca755'], ['furrowed','#615042',1.58,.8,.07]),
   'Grey Mangrove': tree(231151, [4.2,.168,.16,.63,.59,25,8,.83,.87,.22], ['oval',.248,1.51,'#486141','#97ab74'], ['lenticel','#948978',.56,.68,.11]),
 }
 
@@ -72,7 +72,7 @@ export const kutchLeaves = {
   Kerda: simple(0.091, 'lance', 3),
   Gugal: pinnate(0.49, 1),
   Aak: simple(0.34, 'obovate', 6),
-  Hingot: { ...pinnate(0.54, 1, 0, false), bifoliate: true },
+  Hingot: { ...pinnate(0.54, 1, 0, false), bifoliate: true, twigs: 3.4 },
   'Grey Mangrove': simple(0.223, 'ellipse', 8),
 }
 
