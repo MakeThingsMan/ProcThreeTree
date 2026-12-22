@@ -53,6 +53,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   const fruit = p.farmFruit ?? (profile.berries ? profile : null)
   const organs = shrubOrgans(p, profile)
   const build = shrubHabits[p.species] ?? {}
+  // Forsythia flowers before its leaves open.
+  const bare = kind === 'forsythia' && organs && !organs.none
   const flowering = { at, card: bloomCard, rnd: leafRand, placed: [] }
   const overlap = p.farmFruit && p.season.flowerOpen
   const pendant = kind === 'pendant'
@@ -162,7 +164,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     if (hedge) reach.z *= 0.46
     reach.y = Math.max(h * (0.03 + 0.05 * r()), 0.05 * h - base.y)
     const low = limb(base, reach, radius * 0.24, 5, 3, 2, 0.16)
-    spray(low, base, 0.84 * lively, (p.variant === 'sparse' ? 0.4 : 1) * (kind === 'bracts' ? 0.6 : arch ? 1.6 : 1.3), 0.2)
+    if (bare) shrubBloom(p, profile, organs, { shoot: low, m: k, ...flowering })
+    else spray(low, base, 0.84 * lively, (p.variant === 'sparse' ? 0.4 : 1) * (kind === 'bracts' ? 0.6 : arch ? 1.6 : 1.3), 0.2)
   }
   for (let k = 0; k < p.forks; k++) {
     const v = (k + 0.72 + 0.2 * r()) / p.forks
@@ -193,6 +196,12 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       branch.y = h * (0.36 - 0.38 * u + 0.058 * r())
       branch.x *= 1.23
       branch.z *= 1.23
+      // A lone fork must not carry one tuft far outside the mound.
+      const reach = Math.hypot(start.x + branch.x, start.z + branch.z) / (0.96 * h)
+      if (reach > 1) {
+        branch.x = (start.x + branch.x) / reach - start.x
+        branch.z = (start.z + branch.z) / reach - start.z
+      }
     }
     if (pilu && arch) {
       branch.y -= h * (0.02 + 0.24 * u)
@@ -328,7 +337,10 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         continue
       }
       if (kind === 'forsythia' && organs) {
-        if (m === 0) spray(shoot, base, light, 0.5)
+        if (m === 0) {
+          if (bare) shrubBloom(p, profile, organs, { shoot: fork, m, ...flowering })
+          else spray(shoot, base, light, 0.5)
+        }
         shrubBloom(p, profile, organs, { shoot, m, ...flowering })
         continue
       }
