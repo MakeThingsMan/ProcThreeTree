@@ -20,6 +20,7 @@ const starting = {
   ecuador: 1,
   chile: 25,
   czechia: 0,
+  'new-zealand': 22,
 }
 const url = (key, species) =>
   'https://samg-coder.github.io/ProcThreeTree/?' +
@@ -33,7 +34,7 @@ const table = [
 const guides = []
 const biomeRows = []
 const brazilGuide = []
-const galleries = { madagascar: [], ecuador: [] }
+const galleries = { madagascar: [], ecuador: [], 'new-zealand': [] }
 for (const [key, { label, plants }] of Object.entries(brazilBiomes)) {
   const added = countryPlants.filter((p) => p.country === 'brazil' && p.region.startsWith(label))
   const habitats = Object.entries(countryPalettes).filter(([, g]) =>

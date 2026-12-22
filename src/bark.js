@@ -1,4 +1,5 @@
 import { evergreenBark } from './plants/evergreen-bark.js'
+import { treeFernBark } from './plants/countries/new-zealand/tree-ferns.js'
 import { gumSkin, shedBark } from './plants/gum-bark.js'
 import { caneBark, flakeBark, relatedBark, sheetBark, sheetSkin } from './plants/sheet-bark.js'
 import { structure } from './bark-patterns.js'
@@ -42,7 +43,7 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
   const scale = settings.grooveScale ?? 1
   const period = (n) => max(2, Math.round(n / scale))
   const skin = gumSkin(type, settings.species)
-  const special = shedBark(skin, { noise }, settings) ?? evergreenBark(type, settings, { noise, cells })
+  const special = shedBark(skin, { noise }, settings) ?? treeFernBark(type, settings, noise) ?? evergreenBark(type, settings, { noise, cells })
   const shedding =
     special ?? sheetBark(type, { noise }, settings) ?? flakeBark(type, { noise, cells }, settings) ??
     caneBark(type, { noise }, settings)

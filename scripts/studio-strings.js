@@ -25,7 +25,7 @@ const read = (path) => readFileSync(path, 'utf8')
 function add(text, group = 'ui') {
   if (typeof text !== 'string') return
   text = text.replaceAll('&amp;', '&').replace(/\s+/g, ' ').trim()
-  if (!/[a-z]{2}/i.test(text) || strings.has(text) || /[<>`]|https?:|TREEGEN_VERSION_TOKEN/.test(text))
+  if (!/[a-z]{2}/i.test(text.normalize('NFD').replace(/\p{M}/gu, '')) || strings.has(text) || /[<>`]|https?:|TREEGEN_VERSION_TOKEN/.test(text))
     return
   if (
     text.length > 500 ||

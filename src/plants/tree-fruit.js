@@ -3,6 +3,7 @@ import { frame } from './surfaces.js'
 import { presetHeight } from '../rules.js'
 import { isTreeMesh } from './catalog.js'
 import { random } from '../random.js'
+import { forestFruit, forestForms } from './countries/new-zealand/forest-models.js'
 
 const { PI, sin, cos, sqrt, abs, max, min, floor, ceil, round, hypot } = Math
 const TURN = PI * (3 - sqrt(5))
@@ -62,6 +63,7 @@ const rows = {
   'Black Monkey Orange': ['round', 'tip', 34, 0.11, '#87a05c', '#cf9330', 1],
   'Chinese Quince': ['egg', 'tip', 30, 0.15, '#e0c03a', '#b8ac3a', 1],
   'African Baobab': ['pod', 'tip', 26, 0.24, '#8f8a55', '#6f6b3f', 1],
+  ...forestFruit,
 }
 const specs = Object.fromEntries(
   Object.entries(rows).map(([name, [form, site, count, size, colour, second, group]]) => [
@@ -171,6 +173,7 @@ const drupe = (b, base, axis, r, a, c, i, rows = 4, cols = 6) =>
   b.solid(base, axis, 2 * r, r, ball, () => ((i * 0.618) % 1) ** 2, a, c, rows, cols, 0, 3)
 
 const forms = {
+  ...forestForms,
   // Checkered rows of raised points. The amplitude ranges from the low,
   // close warts of a jackfruit to the pyramidal thorns of a durian.
   knobbly: (b, s) => {

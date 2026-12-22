@@ -1,12 +1,13 @@
 import { presetHeight, random } from '../rules.js'
 import { floweringShape, fruitShape } from './catalog.js'
+import { paintSprig, sprigTwig } from './countries/new-zealand/giants-models.js'
 
 export const sprayWidth = 0.42
 
 // Cluster blades on native crowns only. Grafting a gum leaf onto another
 // species must transfer the blade, not the original tree's shoot spacing.
 export function gumSprayScale(p, profile) {
-  if (profile.twigs) return p.leafForm === 'native' ? profile.twigs : 0
+  if (profile.twigs) return p.leafForm === 'native' ? (profile.sprig?.span ?? profile.twigs) : 0
   if (!profile.adultLength || profile.blade !== p.species || p.leafForm !== 'native') return 0
   const span = presetHeight(p.species) / profile.adultLength
   // Broad blades need a longer branchlet. A handful of them on a short one
@@ -22,6 +23,11 @@ export function paintGumSpray(p, profile, { albedo, orm, height, n }) {
   if (!scale) return
   const rand = random(p.seed + 419)
   const length = 1 / scale
+  if (profile.sprig) {
+    const length = 1 / profile.twigs
+    const stamp = sprayStamp({ albedo, orm, height, n }, profile.width, length, rand, sprigTwig(profile), 1, 1, undefined, 0.78, 0.4)
+    return paintSprig(stamp, profile, length, rand, 2 / n)
+  }
   if (profile.twigs) {
     const stamp = sprayStamp({ albedo, orm, height, n }, profile.width, length, rand, undefined, 1, 1, undefined, 0.78, 0.4)
     if (profile.brush) return paintBrush(stamp, length, rand)

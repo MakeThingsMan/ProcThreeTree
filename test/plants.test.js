@@ -39,7 +39,7 @@ test('plant types combine with regions, traits and compatible variants', () => {
   assert.deepEqual(findSpecies('bush'), findSpecies('shrub'))
   assert.deepEqual(
     findSpecies({ kind: 'shrub', tags: ['new-zealand', 'flowering'] }).map((x) => x.name),
-    ['Mānuka'],
+    ['Mānuka', 'Rangiora'],
   )
   assert.equal(findSpecies({ kind: 'grass', variant: 'peak' }).length, 0)
   const plant = createTreeByTag(
@@ -139,16 +139,17 @@ test('habitat filters cover all growth forms and preserve thumbnail order', () =
         'flower',
         ...(['tropical', 'rainforest', 'alpine', 'south-america'].includes(tag) ? ['bamboo'] : []),
         ...(['tropical', 'rainforest', 'south-america', 'wetland'].includes(tag) ? ['tropical'] : []),
-        ...(['tropical', 'rainforest', 'south-america'].includes(tag) ? ['climber'] : []),
+        ...(['tropical', 'rainforest', 'south-america', 'wetland'].includes(tag) ? ['climber'] : []),
         ...(['tropical', 'south-america'].includes(tag) ? ['plantation'] : []),
         ...(['tropical', 'south-america', 'wetland'].includes(tag) ? ['aquatic'] : []),
-        ...(['wetland', 'alpine', 'south-america'].includes(tag) ? ['herb'] : []),
+        ...(['wetland', 'alpine', 'south-america', 'rainforest'].includes(tag) ? ['herb'] : []),
         ...(tag === 'wetland' ? ['moss', 'carnivorous', 'liverwort'] : []),
         ...(['boreal', 'wetland'].includes(tag) ? ['berry'] : []),
         ...(['tropical', 'wetland', 'south-america'].includes(tag) ? ['marsh'] : []),
         ...(['tropical', 'rainforest', 'south-america'].includes(tag) ? ['epiphyte'] : []),
         ...(['alpine', 'south-america'].includes(tag) ? ['succulent'] : []),
-        ...(tag === 'south-america' ? ['cactus', 'scrub'] : []),
+        ...(tag === 'south-america' ? ['cactus'] : []),
+        ...(['alpine', 'south-america'].includes(tag) ? ['scrub'] : []),
         ...(tag === 'south-america' ? ['crop'] : []),
         ...(['wetland', 'tropical', 'rainforest', 'south-america'].includes(tag) ? ['fern'] : []),
       ]),

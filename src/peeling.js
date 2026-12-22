@@ -16,9 +16,11 @@ export function peelBark(p, wood, grids, links) {
   const fibre = p.barkType === 'stringybark' || p.barkType === 'fibrous'
   const hickory = shag && ['Shagbark Hickory', 'Shellbark Hickory'].includes(p.species)
   const gum = !!eucalypts[p.species] && !paper && !shag
+  // Tree fuchsia hangs in tatters far longer than the curls of a birch.
+  const tatters = p.species === 'Kōtukutuku'
   const amount = Math.round(
     (hickory ? 1 : p.peelAmount) *
-      (fibre ? 90 : paper ? 46 : hickory ? 120 : 34) *
+      (fibre ? 90 : tatters ? 150 : paper ? 46 : hickory ? 120 : 34) *
       (p.detail === 'closeup' ? 1 : 0.57) *
       (p.barkDevelopment ?? 1),
   )
@@ -30,17 +32,17 @@ export function peelBark(p, wood, grids, links) {
     const cols = paper ? 4 : fibre ? 1 : 3
     const side = Math.floor(rng() * (sides - cols))
     const rows = paper ? 9 : hickory ? 5 : 7
-    const roll = paper ? 0.9 + rng() * 1.9 : hickory ? 0.8 : shag ? 1.35 : 0.47
+    const roll = tatters ? 0.35 + 2.4 * rng() ** 2 : paper ? 0.9 + rng() * 1.9 : hickory ? 0.8 : shag ? 1.35 : 0.47
     const len = Math.min(
       p.height * 0.21,
-      p.radius * (0.6 + rng()) * (paper ? 0.62 : hickory ? 0.95 : shag ? 1.9 : fibre ? (gum ? 0.8 : 1.5) : 3.75),
+      p.radius * (0.6 + rng()) * (tatters ? 1.5 : paper ? 0.62 : hickory ? 0.95 : shag ? 1.9 : fibre ? (gum ? 0.8 : 1.5) : 3.75),
       p.height * t * 0.86,
     )
     const axis = new Vector3()
       .fromArray(wood.pos, at(row + 1, side) * 3)
       .sub(new Vector3().fromArray(wood.pos, at(row - 1, side) * 3))
       .normalize()
-    const fraction = (fibre ? (gum ? 0.6 : 0.19) : paper ? 0.89 : 0.66) * (0.69 + 0.3 * rng())
+    const fraction = tatters ? 0.2 + 0.45 * rng() : (fibre ? (gum ? 0.6 : 0.19) : paper ? 0.89 : 0.66) * (0.69 + 0.3 * rng())
     // Gum ribbons hang from the upper edge of the old bark and follow the
     // bole down, bowing out and curling instead of splaying from its foot.
     const drop = gum && len / new Vector3().fromArray(wood.pos, at(row + 1, side) * 3)
@@ -90,6 +92,13 @@ export function peelBark(p, wood, grids, links) {
                 0.09 * z +
                 0.042 * z * sin((PI * k) / cols)),
           )
+        if (tatters) {
+          // Thin sheets flutter, twist and tear to a ragged end.
+          const across = axis.clone().cross(normal)
+          point.addScaledVector(across, len * z * (0.1 * sin(5 * z + i) + 0.16 * sin(i * 2.3) * z))
+            .addScaledVector(normal, len * z * (0.09 * sin(7 * z + 1.7 * i) + 0.1 * sin(i * 1.9 + 4 * z) * (k / cols - 0.5)))
+          if (j === rows) point.addScaledVector(axis, len * 0.03 * sin(k * 2.6 + i))
+        }
         if (p.habit !== 'uprooted') point.y = Math.max(0.001, point.y)
         const u = wood.uv[2 * a] + width * (wood.uv[2 * b] - wood.uv[2 * a])
         const v = wood.uv[2 * a + 1] - (len * z) / p.barkScale

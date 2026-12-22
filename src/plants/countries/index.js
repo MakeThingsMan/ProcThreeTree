@@ -15,6 +15,7 @@ import { ecuador, ecuadorPhotos } from './ecuador/index.js'
 import { madagascar, madagascarPhotos } from './madagascar/index.js'
 import { chile, chilePhotos } from './chile.js'
 import { czechia } from './czechia.js'
+import { newZealand, newZealandPhotos } from './new-zealand/index.js'
 
 const groups = {
   usa,
@@ -32,6 +33,7 @@ const groups = {
   ecuador,
   chile,
   czechia,
+  'new-zealand': newZealand,
 }
 export const countryPlants = Object.entries(groups)
   .flatMap(([key, list]) => list.map((p) => ({ ...p, country: key })))
@@ -58,7 +60,7 @@ export const countryNature = countryPlants
     traits: p.traits,
     ...p.recipe,
   }))
-export const countryTrees = select((p) => (p.crown || p.type === 'Palm') && p.recipe)
+export const countryTrees = select((p) => (p.crown || ['Palm', 'Fern'].includes(p.type)) && p.recipe)
 export const countryFronds = select((p) => p.frond)
 export const countryShrubs = select((p) => p.type === 'Shrub' && p.recipe)
 export const countryFlowers = select((p) => (p.type === 'Flower' || p.draw) && p.recipe)
@@ -110,6 +112,7 @@ export const countryPhotos = select(({ name, latin, note, source }) => {
     return ['NC State Extension', 'https://plants.ces.ncsu.edu/plants/ilex-pedunculosa/', note]
   if (ecuadorPhotos[latin]) return [...ecuadorPhotos[latin], note]
   if (madagascarPhotos[latin]) return [...madagascarPhotos[latin], note]
+  if (newZealandPhotos[latin]) return [...newZealandPhotos[latin], note]
   if (brazilPhotos[latin]) return [...brazilPhotos[latin], note]
   if (latin === 'Stipa grandis')
     return ['IUCN · Marie Fischborn', 'https://www.flickr.com/photos/iucnweb/9469241399/', note]

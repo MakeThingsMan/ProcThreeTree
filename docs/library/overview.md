@@ -1,6 +1,6 @@
 # Browse the library
 
-Studio has 2,037 models: **906 trees, 223 shrubs, 127 grasses, 376 wildflowers, 42 crops, 19 ferns, 265 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
+Studio has 2,137 models: **958 trees, 229 shrubs, 134 grasses, 376 wildflowers, 42 crops, 19 ferns, 300 other botanical presets**, 54 scenery assets and 25 rocks. Every one is generated from a recipe, so you can change its shape, age and materials. [Open the library](https://samg-coder.github.io/ProcThreeTree/?library=grid) or use the filters there to narrow it by kind, region, habitat and tag.
 
 ## Find species for a scene
 
@@ -46,7 +46,9 @@ Choose a finish, cut fractures into the surface, adjust the mineral colours and 
 
 [Michigan Natives](michigan.md) groups 92 new presets with 76 existing plants. Try a [garden bed](michigan.md#forest-garden-beds) or preview flowering and winter colour with the [Detroit planting calendar](calendar.md).
 
-[**Browse the 15 country collections**](countries.md) for model links, visual references and native ranges. **All categories → Countries** includes cultivated and introduced plants. Choose **Native range · Kew** for a recorded native distribution, or **Country additions** to isolate a habitat.
+[**Browse the 16 country collections**](countries.md) for model links, visual references and native ranges. **All categories → Countries** includes cultivated and introduced plants. Choose **Native range · Kew** for a recorded native distribution, or **Country additions** to isolate a habitat.
+
+[Compare 100 New Zealand plants](new-zealand.md) from ancient forest and fern gullies to tussock country and the high mountains.
 
 [Compare 200 South African trees](south-africa.md) by crown, bark and foliage. Select **South Africa** under **Countries** for the whole collection or choose one of the nine new habitat groups under **Country additions**.
 

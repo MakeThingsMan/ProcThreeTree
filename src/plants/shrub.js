@@ -154,6 +154,16 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     limb(at(trunk, 0.16), origin.clone().sub(at(trunk, 0.16)), radius * 1.3, 4, 5, 1, 0.03, 0.6)
   const archHeight = arch ? (pilu ? 0.36 : 0.48) : vase ? -0.22 : low ? 0.04 : -0.046
   const cane = limb(origin, step, radius, 10, 7, 1, archHeight)
+  // Swollen joints ring the canes at every bend.
+  const joints = (line, r0, count, sides) => {
+    for (let k = 1; k < count; k++) {
+      const joint = at(line, k / count), next = at(line, Math.min(1, (k + 0.16) / count))
+      const back = joint.clone().sub(next).multiplyScalar(0.7)
+      limb(joint, back, r0 * (1.1 - 0.45 * k / count), 2, sides, 3, 0, 0.7)
+      limb(joint, next.sub(joint).multiplyScalar(0.7), r0 * (1.1 - 0.45 * k / count), 2, sides, 3, 0, 0.7)
+    }
+  }
+  if (build.joints) joints(cane, radius * build.joints, 10, 7)
   // Dark leaf colours keep some shape in shade; pale ones need no help.
   const hex = parseInt(p.leaf.slice(1), 16)
   const luma = (0.3 * (hex >> 16) + 0.59 * ((hex >> 8) & 255) + 0.11 * (hex & 255)) / 255
@@ -277,7 +287,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
       const shoot = limb(
         base,
         twig,
-        Math.max(0.0004, radius * (gugal ? 0.19 : 0.14)),
+        Math.max(0.0004, radius * (gugal ? 0.19 : 0.14)) * (build.twigs ?? 1),
         pilu || kerda ? 6 : 3,
         3,
         kerda || gugal || pilu ? 2 : 3,

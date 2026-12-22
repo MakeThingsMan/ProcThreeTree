@@ -1,6 +1,7 @@
 import { Vector3 } from 'three'
 import { random } from './rules.js'
 import { shootLength } from './shoot-layout.js'
+import { cordShoot, fernShoot, giantBranchlets } from './plants/countries/new-zealand/giants-models.js'
 
 // A common name isn't a leaf arrangement. Shoots use metres, blades use
 // nominal lengths and half widths in mm. These are modelling parameters.
@@ -62,11 +63,12 @@ const designs = {
   'Willowmore Cedar': ['cypress', 0.62, 4.4, 1.15, 1.1, 14],
   'Flaky Juniper': ['awl', 0.17, 6.4, 0.72, 0.82, 7],
   'Creeping Juniper': ['awl', 0.15, 4.2, 0.72, 0.78, 8],
+  ...giantBranchlets,
 }
 
 export function branchletProfile(name, preset) {
   if (!Object.hasOwn(designs, name)) return
-  const [layout, length, size, width, aspect, forks] = designs[name]
+  const [layout, length, size, width, aspect, forks, extra] = designs[name]
   return {
     layout,
     length,
@@ -79,6 +81,7 @@ export function branchletProfile(name, preset) {
     ...(layout === 'lance' || name === 'Tōtara' ? { burst: true } : {}),
     // The long ropes of bunya pine sag under their own weight.
     ...(name === 'Bunya Pine' ? { weep: 0.4 } : {}),
+    ...extra,
   }
 }
 
@@ -87,6 +90,7 @@ const forward = new Vector3(0, 0, 1)
 const swivel = 2.399963
 export function branchletShoot(p, profile, tile) {
   const kind = profile.branchlet
+  if (kind.plan) return { ...(kind.plan === 'cord' ? cordShoot : fernShoot)(p, profile, tile), length: kind.length, needleScale: shootLength(p, kind) / kind.length }
   const { layout, length, size, width, aspect, forks } = kind
   const rand = random(p.seed + 9901 + 7297 * tile)
   const jitter = () => rand() * 2 - 1

@@ -31,6 +31,7 @@ const areas = {
   madagascar: 'MDG',
   ecuador: 'ECU GAL',
   chile: 'CLN CLC CLS JNF DSV EAS',
+  'new-zealand': 'NZN NZS CTM KER ATP',
 }
 const country = new Map(Object.entries(areas).flatMap(([k, s]) => s.split(' ').map((a) => [a, k])))
 // Resolve synonym targets by name, never by an arbitrary homonym. Unplaced

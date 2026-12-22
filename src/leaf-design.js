@@ -1,3 +1,4 @@
+import { giantForms } from './plants/countries/new-zealand/giants-models.js'
 const { sin, cos, abs, PI, pow, exp, round, atan2, hypot, max, min } = Math
 const clamp = (t) => max(0, min(1, t))
 export function edgeOffset(style, phase, depth) {
@@ -159,6 +160,7 @@ export function outlineWidth(form, f, x, side, variant, profile, p, outline) {
       outline = 0.91 * pow(arch, 0.45) * (1.16 - 0.38 * f) * (1 - 0.49 * pow(f, 6))
       break
   }
+  if (Object.hasOwn(giantForms, form)) outline = giantForms[form](f, x, side, variant)
   if (profile.blade && form === 'lance') {
     // A narrow falcate blade follows its midrib without clipping the atlas.
     outline = (0.87 - abs(profile.bend || 0) * 0.49) * pow(arch, 0.72) * (1.25 - 0.56 * f)

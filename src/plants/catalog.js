@@ -340,6 +340,7 @@ function plantPreset([name], id) {
         bark: preset.bark ?? '#71624e',
         barkType: preset.barkType ?? 'fine',
         barkScale: 0.55,
+        ...preset.finish,
       },
     ]
   }

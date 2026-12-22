@@ -500,12 +500,12 @@
   {
    "id": "library",
    "title": "Plant library",
-   "summary": "2,037 models by habitat, country and type.",
+   "summary": "2,137 models by habitat, country and type.",
    "pages": [
     {
      "path": "overview",
      "title": "Browse the library",
-     "description": "Find your way around 2,037 procedural trees, shrubs, flowers, crops, ferns and rocks.",
+     "description": "Find your way around 2,137 procedural trees, shrubs, flowers, crops, ferns and rocks.",
      "tags": [
       "beginner"
      ]
@@ -562,6 +562,12 @@
      "path": "south-africa",
      "title": "South Africa",
      "description": "Compare the crowns, bark and leaves of 200 trees with illustrated species accounts and native range records.",
+     "tags": []
+    },
+    {
+     "path": "new-zealand",
+     "title": "New Zealand",
+     "description": "128 plants, including beeches, tree ferns, flax, tussocks and alpine flowers, compared with photos of the real species.",
      "tags": []
     },
     {
