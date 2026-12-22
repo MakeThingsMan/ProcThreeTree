@@ -13,8 +13,11 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
   const coral = kind === 'reef' && form !== 'bubble'
   const parallel =
     ['bamboo', 'marine', 'succulent', 'epiphyte', 'marsh'].includes(kind) ||
-    ['banana', 'ti', 'cane', 'tulip', 'cattail', 'espeletia'].includes(form)
+    ['banana', 'ti', 'cane', 'tulip', 'cattail', 'espeletia'].includes(form) ||
+    // Radial blades run U around the stalk, so parallel ribs become spokes.
+    ['lily', 'lotus', 'nouchali', 'whiteLotus', 'hydrocleys', 'victoria', 'cotton', 'redcurrant', 'blackcurrant', 'gooseberry', 'cloudberry'].includes(form)
   const broad = kind === 'tropical' || kind === 'plantation' || form === 'waterLettuce'
+  const satin = ['aquatic', 'berry', 'marsh', 'herb', 'moss', 'plantation', 'carnivorous'].includes(kind) ? 0.35 : 1
   const ribs = 6 + (p.seed % 8)
   for (let y = 0, k = 0; y < n; y++)
     for (let x = 0; x < n; x++, k++) {
@@ -57,8 +60,8 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         }
       } else if (tile === 2) {
         const pleat = sin(u * 95 + 5 * v + warp)
-        elevation += pleat * 0.097 + grain * 0.07
-        shade += 0.045 * pleat - 0.048 * (1 - v) ** 3
+        elevation += satin * (pleat * 0.097 + grain * 0.07)
+        shade += satin * 0.045 * pleat - 0.048 * (1 - v) ** 3
       } else if (form === 'lithops') {
         const channel = cells(u + 0.019 * cloud, v, 28, 9)
         const spot = min(1, 4 * channel) * min(1, max(0, (v - 0.53) * 6))

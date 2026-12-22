@@ -7,7 +7,7 @@ const { cos, sin, sqrt } = Math
 export function frailejon(b) {
   const { base, accent, m, phase, rng, random, varied, blade, stem, sweep, bloom, bead, close } = b
   const stalk = colour('#aaa589'),
-    dry = colour('#392e2b'),
+    dry = colour('#5a493d'),
     heart = colour('#593414')
   const center = v(
     0.035 * random(),

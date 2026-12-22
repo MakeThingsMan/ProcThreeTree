@@ -1,4 +1,4 @@
-import { up, polar, shift, mix, shade, colour, pi, tau, turn } from './brush.js'
+import { up, polar, shift, mix, shade, pi, tau, turn } from './brush.js'
 const { sin, cos, sqrt, abs } = Math
 
 function saltmarsh(b) {
@@ -10,14 +10,11 @@ function saltmarsh(b) {
     base,
     accent,
     phase,
-    random,
     rng,
     close,
     m: { form: f, width: w, count },
   } = b
-  const glass = f === 'glasswort',
-    pink = f === 'purslane',
-    seaHolly = f === 'eryngium'
+  const glass = f === 'glasswort'
   function jointed(root, dir, n, size, depth = 0) {
     let from = root
     for (let j = 0; j < n; j++) {
@@ -47,96 +44,47 @@ function saltmarsh(b) {
       continue
     }
     const path = (t) =>
-      polar(
-        a + 0.097 * sin(i + t * 6),
-        k * 0.193 + t * (pink ? 1.09 : 0.59 * k),
-        pink ? 0.032 + t * 0.148 + 0.036 * sin(9 * t) : t * h,
-      )
-    sweep(path, (t) => (pink ? 0.021 : 0.014) * (1 - 0.58 * t), pink ? colour('#aa4440') : base, {
+      polar(a + 0.097 * sin(i + t * 6), k * 0.193 + t * 0.59 * k, t * h)
+    sweep(path, (t) => 0.014 * (1 - 0.58 * t), base, {
       rows: 11,
       cols: 6,
       minRows: 4,
     })
-    if (pink) {
-      for (let j = 0; j < 11; j++) {
-        const pt = path((j + 0.6) / 11)
-        for (const side of [-1, 1]) {
-          const dir = polar(a + side * 1.08, 0.76, 0.65).normalize()
-          bead(shift(pt, dir, 0.132), w, 0.147, b.varied(base), {
-            axis: dir,
-            shape: (z) => 1 + 0.46 * z,
-            paint: (t, x, c) => mix(c, accent, 0.47 * t ** 8),
-          })
-        }
-      }
-      b.bloom(path(1), 0.104, accent, 5, 1, 0.48)
-      continue
-    }
     for (let j = 0; j < 6; j++) {
       const t = j / 6
-      const pt = path(seaHolly ? 0.049 + t * 0.653 : 0.033 * t)
-      const len = w * (seaHolly ? 3.07 : 4.8) * (1.02 - 0.46 * t)
+      const pt = path(0.033 * t)
+      const len = w * 4.8 * (1.02 - 0.46 * t)
       blade(pt, a + j * turn, len, 0.21 * len, w, base, {
         arch: len * 0.33,
-        fold: seaHolly ? 0.47 : 0.18,
+        fold: 0.18,
         ripple: 0.067,
-        flare: seaHolly ? 0.14 : 0.74,
+        flare: 0.74,
         rows: close ? 21 : 14,
-        edge: (t) => (seaHolly ? 0.81 + 0.58 * abs(cos(t * pi * 5)) ** 8 : 1),
         paint: (t, x, c) => shade(c, 1 + 0.58 * abs(x) ** 6),
       })
     }
-    for (let j = 0; j < (seaHolly ? 3 : 9); j++) {
+    for (let j = 0; j < 9; j++) {
       const dir = a + j * turn,
-        node = path(0.59 + (0.39 * j) / (seaHolly ? 3 : 9))
+        node = path(0.59 + (0.39 * j) / 9)
       const at = shift(node, polar(dir), j === 0 ? 0.003 : 0.14 + 0.09 * rng()).addScaledVector(
         up,
         j === 0 ? h * 0.44 : 0.11,
       )
       stem(node, at, 0.0069, 0.0043, base)
-      if (seaHolly) {
-        for (let l = 0; l < 9; l++)
-          blade(
-            at,
-            dir + (tau * l) / 9,
-            0.128,
-            0.015 + 0.041 * random(),
-            0.046,
-            mix(base, accent, 0.48),
-            {
-              fold: 0.45,
-              edge: (t) => 0.71 + 0.41 * cos(t * 5 * pi) ** 6,
-              flare: -0.85,
-              rows: 10,
-              cols: 4,
-            },
-          )
-        const top = shift(at, up, 0.078)
-        bead(top, 0.062, 0.099, accent)
-        for (let n = 0; n < 71; n++) {
-          const y = (2 * n) / 71 - 1,
-            d = polar(turn * n, sqrt(1 - y * y), y)
-          const root = shift(top, d, 0.061).addScaledVector(up, y * 0.03)
-          stem(root, shift(root, d, 0.022), 0.013, 0.0014, mix(accent, colour('#e3edff'), 0.4 * rng()), {
-            cols: 4,
-            fine: true,
+      for (let m = 0; m < 4; m++) {
+        const d = polar(dir + m * turn),
+          tip = shift(at, d, 0.052 + rng() * 0.034).addScaledVector(up, 0.049)
+        stem(at, tip, 0.0029, 0.0016, base)
+        for (let n = 0; n < 6; n++) {
+          const pt = shift(mix(at, tip, (n + 0.52) / 6), polar(n * turn), 0.009)
+          bead(pt, 0.013, 0.022, b.varied(accent, 0.63), {
+            cols: 5,
+            rows: 3,
+            fine: n % 3 !== 0,
+            shape: (z) => 1 + 0.54 * z,
           })
         }
-      } else
-        for (let m = 0; m < 4; m++) {
-          const d = polar(dir + m * turn),
-            tip = shift(at, d, 0.052 + rng() * 0.034).addScaledVector(up, 0.049)
-          stem(at, tip, 0.0029, 0.0016, base)
-          for (let n = 0; n < 6; n++) {
-            const pt = shift(mix(at, tip, (n + 0.52) / 6), polar(n * turn), 0.009)
-            bead(pt, 0.013, 0.022, b.varied(accent, 0.63), {
-              cols: 5,
-              rows: 3,
-              fine: n % 3 !== 0,
-              shape: (z) => 1 + 0.54 * z,
-            })
-          }
-        }
+      }
     }
   }
 }
@@ -168,7 +116,7 @@ export function marshes(b) {
     const path = (t) =>
       shift(foot, polar(a), q * t * t * (sedge ? 0.572 : papyrus ? 0.374 : 0.234)).addScaledVector(
         up,
-        h * t * (1 - (sedge ? 0.53 : 0.092) * t ** 5),
+        h * t * (1 - (sedge ? 0.34 : 0.092) * t ** 5),
       )
     const r = papyrus ? 0.0091 : sedge ? 0.005 : w
     sweep(path, (t) => r * (1 - (rush ? 0.99 * t ** 5 : 0.45 * t)), b.varied(base), {
@@ -217,8 +165,8 @@ export function marshes(b) {
         const pt = path(0.672 + j * 0.081),
           dir = a + j * turn
         const droop = (t) =>
-          shift(pt, polar(dir), 0.103 * sin(t * 1.94)).addScaledVector(up, -0.253 * t * t)
-        sweep(droop, (t) => 0.002 + 0.012 * sin(pi * t) ** 0.69, accent, {
+          shift(pt, polar(dir), 0.085 * sin(t * 1.94)).addScaledVector(up, -0.27 * t * t)
+        sweep(droop, (t) => 0.0018 + 0.0072 * sin(pi * t) ** 0.6, accent, {
           rows: close ? 31 : 19,
           cols: 6,
           tile: 3,

@@ -1,6 +1,8 @@
-import { polar, origin, turn, pi, colour, mix, shade } from './brush.js'
+import { polar, origin, turn, pi, colour, mix, shade, shift } from './brush.js'
+import { hair } from './parts.js'
 const { sin, cos, abs, sqrt } = Math
-function fern({ m, phase, random, rng, base, accent, blade, sweep, stem, bead }) {
+function fern(b) {
+  const { m, phase, random, rng, base, accent, blade, sweep, stem, bead } = b
   const { form: f, count, width } = m
   const tall = f === 'caracasana',
     tree = tall || f === 'arborea'
@@ -40,7 +42,7 @@ function fern({ m, phase, random, rng, base, accent, blade, sweep, stem, bead })
     const a = phase + i * turn,
       t = (i + 0.5) / count
     const theta = (tree ? -0.625 : low ? -0.274 : 0.056) + t * (tree ? 1.826 : low ? 1.44 : 1.389)
-    const length = (tall ? 0.424 : tree ? 0.563 : low ? 0.827 : 0.796) * (0.91 + 0.14 * rng())
+    const length = (tall ? 0.47 : tree ? 0.6 : low ? 0.827 : 0.796) * (0.91 + 0.14 * rng())
     if (whole) {
       blade(origin, a, length * cos(theta), length * sin(theta), width, base, {
         flutter: true,
@@ -75,6 +77,30 @@ function fern({ m, phase, random, rng, base, accent, blade, sweep, stem, bead })
         const dir = polar(a + side * (1.418 - 0.555 * u))
         const l = width * (fans ? 0.864 : 1.05) * sqrt(1 - u ** 1.87) * (low ? 1.31 - 0.54 * u : 1)
         const origin = path(s)
+        if (tree) {
+          // Tree fern fronds divide again. Each pinna droops from its own midrib
+          // and carries narrow pinnules that shorten towards its tip.
+          const reach = l * (tall ? 1.42 : 1.36),
+            along = polar(a + side * (1.45 - 0.62 * u ** 2)),
+            cross = polar(a + side * (1.45 - 0.62 * u ** 2) + pi / 2)
+          const rib = (v) => shift(origin, along, reach * v).add({ x: 0, y: reach * (0.1 * v - 0.36 * v * v), z: 0 })
+          hair(b, rib, 0.0034, mix(c, accent, 0.45), { rows: 2, taper: 0.5 })
+          const n = Math.max(4, Math.round(13 * (1 - 0.55 * u ** 3)))
+          for (let k = 0; k < n; k++)
+            for (const w of [-1, 1]) {
+              const v = 0.07 + (0.9 * (k + 0.5)) / n,
+                node = rib(v)
+              const size = 0.0305 * sin(pi * (0.2 + 0.74 * v)) ** 0.7 * (1 - 0.35 * u ** 3)
+              const dir = shift(cross, along, 0.42 * w).multiplyScalar(w)
+              hair(b, (q) => shift(node, dir, size * q).add({ x: 0, y: -size * 0.3 * q * q, z: 0 }), reach * 0.88 / n, shade(c, 0.95 + 0.2 * v), {
+                rows: 1,
+                taper: 0.62,
+                tile: 1,
+                flutter: true,
+              })
+            }
+          continue
+        }
         blade(origin, dir, l, (fans ? -0.257 : -0.127) * l, fans ? 0.063 : red ? 0.018 : 0.021, c, {
           flutter: true,
           rows: tree || low ? 19 : 6,

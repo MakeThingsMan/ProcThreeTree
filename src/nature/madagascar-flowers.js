@@ -132,37 +132,6 @@ function orchids(b) {
     }
   }
 }
-function polka({ m, phase, stem, blade, accent, base, random }) {
-  for (let k = 0; k < m.count; k++) {
-    const a = phase + k * turn,
-      end = polar(a, (0.423 * k) / m.count, 0.733 - (0.42 * k) / m.count)
-    stem(origin, end, 0.012, 0.007, base)
-    for (let j = 0; j < 6; j++) {
-      const at = mix(origin, end, 0.143 + 0.17 * j)
-      const len = m.width * (1 + 0.18 * random())
-      for (const s of [0, pi])
-        blade(at, a + s + (j * pi) / 2, len, len * (0.11 + 0.12 * j), len * 0.318, base, {
-          flutter: true,
-          rows: 19,
-          cols: 20,
-          minRows: 12,
-          minCols: 13,
-          arch: 0.048,
-          twist: 0.37 * random(),
-          paint: (t, x, c) =>
-            abs(x) < 0.065
-              ? c
-              : c.lerp(
-                  accent,
-                  cos(t * 33 + 5 * x + sin(x * 13)) * sin(x * 14 + t * 12) + 0.32 * sin(x * 17 + t * 7) >
-                    0.225
-                    ? 0.93
-                    : 0.06,
-                ),
-        })
-    }
-  }
-}
 function euphorbia({ m, phase, base, accent, stem, sweep, bead, blade, random }) {
   const jewel = m.form === 'leuconeura',
     pink = m.form === 'lophogona',
@@ -247,7 +216,6 @@ export const flowerForms = {
   articulata: orchids,
   fastuosa: orchids,
   viguieri: orchids,
-  hypoestes: polka,
   milii: euphorbia,
   leuconeura: euphorbia,
   lophogona: euphorbia,

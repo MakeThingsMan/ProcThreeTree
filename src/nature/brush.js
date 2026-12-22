@@ -1,5 +1,5 @@
 import { Vector3, Color } from 'three'
-import { flutterGrid } from '../leaf-wind.js'
+import { flutterGrid, wispGrid } from '../leaf-wind.js'
 import { frame } from '../plants/surfaces.js'
 export const pi = Math.PI,
   tau = pi * 2,
@@ -31,11 +31,11 @@ export function makeBrush(batch, p, m, rng) {
     cols,
     tile,
     sample,
-    { wrap = false, minRows = 1, minCols = 1, fine = false, flutter = false } = {},
+    { wrap = false, minRows = 1, minCols = 1, fine = false, flutter = false, wisp = false } = {},
   ) {
     const start = batch.count
     // Rows and columns use six bits each. Bits 12 and 13 mark fine details and closed cross sections.
-    const flags = (fine ? 4096 : 0) | (wrap ? 8192 : 0) | (flutter ? flutterGrid : 0)
+    const flags = (fine ? 4096 : 0) | (wrap ? 8192 : 0) | (flutter ? flutterGrid : 0) | (wisp ? wispGrid : 0)
     grids.push(rows, cols, minRows * 64 + minCols + flags)
     for (let j = 0; j <= rows; j++) {
       const t = j / rows
@@ -227,12 +227,15 @@ export function makeBrush(batch, p, m, rng) {
         )
       }
     }
-    bead(at, r * 0.245, r * 0.206, heart, { axis, rows: 4, cols: 8 })
+    // Seat the heart inside the cup and close the base with a small receptacle.
+    // Steep petals would otherwise leave the heart exposed below the flower.
+    bead(shift(at, axis, r * (0.18 + 0.16 * cup)), (r * 0.235) / (1 + 0.55 * cup), r * 0.18, heart, { axis, rows: 4, cols: 8 })
+    bead(at, r * 0.09, r * 0.09, base, { axis, rows: 3, cols: 5, tile: 0, fine: true })
     if (close && !small && layers < 3)
       for (let i = 0; i < 16; i++) {
         const pt = shift(at, dir(i * turn), 0.22 * r * sqrt(i / 16)).addScaledVector(
           axis,
-          r * (0.2 + 0.1 * rng()),
+          r * (0.34 + 0.1 * rng()),
         )
         bead(pt, r * 0.043, r * 0.061, varied(heart), { cols: 4, rows: 3, fine: true })
       }
