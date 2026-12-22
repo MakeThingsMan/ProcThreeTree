@@ -309,15 +309,66 @@ const burr = ({ organ, base, axis, around, r, colour, green, vary, paint }) => {
     organ.strip(centre.clone().addScaledVector(axis, 0.6 * r).addScaledVector(around(k * 2.4), 0.24 * r * Math.sqrt(k / 16)), around(k * 2.4), 0.62 * r * vary(0.3), 0.05 * r, colour, { axis, panel: 1, shape: 'strap', pitch: 1.4 - 0.45 * Math.sqrt(k / 16), droop: 0.3, rows: 2, cols: 1 })
 }
 // Spurred corydalis floret held sideways.
+// Conical plume that carries the line of the arching stem beyond its last leaf.
+function creamPlume({ organ, point, axis, a, size, rng, inBud, show, flower, f, green }) {
+  const foot = point(0.985),
+    way = axis.clone().multiplyScalar(0.8).addScaledVector(up, 0.75).normalize(),
+    around = frame(way),
+    long = 0.115 * size
+  const at = (t) => foot.clone().addScaledVector(way, long * t).addScaledVector(up, 0.1 * long * t * t)
+  organ.curve([foot, at(0.5), at(1)], 0.0017, 0.0007, green, { sides: 5, steps: 4 })
+  for (let k = 0; k < 20; k++) {
+    const t = 0.1 + (0.9 * k) / 20,
+      ring = around(a + k * 2.4),
+      reach = 0.05 * size * (1 - 0.86 * t) * (0.8 + 0.4 * rng())
+    const node = at(t),
+      tip = node.clone().addScaledVector(ring, reach).addScaledVector(way, reach * 0.75)
+    organ.curve([node, tip], 0.0007, 0.0004, green, { sides: 3 })
+    const n = Math.max(2, Math.round(11 * (1 - 0.72 * t)))
+    for (let j = 0; j < n; j++) {
+      const out = around(j * 2.4 + k).multiplyScalar(0.8).addScaledVector(ring, 0.5).addScaledVector(up, 0.3).normalize()
+      const spot = node.clone().lerp(tip, 0.25 + (0.75 * (j + 1)) / n).addScaledVector(out, 0.0045)
+      flower(spot, out, j, size * (0.85 + 0.3 * rng()), f, !inBud && rng() > 0.06)
+    }
+  }
+  show(at(0.5), 0.07, way.clone().addScaledVector(ray(a), 0.5).normalize())
+}
+// Few-flowered pinkish umbels on short stalks at the joints of the runner.
+function pennywortUmbels({ organ, point, rng, show, stemColour, paint, green }) {
+  for (const t of [0.3, 0.62, 0.9]) {
+    const foot = point(t), d = ray(6.28 * rng())
+    const top = foot.clone().addScaledVector(d, 0.01).addScaledVector(up, 0.026 + 0.012 * rng())
+    organ.curve([foot, foot.clone().lerp(top, 0.5).addScaledVector(d, -0.002), top], 0.0005, 0.0004, stemColour, { sides: 3, steps: 3 })
+    for (let k = 0; k < 5; k++) {
+      const out = ray(k * 2.4)
+      const at = top.clone().addScaledVector(out, k ? 0.0026 : 0).addScaledVector(up, k ? 0.0006 : 0.0024)
+      organ.ball(at, up, 0.0019, 0.0016, k === 3 ? green : paint(k % 2 ? '#f1cdd2' : '#e3a3ae'), 5, 3)
+    }
+  }
+  show(point(0.7).addScaledVector(up, 0.05), 0.05, new Vector3(0, 0.6, 0.8))
+}
 const corydalis = ({ organ, base, axis, r, colour, paint }) => {
   const side = axis.clone().cross(up).normalize(),
     top = side.clone().cross(axis).normalize()
-  const back = base.clone().addScaledVector(axis, -0.95 * r).addScaledVector(top, 0.12 * r),
-    front = base.clone().addScaledVector(axis, 0.6 * r)
-  organ.curve([back.clone().addScaledVector(top, -0.16 * r), back, base.clone().addScaledVector(top, 0.05 * r), front], 0.09 * r, 0.17 * r, colour, { sides: 7, steps: 7 })
-  organ.strip(front, top, 0.52 * r, 0.32 * r, colour, { axis, panel: 1, shape: 'round', pitch: 0.95, droop: 0.9, rows: 5, cols: 4, notch: 0.12 })
-  organ.strip(front, top.clone().negate(), 0.56 * r, 0.3 * r, colour, { axis, panel: 1, shape: 'round', pitch: 0.8, droop: 0.8, rows: 5, cols: 4, notch: 0.12 })
-  organ.ball(front, axis, 0.13 * r, 0.1 * r, paint('#fbe6f4'), 6, 3)
+  const soft = colour.clone().lerp(white, 0.1),
+    pale = colour.clone().lerp(white, 0.5)
+  // A slim body with a long, down-curled spur; two broad lips flare at the mouth.
+  const at = (y, x) => base.clone().addScaledVector(axis, y * r).addScaledVector(top, x * r)
+  organ.curve([at(-1, -0.04), at(-0.88, 0.17), at(-0.4, 0.19), at(0.08, 0.04)], 0.075 * r, 0.135 * r, soft, { sides: 5, steps: 6, end: pale })
+  const lip = { axis, panel: 1, shape: 'ray', rows: 5, cols: 4, fold: -0.16, shade: (c, t) => c.lerp(pale, 0.8 * Math.max(0, 1 - 2 * t)) }
+  organ.strip(at(0.04, 0.1), top, 0.62 * r, 0.3 * r, soft, { ...lip, pitch: 1.25, droop: 1.5, notch: 0.12 })
+  organ.strip(at(0.04, -0.02), top.clone().negate(), 0.66 * r, 0.34 * r, soft, { ...lip, pitch: 1.2, droop: 1.2, notch: 0.16 })
+  organ.curve([at(0.05, 0.04), at(0.42, 0.02)], 0.1 * r, 0.05 * r, pale, { sides: 4 })
+}
+// Bell of the wild ginger: a short brownish urn, a dark throat and three pointed lobes.
+const gingerBell = ({ organ, base, axis, around, spin, r, colour, paint }) => {
+  const skin = paint('#a27a5c')
+  organ.lathe(base, axis, [[-0.1 * r, 0.12 * r], [0.12 * r, 0.42 * r], [0.5 * r, 0.5 * r], [0.85 * r, 0.42 * r]], skin, { sides: 9 })
+  organ.lathe(base, axis, [[0.85 * r, 0.42 * r], [0.6 * r, 0.02 * r]], paint('#35161a'), { sides: 9 })
+  for (let k = 0; k < 3; k++) {
+    const d = around(spin + (k * 2 * Math.PI) / 3)
+    organ.strip(base.clone().addScaledVector(axis, 0.83 * r).addScaledVector(d, 0.33 * r), d, 0.85 * r, 0.4 * r, paint('#8d4a50'), { axis, panel: 1, shape: 'tepal', pitch: 0.75, droop: 0.9, rows: 5, cols: 4, shade: (c, t) => c.lerp(skin, 0.7 * t * t) })
+  }
 }
 // Clover floret: a slim keeled tube with one narrow folded standard.
 const cloverFloret = ({ organ, base, axis, r, colour, rng, paint }) => {
@@ -329,17 +380,18 @@ const cloverFloret = ({ organ, base, axis, r, colour, rng, paint }) => {
 // Soft cylinder of silky hairs over minute pink florets.
 function hareTail({ organ, point, axis, a, size, rng, show, green, petalColour, inBud }) {
   const top = point(1),
-    l = 0.0085 * size,
-    w = 0.0046 * size
+    l = 0.0098 * size,
+    w = 0.0036 * size
   const centre = top.clone().addScaledVector(axis, l)
-  organ.ball(centre, axis, w, l, inBud ? green : petalColour.clone().lerp(white, 0.22), 8, 6)
-  const hair = petalColour.clone().lerp(white, 0.55),
+  organ.ball(centre, axis, w, l, inBud ? green : petalColour.clone().lerp(white, 0.2), 6, 4)
+  const hair = petalColour.clone().lerp(white, 0.68),
     around = frame(axis)
-  for (let k = 0; k < 130; k++) {
-    const y = 1 - (2 * (k + 0.5)) / 130
+  // Long soft calyx teeth, brushed towards the tip, hide the florets.
+  for (let k = 0; k < 56; k++) {
+    const y = 1 - (2 * (k + 0.5)) / 56
     const d = around(k * 2.4 + a)
-    const at = centre.clone().addScaledVector(axis, l * y * 0.95).addScaledVector(d, w * 0.9 * Math.sqrt(1 - y * y * 0.9))
-    organ.strip(at, d, (0.0034 + 0.0022 * rng()) * size, 0.00022, hair, { axis, panel: 1, shape: 'linear', pitch: 0.7 + 0.6 * Math.max(0, y), droop: -0.3, rows: 1, cols: 1 })
+    const at = centre.clone().addScaledVector(axis, l * y * 0.95).addScaledVector(d, w * 0.85 * Math.sqrt(1 - y * y * 0.9))
+    organ.strip(at, d, (0.0042 + 0.0028 * rng()) * size, 0.00065, hair.clone().multiplyScalar(0.82 + 0.3 * rng()), { axis, panel: 1, shape: 'linear', pitch: 0.4 + 0.75 * Math.max(0, y), droop: -0.45, rows: 2, cols: 1 })
   }
   show(centre, 0.02, axis)
 }
@@ -751,10 +803,10 @@ export const wildPlans = {
     flower: { r: 0.03 },
   },
   "False Solomon's Seal": {
-    stems: 2, stature: 0.86, uneven: 0.2, girth: 0.0036, fine: 0.5, root: 0.1, splay: 0.85, curl: 1.25, arch: 1.15, bow: 0.06, steps: 14,
-    leaves: [{ n: 12, from: 0.24, to: 0.86, taper: 0.4, ranked: 1.25, leaf: { len: 0.15, w: 0.034, shape: 'oval', pitch: 0.28, droop: 0.55, fold: 0.1, rows: 10, cols: 6, roll: 0.25 } }],
-    head: { type: 'panicle', arms: 16, from: 0.88, reach: 0.05, n: 9, rise: 0.75, len: 0.006, taper: 0.5, bare: 0.1, closed: 0.08 },
-    flower: { r: 0.0066, petals: [{ n: 6, w: 0.17, shape: 'lance', e0: 0.3, e1: 0, rows: 2, cols: 1 }], stamens: { n: 5, len: 0.8, spread: 0.7, ring: true, colour: '#fffbe8', anther: '#efe0a0', fat: 0.1, thin: 0.06 }, bud: [0.25, 0.3], fruit: [0.55, 0.55, '#a8483a'] },
+    stems: 3, stature: 0.76, uneven: 0.2, girth: 0.0032, fine: 0.6, root: 0.14, splay: 0.95, curl: 1.35, arch: 0.9, bow: 0.06, steps: 14,
+    leaves: [{ n: 8, from: 0.28, to: 0.9, taper: 0.55, ranked: 1.35, leaf: { len: 0.17, w: 0.056, shape: 'oval', pitch: 0.34, droop: 0.62, fold: 0.1, rows: 10, cols: 6, roll: 0.25 } }],
+    head: { type: 'heads', draw: creamPlume },
+    flower: { r: 0.0082, petals: [{ n: 6, w: 0.17, shape: 'lance', e0: 0.3, e1: 0, rows: 2, cols: 1 }], stamens: { n: 5, len: 0.8, spread: 0.7, ring: true, colour: '#fffbe8', anther: '#efe0a0', fat: 0.1, thin: 0.06 }, bud: [0.25, 0.3], fruit: [0.55, 0.55, '#a8483a'] },
   },
   'Trout Lily': {
     girdle: 3,
@@ -889,9 +941,10 @@ export const wildPlans = {
   },
   'Canada Goldenrod': {
     stems: 6, stature: 0.95, uneven: 0.2, girth: 0.004, root: 0.22, splay: 0.32, bow: 0.05,
-    leaves: [{ n: 30, from: 0.04, to: 0.8, taper: 0.6, leaf: { len: 0.115, w: 0.0088, shape: 'lance', pitch: 0.4, droop: 0.65, fold: 0.16, rows: 6 } }],
-    head: { type: 'panicle', arms: 24, from: 0.76, reach: 0.19, n: 14, rise: 0.12, sag: true, len: 0.006, taper: 0.85, bare: 0.15, closed: 0.05, lift: 1.1, zoom: 4 },
-    flower: goldHead(0.0108),
+    leaves: [{ n: 42, from: 0.05, to: 0.86, taper: 0.45, leaf: { len: 0.15, w: 0.0165, shape: 'lance', pitch: 0.55, droop: 0.75, fold: 0.16, rows: 5 } }],
+    // Plumes rise, arch outward and hang at the tip, with heads along the upper side.
+    head: { type: 'panicle', arms: 26, from: 0.74, reach: 0.27, n: 17, rise: 0.7, fall: 0.8, stir: 0.7, len: 0.0062, taper: 0.8, bare: 0.12, closed: 0.05, lift: 1.1, zoom: 4 },
+    flower: { ...goldHead(0.0145), petals: [{ n: 5, w: 0.3, shape: 'ray', e0: 0.35, e1: 0, from: 0.2, rows: 1, cols: 1, ragged: 0.4, stir: 0.5 }] },
   },
   'Foxglove Beardtongue': {
     stems: 4, stature: 0.95, uneven: 0.22, girth: 0.0032, root: 0.16, splay: 0.3, bow: 0.05, stemColour: '#7d7552',
@@ -996,9 +1049,9 @@ export const wildPlans = {
   'Marsh Pennywort': {
     girdle: 1.15,
     // Thread runners in the mud; every node lifts one round leaf.
-    stems: 9, stature: 0.24, uneven: 0.3, girth: 0.001, fine: 0.8, root: 0.12, splay: 0.95, curl: 0.9, creep: 0.995, bow: 1.4,
-    leaves: [{ n: 7, from: 0.08, to: 0.98, taper: 0.35, leaf: { petiole: 0.043, stand: 1.15, scatter: 0.9, arch: 0.28, girth: 0.0007, len: 0.0195, outline: peltate, palmate: true, nerve: 0.08, rings: 3, pitch: 0.2, droop: 0.1, cup: 0.18, wave: 0.04, roll: 0.3, stir: 0.5 } }],
-    head: { type: 'heads', draw: ({ show, point }) => show(point(0.7).addScaledVector(up, 0.05), 0.05, new Vector3(0, 0.6, 0.8)) },
+    stems: 8, stature: 0.24, uneven: 0.3, girth: 0.00065, fine: 0.8, root: 0.3, splay: 0.72, curl: 0.9, creep: 0.995, bow: 2.2, stemColour: '#8f9c5a',
+    leaves: [{ n: 6, from: 0.1, to: 0.98, taper: 0.1, jitter: 0.22, leaf: { petiole: 0.037, uneven: 1, stand: 1.15, scatter: 0.9, arch: 0.28, girth: 0.00055, len: 0.0158, outline: peltate, palmate: true, nerve: 0.08, rings: 3, pitch: 0.06, droop: 0.05, cup: 0.12, wave: 0.03, roll: 0.35, stir: 0.4 } }],
+    head: { type: 'heads', draw: pennywortUmbels },
     flower: { r: 0.002 },
   },
   Foxglove: {
@@ -1212,21 +1265,21 @@ export const wildPlans = {
       calyx: { n: 5, len: 0.35, w: 0.09, e0: 0.9, e1: 0.8 }, stamens: { n: 10, len: 0.3, spread: 0.12, colour: '#fffbe8', anther: '#f0dc9a', fat: 0.04 }, bud: [0.2, 0.42] },
   },
   'European Wild Ginger': {
-    stems: 4, stature: 0.16, uneven: 0.2, girth: 0.0014, root: 0.1, splay: 0.24, bow: 0.05, stemColour: '#6e4a3c',
-    // Glossy kidney leaves with a pale net of veins over hidden brown urns.
-    basal: { n: 11, crowns: 4, fan: 0.6, leaf: { petiole: 0.06, stand: 0.95, girth: 0.0015, stalkColour: '#7a5240', len: 0.062, outline: 'kidney', width: 1.05, pitch: 0.55, droop: 0.3, cup: 0.14, rings: 5, roll: 0.35,
-      shade: (c, t, x, y) => { const a = Math.atan2(x, y); if (Math.abs(Math.sin(3.2 * a)) < 0.16 && t < 0.9) c.lerp(cream, 0.14) } } },
-    head: { type: 'single', lean: 0.8, zoom: 2 },
-    flower: { r: 0.0085, calyx: { rows: [[-0.2, 0.12], [0, 0.5], [0.5, 0.62], [0.9, 0.42], [1.05, 0.46]], colour: '#6a3a30', sides: 9, panel: 1 }, petals: [{ n: 3, w: 0.34, shape: 'lance', e0: 0.9, e1: 0.3, len: 0.75, from: 0.42, rows: 4, cols: 2, colour: '#7a4038' }], bud: [0.5, 0.5, '#6a3a30'] },
+    stems: 4, stature: 0.2, uneven: 0.2, girth: 0.0011, root: 0.38, splay: 0.62, bow: 0.05, stemColour: '#8d6a4e',
+    // Glossy kidney leaves with a pale net of veins over nodding three-lobed bells.
+    basal: { n: 16, crowns: 5, fan: 0.9, leaf: { petiole: 0.055, uneven: 0.8, stand: 0.95, scatter: 0.6, girth: 0.0009, stalkColour: '#8f7d55', len: 0.05, outline: 'kidney', width: 1.05, pitch: -0.12, droop: 0.4, cup: -0.1, rings: 7, roll: 0.3, stir: 0.35,
+      shade: (c, t, x, y) => { c.multiplyScalar(1.25); const a = Math.atan2(x, y); if (Math.abs(Math.sin(3.2 * a)) < 0.2 * (1.15 - t) + 0.04) c.lerp(cream, 0.34) } } },
+    head: { type: 'single', lean: 1.3, zoom: 2 },
+    flower: { r: 0.0105, draw: gingerBell, bud: [0.5, 0.5, '#8a5a48'] },
   },
   Hollowroot: {
     girdle: 1.2,
-    stems: 4, stature: 0.93, uneven: 0.25, girth: 0.0027, fine: 0.6, root: 0.18, splay: 0.42, bow: 0.1, stemColour: '#a5a67c',
-    leaves: [{ at: 0.4, n: 2, leaf: { petiole: 0.036, stand: 0.75, girth: 0.0015, len: 0.022, ternate: true, angle: 1.2, pitch: 0.4, droop: 0.4, rank: 2, branch: 1.1, inner: 1,
+    stems: 4, stature: 0.93, uneven: 0.25, girth: 0.0011, fine: 0.7, root: 0.18, splay: 0.42, bow: 0.22, stemColour: '#8fa565',
+    leaves: [{ at: 0.4, n: 2, leaf: { petiole: 0.036, stand: 0.75, girth: 0.0008, len: 0.022, ternate: true, angle: 1.2, pitch: 0.4, droop: 0.4, rank: 2, branch: 1.1, inner: 1,
       leaflet: { len: 0.036, outline: palm(3, 0.72, { arc: 1.35, point: 1, back: 0.85, steps: 8 }), palmate: true, rings: 2, nerve: 0.06, cup: 0.12, droop: 0.4 } } },
-      { at: 0.52, n: 1, leaf: { petiole: 0.02, stand: 0.75, girth: 0.0012, len: 0.018, ternate: true, angle: 1.2, pitch: 0.4, rank: 2, branch: 1.1, inner: 1, leaflet: { len: 0.031, outline: palm(3, 0.72, { arc: 1.35, point: 1, back: 0.85, steps: 8 }), palmate: true, rings: 2, cup: 0.12 } } }],
-    head: { type: 'raceme', n: 17, from: 0.6, len: 0.0075, rise: 0.5, tilt: 0.05, buds: 0.12, taper: 0.3, bract: { len: 0.011, w: 0.0032, shape: 'oval', pitch: 0.4, rows: 3 } },
-    flower: { r: 0.0148, draw: corydalis, bud: [0.2, 0.55], fruit: [0.14, 0.9] },
+      { at: 0.52, n: 1, leaf: { petiole: 0.02, stand: 0.75, girth: 0.0007, len: 0.018, ternate: true, angle: 1.2, pitch: 0.4, rank: 2, branch: 1.1, inner: 1, leaflet: { len: 0.031, outline: palm(3, 0.72, { arc: 1.35, point: 1, back: 0.85, steps: 8 }), palmate: true, rings: 2, cup: 0.12 } } }],
+    head: { type: 'raceme', n: 13, from: 0.58, len: 0.0095, rise: 0.65, tilt: -0.32, buds: 0.15, taper: 0.3, bract: { len: 0.011, w: 0.0032, shape: 'oval', pitch: 0.4, rows: 3 } },
+    flower: { r: 0.0165, draw: corydalis, bud: [0.2, 0.55], fruit: [0.14, 0.9] },
   },
   'Meadow Saffron': {
     // Naked flowers: the pale stalk is the lower part of the corolla tube.
