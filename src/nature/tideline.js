@@ -165,11 +165,11 @@ function spiral(b, foot, axis, end, r, long) {
   )
   // A pale lip turns in and darkens into the mouth.
   patch(
-    7,
+    long ? 7 : 16,
     cols,
     3,
     (u, t) => [
-      profile(1 - (long ? 0.02 : 0.085) * t, u * tau, (1 - 0.13 * sqrt(t)) * (long && t === 1 ? 0.02 : 1)),
+      profile(1 - (long ? 0.02 : 0.085) * t, u * tau, (1 - 0.13 * t ** 0.3) * (long && t === 1 ? 0.02 : 1)),
       shade(mix(accent, base, clamp(t * 1.6)), 1.04 - (long ? 0.86 : 0.62) * t ** 0.7),
     ],
     { wrap: true, minCols: long ? 8 : 14, minRows: 4 },

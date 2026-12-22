@@ -52,14 +52,14 @@ function drawGreen(p, s, batch, rng) {
     tube(from, to, Math.max(base, minRadius), Math.max(tip, minRadius), leaf, sides)
   }
 
-  function foliage(node, a, size, flush = false) {
+  function foliage(node, a, size, flush = 0) {
     const dir = ray(a), length = s.bladeLength * size, width = s.bladeWidth * size
     const reach = mantle ? .84 : mint ? .19 : .46
     const foot = offset(node, dir, length * reach, length * (mantle ? .64 + .64 * rng() : .25))
     stem(node, foot, length * .032, length * .021)
     const colour = leaf.clone().multiplyScalar(.72 + .78 * rng())
-    if (flush && !dry) colour.lerp(new Color('#d62980'), .95 - fade)
-    const rise = Math.max(-.87 * foot.y, length * ((flush ? .8 : rng() * .73 - .46) - fade * .25))
+    if (flush && !dry) colour.lerp(new Color('#d62980'), Math.max(0, .95 * flush - fade))
+    const rise = Math.max(-.87 * foot.y, length * ((flush > .6 ? .8 : rng() * .73 - .46) - fade * .25))
     if (mantle) {
       // Overlap the flanks of nine folded lobes, leaving a notch at the petiole.
       for (let j = -4; j <= 4; j++) {
@@ -159,7 +159,9 @@ function drawGreen(p, s, batch, rng) {
         const tip = offset(node, ray(azimuth), p.spread * (.55 - .375 * t), .24 - .13 * t)
         stem(node, tip, .0026, .0016)
         for (let k = 1; k <= 8; k++)
-          foliage(node.clone().lerp(tip, Math.min(1, k / 6)), azimuth + turn * k, size * (.95 - .073 * k), k > 5)
+          foliage(node.clone().lerp(tip, Math.min(1, k / 6)), azimuth + turn * k, size * (.95 - .073 * k),
+            // The mealy flush covers the shoot tips and fades down each branch and down the stem.
+            Math.max(0, (k - 2.5) / 5.5) * Math.min(1, .2 + .95 * t))
         if (t > .57) spike(tip, offset(tip, ray(azimuth), .014, .064), azimuth)
       }
     }
