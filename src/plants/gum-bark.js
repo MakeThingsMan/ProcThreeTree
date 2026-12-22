@@ -21,6 +21,7 @@ const skins = {
   'Ghost Gum': shed('spotted', 5, 2, 0.06, 0.017, 0.028, 'powder'),
   'Scribbly Gum': shed('scribbly', 6, 4, 0.18, 0.072, 0.071, 'gallery'),
   'Mountain Grey Gum': blue,
+  'Sugar Gum': shed('lace', 6, 3, 0.5, 0.1, 0.15),
   Karri: shed('spotted', 4, 2, 0.42, 0.164, 0.14),
   'Salmon Gum': shed('satin', 5, 2, 0.26, 0.147, 0.065),
   'Lemon-scented Gum': pale,

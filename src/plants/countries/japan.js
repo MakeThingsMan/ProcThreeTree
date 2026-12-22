@@ -23,7 +23,7 @@ export const japan = [
     'Look for a broad open crown, horizontal lines in the reddish bark and white flowers with pink centres.',
     canopy('Flowering',[12.85,.369,.28,.532,.79,14,7,.425,.682,.244],
       ['bloom',.217,1.176,'#83513a','#ffecee'],
-      ['satin','#724b3c',.68,1.145,.205],
+      ['satin','#75605a',.68,1.145,.205],
       crown(.714,[.66,.953,1,.816,.313],.143,.931),{...simple(.27,'pointed',9,18),bloom:.765})),
   plant(1048, 'Japanese Spicebush', 'Lindera obtusiloba', 'Mountain forest',
     'temperate forest understory shade', 'deciduous lobed spreading',
