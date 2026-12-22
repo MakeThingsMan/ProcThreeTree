@@ -1352,6 +1352,7 @@ function growBase(recipe) {
   }
   const bloom = !blossoms && p.organ === 'native' && p.shape === 'bloom'
   const axillary = bloom && profile.axillary
+  const ulmo = axillary === 'ulmo'
   const flowerShape = !blossoms && ['flame', 'magnolia', 'floss'].includes(p.shape)
   const organAtlas = mixedFlowers || plumes || bloom || flowerShape || !!profile.axillary || (blossoms && floweringShape(p.shape))
   const turn = autumnLeaves(p, surfaceNoise.noise, organAtlas && !extra)
@@ -1794,12 +1795,13 @@ function growBase(recipe) {
       blade(sprayBase, axis, across, size, cluster, localTint)
       // Solitary axillary flowers or fruit share a node with the upper leaves.
       // Keep the leaf pair intact and sample only once per node.
-      if (axillary && reproductive && i % group === 0 && t > 0.46 && organRand() < p.organDensity) {
+      if (axillary && reproductive && i % group === 0 && t > 0.46 && organRand() < p.organDensity * (ulmo ? min(1, 1.7 * Math.hypot(sprayBase.x, sprayBase.z) / (h * p.spread) + max(0, sprayBase.y / h - 0.75)) : 1)) {
         const facing = axillary === 'longstalk'
           ? axis.clone().multiplyScalar(0.27).sub(up).normalize()
+          : ulmo ? axis.clone().multiplyScalar(0.5).add(fold.set(sprayBase.x, 0, sprayBase.z).normalize()).addScaledVector(up, 0.6).normalize()
           : axis.clone().addScaledVector(tangent, 0.68).addScaledVector(up, 0.34).normalize()
         const side = across.clone().addScaledVector(facing, -across.dot(facing)).normalize()
-        blade(sprayBase, facing, side, size * p.organSize, cluster, localTint, 0.5, true)
+        blade(sprayBase, facing, side, size * p.organSize * (ulmo ? 1.3 : 1), cluster, localTint * (ulmo ? 1.9 : 1), 0.5, true)
       }
     }
   }
@@ -1842,9 +1844,10 @@ function growBase(recipe) {
   }
   // Whole inflorescences on their own stream. `count` heads stand along the
   // line, so changing them moves neither a leaf nor a branch.
-  function inflorescences(line, count, from, to, cluster, radiusAt) {
+  function inflorescences(line, count, from, to, cluster, radiusAt, share = 1) {
     if (!blossoms || !reproductive || cards || !p.density) return
-    count *= bloomRate * min(1.4, p.density)
+    if (blossoms.outer && !radiusAt && !crownShoots.done) return crownShoots.push([line, count, from, to, cluster])
+    count *= bloomRate * min(1.4, p.density) * share
     const { high, width: half } = flowerSpan(blossoms, p)
     const heads = Math.floor(count + flowerRand())
     for (let i = 0; i < heads; i++) {
@@ -1858,6 +1861,8 @@ function growBase(recipe) {
       outward.normalize()
       const dir = new V()
       switch (blossoms.pose) {
+        // Face the open sky from the outside of the crown.
+        case 'sun': dir.set(start.x - trunk.at(-1).x * 0.6, 0, start.z - trunk.at(-1).z * 0.6).normalize().addScaledVector(up, 0.75).addScaledVector(around, 0.4); break
         case 'up': dir.copy(up).addScaledVector(around, 0.26).addScaledVector(outward, 0.12); break
         case 'down': dir.copy(up).negate().addScaledVector(around, 0.3); break
         case 'plumb': dir.copy(up).negate().addScaledVector(around, 0.05); break
@@ -1873,6 +1878,32 @@ function growBase(recipe) {
       for (let k = 0; k < (detail ? 1 : 2); k++)
         blade(start, dir, k ? side.clone().applyAxisAngle(dir, PI / 2) : side, size, cluster, detail ? 1.5 * (blossoms.light ?? 1) : 1.5, half, true, k)
     }
+  }
+  // Shoots wait here until the whole crown is known. Bloom then favours
+  // those at its surface and keeps off sprouts on the bole.
+  const crownShoots = []
+  function openShoots() {
+    crownShoots.done = true
+    const middle = (line) => line[line.length >> 1]
+    const bin = ({ x, y, z }) => 12 * Math.floor((10 * y) / h) + Math.floor((Math.atan2(z, x) / PI + 1) * 5.99)
+    const widest = new Map()
+    for (const [line] of crownShoots) {
+      const q = middle(line)
+      widest.set(bin(q), max(widest.get(bin(q)) ?? 0, Math.hypot(q.x, q.z)))
+    }
+    const stem = max(p.radius * (h / 10) * 1.6, 0.095 * h)
+    // The few lowest shoots hang in front of the bole and stay leafy.
+    const low = crownShoots.map(([line]) => middle(line).y).sort((a, b) => a - b)[Math.floor(crownShoots.length * 0.03)]
+    const shares = crownShoots.map(([line]) => {
+      const q = middle(line), reach = Math.hypot(q.x, q.z)
+      if (q.y < low) return 0
+      if (q.y < (p.start + 0.18) * h && Math.hypot(q.x - at(trunk, q.y / h).x, q.z - at(trunk, q.y / h).z) < stem) return 0
+      return 1 - blossoms.outer * (1 - max(reach / max(0.01, widest.get(bin(q))), (q.y / h - 0.6) * 2.5) ** 2)
+    })
+    const mean = shares.reduce((a, b) => a + b, 0) / max(1, shares.length)
+    crownShoots.forEach((shoot, i) => {
+      if (shares[i] > 0) inflorescences(...shoot, undefined, shares[i] / mean)
+    })
   }
   // Use the foliage RNG so changing blossom density cannot move a branch.
   function flowers(line, cluster, tint) {
@@ -2990,6 +3021,7 @@ function growBase(recipe) {
     }
     ;[rng, leafRand] = saved
   }
+  if (crownShoots.length) openShoots()
   if (!cut && blossoms?.apex)
     for (const line of leaders.length ? leaders : [trunk])
       inflorescences(line, blossoms.apex, ...(blossoms.apexAt ?? [0.93, 0.965]), line[0], (t) => 0.8 * taperRadius(p.radius, t, 0))

@@ -39,7 +39,15 @@ const lathes = {
   acorn: [[-1, 0], [-0.86, 0.94], [-0.35, 1], [0.4, 0.74], [1, 0]],
 }
 
+const reduced = new WeakMap()
+function far(spec) {
+  if (!reduced.has(spec)) reduced.set(spec, { ...spec, ...spec.far })
+  return reduced.get(spec)
+}
+
 export function buildFlower(batch, spec, p, item, full) {
+  // Species may thin or thicken the heads of the rest of the crown.
+  if (!full && spec.far) spec = far(spec)
   const { base, dir, len, green, tint, phase } = item
   const u = new Vector3().crossVectors(dir, abs(dir.x) < 0.9 ? v(1, 0, 0) : v(0, 1, 0)).normalize()
   const w = new Vector3().crossVectors(dir, u)
@@ -65,7 +73,7 @@ export function buildFlower(batch, spec, p, item, full) {
     const b = new Vector3().crossVectors(axis, a)
     return (angle) => a.clone().multiplyScalar(cos(angle)).addScaledVector(b, sin(angle))
   }
-  function lathe(at, axis, rows, sides, low, high, { radius = 1, half = 1, ribs = 0, rib = 0, panel = 3, spin = 0 } = {}) {
+  function lathe(at, axis, rows, sides, low, high, { radius = 1, half = 1, ribs = 0, rib = 0, panel = 3, spin = 0, blend = 1 } = {}) {
     const ray = across(axis)
     const c = new Color()
     let last, wasPoint
@@ -73,7 +81,7 @@ export function buildFlower(batch, spec, p, item, full) {
       const t = j / (rows.length - 1)
       const first = batch.count
       const point = r === 0
-      c.copy(low).lerp(high, t)
+      c.copy(low).lerp(high, min(1, t / blend))
       for (let i = 0; i <= (point ? 0 : sides); i++) {
         const a = spin + (2 * PI * i) / sides
         const reach = r * radius * (1 + rib * cos(ribs * (a - spin)) * (ribs && r > 0.3 ? 1 : 0))
@@ -162,7 +170,7 @@ export function buildFlower(batch, spec, p, item, full) {
     // Two shoulders round each petal off. Crowded heads drop to one point.
     const step = pick(spec.n, 1) > 9 ? 2 : 3
     const total = step * n
-    const notch = { claw: 0.34, strap: 0.5 }[spec.style] ?? 0.68
+    const notch = spec.notch ?? { claw: 0.34, strap: 0.5 }[spec.style] ?? 0.68
     for (let i = 0; i < total; i++) {
       const k = i % step
       const reach = r * (k ? 1 : notch)
@@ -209,7 +217,7 @@ export function buildFlower(batch, spec, p, item, full) {
       const rows = full
         ? [[0, 0.24], [0.3, spec.waist ?? 0.4], [0.72, spec.throat ?? 0.6], [0.93, mix(spec.throat ?? 0.6, lip, 0.8)], [spec.reflex ? 0.9 : 1, lip]]
         : [[0, 0.3], [0.62, spec.throat ?? 0.6], [1, lip]]
-      lathe(at, axis, rows, sides, eye ?? petal, petal, { radius: r, half: r * long, ribs: 5, rib: full ? 0.12 : 0, panel: 1, spin })
+      lathe(at, axis, rows, sides, eye ?? petal, petal, { radius: r, half: r * long, ribs: 5, rib: full ? 0.12 : 0, panel: 1, spin, blend: spec.eyeReach })
       if (full && spec.lobes !== 0) {
         const ray = across(axis)
         for (let i = 0; i < 5; i++) {
@@ -237,6 +245,14 @@ export function buildFlower(batch, spec, p, item, full) {
       const keel = spec.keel ? colour(spec.keel) : petal
       lamina(at, upward, axis, r * (spec.keelLength ?? 0.74), { style: 'point', wide: 0.3, cup: -0.2, curl: 0.45, fold: 1.05, colour: keel })
       if (full) for (const s of [-1, 1]) lamina(at, axis, ray(spin + s * 1.9), r * 0.66, { style: 'round', wide: 0.34, cup: 0.95, fold: 0.3, colour: keel })
+    },
+    // Two lips on a short tube: a narrow hood over a broad, marked apron.
+    lipped(at, axis, r, spin) {
+      const ray = across(axis)
+      const mouth = add(at, axis, r * 0.42)
+      lathe(at, axis, [[0, 0.5], [1, 1]], full ? 7 : 3, stalk, petal, { radius: r * 0.13, half: r * 0.42, panel: 1 })
+      lamina(mouth, ray(spin), axis, r * 0.62, { style: 'strap', wide: 0.24, cup: 0.35, curl: -1.1, fold: 0.6 })
+      for (const s of full ? [-0.62, 0, 0.62] : [0]) lamina(mouth, axis, ray(spin + PI + s), r * (s ? 0.55 : 0.68), { style: 'lobe', wide: full ? 0.26 : 0.46, cup: 0.35, curl: -0.9, fold: -0.2, claw: eye, clawAt: 0.6 })
     },
     // A flat five-angled floret for dense heads of minute flowers.
     floret(at, axis, r, spin) {

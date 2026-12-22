@@ -13,6 +13,8 @@ import { createSpeciesPicker } from './catalog.js'
 import { applyBarkShader } from './bark-shader.js'
 import { grow } from './grow.js'
 import { treeFlower } from './tree-flowers.js'
+import { foliageProfile } from './foliage.js'
+import { organShape } from './designer.js'
 import { rules } from './rules.js'
 import { generateMaps } from './maps.js'
 // Apply the key's shadow visibility before adding transmitted light.
@@ -32,10 +34,12 @@ const needleNormal = T.ShaderChunk.normal_fragment_begin.replace(
   '1.0',
 )
 
+const petalled = (p) => treeFlower(p) || (foliageProfile(p).axillary === 'ulmo' && organShape(p) === 'bloom')
+
 // The graph preview and the generated mesh share the same thin-leaf lighting.
 export function applyLeafLighting(shader, p) {
   // Petals show their own colour from behind, not the leaf's underside.
-  const petals = treeFlower(p) ? ' && (vMapUv.y < .5' + (isTreeMesh(p) ? ' || vMapUv.x < .5' : '') + ')' : ''
+  const petals = petalled(p) ? ' && (vMapUv.y < .5' + (isTreeMesh(p) ? ' || vMapUv.x < .5' : '') + ')' : ''
   shader.uniforms.leafTransmission = {
     get value() {
       return p.transmission ?? (p.species === 'Bloodroot' && p.detail === 'closeup' ? 0 : 1)
@@ -234,7 +238,7 @@ export class ThreeJSTreeGen extends T.Group {
       }
       material.customProgramCacheKey = () =>
         p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel + (needles ? 'needles' : '') +
-        (isLeaf && treeFlower(p) ? 'flower' + isTreeMesh(p) : '')
+        (isLeaf && petalled(p) ? 'flower' + isTreeMesh(p) : '')
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)
       mesh.name = kind

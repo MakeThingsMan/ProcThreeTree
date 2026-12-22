@@ -66,6 +66,18 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
       }
       return
     }
+    if (service && !p.season) {
+      // Racemes crowd every spur of the twig while the leaves unfold.
+      for (let k = 0; k < 5; k++) {
+        const az = angle + k * turn
+        const dir = ray(az, 1, 0.45 - 0.3 * k).normalize()
+        const across = ray(az + Math.PI / 2)
+        const base = at(path, t * (1 - 0.18 * k))
+        for (let c = p.detail === 'closeup' ? 1 : 0; c < 2; c++)
+          blade(base, dir, c ? across : across.clone().cross(dir), length * (1 - 0.06 * k), path[0], 2.3, 0.5, true, 0)
+      }
+      return
+    }
     // Balanced cutouts need depth even when the viewer looks down the row.
     if (p.detail !== 'closeup')
       blade(
