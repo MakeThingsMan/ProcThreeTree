@@ -9,6 +9,7 @@ const fruitProfiles = {
   'Almond Tree': ['almond', 0.218, 0.303],
   'Apricot Tree': ['apricot', 0.29, 0.302],
   'Sweet Cherry Tree': ['cherry', 0.218, 0.229],
+  'Annona crassiflora': ['scaled', 0.43, 0.42],
 }
 import { Color } from 'three'
 import { frame } from './plants/surfaces.js'
@@ -16,6 +17,13 @@ import { fruitShape } from './plants/catalog.js'
 import { gumBlossom } from './plants/australian-trees.js'
 
 const { PI, sin, cos } = Math
+// Small fruit in groups on slender stalks: [per group, compact, radius, half
+// height, spread, drop of the lowest, unripe tint].
+const fruitGroups = {
+  'Brazilian Pepper Tree': [30, 13, 0.07, 0.07, 0.33, 1.05, '#dd4a38'],
+  'Rio Grande Cherry': [4, 2, 0.12, 0.148, 0.24, 0.9, '#e5471f'],
+  'Sweet Cherry Tree': [5, 3, 0.155, 0.15, 0.36, 0.95, '#e0321f'],
+}
 const shift = (a, b, l) => a.clone().addScaledVector(b, l)
 const pollen = new Color('#ffbf4d')
 const turn = PI * (3 - Math.sqrt(5))
@@ -191,6 +199,30 @@ export function treeBloom(
         colour.clone().multiplyScalar(0.75 + 0.45 * u),
         { rows: compact ? 2 : 4, cols: 2, shape: 0.42, fold: 0.67 },
       )
+    }
+    return
+  }
+  if (fruitShape(form) && Object.hasOwn(fruitGroups, p.species)) {
+    const [full, few, radius, half, spread, drop, unripe] = fruitGroups[p.species]
+    const pepper = full > 9
+    // Dense heads need fewer, slightly fatter berries on the distant shoots.
+    const count = compact ? few : full
+    const size = len * (compact && pepper ? 1.24 : 1)
+    const early = new Color(unripe).multiply(tint)
+    if (pepper) tube(start, shift(base, dir, len * drop), 0.012 * len, 0.006 * len, green, 3)
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count
+      const ray = around(phase + i * turn)
+      const reach = len * spread * (pepper ? 1.12 - 0.8 * t : 0.62 + 0.38 * sin(i * 5 + phase))
+      const fall = len * (pepper ? 0.24 + (drop - 0.24) * t : drop * (0.72 + 0.28 * cos(i * 3 + phase)))
+      const q = shift(shift(base, dir, fall), ray, reach)
+      const root = pepper ? shift(base, dir, fall * 0.82) : shift(base, dir, len * 0.06)
+      if (!compact || !pepper) tube(root, q, len * 0.011, len * 0.008, green, 3)
+      const ripe = colour.clone().lerp(early, (i * 0.618 + phase) % 1 > 0.72 ? 0.8 : 0.1)
+      bead(q, dir, size * radius, size * half, ripe, compact ? (pepper ? 4 : 8) : 12, compact ? (pepper ? 3 : 5) : 8)
+      if (p.species === 'Rio Grande Cherry')
+        for (let k = 0; k < 3; k++)
+          blade(shift(q, dir, size * half * 0.9), dir, around(k * 2.1), len * 0.07, len * 0.025, len * 0.03, 0, green, { rows: 2, cols: 2 })
     }
     return
   }

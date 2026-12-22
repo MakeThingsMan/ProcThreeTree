@@ -59,10 +59,10 @@ export const japan = [
     'temperate montane woodland forest', 'evergreen upright glossy spineless red berries',
     'Look for smooth grey-brown bark, glossy spineless leaves with softly waved edges and solitary red fruits hanging on long slender stalks on female trees.',
     canopy('Broadleaf',[6.38,.127,.088,.273,.32,25,8,.123,.356,.184],
-      ['bloom',.159,1.62,'#235637','#dd1924'],
+      ['bloom',.159,1.62,'#3d6a37','#dd1924'],
       ['smooth','#796e61',.41,.93,.143],
       {...crown(.961,[1,.94,.78,.532,.132],.069,.74),lowerDrop:.318},
       {...simple(.246,'ellipse',8,4,.028),petiole:.122,acuminate:.212,axillary:'longstalk'},
       {arrangement:'alternate',margin:'wavy',toothDepth:.032,leafCup:.078,leafSpacing:.85,
-        organDensity:.094,organSize:.475,grooveDepth:.36})),
+        organDensity:.17,organSize:.72,grooveDepth:.36})),
 ]

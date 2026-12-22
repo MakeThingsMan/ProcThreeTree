@@ -57,6 +57,8 @@ export function surfaces(batch, p, grids) {
         if (fruit === 'pear' || fruit === 'avocado') lobe *= 1 + 0.19 * z
         if (fruit === 'lemon') lobe = 1 - 0.115 * z * z + 0.032 * cos(9 * theta)
         if (fruit === 'peach' || fruit === 'apricot') lobe = 1 - 0.126 * maxSeam(theta)
+        const scale = fruit === 'scaled' && (i % sides) % 2 === j % 2
+        if (fruit === 'scaled') lobe = (1 - 0.1 * z) * (scale ? 1.07 : 0.93)
         if (fruit === 'almond') lobe = 0.87 + 0.1 * cos(2 * theta) - 0.16 * z * z
         const shade = tint(colour, 0.74 + (0.4 * j) / rows)
         if (apple)
@@ -64,8 +66,16 @@ export function surfaces(batch, p, grids) {
             new Color('#f3ae46'),
             0.16 * (1 - z) * (0.5 + 0.5 * cos(theta * 3 + sin(theta * 17))),
           )
+        // A red cheek fades into the yellow side, with a dark line in the suture.
+        if (fruit === 'peach') {
+          shade.lerp(new Color('#f0b443'), 0.72 * (0.5 - 0.5 * cos(theta + 0.9)))
+          shade.lerp(new Color('#a92820'), 0.62 * Math.max(0, cos(theta + 0.9 + 0.5 * z)) + 0.35 * maxSeam(theta))
+        }
+        if (fruit === 'scaled') shade.lerp(new Color('#4a3a20'), scale ? 0 : 0.62)
         vertex(shifted(base, dir(theta), width * cos(a) * lobe), 3, i / sides, j / rows, shade)
-        if (i && j) stitch(batch.count - 1, sides)
+        const k = batch.count - 1
+        if (i && j && scale) batch.quad(k - 1, k - sides - 2, k - sides - 1, k)
+        else if (i && j) stitch(k, sides)
       }
     }
   }

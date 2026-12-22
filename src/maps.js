@@ -13,6 +13,7 @@ import { seasonalRecipe } from './phenology.js'
 import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
+import { fruitPatch, paintFruitPatch } from './plants/tree-fruit.js'
 import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs, plantKind, usesBranchCards } from './plants/catalog.js'
 import { paintCover } from './plants/paint.js'
 import * as T from 'three'
@@ -26,6 +27,8 @@ const { abs, sin, cos, pow, floor, PI, exp } = Math
 const sat = (x) => Math.max(0, Math.min(1, x))
 const smooth = (x) => x * x * (3 - 2 * x)
 const mix = (a, b, k) => a + (b - a) * k
+// Fruit across and down one cutout for species that fruit in groups.
+const fruitDots = { 'Brazilian Pepper Tree': [7, 8], 'Rio Grande Cherry': [3, 3], 'Sweet Cherry Tree': [3, 3] }
 export function generateMaps(input = {}, kind = 'bark') {
   const p = conditionMaterial(growthParameters(seasonalRecipe(rules(input)))),
     wood = kind === 'bark' || kind === 'stone',
@@ -95,6 +98,7 @@ export function generateMaps(input = {}, kind = 'bark') {
       if (cards) applyImages(p, 'card', material, tiles)
     }
   }
+  if (!wood && fruitPatch(p)) paintFruitPatch(material, n)
   if (!wood && p.epiphytes) {
     // Reserve the last eighth for vertex-coloured epiphytes. The same
     // square texture and two material slots work in all mesh exporters.
@@ -655,6 +659,16 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
                 : 0.932
         alpha = stem || (v > 0 && v < 1 && rad < rim) ? 1 : 0
         vein = 1.32 * sat(1 - rad * rad) + 0.22 * grain
+        const group = !extra && fruitDots[p.species]
+        if (group) {
+          // Separate small fruit on stalks, matching the solid groups.
+          const [across, down] = group
+          const row = Math.floor(f * down), odd = (row % 2) * 0.5
+          const cx = (signed * 0.5 + 0.5) * across + odd + (across > 3 ? 0.3 * sin(row * 5 + variant) : 0)
+          const d = Math.hypot(((cx % 1) - 0.5) / across, ((f * down) % 1 - 0.5) / down) * Math.max(across, down)
+          const inside = abs(x * 0.5 * across) < across * (group[0] > 3 ? 0.3 : 0.4) * sat(1.3 - 0.8 * f)
+          alpha = stem || (v > 0 && v < 1 && f > 0.2 && inside && d < 0.47) ? 1 : 0
+        }
       } else if (gumFlowers && flower) {
         // A cup and radiating, pollen-tipped stamens share the same
         // silhouette as the individual filaments in the close-up mesh.
