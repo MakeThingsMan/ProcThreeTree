@@ -34,7 +34,9 @@ export function surfaces(batch, p, grids) {
     for (let j = 0; j <= 1; j++)
       for (let i = 0; i <= sides; i++) {
         const pos = shifted(j ? to : from, dir((i * 2 * PI) / sides), j ? tip : radius)
-        vertex(pos, 0, i / sides, j, tint(colour, j ? 1.08 : 0.91))
+        // Stay clear of the cross veins and keep one tone, so a stem built from
+        // many short tubes does not turn into bamboo.
+        vertex(pos, 0, i / sides, 0.03 * j, colour.clone())
         if (j && i) stitch(batch.count - 1, sides)
       }
   }

@@ -17,7 +17,7 @@ export const plants = [
   plant(1616, "Hardy Kiwi 'Issai'", 'Actinidia arguta', 'Wildlife farm',
     'orchard sunny sheltered garden', 'climber woody twining white toothed fruit',
     'Look below the toothed blades on red petioles for nodding white flowers with dark anthers, followed by smooth oval green fruits.',
-    flower(3,.248,'#48812f','#fffdf0','kiwi',3,.0056,'#493530',5,.045,.018,.979)),
+    flower(3,.248,'#48812f','#fffdf0','kiwi',4,.0085,'#493530',5,.052,.0235,.979)),
   plant(1647, 'Caucasian Spinach', 'Hablitzia tamnoides', 'Wildlife farm',
     'woodland shade moist garden', 'climber perennial heart shaped green yellow panicles',
     'Compare the long points and smooth margins of the heart-shaped leaves with the fine branching sprays of tiny greenish flowers.',
@@ -25,19 +25,19 @@ export const plants = [
   plant(1649, "Hop 'Fuggle'", 'Humulus lupulus', 'Wildlife farm',
     'hedge riverside garden sunny', 'climber perennial twining lobed green yellow cones',
     'Look for paired, sharply toothed leaves on winding bines and the overlapping pale bracts of the hanging female cones.',
-    flower(3,.185,'#547f2b','#d8e979','hop',4,.007,'#9db637',4,.045,.021,.973)),
+    flower(3,.185,'#547f2b','#d8e979','hop',6,.0115,'#9db637',4,.045,.021,.973)),
   plant(1689, "Old Man's Beard", 'Clematis vitalba', 'Wildlife farm',
     'chalk hedge scrub woodland edge', 'climber woody white pinnate plumes',
     'Trace opposite leaves divided into pointed leaflets to four greenish-white sepals around a tuft of stamens and later silky seed plumes.',
-    flower(2.96,.26,'#49782d','#fbffdc','clematis',7,.0053,'#d4c675',5,.049,.0076,.96)),
+    flower(2.96,.26,'#49782d','#fbffdc','clematis',8,.0078,'#d4c675',5,.049,.0076,.96)),
   plant(1695, 'White Bryony', 'Bryonia dioica', 'Wildlife farm',
     'hedge scrub chalk woodland edge', 'climber perennial tendrils white green lobed berries',
     'Look for tightly coiled tendrils opposite five-lobed leaves, with small green-veined stars and later red berries on female plants.',
-    flower(2.74,.204,'#5a8c38','#f6ffd3','bryony',5,.0037,'#ddc53d',5,.035,.017,.968)),
+    flower(2.74,.204,'#5a8c38','#f6ffd3','bryony',5,.0056,'#ddc53d',5,.035,.017,.968)),
   plant(1723, "Sweet Pea 'Cathy'", 'Lathyrus odoratus', 'Wildlife farm',
     'sunny garden border cultivated', 'climber annual fragrant tendrils cream white',
     'Compare the broad paired leaflets with the ruffled cream standards rising above the folded wings of each flower.',
-    flower(1.91,.197,'#638d52','#fffde8','sweetPea',4,.014,'#f2d58b',6,.035,.009,.912)),
+    flower(1.91,.197,'#638d52','#fffde8','sweetPea',4,.019,'#f2d58b',6,.035,.009,.912)),
   plant(1731, 'Narrow-Leaved Everlasting-Pea', 'Lathyrus sylvestris', 'Wildlife farm',
     'bank hedge grassland woodland edge', 'climber perennial rose pink tendrils winged',
     'Compare the narrow paired leaflets and flat winged stems with the loose groups of rose-pink flowers on long stalks.',
@@ -121,7 +121,7 @@ function draw(p, s, batch, stemRand) {
       const t = j / (6 * coils), a = j * PI / 3
       const point = offset(base, dir, length * (.35 + .65 * t), .12 * length * (1 - cos(a)))
         .addScaledVector(side, .12 * length * sin(a))
-      tube(last, point, .00031, .00025, stalk, 3)
+      tube(last, point, .0006, .0005, stalk, 3)
       last = point
     }
   }
@@ -229,7 +229,7 @@ function draw(p, s, batch, stemRand) {
 
   function fruit(base, dir, r) {
     if (clematis) {
-      for (let j = 0; j < 19; j++) {
+      for (let j = 0; j < 15; j++) {
         const ray = offset(radial(j * turn), up, j / 5 - 1.5).normalize()
         const end = offset(base, ray, .17 * r)
         bead(end, ray, .085 * r, .19 * r, core, 4, 2)
@@ -364,7 +364,9 @@ function draw(p, s, batch, stemRand) {
           if (opposite) foliage(base, direction + 1.62, .71)
         }
       }
-      if (!dormant) cluster(base, direction, dry || stage === 'ripe' || (stage === 'faded' && t < .8))
+      if (!dormant) cluster(base, direction, dry || stage === 'ripe' || (stage === 'faded' && t < .8) ||
+        // Lower sprays set seed while the tips still flower.
+        (!p.farmStage && !buds && ((clematis && t < .5) || (kiwi && t < .6))))
     }
   }
   return { count, bloomFocus }

@@ -16,11 +16,14 @@ export function drawPlan(p, s, plan, batch, rng) {
   const season = p.farmStage ? null : p.season
   const stage = p.farmStage ?? p.variant
   const inBud = season ? season.stage === 'bud' : stage === 'buds' || stage === 'young'
-  const seed = season ? !season.flowerOpen && season.seedFrac > 0 : stage === 'dry' || stage === 'ripe'
-  const flowering = !season || inBud || seed || season.flowerOpen > 0
+  const seed = season ? false : stage === 'dry' || stage === 'ripe'
+  const flowering = !season || inBud || season.flowerOpen > 0
+  // Before the buds form, the top leaf ends the shoot.
+  const shoot = Math.max(0, ...(plan.leaves ?? []).map((l) => l.at ?? l.to))
+  const climb = flowering ? 1 : 1 / (shoot || 1)
   const fade = season ? 0 : seed ? 0.8 : stage === 'faded' ? 0.45 : 0
   // Keep hair-thin stems connected on the distant cutouts.
-  const line = batch.geometry ? 0 : (0.7 * H) / (p.resolution ?? 512)
+  const line = batch.geometry ? 0 : (1.05 * H) / (p.resolution ?? 512)
   const organ = organs(batch, p, scale, line)
   const { curve, strip, plate, lathe, ball } = organ
   const green = new Color(p.leaf).lerp(paint('#b4924f'), fade)
@@ -52,7 +55,8 @@ export function drawPlan(p, s, plan, batch, rng) {
       droop = (spec.droop ?? 0.7) * vary(0.4)
     const at = organ.plane(base, ray(a), up, length, pitch, droop, (rng() - 0.5) * (spec.roll ?? 0.4))
     const girth = (spec.girth ?? 0.0016) * sqrt(size)
-    curve([at(0, 0), at(0, length * 0.35), at(0, length * 0.7), at(0, length)], girth, girth * 0.5, stemColour,
+    const rachis = spec.stalkColour ? paint(spec.stalkColour) : green.clone().lerp(paint('#a9bd6c'), 0.25)
+    curve([at(0, 0), at(0, length * 0.35), at(0, length * 0.7), at(0, length)], girth, girth * 0.5, rachis,
       { sides: 4, steps: 5 })
     const pinna = (y, side, grow, r) => {
       const root = at(0, y),
@@ -65,7 +69,7 @@ export function drawPlan(p, s, plan, batch, rng) {
       if (r > 1) {
         const l = length * (spec.branch ?? 0.45) * grow
         const tip = offset(root, dir, l)
-        curve([root, tip], girth * 0.6, girth * 0.3, stemColour, { sides: 3 })
+        curve([root, tip], girth * 0.6, girth * 0.3, rachis, { sides: 3 })
         const inner = spec.inner ?? 3
         const lateral = dir.clone().cross(normal).normalize()
         for (let j = 1; j <= inner; j++)
@@ -77,7 +81,7 @@ export function drawPlan(p, s, plan, batch, rng) {
         return
       }
       const stalk = leaflet.stalk ? offset(root, dir, leaflet.stalk * size) : root
-      if (leaflet.stalk) curve([root, stalk], girth * 0.6, girth * 0.4, stemColour, { sides: 3 })
+      if (leaflet.stalk) curve([root, stalk], girth * 0.6, girth * 0.4, rachis, { sides: 3 })
       blade(stalk, 0, { pitch: 0, droop: 0.4, stir: 0.3, roll: 0.3, ...leaflet }, size * grow, normal, dir)
     }
     if (!ternate) {
@@ -188,6 +192,7 @@ export function drawPlan(p, s, plan, batch, rng) {
   }
 
   const f = plan.flower
+  let twig = stemColour
   // Bend a pedicel from its node to the flower. Nodding flowers hang from a crook.
   function pedicel(node, a, length, rise, size = 1, open = true, h = plan.head, tilt) {
     const nod = h.nod ?? 0,
@@ -198,11 +203,11 @@ export function drawPlan(p, s, plan, batch, rng) {
       const l = length
       const crown = offset(offset(node, dir, l * 0.42), up, l * (0.8 + 0.2 * rise))
       tip = offset(offset(crown, dir, l * 0.42), up, -l * 0.3 * nod)
-      curve([node, offset(offset(node, dir, l * 0.14), up, l * 0.52), crown, tip], girth, girth * 0.7, stemColour, { sides: 4, steps: 8 })
+      curve([node, offset(offset(node, dir, l * 0.14), up, l * 0.52), crown, tip], girth, girth * 0.7, twig, { sides: 4, steps: 8 })
       axis = offset(dir.multiplyScalar(h.face ?? 0.35), up, -nod).normalize()
     } else {
       tip = offset(offset(node, dir, length * cos(rise)), up, length * sin(rise))
-      if (length > 1e-5) curve([node, offset(node.clone().lerp(tip, 0.5), up, -0.09 * length), tip], girth, girth * 0.75, stemColour, length < 0.009 ? { sides: 3, steps: 1 } : { sides: 4, steps: 3 })
+      if (length > 1e-5) curve([node, offset(node.clone().lerp(tip, 0.5), up, -0.09 * length), tip], girth, girth * 0.75, twig, length < 0.009 ? { sides: 3, steps: 1 } : { sides: 4, steps: 3 })
       axis = offset(dir.multiplyScalar(cos(tilt ?? h.tilt ?? rise)), up, sin(tilt ?? h.tilt ?? rise)).normalize()
     }
     const mouth = flower(tip, axis, a, size, f, open)
@@ -213,7 +218,7 @@ export function drawPlan(p, s, plan, batch, rng) {
   function umbel(node, axis, a, h, size) {
     const around = frame(axis),
       n = Math.round(h.n * (h.even ? 1 : vary(0.25)))
-    if (h.hub) ball(node, axis, h.hub * size, h.hub * size, stemColour, 6, 3)
+    if (h.hub) ball(node, axis, h.hub * size, h.hub * size, twig, 6, 3)
     if (h.bracts) petals(node, axis, a, h.bracts.r * size, { panel: 0, shape: 'lance', rows: 4, cols: 2, colour: '#' + green.getHexString(), ...h.bracts }, true)
     for (let k = 0; k < n; k++) {
       const t = (k + 0.5) / n
@@ -224,7 +229,7 @@ export function drawPlan(p, s, plan, batch, rng) {
       const tip = offset(node, dir, l)
       if (h.sag) tip.y -= h.sag * l * (1 - tilt)
       const face = h.sag ? offset(dir, up, -h.sag).normalize() : h.up ? offset(dir, axis, h.up).normalize() : dir
-      if (h.rays !== false) curve([node, offset(node.clone().lerp(tip, 0.5), up, (h.sag ? 0.18 : -0.04) * l), tip], h.girth ?? 0.0009, (h.girth ?? 0.0009) * 0.7, stemColour, { sides: 3, steps: h.sag ? 4 : 2 })
+      if (h.rays !== false) curve([node, offset(node.clone().lerp(tip, 0.5), up, (h.sag ? 0.18 : -0.04) * l), tip], h.girth ?? 0.0009, (h.girth ?? 0.0009) * 0.7, twig, { sides: 3, steps: h.sag ? 4 : 2 })
       flower(tip, face, a + k, size * vary(0.2), f, !inBud && rng() > (h.closed ?? 0.12))
     }
     show(offset(node, axis, h.reach * 0.4 * size), h.reach * size * (h.zoom ?? 1.2) + f.r, offset(axis, ray(a), 0.4).normalize())
@@ -232,18 +237,19 @@ export function drawPlan(p, s, plan, batch, rng) {
 
   function stalked(node, a, length, h, size) {
     const tip = offset(offset(node, ray(a), length * 0.8), up, length * 0.62)
-    curve([node, offset(offset(node, ray(a), length * 0.36), up, length * 0.46), tip], 0.0019, 0.0015, stemColour, { sides: 4, steps: 4 })
+    curve([node, offset(offset(node, ray(a), length * 0.36), up, length * 0.46), tip], 0.0019, 0.0015, twig, { sides: 4, steps: 4 })
     umbel(tip, offset(ray(a).multiplyScalar(0.75), up, 0.65).normalize(), a, h, size)
   }
 
   function head(point, axis, a, size, h) {
+    twig = h.stalk ? new Color(h.stalk).lerp(paint('#a98a50'), fade) : stemColour
     if (h.type === 'single') {
       let top = point(1)
       if (h.nod) {
         const l = h.crook ?? 0.03
         const crown = offset(offset(top, ray(a), l * 0.5), up, l * 0.7)
         const end = offset(offset(top, ray(a), l * 1.15), up, l * (0.7 - 0.7 * h.nod))
-        curve([top, crown, end], (plan.girth ?? 0.002) * 0.7, (plan.girth ?? 0.002) * 0.55, h.colour ? paint(h.colour) : stemColour, { steps: 7 })
+        curve([top, crown, end], (plan.girth ?? 0.002) * 0.7, (plan.girth ?? 0.002) * 0.55, h.colour ? paint(h.colour) : twig, { steps: 7 })
         top = end
         axis = offset(ray(a).multiplyScalar(h.face ?? 0.3), up, -h.nod).normalize()
       } else axis = offset(axis.clone().multiplyScalar(1), ray(a), (h.lean ?? 0.45) * vary(1.1)).normalize()
@@ -272,16 +278,44 @@ export function drawPlan(p, s, plan, batch, rng) {
           angle = a + k * turn
         const node = point(1 - (h.depth ?? 0.08) * t)
         const hub = offset(offset(top, ray(angle), h.reach * size * t * vary(0.25)), up, h.reach * size * ((h.lift ?? 0.5) - (h.dome ?? 0.25) * t * t) * vary(0.12))
-        curve([node, offset(offset(node, ray(angle), node.distanceTo(hub) * 0.42 * t), up, (hub.y - node.y) * 0.4), hub], h.girth ?? 0.0012, (h.girth ?? 0.0012) * 0.7, stemColour, { sides: 4, steps: 3 })
+        curve([node, offset(offset(node, ray(angle), node.distanceTo(hub) * 0.42 * t), up, (hub.y - node.y) * 0.4), hub], h.girth ?? 0.0012, (h.girth ?? 0.0012) * 0.7, twig, { sides: 4, steps: 3 })
         for (let j = 0; j < h.n; j++) {
           const q = sqrt((j + 0.3) / h.n),
             b = angle + j * turn
           const tip = offset(offset(hub, ray(b), h.cluster * size * q), up, h.cluster * size * (0.75 - 0.22 * q) * vary(0.2))
-          curve([hub, tip], (h.girth ?? 0.0012) * 0.55, (h.girth ?? 0.0012) * 0.4, stemColour, { sides: 3 })
+          curve([hub, tip], (h.girth ?? 0.0012) * 0.55, (h.girth ?? 0.0012) * 0.4, twig, { sides: 3 })
           flower(tip, offset(ray(b).multiplyScalar((h.tilt ?? 0.3) * vary(1)), up, 1).normalize(), b, size * vary(0.2), f, !inBud && rng() > (h.closed ?? 0.06))
         }
       }
       show(offset(top, up, h.reach * 0.5 * size), h.reach * size * 1.1, offset(axis, ray(a), 0.4).normalize())
+    } else if (h.type === 'double') {
+      // Compound umbel: rays rise from one point and each carries a flat umbellet.
+      const node = point(1),
+        around = frame(axis),
+        n = Math.max(3, Math.round(h.rays * (0.45 + 0.55 * size)))
+      if (h.bracts) petals(node, axis, a, h.bracts.r, { panel: 0, shape: 'linear', rows: 3, cols: 1, colour: '#' + green.getHexString(), ...h.bracts }, true)
+      for (let k = 0; k < n; k++) {
+        const t = sqrt((k + 0.35) / n),
+          tilt = t * (h.open ?? 0.95) * (inBud ? 0.5 : 1),
+          d = around(a + k * turn)
+        const dir = d.clone().multiplyScalar(sin(tilt)).addScaledVector(axis, cos(tilt))
+        const tip = offset(node, dir, h.reach * size * (1 + (h.flat ?? 0.7) * (1 / cos(tilt) - 1)) * vary(0.1))
+        curve([node, offset(node.clone().lerp(tip, 0.5), axis, -0.05 * h.reach * size), tip], h.girth ?? 0.0009, (h.girth ?? 0.0009) * 0.6, twig, { sides: 3, steps: 2 })
+        const face = offset(axis, d, 0.35 * t).normalize(),
+          ring = frame(face)
+        const rim = t > 0.68 && h.radiate
+        for (let j = 0; j < h.n; j++) {
+          const q = sqrt((j + 0.2) / h.n),
+            out = ring(j * turn + k)
+          const at = offset(offset(tip, out, h.cluster * size * q), face, h.cluster * size * (0.55 - 0.25 * q * q))
+          if (j % 2 === 0) curve([tip, at], (h.girth ?? 0.0009) * 0.45, (h.girth ?? 0.0009) * 0.35, twig, { sides: 3 })
+          flower(at, offset(face, out, 0.35 * q).normalize(), j, size * vary(0.2), f, !inBud)
+          // Enlarged, deeply cleft petals face out from the edge of the umbel.
+          if (rim && !inBud && !seed && q > 0.55 && out.dot(d) > 0.25)
+            strip(at, out, h.radiate * size * vary(0.2), h.radiate * size * (h.radiateWidth ?? 0.42), petalColour, { axis: face, panel: 1, shape: 'heart', notch: 0.45, pitch: 0.2, droop: 0.25, rows: 5, cols: 4 })
+        }
+      }
+      show(offset(node, axis, h.reach * 0.8 * size), h.reach * size * 1.1, offset(axis, ray(a), 0.5).normalize())
     } else if (h.type === 'cyme') {
       // Forking pedicels: each flower may be carried in a small terminal group.
       const hub = point(1)
@@ -302,7 +336,7 @@ export function drawPlan(p, s, plan, batch, rng) {
         const e = h.rise ?? 0.7
         const tip = offset(offset(node, ray(angle), l * cos(e)), up, l * sin(e))
         const arm = [node, offset(node.clone().lerp(tip, 0.5), up, (h.sag ? 0.12 : -0.06) * l), tip]
-        curve(arm, h.girth ?? 0.0012, (h.girth ?? 0.0012) * 0.6, stemColour, { sides: 4, steps: 4 })
+        curve(arm, h.girth ?? 0.0012, (h.girth ?? 0.0012) * 0.6, twig, { sides: 4, steps: 4 })
         const m = max(1, Math.round(h.n * (1 - 0.4 * t)))
         for (let j = 0; j < m; j++) {
           const q = node.clone().lerp(tip, m === 1 ? 1 : (h.bare ?? 0.35) + (1 - (h.bare ?? 0.35)) * ((j + 1) / m))
@@ -330,7 +364,7 @@ export function drawPlan(p, s, plan, batch, rng) {
       const spec = { ...set.leaf }
       if (spec.petiole) spec.stand = (spec.stand ?? 0.9) - (set.fan ?? 0.35) * (age - 0.5)
       else spec.pitch = (spec.pitch ?? 0.4) - (set.fan ?? 0.5) * (age - 0.5)
-      leaf(offset(at, ray(a), (set.ring ?? 0.004) * age).setY(0.001 * H), a, spec, 0.72 + 0.34 * age)
+      leaf(offset(at, ray(a), (set.ring ?? 0.004) * age).setY(set.lift ?? 0.001 * H), a, spec, 0.72 + 0.34 * age)
     }
   }
   for (let i = 0; i < count; i++) {
@@ -351,7 +385,7 @@ export function drawPlan(p, s, plan, batch, rng) {
     }
     const girth = plan.girth ?? 0.002
     const steps = plan.steps ?? 8
-    if (!plan.stemless) curve(Array.from({ length: steps + 1 }, (_, j) => stem(j / steps)), girth, girth * (plan.fine ?? 0.5), stemColour, { steps, sides: plan.sides ?? 6 })
+    if (flowering || shoot) curve(Array.from({ length: steps + 1 }, (_, j) => stem(j / steps)), girth, girth * (plan.fine ?? 0.5), stemColour, { steps, sides: plan.sides ?? 6 })
     const direction = (t) => stem(min(1, t + 0.02)).sub(stem(max(0, t - 0.02))).normalize()
     for (const [k, l] of (plan.leaves ?? []).entries()) {
       const w = l.whorl ?? 1
@@ -359,7 +393,7 @@ export function drawPlan(p, s, plan, batch, rng) {
         const t = l.at ?? l.from + (l.to - l.from) * (j / max(1, l.n - 1))
         const size = 1 - (l.taper ?? 0.45) * ((t - (l.from ?? t)) / max(0.01, 1 - (l.from ?? 0)))
         for (let m = 0; m < w; m++)
-          leaf(stem(t), a + (l.ranked ? (j % 2 ? 1 : -1) * l.ranked : k + j * (w === 2 ? PI / 2 : turn)) + (m * 2 * PI) / w + 0.2 * rng(), l.leaf, size)
+          leaf(stem(t * climb), a + (l.ranked ? (j % 2 ? 1 : -1) * l.ranked : k + j * (w === 2 ? PI / 2 : turn)) + (m * 2 * PI) / w + 0.2 * rng(), l.leaf, size)
       }
     }
     const tops = plan.head && flowering && (plan.sterile ? i % plan.sterile !== plan.sterile - 1 : true)
