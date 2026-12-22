@@ -52,7 +52,7 @@ export const plants = [
   plant(1741, 'Almond Willow', 'Salix triandra', region,
     'riparian floodplain wetland', 'deciduous arching peeling toothed catkins spring',
     'Cinnamon patches show through the bark below arching sprays of finely serrated, almond-shaped leaves.',
-    canopy('Broadleaf',[4.65,.055,.05,.527,.58,17,7,.436,.56,.535],
+    canopy('Broadleaf',[4.65,.055,.05,.527,.58,28,4,.436,.56,.535],
       ['lance',.274,1.477,'#406937','#a3bf63'],
       ['mottled','#756a49',1.038,.81,.14],
       {...crown(.689,[.863,1,.967,.691,.345],.253,.762),lowerDrop:.456,stems:7,dome:.8},

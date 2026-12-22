@@ -2554,7 +2554,7 @@ function growBase(recipe) {
       d.multiplyScalar(expansion * (1 + bias))
       d.x += reach * p.exposure * 0.2
     }
-    if (shell && !fork) d.lerp(shell.limb(a, last ? (stem ? 0.5 + 0.34 * spread : 0.9) : stem > 0 ? 0.1 + 0.62 * rung : stem ? max(u, crownForm?.parasol ? 0.24 : 0) : 0.5 + 0.38 * rung, reach / (h * p.spread * profile)).sub(base), dome)
+    if (shell && !fork) d.lerp(shell.limb(a, last ? (stem ? 0.5 + 0.34 * spread : 0.9) : stem > 0 ? 0.1 + 0.62 * rung : stem ? u : 0.5 + 0.38 * rung, reach / (h * p.spread * profile)).sub(base), dome)
     if (shell && !fork) d.copy(shell.trim(d.add(base))).sub(base)
     const radius = fork
       ? p.radius * Math.sqrt(expansion) * fork.radius
@@ -2592,9 +2592,9 @@ function growBase(recipe) {
       )
       continue
     }
-    if (andean && highest) {
-      // Leafy twigs clothe the tip of each stem, which would end as a bare hook.
-      for (let k = 0; k < 9; k++) {
+    if (highest && (andean || !stem)) {
+      // Leafy twigs clothe the tip of a stem, which would end as a bare spike.
+      for (let k = andean ? 0 : 4; k < 9; k++) {
         const step = radial(k * 2.4 + 0.5 * r()).multiplyScalar(h * (0.045 + 0.02 * rng()))
         step.y = h * (0.02 + 0.022 * rng())
         const twig = limb(at(leaders[i % leaders.length], 0.8 + 0.022 * k), step, radius * 0.11, 3, 4, 'terminal')
@@ -2735,7 +2735,9 @@ function growBase(recipe) {
       if (spired && forkDir.y > 0) forkDir.y *= 0.25 + 0.75 * tipScale
       // A steep fork outgrows its shoots and lifts a lone tuft over the crown.
       if (shell && !fork) forkDir.clampLength(0, 1.25 * extension)
-      if (shell && !fork) forkDir.copy(shell.trim(anchor.clone().add(forkDir), seaGrape ? 0.84 : 0.95)).sub(anchor)
+      if (shell && !fork) forkDir.copy(shell.trim(anchor.clone().add(forkDir), seaGrape || stem >= 0 ? 0.84 : 0.95)).sub(anchor)
+      // A rosette on a sagging twig would hang below the crown on its own.
+      if (shell && crownForm?.parasol) forkDir.y = max(forkDir.y, 0.15 * extension)
       // Limit the collar without drawing an extra random number per fork.
       const forkWant = radius * (0.46 - 0.26 * v)
       const forkRad = fork?.gum
@@ -2868,7 +2870,8 @@ function growBase(recipe) {
           step.x *= 0.48
           step.z *= 0.48
         }
-        if (shell && !fork && !willow) step.add(origin).copy(shell.trim(step, seaGrape ? 0.88 : 1)).sub(origin)
+        if (shell && !fork && !willow) step.add(origin).copy(shell.trim(step, seaGrape || stem >= 0 ? 0.88 : 1)).sub(origin)
+        if (shell && crownForm?.parasol) step.y = max(step.y, 0)
         // A branching shoot carries foliage right to its end.
         // Leave a woody tip instead of tapering this support to a point.
         const shootWant = max(conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale, radius * 0.061)
