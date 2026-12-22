@@ -65,7 +65,7 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
           elevation -= 0.17 * warp + 0.11 * cloud
           shade += 0.045 - 0.06 * warp
         }
-        elevation += pleat * 0.097 + grain * 0.07
+        elevation += pleat * 0.097 + grain * (waxy ? 0.025 : 0.07)
         shade += 0.045 * pleat - 0.048 * (1 - v) ** 3
       } else if (form === 'lithops') {
         const channel = cells(u + 0.019 * cloud, v, 28, 9)

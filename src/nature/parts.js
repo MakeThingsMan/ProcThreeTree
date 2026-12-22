@@ -26,7 +26,7 @@ export function strand(b, path, width, c, { rows = 3, fine = true, side = up, fl
   b.patch(
     rows,
     1,
-    0,
+    3,
     (u, t) => [
       path(t).addScaledVector(across, (u - 0.5) * width * (1 - 0.75 * t)),
       shade(c, 0.86 + 0.22 * t),
@@ -179,11 +179,11 @@ export function trumpet(b, at, dir, length, r, c, options = {}) {
 
 // A solid fleshy leaf. The closed section has a flat face and a rounded back.
 export function pulp(b, at, dir, length, width, thick, c, options = {}) {
-  const { face = up, shape = (t) => t ** 0.62 * sqrt(max(0, 1 - t ** 4)) * 1.16, neck = 0.14, bend = 0, keel = 0.4, rows = b.close ? 12 : 7, cols = b.close ? 12 : 8, tile = 3, paint, wave, minRows = 3, minCols = 4 } = options
+  const { face = up, shape = (t) => t ** 0.62 * sqrt(max(0, 1 - t ** 4)) * 1.16, neck = 0.14, bend = 0, keel = 0.4, rows = b.close ? 12 : 7, cols = b.close ? 12 : 8, tile = 3, arc = 0, paint, wave, minRows = 3, minCols = 4 } = options
   const side = dir.clone().cross(face).normalize(),
     n = side.clone().cross(dir).normalize()
   const tint = b.varied(c, 0.3)
-  const mid = (t) => shift(at, dir, length * t).addScaledVector(n, bend * length * t * t)
+  const mid = (t) => shift(at, dir, length * t).addScaledVector(n, bend * length * t * t).addScaledVector(side, arc * length * t * t)
   b.patch(
     rows,
     cols,
@@ -237,32 +237,37 @@ export function lamina(b, at, dir, length, c, options) {
     n = side.clone().cross(dir).normalize()
   const tint = b.varied(c, 0.22),
     swing = b.rng() * tau
+  const place = (x, t, j) => {
+    const q = abs(x),
+      s = Math.sign(x) || 1
+    const m = axisRow(t),
+      [ey, ex] = outline(t, s, j)
+    const stop = min(q, reach(j, s, t))
+    const y = m + (ey - m) * stop,
+      w = ex * stop
+    const z =
+      -droop * (max(0, y) ** 2 + 0.55 * w * w) +
+      fold * w * (1 - 0.9 * w) +
+      (lift ? lift(j, s, stop, t) : 0) +
+      wave * w * stop * sin(waves * tau * t + swing + (s > 0 ? 1.3 : 0)) +
+      quilt * sin(pi * min(1, stop * 1.1)) * (j % 2 ? 1 : -1)
+    return shift(at, dir, y * length).addScaledVector(side, s * w * length).addScaledVector(n, z * length)
+  }
   b.patch(
     rows,
     cols,
     tile,
     (u, _, j) => {
-      const t = row ? row(j) : j / rows
-      const x = 2 * u - 1,
-        q = abs(x),
-        s = Math.sign(x)
-      const m = axisRow(t),
-        [ey, ex] = outline(t, s, j)
-      const stop = min(q, reach(j, s, t))
-      const y = m + (ey - m) * stop,
-        w = ex * stop
-      const z = -droop * (max(0, y) ** 2 + 0.55 * w * w) + fold * w * (1 - 0.9 * w) +
-        (lift ? lift(j, s, stop, t) : 0) +
-        wave * w * stop * sin(waves * tau * t + swing + (s > 0 ? 1.3 : 0)) + quilt * sin(pi * min(1, stop * 1.1)) * (j % 2 ? 1 : -1)
-      let col = shade(tint, 0.93 + 0.1 * cos(t * 9 + x * 2) - 0.05 * q)
-      if (vein && q < 0.03) col = mix(col, vein, 0.8)
-      return [
-        shift(at, dir, y * length).addScaledVector(side, s * w * length).addScaledVector(n, z * length),
-        paint ? paint(t, x, col, j) : col,
-      ]
+      const t = row ? row(j) : j / rows,
+        x = 2 * u - 1
+      let col = shade(tint, 0.93 + 0.1 * cos(t * 9 + x * 2) - 0.05 * abs(x))
+      if (vein && abs(x) < 0.03) col = mix(col, vein, 0.8)
+      return [place(x, t, j), paint ? paint(t, x, col, j) : col]
     },
     { minRows, minCols, flutter },
   )
+  // Position on the finished surface, for hairs, dots and other details.
+  return (x, t) => place(x, t, 0.5)
 }
 
 // Margin of a heart or arrow blade. `lobe` is the length of the basal lobes,

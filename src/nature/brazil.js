@@ -1,5 +1,6 @@
 import { origin, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
 import { epiphytes } from './epiphytes.js'
+import { heliconia, arrowhead, gloxinia, wingBegonia, panicleBromeliad, dryBromeliad } from './jungle.js'
 
 // Keep each floating leaf in a separate sector. The last two rings turn
 // upwards and back in so the rim also reads on a coarse radial grid.
@@ -44,25 +45,6 @@ function victoria({
   bead(shift(flower, up, 0.1), 0.044, 0.041, colour('#f6ba61'))
 }
 
-function riverbank({ stem, blade, phase, base, accent, random, rng, m: { count, width } }) {
-  for (let i = 0; i < count; i++) {
-    const a = phase + i * turn,
-      foot = polar(a, 0.28 * Math.sqrt(i / count))
-    const top = shift(foot, polar(a, 0.14, 0.52 + 0.3 * rng()), 1)
-    stem(foot, top, 0.017, 0.012, base)
-    for (let j = 0; j < 5; j++) {
-      const d = a + j * turn
-      const from = shift(top, up, -0.053 * j)
-      const petiole = shift(from, polar(d, 0.127, 0.257 - 0.047 * j), 1)
-      stem(from, petiole, 0.007, 0.004, mix(base, accent, 0.24))
-      // The two basal lobes extend behind the point of petiole attachment.
-      const plane = { minRows: 5, fold: 0.23, twist: 0.21 * random(), flutter: true }
-      blade(petiole, d, 0.292, 0.116 - 0.056 * j, width, base, { ...plane, flare: -0.72, power: 0.88 })
-      for (let side of [-1, 1]) blade(petiole, d + side * 2.48, 0.128, -0.059, 0.52 * width, base, plane)
-    }
-  }
-}
-
 function spiralGinger({ stem, blade, phase, base, accent, rng, random, m: { count, width } }) {
   for (let i = 0; i < count; i++) {
     const a = phase + turn * i,
@@ -86,40 +68,6 @@ function spiralGinger({ stem, blade, phase, base, accent, rng, random, m: { coun
       const d = a + j * turn,
         r = 0.029 - 0.018 * (j / 20) ** 3
       blade(at, d, r, 0.038, 0.78 * r, accent, { fold: 0.52, arch: 0, curve: 0.005 })
-    }
-  }
-}
-
-function heliconia({ blade, stem, phase, base, accent, rng, random, m: { count, width } }) {
-  for (let i = 0; i < count; i++) {
-    const a = phase + i * turn
-    const foot = polar(a, 0.108 * Math.sqrt(i / count))
-    const at = shift(foot, polar(a, 0.16, 0.34 + 0.16 * rng()), 1)
-    stem(foot, at, 0.011, 0.007, base)
-    blade(at, a, 0.21 + 0.18 * rng(), 0.24 + 0.23 * random(), width, base, {
-      power: 0.43,
-      rows: 22,
-      cols: 10,
-      minRows: 5,
-      twist: 0.42 * random(),
-      ripple: 0.086,
-      arch: 0.109,
-      flutter: true,
-    })
-    if (i % 4 !== 0) continue
-    const h = 0.87 + 0.136 * random(),
-      tip = shift(at, up, h - at.y)
-    stem(at, tip, 0.009, 0.005, base)
-    for (let j = 0; j < 7; j++) {
-      const start = shift(tip, up, -0.043 * j)
-      blade(start, a + j * pi, 0.048 + 0.015 * j, 0.075, 0.036, accent, {
-        arch: -0.018,
-        rows: 14,
-        cols: 8,
-        fold: 0.79,
-        flare: -0.66,
-        paint: (t, x, c) => (t > 0.88 ? mix(c, base, 0.77) : shade(c, 1 + 0.22 * x)),
-      })
     }
   }
 }
@@ -185,85 +133,6 @@ function bromeliad({ stem, blade, bead, phase, base, accent, rng, random, m: { f
   }
 }
 
-function begonia({ blade, bloom, stem, phase, base, accent, random, rng, close, m: { count, width } }) {
-  const dot = colour('#dddccb')
-  for (let i = 0; i < count; i++) {
-    const a = phase + i * turn,
-      foot = polar(a, 0.11)
-    const h = 0.52 + 0.48 * rng(),
-      top = shift(foot, polar(a, 0.15, h), 1)
-    stem(foot, top, 0.01, 0.005, shade(base, 0.68))
-    for (let j = 0; j < 8; j++) {
-      const node = mix(foot, top, 0.19 + j * 0.111)
-      const d = a + (j % 2 ? 1 : -1) * 1.07 + 0.29 * random()
-      const at = shift(node, polar(d, 0.083, 0.04), 1)
-      stem(node, at, 0.004, 0.003, base)
-      blade(at, d, 0.24, -0.114 + 0.061 * random(), width, base, {
-        arch: 0.058,
-        fold: 0.29,
-        twist: 0.21,
-        curve: 0.058,
-        flutter: true,
-        rows: close ? 34 : 24,
-        cols: close ? 18 : 12,
-        flare: -0.739,
-        edge: (t, x) => 1 + 0.45 * x,
-        paint: (t, x, c) => {
-          const u = x * 2.1 + 0.34 * Math.sin(t * 19),
-            v = t * 6.21 + 0.266 * Math.cos(x * 9)
-          const dist = (u - Math.round(u)) ** 2 + (v - Math.round(v)) ** 2
-          return mix(c, dot, clamp(1.3 - 27 * dist))
-        },
-      })
-      if (j !== 4 && j !== 7) continue
-      const cluster = shift(node, polar(d - 0.84, 0.133, -0.118), 1)
-      stem(node, cluster, 0.004, 0.002, accent)
-      for (let k = 0; k < 7; k++) {
-        const pt = shift(cluster, polar(turn * k, 0.048, -0.045 * rng()), 1)
-        stem(cluster, pt, 0.002, 0.001, accent)
-        bloom(pt, 0.031, accent, 4, 1, 0.22, { axis: polar(turn * k, 0.8, -0.6), small: true })
-      }
-    }
-  }
-}
-
-function sinningia({ blade, patch, stem, phase, base, accent, random, m: { count, width } }) {
-  for (let i = 0; i < count; i++) {
-    const d = phase + i * turn
-    blade(origin, d, 0.51 - 0.026 * i, 0.086 + 0.032 * i, width, base, {
-      arch: 0.128,
-      fold: 0.19,
-      flutter: true,
-      edge: (t) => 1 + 0.024 * Math.cos(35 * t),
-    })
-  }
-  for (let j = 0; j < 5; j++) {
-    const a = phase + j * turn
-    const foot = polar(a, 0.099, 0.311 + 0.128 * random())
-    stem(origin, foot, 0.012, 0.007, base)
-    const normal = polar(a, 0.8, 0.6)
-    const tangent = polar(a + pi / 2)
-    const vertical = tangent.clone().cross(normal)
-    patch(
-      12,
-      30,
-      2,
-      (u, t) => {
-        const angle = tau * u,
-          scallop = Math.cos(5 * angle)
-        const radius = 0.022 + 0.061 * t + 0.091 * t ** 5 * (1 + 0.12 * scallop)
-        const p = shift(foot, normal, 0.211 * t + 0.021 * t ** 4 * scallop)
-        p.addScaledVector(tangent, radius * Math.cos(angle)).addScaledVector(
-          vertical,
-          radius * Math.sin(angle),
-        )
-        return [p, mix(colour('#ffddf5'), accent, clamp((t - 0.29) * 2.2))]
-      },
-      { wrap: true, minRows: 5, minCols: 15 },
-    )
-  }
-}
-
 function campo({
   stem,
   blade,
@@ -311,41 +180,6 @@ function campo({
     const tip = shift(from, dir, golden ? 0.839 + 0.148 * random() : 0.472 + 0.039 * random())
     stem(from, tip, golden ? 0.0041 : 0.0028, 0.002, straw, { cols: 4 })
     bead(tip, 0.016, golden ? 0.021 : 0.014, accent, { rows: 5, cols: 7, axis: dir })
-  }
-}
-
-function dryRosette({ phase, blade, bead, stem, base, accent, random, m: { form, count, width } }) {
-  const banded = form === 'variegata'
-  const top = shift(origin, up, banded ? 0.84 : 0.646)
-  const purple = colour('#6b3249')
-  for (let i = 0; i < count; i++) {
-    const t = i / count,
-      a = phase + i * turn
-    const c = banded ? base : mix(base, accent, clamp((t - 0.57) * 3))
-    blade(
-      origin,
-      a,
-      (banded ? 0.94 : 0.783) * (0.97 - 0.79 * t),
-      0.045 + 0.46 * t + 0.087 * random(),
-      width,
-      c,
-      {
-        fold: 0.461,
-        arch: 0.273 - 0.15 * t,
-        twist: 0.31 * random(),
-        power: 0.457,
-        flutter: true,
-        edge: (u) => 1 + 0.115 * Math.sin(51 * u),
-        paint: (u, x, col) => (banded ? shade(col, 1 + 0.438 * Math.sin(47 * u + 1.6 * x)) : col),
-      },
-    )
-  }
-  stem(origin, top, 0.018, 0.009, accent)
-  for (let i = 0; i < 27; i++) {
-    const at = shift(top, up, -0.009 * i),
-      a = phase + turn * i
-    const tip = blade(at, a, banded ? 0.126 : 0.062, 0.081, width, accent, { fold: 0.642, arch: 0.002 })
-    bead(tip, 0.015, 0.024, banded ? accent : purple, { rows: 4, cols: 6 })
   }
 }
 
@@ -518,21 +352,21 @@ export const brazilForms = {
   thalia: wetland,
   hydrocleys: waterPoppy,
   giganteus: sedge,
-  laciniosa: dryRosette,
-  variegata: dryRosette,
+  laciniosa: dryBromeliad,
+  variegata: dryBromeliad,
   vellozia: campo,
   paepalanthus: campo,
   syngonanthus: campo,
   carolinae: bromeliad,
-  imperialis: bromeliad,
+  imperialis: panicleBromeliad,
   carinata: bromeliad,
-  blanchetiana: bromeliad,
+  blanchetiana: panicleBromeliad,
   coccinea: epiphytes,
   purpurata: epiphytes,
-  sinningia,
-  maculata: begonia,
+  sinningia: gloxinia,
+  maculata: wingBegonia,
   victoria,
-  montrichardia: riverbank,
+  montrichardia: arrowhead,
   costus: spiralGinger,
   stricta: heliconia,
 }
