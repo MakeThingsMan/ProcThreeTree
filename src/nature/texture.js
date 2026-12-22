@@ -16,6 +16,7 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
     kind === 'landscaping' && form !== 'lawn'
       ? leafCarpet(p.seed % 97, form === 'spiral' ? 27 : 12, form === 'spiral' ? 0.2 : 0.52)
       : null
+  const barked = form === 'log' || form === 'mossLog'
   const hosted = ['oyster', 'shelf', 'sulphur'].includes(form)
   const gills = { deceiver: 20, chanterelle: 26, oyster: 34 }[form] ?? 58
   const shell = kind === 'shore' && !timber && form !== 'wrackline'
@@ -38,7 +39,15 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         blue = 0
       let elevation = 0.49 + 0.083 * grain + 0.15 * cloud + 0.23 * warp
       let shade = 0.943 + 0.087 * cloud + 0.072 * grain + 0.096 * warp
-      if (tile === 0) {
+      let polish = 0
+      if (tile === 0 && barked) {
+        // Blocky ridges between deep, wandering furrows.
+        const plate = min(1, 1.5 * cells(u + 0.02 * warp + 0.012 * cloud, v + 0.03 * cloud, 21, 7))
+        const furrow = exp(-plate * 6)
+        const fibre = noise(u + 0.02 * warp, v, 83, 21) - 0.5
+        elevation += 0.3 * plate + 0.24 * fibre - 0.5 * furrow
+        shade += 0.3 * fibre + 0.12 * plate - 0.46 * furrow + 0.2 * warp
+      } else if (tile === 0) {
         const fibre = noise(u + 0.017 * warp, v, 43, 5)
         const crack = max(0, 0.35 - fibre)
         elevation += 0.24 * fibre - (timber ? 1.16 : 0.36) * crack
@@ -62,6 +71,15 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const blade = noise(u + 0.03 * warp, v, 26, 107) - 0.5
         elevation += 0.5 * blade
         shade += 0.7 * blade + 0.12 * warp
+      } else if (tile === 1 && form === 'mossLog') {
+        const tuft = noise(u, v, 73, 67) - 0.5,
+          star = min(1, 1.6 * cells(u, v, 47, 45))
+        elevation += 0.4 * star + 0.3 * tuft
+        shade += 0.42 * tuft + 0.26 * star - 0.16
+      } else if (tile === 1 && form === 'barnacle') {
+        const pit = noise(u, v, 47, 43) - 0.5
+        elevation += 0.5 * pit + 0.3 * grain
+        shade += 0.4 * pit + 0.3 * warp + 0.2 * grain
       } else if (tile === 1 && hosted) {
         // Bark of the wood that carries the brackets.
         const ridge = min(1, 1.6 * cells(u + 0.05 * warp + 0.02 * cloud, v, 21, 5))
@@ -86,6 +104,15 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const gill = 0.5 + 0.5 * cos(2 * PI * (u * gills + fork))
         elevation += 0.3 * gill
         shade = 0.95 - (form === 'chanterelle' ? 0.16 : 0.36) * (1 - gill) ** 1.6 + 0.05 * cloud
+      } else if (tile === 2 && form === 'acorns') {
+        // Overlapping, downy scales of the cup in alternating rows.
+        const row = v * 11,
+          x = u * 24 + 0.5 * (Math.floor(row) % 2),
+          y = row % 1
+        const tip = 1 - min(1, (abs((x % 1) - 0.5) * 2) ** 2 + (1 - y) * 0.0)
+        const scale = y < 0.45 + 0.5 * tip ? 0.4 + 0.6 * y : 0.05
+        elevation = 0.25 + 0.55 * scale + 0.08 * grain
+        shade = 0.62 + 0.42 * scale + 0.2 * grain
       } else if (tile === 2) {
         const pleat = sin(u * 95 + 5 * v + warp)
         elevation += pleat * 0.097 + grain * 0.07
@@ -95,16 +122,27 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const spot = min(1, 4 * channel) * min(1, max(0, (v - 0.53) * 6))
         shade += 0.11 * cloud - spot * (0.33 - 0.18 * grain)
         elevation -= 0.054 * spot
+      } else if (form === 'bubble') {
+        elevation = 0.5 + 0.06 * cloud
+        shade = 0.96 + 0.07 * cloud
+        polish = 0.2
       } else if (coral) {
-        const cell = cells(u, v, 21, 29)
-        const pores = exp(-cell * 17)
-        elevation += 0.12 * cloud - 0.27 * pores
-        shade += 0.063 * cloud - 0.26 * pores
+        // Open pores on sponges, small raised corallites on stony corals.
+        const sponge = form === 'tube' || form === 'barrelSponge'
+        const dot = max(0, noise(u, v, form === 'barrelSponge' ? 109 : 93, form === 'barrelSponge' ? 37 : 89) - 0.56)
+        elevation += 0.12 * cloud + (sponge ? -1.5 : 0.9) * dot
+        shade += 0.063 * cloud + (sponge ? -1.1 : 0.3) * dot
         if (channels) {
           const k = channels((u - 0.024) / 0.952, (v - 0.024) / 0.952)
           elevation += 0.54 * (k - 0.45)
           shade *= 0.59 + 0.7 * k
         }
+      } else if (shell && form !== 'cockle') {
+        // Smooth, glossy shell with faint growth lines.
+        const gain = form === 'snail' ? 0.35 : form === 'mussel' ? 0.4 : form === 'barnacle' ? 0.9 : 0.8
+        const lines = sin(140 * v + 3 * warp) * (0.6 + cloud)
+        elevation = 0.5 + gain * (0.05 * lines + 0.08 * grain) + 0.05 * cloud
+        shade = 0.95 + gain * (0.04 * lines + 0.07 * grain) + 0.08 * cloud
       } else if (shell) {
         const lines = sin(201 * v + 2 * warp + 0.61 * sin(u * 19))
         elevation += 0.082 * lines
@@ -139,9 +177,15 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         elevation = 0.49 + smooth * (elevation - 0.49 - 0.12 * max(0, cloud))
         shade -= 0.13 * smooth * max(0, cloud)
       } else if (form === 'acorns') {
-        const stripe = noise(u + 0.014 * warp, v, 29, 4) - 0.5
-        elevation += 0.084 * stripe
-        shade += 0.21 * stripe
+        const stripe = noise(u + 0.014 * warp, v, 47, 3) - 0.5
+        elevation = 0.5 + 0.05 * stripe
+        shade = 0.95 + 0.2 * stripe + 0.06 * warp
+        polish = 0.42
+      } else if (form === 'husks' || form === 'cones') {
+        const fibre = noise(u, v, 61, 9) - 0.5
+        elevation = 0.5 + 0.2 * fibre + 0.1 * grain
+        shade = 0.95 + 0.16 * fibre + 0.08 * warp
+        polish = form === 'husks' ? 0.14 : 0.1
       } else if (timber) {
         const ring = sin(112 * v + 1.6 * warp + sin(u * PI * 6))
         elevation += ring * 0.17
@@ -160,7 +204,7 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
       albedo[k * 4 + 2] = (shade - 0.02 * warp + blue) * 255
       albedo[k * 4 + 3] = 255
       orm[k * 4] = 205 + height[k] * 55
-      orm[k * 4 + 1] = 255 * (p.roughness + 0.082 * grain + 0.11 * cloud)
+      orm[k * 4 + 1] = 255 * (p.roughness - polish + 0.082 * grain + 0.11 * cloud)
       orm[k * 4 + 3] = 255 * height[k]
     }
 }
