@@ -21,7 +21,7 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
   const spread = Math.sqrt((i + 0.5) / p.branches)
   const reach = p.spread * spread * (0.79 + 0.12 * r())
   const rise = 0.77 - 0.24 * spread ** 2 + 0.09 * r()
-  const radius = p.radius * ((sumac ? 0.84 : 0.33) + 0.12 * r())
+  const radius = p.radius * ((sumac ? 0.46 : 0.33) + 0.12 * r())
   // Suckers emerge independently from a shallow horizontal root.
   const run = (sumac ? 0.17 : choke ? 0.104 : 0.04) * spread * h
   const root = limb(at(trunk, 0.12), ray(a, run, -0.009 * h), radius, 4, 5, 1, -0.06, 0.94)

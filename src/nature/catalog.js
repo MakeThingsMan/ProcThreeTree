@@ -187,7 +187,7 @@ group('mosses','Moss carpets','moss','europe north-america','woodland wetland',[
 group('outbackTrees','Outback trees','tree','australia oceania','outback desert dry',[
  ['Mulga','Acacia aneura','lance',6.7,'667e55','b6ba69',19,.49,undefined,'evergreen silver'],
  ['Ghost Gum','Corymbia aparrerinja','lance',15,'557446','a7be65',14,.57,undefined,'evergreen white-bark'],
- ['Desert Oak','Allocasuarina decaisneana','needle',12,'566439','9eaa5e',23,.36,undefined,'drooping'],
+ ['Desert Oak','Allocasuarina decaisneana','needle',12,'76854c','b3bd78',23,.36,undefined,'drooping'],
  ['Red Mallee','Eucalyptus socialis','lance',4.8,'627c65','b5bf80',13,.71,undefined,'multi-stem'],
 ])
 // prettier-ignore

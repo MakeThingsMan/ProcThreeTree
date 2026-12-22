@@ -406,15 +406,19 @@ export const australianDefaults = {
     bark: '#988578',
   },
   'Coastal Tea Tree': {
-    leafSize: 0.246,
-    density: 1.52,
+    leafSize: 0.068,
+    density: 1.2,
+    organ: 'flower',
+    organColour: '#fffaf0',
+    organDensity: 0.05,
+    organSize: 0.7,
     branches: 19,
     forks: 9,
     lean: 0.155,
     start: 0.096,
   },
-  'Swamp Paperbark': { density: 1.65, leafSize: 0.258, branches: 21, droop: 0.4, surfaceRoots: 0.19 },
-  'Narrow-leaved Paperbark': { leafSize: 0.279, density: 1.72, droop: 0.36, spread: 0.35, branches: 22 },
+  'Swamp Paperbark': { density: 1.5, leafSize: 0.082, branches: 21, droop: 0.4, surfaceRoots: 0.19 },
+  'Narrow-leaved Paperbark': { leafSize: 0.092, density: 1.5, droop: 0.36, spread: 0.35, branches: 22 },
 }
 
 // Visible forks retain girth through the clear bole. Above the fork, more

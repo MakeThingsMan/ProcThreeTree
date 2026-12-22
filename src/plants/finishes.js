@@ -147,7 +147,7 @@ const local = {
     lichen: 0.045,
   },
   'Silver Maple': { underside: '#e3eedf', undersideMix: 0.81 },
-  'White Poplar': { underside: '#eff1e9', undersideMix: 0.74 },
+  'White Poplar': { underside: '#e8f6e6', undersideMix: 0.72 },
   'Mediterranean Olive': { underside: '#cbd0b0', undersideMix: 0.59 },
   'English Holly': { margin: 'spiny', toothDepth: 0.16, leafRoughness: 0.29 },
   'Silver Birch': {

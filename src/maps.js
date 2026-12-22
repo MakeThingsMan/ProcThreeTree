@@ -422,7 +422,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           : gap > 0.12 && x > 0.19 + 0.52 * (1 - gap) &&
             abs(cut - line) < (0.048 + 0.34 * x * x) * gap
         alpha =
-          (v > 0 && v < 0.83 && x < 0.058) || (f > 0 && f < 1 && x < edge && (x < 0.17 || !tear)) ? 1 : 0
+          (v < 0.83 && x < 0.058) || (f > 0 && f < 1 && x < edge && (x < 0.17 || !tear)) ? 1 : 0
         vein = 1.45 * rib + 0.47 * exp(-abs(sin(cut * PI)) * 8)
       }
       if (p.shape === 'succulent') {
@@ -930,7 +930,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       }
       // A transparent texel at every edge keeps neighbouring atlas tiles
       // out of the alpha test at all supported source resolutions.
-      if (u < 2 / n || u > 1 - 2 / n || v <= 0 || v >= 1) alpha = 0
+      // The stalk of a paddle stops one texel short, where it meets the petiole.
+      const foot = p.shape === 'paddle' ? (2 / n - 0.021) / 0.958 : 0
+      if (u < 2 / n || u > 1 - 2 / n || v <= foot || v >= 1) alpha = 0
       const freckles =
         smooth(sat((0.47 * mottled + 0.38 * mottling + 0.15 * speck - 0.69) * 12)) * p.spots
       const edge = sat((x - outline + 0.065) * 14) * 0.08
@@ -1033,7 +1035,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       orm[i * 4 + 1] = rough * 255
       orm[i * 4 + 3] = 255
     }
-  if (profile.adultLength && !usesBranchCards(p)) paintGumSpray(p, profile, { albedo, orm, height, n })
+  if ((profile.adultLength || profile.twigs) && !usesBranchCards(p)) paintGumSpray(p, profile, { albedo, orm, height, n })
 }
 
 export function createMaps({ albedo, normal, orm, mips, tree }, n, kind) {

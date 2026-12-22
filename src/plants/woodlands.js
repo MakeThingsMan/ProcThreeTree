@@ -19,7 +19,7 @@ const trees = {
       'temperate riparian floodplain woodland urban',
       'deciduous vase arching',
     ],
-    crown: { stem: 0.68, widths: [0.93, 1, 0.87, 0.64, 0.33], arch: 0.19, forkLift: 0.56 },
+    crown: { stem: 0.68, widths: [0.93, 1, 0.87, 0.64, 0.33], arch: 0.19, forkLift: 0.56, dome: 0.2 },
     recipe: {
       seed: 56741,
       height: 21,
@@ -564,4 +564,54 @@ export function branchReach({ widths }, u) {
   const t = u * (widths.length - 1)
   const i = Math.min(Math.floor(t), widths.length - 2)
   return widths[i] + (t - i) * (widths[i + 1] - widths[i])
+}
+
+// Strength of the rounded outline, from an open vase (0) to a full dome (1).
+// Spires, palms, bottle trees, tiers and hand-tuned skirts keep their own form.
+export function crownDome(form, p) {
+  if (!form) return 0
+  if (form.flat) return form.flat
+  if (form.dome !== undefined) return form.dome
+  if (form.spire || form.rosette || form.tuft || form.bole || form.tiers || form.lowerDrop) return 0
+  if (form.forkStart || form.arch > 0.195 || ['needle', 'pine', 'scale'].includes(p.shape)) return 0
+  return 0.7
+}
+// Points outside an ovoid crown are drawn back to its surface. The widest
+// part sits below the middle and the skirt tapers towards the lowest limb.
+// A flat crown keeps the same reach but gathers its limbs in one high layer.
+export function crownShell(p, trunk, form) {
+  const axis = trunk[Math.round((trunk.length - 1) * 0.7)]
+  const top = p.height * 0.965
+  const foot = p.height * p.start
+  const flat = form?.flat
+  const middle = foot + (top - foot) * (flat ? 0.68 : 0.4)
+  const wide = p.height * p.spread
+  const depth = 1.5 * (middle - foot)
+  return {
+    // Spread the main limbs evenly over the shell, from the skirt to the top.
+    limb(a, u, jitter) {
+      const s = Math.min(0.97, 1.4 * u - 0.42)
+      // The lowest limb stands alone, so keep it from outreaching the rest.
+      const k = 0.77 * jitter * (1 - 0.24 * (1 - u) ** 7)
+      if (flat) {
+        const out = wide * 0.86 * jitter * (1 - u) ** 0.6
+        const lift = top * (0.85 + 0.1 * u)
+        return axis.clone().set(axis.x + Math.cos(a) * out, lift, axis.z + Math.sin(a) * out)
+      }
+      const r = wide * Math.sqrt(1 - s * s) * k
+      return axis.clone().set(
+        axis.x + Math.cos(a) * r,
+        middle + s * k * (s > 0 ? top - middle : depth),
+        axis.z + Math.sin(a) * r,
+      )
+    },
+    trim(point) {
+      const x = point.x - axis.x
+      const y = point.y - middle
+      const z = point.z - axis.z
+      const far = Math.hypot(x / wide, z / wide, y / (y > 0 ? top - middle : depth))
+      if (far > 1) point.set(axis.x + x / far, middle + y / far, axis.z + z / far)
+      return point
+    },
+  }
 }

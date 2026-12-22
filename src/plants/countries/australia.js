@@ -15,7 +15,7 @@ export const australia = [
     'southwest sand woodland dry', 'evergreen wispy narrow drooping',
     'Look for the divided, fissured bole and the drooping masses of thin, jointed green branchlets.',
     canopy('Broadleaf',[11.84,.348,.274,.415,.688,18,8,.49,.646,.697],
-      ['needle',.319,1.479,'#5e6433','#a9a872'],
+      ['needle',.319,1.479,'#7d8a4c','#c0c58a'],
       ['fibrous','#795441',1.73,.83,.176],
       crown(.792,[.71,.978,.967,.738,.31],.14,1.09),{...spray(.285,15,.72,3),jointed:true})),
   plant(1037, 'Firewood Banksia', 'Banksia menziesii', 'Southwest woodlands',

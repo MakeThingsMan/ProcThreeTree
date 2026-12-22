@@ -52,7 +52,7 @@ export const foliageProfiles = {
   'Horse Chestnut': {
     width: 0.532,
     fingers: 7,
-    fingerWidth: 1.26,
+    fingerWidth: 1.02,
     petiolule: 0.04,
     obovate: true,
     tooth: 0.125,
@@ -99,7 +99,7 @@ export const foliageProfiles = {
   'European Silver Fir': { ...spray(0.38, 15, 0.17), blunt: true },
   'Sycamore Maple': { width: 0.565, lobes: 5, depth: 0.43, tooth: 0.029 },
   'Alpine Rose': simple(0.164, 'oblong', 8),
-  'Holm Oak': simple(0.224, 'ellipse', 8, 6),
+  'Holm Oak': { ...simple(0.224, 'ellipse', 8, 6), twigs: 4.6 },
   'Aleppo Pine': spray(0.434, 8, 0.56, 2),
   'Gum Rockrose': simple(0.122, 'lance', 7),
   'Japanese Cedar': { width: 0.266, scales: true, rows: 12, rise: 0.52 },
@@ -172,7 +172,7 @@ export const foliageProfiles = {
   Oleander: simple(0.11, 'lance', 17),
   'Japanese Spirea': simple(0.29, 'pointed', 12, 16),
   'King Protea': simple(0.34, 'obovate', 9),
-  'Silver Birch': simple(0.4, 'diamond', 7, 19),
+  'Silver Birch': { ...simple(0.4, 'diamond', 7, 19), twigs: 3.6 },
   'Himalayan Birch': simple(0.37, 'ovate', 10, 27),
   'Mountain Birch': simple(0.45, 'round', 7, 16),
   Lombardy: simple(0.49, 'triangle', 6, 22),
@@ -228,7 +228,7 @@ export const foliageProfiles = {
   'Flat-top Acacia': pinnate(0.42, 5, 8, false),
   'Fever Tree': pinnate(0.39, 4, 9, false),
   Guanacaste: { ...pinnate(0.46, 8, 11, false), divided: true },
-  'Ghaf Tree': { ...pinnate(0.44, 3, 11, false), divided: true },
+  'Ghaf Tree': { ...pinnate(0.4, 4, 11, false), divided: true, twigs: 2.8 },
   'Royal Poinciana': pinnate(0.42, 9, 13, false),
   'Persian Silk Tree': pinnate(0.43, 7, 12, false),
   'Cherry Bloom': { ...simple(0.31, 'pointed', 9, 25), bloom: 0.72 },
@@ -339,6 +339,8 @@ export function foliageProfile(p) {
     profile.bloomScale = host?.bloomScale
   }
   const native = donor === species || p.leafSource === donor
+  // Leafy twigs belong to the host crown, so a grafted blade leaves them out.
+  if (donor !== species) delete profile.twigs
   const gum = native && shape === 'lance' ? eucalypts[donor] : null
   if (gum) profile.adultLength = gum.adultLength
   if (native && broadleaves[donor] && (!p.leafForm || p.leafForm === 'native')) {
