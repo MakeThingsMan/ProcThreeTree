@@ -211,12 +211,17 @@ const painters = {
     const inner = s.inner ? rgb(s.inner) : lit(colour, 0.82), dot = rgb(s.anther ?? '#f3d36a')
     const count = s.hairs ?? 90, core = s.core ? rgb(s.core) : inner
     disc(art, 0, 0, s.coreSize ?? 0.42, core, 0.35, 1, 0)
+    // Small flowers crowd the core; `ring` spaces the styles as an even halo.
+    if (s.beaded) for (let i = 0; i < 60; i++) {
+      const a = i * turn, d = s.coreSize * sqrt((i + 0.3) / 60)
+      disc(art, cos(a) * d, sin(a) * d, 0.055, lit(core, 0.86 + 0.16 * rng()), 0.3, 1, 0.02)
+    }
     for (let i = 0; i < count; i++) {
-      const a = i * turn + 0.1 * rng(), reach = 0.72 + 0.25 * rng()
-      const bend = (rng() - 0.5) * 0.25
+      const a = s.ring ? (i + 0.4 * rng()) * 2 * PI / count : i * turn + 0.1 * rng(), reach = s.ring ? 0.86 + 0.08 * rng() : 0.72 + 0.25 * rng()
+      const bend = (rng() - 0.5) * (s.ring ? 0.08 : 0.25)
       const x = cos(a) * reach * 0.55, y = sin(a) * reach * 0.55
       const u = cos(a + bend) * reach, v = sin(a + bend) * reach
-      line(art, 0, 0, x, y, s.hair ?? 0.02, inner, colour, 0.9)
+      if (!s.ring) line(art, 0, 0, x, y, s.hair ?? 0.02, inner, colour, 0.9)
       line(art, x, y, u, v, s.hair ?? 0.02, colour, lit(colour, 1.04), 0.75)
       if (s.pin) disc(art, u, v, s.pin, dot, 0.3, 1, 0)
     }
@@ -275,11 +280,11 @@ const painters = {
     const stem = s.stem ? rgb(s.stem) : green
     line(art, 0, -1, 0, 0.86, s.axis ?? 0.022, stem, stem, 0.4)
     const outline = (t) => s.taper === 'cone' ? 0.32 + 0.68 * sqrt(clamp((1 - t) * 1.12)) * min(1, 0.72 + 3 * t)
-      : s.taper === 'blunt' ? sqrt(max(0.015, 1 - max(0, (t - 0.8) / 0.2, (0.08 - t) / 0.12) ** 2))
+      : s.taper === 'blunt' ? sqrt(max(0.015, 1 - max(0, (t - 0.97) / 0.05, (0.08 - t) / 0.12) ** 2))
       : s.taper === 'round' ? sqrt(max(0.1, 1 - (2 * t - 1) ** 2)) : min(1, (1 - t) * 3.2 + 0.32)
     if (s.taper === 'blunt') art.draw(0, 0, 1.1, 0, (u, v, ink) => {
       const w = R * 0.86 * outline((v + 1) / 2)
-      for (let c = 0; c < 3; c++) ink.c[c] = colour[c] * (0.78 - 0.2 * (u / w) ** 2)
+      for (let c = 0; c < 3; c++) ink.c[c] = colour[c] * (0.62 - 0.14 * (u / w) ** 2)
       ink.h = 0.1
       return min(w - abs(u), 0.94 - abs(v))
     }, 0)
@@ -347,8 +352,9 @@ const painters = {
         }
         continue
       }
-      corolla(art, X, y, size, k * 6, s, tint, tone + 0.06, 0.5 + 0.5 * abs(z), 0)
-      centre(art, X, y, size, k * 6, s, colour, rng)
+      const Y = min(y, 0.96 - size)
+      corolla(art, X, Y, size, k * 6, s, tint, tone + 0.06, 0.5 + 0.5 * abs(z), 0)
+      centre(art, X, Y, size, k * 6, s, colour, rng)
     }
   },
   // A fan of overlapping bracts or petals for goblet-shaped heads.
@@ -492,7 +498,7 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear, both }) {
   }
   const lift = (s.lift ?? 0) * size + (s.along || s.hang ? 0 : clear)
   // A raceme hangs in front of the leaves, not among them.
-  if (s.hang && !s.along) node = node.clone().addScaledVector(out, clear * 1.3)
+  if (s.hang && !s.along) node = node.clone().addScaledVector(out, clear * (s.stand ?? 1.3))
   else if (s.along && !s.hug) node = node.clone().addScaledVector(out, clear * 0.8)
   switch (s.place ?? (['spike', 'tube', 'brush', 'panicle'].includes(s.form) ? 'axis' : s.form === 'bead' ? 'beads' : s.form === 'puff' ? 'ball' : s.form === 'patch' ? 'head' : s.form === 'berry' || s.form === 'capsule' ? 'fruit' : 'open')) {
     case 'open': {
@@ -530,6 +536,11 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear, both }) {
           .addScaledVector(spread, n > 1 ? (s.fan ?? 0.6) : 0)
           .normalize()
         const base = s.form === 'tube' ? node.clone().addScaledVector(dir, lift) : node.clone()
+        // `stand` lifts an upright cluster on its own stalk, clear of the leaves.
+        if (s.stand && !s.hang) {
+          base.addScaledVector(dir, clear * s.stand)
+          stalk(node, base)
+        }
         const length = size * (n > 1 ? 1 - (s.vary ?? 0.3) * (i / n) : 1)
         // Nodding bells hang side by side, each from its own arched pedicel.
         if (s.pedicel) {
@@ -543,24 +554,27 @@ function arrange(s, node, out, unit, tile, { card, rnd, clear, both }) {
       return
     }
     case 'column': {
-      // A round spike: overlapping panels stand about the axis, under a cap.
-      const n = s.panels ?? 6, body = size * 0.9, axis = up.clone().addScaledVector(out, s.lean ?? 0.12).normalize(), [u, v] = across(axis)
-      const R = size * w * 0.92
+      // A round spike: curved panels close a cylinder under a domed tip.
+      const n = s.panels ?? 6, axis = up.clone().addScaledVector(out, s.lean ?? 0.12).normalize(), [u, v] = across(axis)
+      const R = size * w * 0.95, body = size - R * 0.85, half = R * sin(PI / n) * 1.3, bulge = R * (1 - cos(PI / n)) * 1.6
       for (let i = 0; i < n; i++) {
         const a = (i * 2 * PI) / n
         const ring = u.clone().multiplyScalar(cos(a)).addScaledVector(v, sin(a))
         const side = new Vector3().crossVectors(axis, ring)
         const normal = ring.clone().addScaledVector(up, 0.35).normalize()
-        card(node.clone().addScaledVector(ring, R * 0.7), axis, side, body, (w * 0.78) / 0.9, tile, tone, normal, -w * 0.2, 0.55)
+        card(node.clone().addScaledVector(ring, R), axis, side, body, half / body, tile, tone, normal, -bulge / body, 0.6)
+        // Rounded scales lean together over the top and meet at the tip.
+        const arc = axis.clone().multiplyScalar(0.85).sub(ring).normalize(), crown = ring.clone().addScaledVector(axis, 1.2).normalize()
+        const mid = node.clone().addScaledVector(axis, body + R * 0.28).addScaledVector(ring, R * 0.5)
+        card(mid.addScaledVector(arc, -R * 0.82), arc, side, R * 1.64, 0.41, 3, tone * 0.95, crown, -0.07, 0.6)
       }
-      // Full-length cross sections carry the domed tip and the loose outer styles.
+      // Full-length cross sections carry the loose outer styles.
       for (let k = 0; k < 4; k++) {
         const side = u.clone().multiplyScalar(cos((k * PI) / 4)).addScaledVector(v, sin((k * PI) / 4))
         const front = new Vector3().crossVectors(side, axis)
         if (front.dot(out) < 0) front.negate()
-        card(node, axis, side, size, w * 1.12, tile, tone, front.addScaledVector(out, 0.5).addScaledVector(up, 0.4).normalize(), 0, 0.3)
+        card(node, axis, side, body, (size / body) * w * 1.19, tile, tone, front.addScaledVector(out, 0.5).addScaledVector(up, 0.4).normalize(), 0, 0.3)
       }
-      facing(axis, node.clone().addScaledVector(axis, size * 0.9), R * 1.3, tone, 3, 0)
       return
     }
     case 'beads': {
@@ -715,7 +729,11 @@ export function shrubBloom(p, profile, organs, { shoot, m, at, card, rnd, placed
       const out = new Vector3(tip.x, 0.55 * max(0, tip.y - 0.35 * h), tip.z)
       if (out.lengthSq() < 1e-8) out.set(0.3, 0, 1)
       out.normalize()
-      if (s.along) out.addScaledVector(radial(k * turn + 6 * rnd()), 0.6).normalize()
+      if (s.around) {
+        // Sessile flowers face away from their own twig, on every side of it.
+        const [u, v] = across(shoot.at(-1).clone().sub(shoot[0]).normalize()), a = k * turn + 6 * rnd()
+        out.copy(u).multiplyScalar(cos(a)).addScaledVector(v, sin(a))
+      } else if (s.along) out.addScaledVector(radial(k * turn + 6 * rnd()), 0.6).normalize()
       arrange(s, node, out, unit, tile, { card, rnd, clear, both: organs.both })
     }
   }

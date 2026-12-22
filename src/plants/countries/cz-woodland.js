@@ -39,7 +39,7 @@ export const plants = [
   plant(1795, 'Hollowroot', 'Corydalis cava', 'Woodland floor',
     'woodland floodplain shade', 'perennial spring purple spur compound tuber',
     'Each flower has a hooked spur and an undivided bract above the twice-divided blue-green leaves.',
-    flower(.236,.539,'#5e9177','#ba398d','hollowroot',10,.113,'#ffdef3',3,.139,.041,.918)),
+    flower(.236,.539,'#6f9d62','#ba398d','hollowroot',10,.113,'#ffdef3',3,.139,.041,.918)),
   plant(1796, 'Spring Pea', 'Lathyrus vernus', 'Woodland floor',
     'woodland forest clearing damp', 'perennial spring purple blue legume compound',
     'Pointed leaflets grow in pairs below drooping pea flowers that turn from magenta to blue.',

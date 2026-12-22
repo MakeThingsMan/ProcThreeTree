@@ -350,16 +350,18 @@ function pennywortUmbels({ organ, point, rng, show, stemColour, paint, green }) 
 const corydalis = ({ organ, base, axis, r, colour, paint }) => {
   const side = axis.clone().cross(up).normalize(),
     top = side.clone().cross(axis).normalize()
-  const soft = colour.clone().lerp(white, 0.1),
+  const soft = colour.clone().lerp(white, 0.04),
     pale = colour.clone().lerp(white, 0.5)
   // A slim body with a long, down-curled spur; two broad lips flare at the mouth.
   const at = (y, x) => base.clone().addScaledVector(axis, y * r).addScaledVector(top, x * r)
-  organ.curve([at(-1, -0.04), at(-0.88, 0.17), at(-0.4, 0.19), at(0.08, 0.04)], 0.075 * r, 0.135 * r, soft, { sides: 5, steps: 6, end: pale })
+  organ.curve([at(-1.02, -0.1), at(-1.08, 0.08), at(-0.8, 0.24), at(-0.1, 0.12), at(0.52, 0.02)], 0.08 * r, 0.17 * r, soft, { sides: 5, steps: 6, end: colour.clone().lerp(white, 0.3) })
   const lip = { axis, panel: 1, shape: 'ray', rows: 5, cols: 4, fold: -0.16, shade: (c, t) => c.lerp(pale, 0.8 * Math.max(0, 1 - 2 * t)) }
-  organ.strip(at(0.04, 0.1), top, 0.62 * r, 0.3 * r, soft, { ...lip, pitch: 1.25, droop: 1.5, notch: 0.12 })
-  organ.strip(at(0.04, -0.02), top.clone().negate(), 0.66 * r, 0.34 * r, soft, { ...lip, pitch: 1.2, droop: 1.2, notch: 0.16 })
-  organ.curve([at(0.05, 0.04), at(0.42, 0.02)], 0.1 * r, 0.05 * r, pale, { sides: 4 })
+  organ.strip(at(0.46, 0.08), top, 0.52 * r, 0.27 * r, colour, { ...lip, pitch: 1.15, droop: 1.6, notch: 0.12 })
+  organ.strip(at(0.46, -0.04), top.clone().negate(), 0.58 * r, 0.32 * r, colour, { ...lip, pitch: 1.1, droop: 1.3, notch: 0.16 })
+  organ.curve([at(0.48, 0.02), at(0.74, 0.01)], 0.09 * r, 0.05 * r, pale, { sides: 4 })
 }
+// Wedge-shaped corydalis leaflet, cut into three blunt, notched lobes.
+const cutWedge = [[0, 0], [0.07, 0.24], [0.3, 0.42], [0.5, 0.56], [0.52, 0.7], [0.4, 0.75], [0.36, 0.86], [0.24, 0.83], [0.12, 0.56], [0.2, 0.78], [0.2, 0.95], [0.08, 0.99], [0, 0.88]]
 // Bell of the wild ginger: a short brownish urn, a dark throat and three pointed lobes.
 const gingerBell = ({ organ, base, axis, around, spin, r, colour, paint }) => {
   const skin = paint('#a27a5c')
@@ -1275,11 +1277,10 @@ export const wildPlans = {
   Hollowroot: {
     girdle: 1.2,
     stems: 4, stature: 0.93, uneven: 0.25, girth: 0.0011, fine: 0.7, root: 0.18, splay: 0.42, bow: 0.22, stemColour: '#8fa565',
-    leaves: [{ at: 0.4, n: 2, leaf: { petiole: 0.036, stand: 0.75, girth: 0.0008, len: 0.022, ternate: true, angle: 1.2, pitch: 0.4, droop: 0.4, rank: 2, branch: 1.1, inner: 1,
-      leaflet: { len: 0.036, outline: palm(3, 0.72, { arc: 1.35, point: 1, back: 0.85, steps: 8 }), palmate: true, rings: 2, nerve: 0.06, cup: 0.12, droop: 0.4 } } },
-      { at: 0.52, n: 1, leaf: { petiole: 0.02, stand: 0.75, girth: 0.0007, len: 0.018, ternate: true, angle: 1.2, pitch: 0.4, rank: 2, branch: 1.1, inner: 1, leaflet: { len: 0.031, outline: palm(3, 0.72, { arc: 1.35, point: 1, back: 0.85, steps: 8 }), palmate: true, rings: 2, cup: 0.12 } } }],
+    leaves: [0.34, 0.46].map((at, k) => ({ at, n: 2 - k, leaf: { petiole: 0.036 - 0.012 * k, stand: 0.85, scatter: 0.7, girth: 0.0008, len: 0.02, ternate: true, angle: 1.2, pitch: 0.5, droop: 0.7, rank: 2, branch: 1.05, inner: 2,
+      leaflet: { len: 0.026 - 0.003 * k, outline: cutWedge, width: 1.05, rings: 1, cup: 0.16, droop: 0.5, stir: 0.6 } } })),
     head: { type: 'raceme', n: 13, from: 0.58, len: 0.0095, rise: 0.65, tilt: -0.32, buds: 0.15, taper: 0.3, bract: { len: 0.011, w: 0.0032, shape: 'oval', pitch: 0.4, rows: 3 } },
-    flower: { r: 0.0165, draw: corydalis, bud: [0.2, 0.55], fruit: [0.14, 0.9] },
+    flower: { r: 0.0155, draw: corydalis, bud: [0.2, 0.55], fruit: [0.14, 0.9] },
   },
   'Meadow Saffron': {
     // Naked flowers: the pale stalk is the lower part of the corolla tube.

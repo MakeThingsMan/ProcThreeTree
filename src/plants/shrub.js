@@ -55,6 +55,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   const build = shrubHabits[p.species] ?? {}
   // Forsythia flowers before its leaves open.
   const bare = kind === 'forsythia' && organs && !organs.none
+  // Mezereon flowers on bare wood, below one tuft of young leaves per shoot.
+  const leafless = !!organs?.flower?.leafless
   const flowering = { at, card: bloomCard, rnd: leafRand, placed: [] }
   const overlap = p.farmFruit && p.season.flowerOpen
   const pendant = kind === 'pendant'
@@ -165,7 +167,7 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     reach.y = Math.max(h * (0.03 + 0.05 * r()), 0.05 * h - base.y)
     const low = limb(base, reach, radius * 0.24, 5, 3, 2, 0.16)
     if (bare) shrubBloom(p, profile, organs, { shoot: low, m: k, ...flowering })
-    else spray(low, base, 0.84 * lively, (p.variant === 'sparse' ? 0.4 : 1) * (kind === 'bracts' ? 0.6 : arch ? 1.6 : 1.3), 0.2)
+    else if (!leafless) spray(low, base, 0.84 * lively, (p.variant === 'sparse' ? 0.4 : 1) * (kind === 'bracts' ? 0.6 : arch ? 1.6 : 1.3), 0.2)
   }
   for (let k = 0; k < p.forks; k++) {
     const v = (k + 0.72 + 0.2 * r()) / p.forks
@@ -372,14 +374,15 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         }
         continue
       }
-      spray(
+      if (!leafless || m > 2) spray(
         shoot,
         base,
         light,
         (sparse ? 0.43 : 1) *
           (kind === 'globe' ? 0.6 : kind === 'bracts' ? (m === 4 ? 0.19 : 0.64) : 1.26),
       )
-      if (m === 0) spray(fork, start, light, 0.97)
+      if (m === 0 && leafless) shrubBloom(p, profile, organs, { shoot: fork, m, ...flowering })
+      else if (m === 0) spray(fork, start, light, 0.97)
       if (organs) {
         shrubBloom(p, profile, organs, { shoot, m, ...flowering })
         continue

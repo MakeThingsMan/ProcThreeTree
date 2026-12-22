@@ -28,7 +28,7 @@ const umbel = { loose: true, floret: 0.78, petals: 5, width: 0.25, n: 9, stamens
 export const shrubStyles = {
   // Classic shrubs
   'Blue Blossom': panicle(13.5, 560, { w: 0.36, branches: 11, forks: 3, floret: 0.082, width: 0.44, eye: '#e8e6a0', eyeSize: 0.18, stem: '#6a6f8c', tone: 1.6 }),
-  'Hairpin Banksia': spike(12.5, 20, 'hair', { w: 0.21, n: 520, taper: 'blunt', hook: 0.03, hair: 0.0085, foot: 0.03, stem: '#a56a24', place: 'column', panels: 7, lean: 0.12, seat: 0.72, shade: 0.86, apart: 1.1, second: { form: 'puff', hairs: 60, hair: 0.022, coreSize: 0.62, pin: 0.03, anther: '#c96a1c' } }),
+  'Hairpin Banksia': spike(12.5, 20, 'hair', { w: 0.21, n: 520, taper: 'blunt', hook: 0.03, hair: 0.0085, foot: 0.03, stem: '#a56a24', place: 'column', lean: 0.12, seat: 0.72, shade: 0.86, apart: 1.1, second: { form: 'puff', hairs: 90, hair: 0.022, coreSize: 0.8, beaded: true, pin: 0.03, anther: '#c96a1c' } }),
   'Common Heather': spike(5.4, 560, 'bell', { w: 0.15, n: 22, floret: 0.1, nod: -0.7, splay: 0.2, sided: true, lean: 0.55, young: 0.4, gapEvery: 7 }),
   'Satsuki Azalea': open(6.5, 165, 5, { width: 0.5, tip: 'round', throat: '#e23a72', pale: 0.1, stamens: 6, stamenLength: 0.62, thread: '#ffc4d5', anther: '#7a3148', cup: 0.3 }),
   'Bigleaf Hydrangea': head(19, 62, 'globe', { n: 13, gap: '#39549a', petals: 4, width: 0.56, pale: 0.35, eye: '#e9efff', eyeSize: 0.1, cards: 12, rise: 0.8, lift: 0.1, apart: 0.8 }),
@@ -39,7 +39,7 @@ export const shrubStyles = {
   'King Protea': { form: 'bracts', place: 'goblet', cm: 27, count: 26, n: 3, width: 0.24, w: 0.3, pale: 0.12, rows: 3, cards: 9, open: 1.5, lift: 0.05, apart: 0.8, dome: 0.5,
     second: { form: 'silk', colour: '#fffaf6', base: '#e9cfd6', w: 0.42 } },
   'Labrador Tea': head(4.1, 110, 'dome', { ...umbel, cards: 5 }),
-  Buttonbush: puff(5.6, 320, { hairs: 34, hair: 0.024, coreSize: 0.66, core: '#f4f0dc', pin: 0.042, anther: '#e9d77e', lift: 0.75, tone: 1.6 }),
+  Buttonbush: puff(7.4, 320, { hairs: 40, hair: 0.026, coreSize: 0.5, core: '#f4f0dc', beaded: true, ring: true, pin: 0.045, anther: '#e8c94a', lift: 0.75, tone: 1.6 }),
   'Princess Flower': open(8.5, 160, 5, { width: 0.56, tip: 'round', pale: 0.12, stamens: 9, stamenLength: 0.44, thread: '#c79af2', anther: '#5b1f8a', cup: 0.14 }),
   'Jungle Geranium': head(10, 54, 'dome', { n: 17, petals: 4, width: 0.32, tip: 'point', eye: '#ffb04a', eyeSize: 0.12, cards: 9, apart: 1 }),
   'Creosote Bush': open(2.6, 120, 5, { width: 0.34, eye: '#d9d49a', eyeSize: 0.18, stamens: 10, stamenLength: 0.36, cup: 0.12 }),
@@ -99,14 +99,14 @@ export const shrubStyles = {
   'Showy Honey Myrtle': puff(5.4, 480, { hairs: 44, hair: 0.028, coreSize: 0.5, core: '#c76bb4', fresh: '#e08ad0', pin: 0.034, anther: '#fff0c4', lift: 0.45 }),
 
   'Crimson Bottlebrush': spike(13, 78, 'hair', { w: 0.27, n: 260, taper: 'cyl', hook: 0.03, hair: 0.011, pin: 0.01, anther: '#ef9a5a', foot: 0.06, planes: 3, lean: 0.6, tone: 1.6 }),
-  'Heath Banksia': spike(17, 50, 'hair', { w: 0.15, n: 520, taper: 'blunt', hook: 0.02, hair: 0.0085, foot: 0.03, stem: '#a5521c', place: 'column', lean: 0.2, seat: 0.85, shade: 0.86, apart: 1.1, second: { form: 'puff', hairs: 150, hair: 0.022, coreSize: 0.5, pin: 0.03, anther: '#a5421a' } }),
+  'Heath Banksia': spike(17, 50, 'hair', { w: 0.15, n: 520, taper: 'blunt', hook: 0.02, hair: 0.0085, foot: 0.03, stem: '#a5521c', place: 'column', lean: 0.2, seat: 0.85, shade: 0.86, apart: 1.1, second: { form: 'puff', hairs: 90, hair: 0.022, coreSize: 0.8, beaded: true, pin: 0.03, anther: '#a5421a' } }),
   'Scarlet Honey Myrtle': spike(8, 130, 'hair', { w: 0.3, n: 190, taper: 'cyl', hook: 0.04, hair: 0.013, pin: 0.012, anther: '#f6d26a', foot: 0.1, lean: 0.8, tone: 1.6 }),
 
   // Country collections
   Salmonberry: { ...open(5.5, 120, 5, { width: 0.4, tip: 'point', stamens: 24, stamenLength: 0.26, thread: '#f8d7c0', anther: '#e8cf9a', eye: '#d9a07a', cup: 0.3 }), rise: -0.1, fruit: berry(3.6, 60, { n: 16, show: true, both: true, colour: '#f5772e', w: 0.42 }) },
   'Fairy Duster': brush(3.5, 120, { hairs: 32, hair: 0.026, inner: '#fff2f2', pin: 0.05, anther: '#c7365e', lift: 0.4, tone: 1.6 }),
   'Hawaiian Hibiscus': open(11, 40, 5, { ...mallow, throat: '#ffd21a', blotch: '#8c1f2c', second: { ...column, colour: '#f7d24a' } }),
-  'Saskatoon Serviceberry': spike(13.5, 850, '', { w: 0.36, n: 7, floret: 0.3, petals: 5, width: 0.16, tip: 'strap', stamens: 6, stamenLength: 0.24, eye: '#b9bd6a', eyeSize: 0.17, foot: 0.24, young: 0.15, lean: 0.6, tone: 1.65 }),
+  'Saskatoon Serviceberry': spike(15, 420, '', { w: 0.42, n: 9, floret: 0.4, petals: 5, width: 0.22, tip: 'strap', stamens: 6, stamenLength: 0.24, eye: '#b9bd6a', eyeSize: 0.15, foot: 0.2, young: 0.1, rise: 0.7, lean: 0.7, stand: 1.2, planes: 3, tone: 1.8 }),
   'Dwarf Labrador Tea': head(3.5, 115, 'dome', { ...umbel, cards: 5 }),
   'White Arctic Heather': { ...tube(0.9, 130, { neck: 0.62, flare: 3, w: 0.44, lip: 0.3, stem: '#c0503c', calyx: '#c9b24a', calyxLength: 0.36 }), n1: 2, hang: 1, fan: 0.12, lean: 0.06, pedicel: 0.7 },
   'Mexican Bush Sage': spike(24, 60, 'fluff', { w: 0.085, n: 90, floret: 0.055, gapEvery: 10, lean: 0.6, young: 0.35 }),
@@ -172,18 +172,18 @@ export const shrubStyles = {
   'French Rose': { ...open(5.8, 26, 5, { ...rose, pale: 0.35, layers: 2 }), rise: 0.8, fruit: berry(2.2, 36, { w: 0.4 }) },
   'Burnet Rose': { ...open(4.2, 84, 5, { ...rose, pale: 0.1, throat: '#fff3b8' }), rise: 0.6, fruit: berry(1.9, 90) },
   'European Dewberry': { ...open(3, 74, 5, { width: 0.44, tip: 'round', stamens: 22, stamenLength: 0.3, eye: '#cfd48e' }), rise: 0.8, fruit: { ...berry(2.4, 80), n: 14 } },
-  Mezereon: { ...open(2.2, 3000, 4, { width: 0.36, tip: 'point', eye: '#f7c64a', eyeSize: 0.12, cup: 0.12 }), along: 9, rise: 0.1, even: true, tone: 1.7, fruit: berry(1.1, 260, { along: 4 }), hug: true },
+  Mezereon: { ...open(2.7, 9000, 4, { width: 0.34, tip: 'point', pale: 0.3, eye: '#f7c64a', eyeSize: 0.12, cup: 0.14, lift: 0.15 }), along: 13, fresh: '#f08cc4', rise: 0.12, around: true, leafless: true, even: true, tone: 1.7, fruit: berry(1.1, 260, { along: 4 }), hug: true },
   'Black Broom': { ...spike(15, 80, 'pea', { ...pea, n: 24, w: 0.15, floret: 0.14, taper: 'cone', lean: 0.1, rise: 1.5 }), fruit: { form: 'spike', kind: 'pea', cm: 12, count: 50, n: 12, w: 0.2, floret: 0.2 } },
   'German Broom': { ...spike(3.3, 150, 'pea', { ...pea, n: 9, w: 0.34, floret: 0.29, lean: 0.35 }), fruit: { form: 'spike', kind: 'pea', cm: 3.4, count: 60, n: 8, w: 0.24, floret: 0.24 } },
   'Common Broom': { ...spike(2.6, 470, 'pea', { w: 0.42, n: 3, floret: 0.68, foot: 0.25, young: 0.1 }), along: 3, fruit: { form: 'spike', kind: 'pea', cm: 3, count: 220, n: 2, w: 0.3, floret: 0.5 } },
 
-  Lingonberry: { ...raceme(2.2, 60, 'bell', { ...heath, n: 7, floret: 0.24, w: 0.34 }), fruit: beads(0.78, 110, 5, { show: true, colour: '#d81f2c', gloss: 0.5, hang: 0.8, seat: 0.85, clear: 0.17 }) },
+  Lingonberry: { ...raceme(2.2, 60, 'bell', { ...heath, n: 7, floret: 0.24, w: 0.34 }), fruit: beads(0.68, 48, 3.4, { show: true, colour: '#d81f2c', gloss: 0.5, hang: 0.8, seat: 0.85, clear: 0.17, stand: 0.35 }) },
   Annatto: { ...open(8, 90, 5, { width: 0.52, tip: 'round', pale: 0.3, stamens: 44, stamenLength: 0.34, thread: '#e9a7bd', anther: '#a8487a', cup: 0.2 }),
     fruit: { ...puff(6, 74, { hairs: 80, hair: 0.05, coreSize: 0.62, core: '#8e2a20', show: true, both: true, colour: '#b83a2a' }), n1: 3, lift: 0.3 } },
   Aak: head(9, 34, 'dome', { n: 9, petals: 5, width: 0.4, tip: 'point', pale: 0.75, eye: '#efe6ea', eyeSize: 0.24, florets: 8, cards: 7 }),
 
   "Dyer's Greenweed": { ...spike(4.5, 300, 'pea', { ...pea, n: 9, w: 0.27, floret: 0.24, taper: 'cone', lean: 0.2 }), fruit: { form: 'spike', kind: 'pea', cm: 6, count: 110, n: 10, w: 0.2, floret: 0.2 } },
-  'Wild Privet': { ...panicle(12.5, 300, { w: 0.42, branches: 9, floret: 0.085, petals: 4, width: 0.38, eye: '#ddd694', eyeSize: 0.18, lift: 0.1, tone: 1.65 }), fruit: bunch(6.5, 120, 11, { head: 'cone', depth: 1.2 }) },
+  'Wild Privet': { ...panicle(15, 330, { w: 0.36, branches: 11, forks: 3, floret: 0.125, petals: 4, width: 0.46, tip: 'point', eye: '#ddd694', eyeSize: 0.13, stand: 1, rise: 0.8, lean: 0.6, tone: 1.8 }), fruit: bunch(6.5, 120, 11, { head: 'cone', depth: 1.2 }) },
   'Common Dogwood': { ...head(9, 105, 'flat', { n: 24, petals: 4, width: 0.32, tip: 'point', eye: '#e6e2a4', eyeSize: 0.16, stamens: 4, stamenLength: 0.9, cards: 6, depth: 0.4 }), fruit: bunch(7, 90, 12, { head: 'flat', cards: 5 }) },
   'Wayfaring Tree': { ...head(11, 74, 'flat', { ...viburnum, n: 30, stamens: 5, stamenLength: 1.1, anther: '#efe3a5', cards: 7, depth: 0.5 }), fruit: bunch(8, 70, 16, { head: 'flat', cards: 6 }) },
   Bridewort: { ...panicle(14, 120, { w: 0.23, branches: 15, forks: 2, floret: 0.075, width: 0.46, eye: '#f7d3e4', eyeSize: 0.24, lean: 0.1, rise: 1.4, climb: 0.7 }), fruit: { form: 'spike', kind: 'berry', cm: 9, count: 60, n: 80, w: 0.18, floret: 0.06 } },

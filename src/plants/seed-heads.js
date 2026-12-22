@@ -50,7 +50,7 @@ export const seedHeads = {
   'Amur Silvergrass': { ...plume, nodes: 6, whorl: 3, last: 0.4, reach: 0.72, taper: 0.2, shape: 'cone', open: 0.42, close: 0.15, sag: 0.5, nod: 0.3, oneSided: 0.4, grains: 9, from: 0.05, spikelet: [0.05, 0.0046], line: 0.0022, glow: 1.5, length: 0.19, pale: 0.75, loose: 0.3, tall: [0.84, 1] },
   'Silver Beardgrass': { ...plume, nodes: 7, whorl: 2, last: 0.6, reach: 0.42, taper: 0.4, shape: 'cone', open: 0.32, close: 0.12, sag: 0.05, nod: 0.05, grains: 7, from: 0.1, spikelet: [0.008, 0.0009], hairs: 1, hair: [0.015, 0.0007], line: 0.0005, length: 0.14, pale: 0.5 },
   // Smooth racemes lined with spikelets
-  'Big Bluestem': { ...fingers, whorl: 4, reach: 0.92, open: 0.42, grains: 20, spikelet: [0.017, 0.0029], awns: 1, awn: [0.014, 0.0004], length: 0.1, tall: [0.84, 1], lean: 0.8, leaves: 2 },
+  'Big Bluestem': { ...fingers, whorl: 4, reach: 0.92, open: 0.42, grains: 19, spikelet: [0.017, 0.0029], awns: 1, awn: [0.014, 0.0004], length: 0.1, tall: [0.84, 1], lean: 0.8, leaves: 2 },
   'Common Finger Grass': { ...fingers, nodes: 2, whorl: 5, last: 0.12, reach: 0.95, open: 0.62, close: 0.4, sag: 0.12, grains: 24, spikelet: [0.0075, 0.0011], length: 0.15, tall: [0.84, 1] },
   'Seashore Paspalum': { ...fingers, whorl: 2, reach: 1, open: 0.72, grains: 18, spikelet: [0.0042, 0.0011], length: 0.17, tall: [0.82, 1], line: 0.0005 },
   'Bahia Grass': { ...fingers, whorl: 2, reach: 1, open: 0.62, sag: 0.12, grains: 22, spikelet: [0.0048, 0.0011], length: 0.17, tall: [0.84, 1] },
@@ -106,7 +106,7 @@ export const seedHeads = {
   'Common Bristle Grass': { cylinder: 0.0054, rows: 170, bristle: [0.0085, 0.00036], bristles: 2, length: 0.17, tall: [0.84, 1], nod: 0.12, core: 0.8, lean: 0.8, pale: 0.05 },
   'West Indian Marsh Grass': { cylinder: 0.0034, rows: 96, bristle: [0.0075, 0.0007], bristles: 1, length: 0.18, tall: [0.86, 1], nod: 0.08, core: 0.8 },
   'Pine Muhly': { ...mist, nodes: 24, whorl: 2, reach: 0.085, taper: 0.55, open: 0.3, close: 0.2, grains: 3, twig: 0.05, spikelet: [0.0105, 0.0011], line: 0.0004, length: 0.33, tall: [0.8, 1], lean: 0.72, pale: 0.28 },
-  'Seashore Dropseed': { ...mist, nodes: 14, whorl: 2, reach: 0.08, taper: 0.5, open: 0.25, close: 0.15, grains: 3, twig: 0.05, spikelet: [0.0058, 0.0009], line: 0.0004, length: 0.19, tall: [0.8, 1], pale: 0.2 },
+  'Seashore Dropseed': { ...mist, nodes: 12, whorl: 2, reach: 0.08, taper: 0.5, open: 0.25, close: 0.15, grains: 3, twig: 0.05, spikelet: [0.0072, 0.0012], line: 0.0004, length: 0.19, tall: [0.8, 1], pale: 0.2 },
   // A round burr of long bracts that breaks off and blows along the dune
   'Beach Spinifex': { burr: 78, length: 0.19, tall: [0.8, 1], lean: 1.5, line: 0.0018, pale: 0.4 },
   // Small one-sided clusters along a thin stem, with sticky purple awns
@@ -127,7 +127,7 @@ export const leafyShoots = {
   'Kuma Bamboo': { shoots: 27, tall: [0.42, 0.84], tilt: 0.16, leaves: 7, from: 0.06, fan: true, leaf: [0.33, 0.023, 0.24], angle: 1.02, stem: 0.0028, root: 0.6, margin: '#fffbe6', shape: 0.45, light: 1.3 },
   Basketgrass: { shoots: 34, runner: 0.86, tall: [0.4, 0.68], tilt: 0.85, leaves: 7, from: 0.05, leaf: [0.25, 0.021, 0.3], angle: 1.1, stem: 0.0034, shape: 0.62, wave: 0.12 },
   'Seashore Paspalum': { shoots: 60, runner: 0.92, tall: [0.24, 0.52], tilt: 0.45, leaves: 7, from: 0.1, leaf: [0.34, 0.0075, 0.12], angle: 0.72, stem: 0.0052 },
-  'Seashore Dropseed': { shoots: 44, runner: 0.88, tall: [0.42, 0.8], tilt: 0.16, leaves: 8, from: 0.1, leaf: [0.24, 0.0055, 0.08], angle: 0.72, stem: 0.003 },
+  'Seashore Dropseed': { shoots: 38, runner: 0.88, tall: [0.42, 0.8], tilt: 0.16, leaves: 7, from: 0.1, leaf: [0.25, 0.0066, 0.08], angle: 0.72, stem: 0.003 },
   'Beach Spinifex': { shoots: 48, runner: 0.92, tuft: 4, tall: [0.1, 0.2], tilt: 0.5, leaves: 9, from: 0, leaf: [0.78, 0.0058, 0.5], angle: 0.5, stem: 0.005, ropes: 0.0036, shape: 0.26, light: 1.4, old: 0.06 },
   'Water Paspalum': { shoots: 26, runner: 0.92, tall: [0.4, 0.72], tilt: 0.45, leaves: 7, from: 0.16, leaf: [0.36, 0.0145, 0.4], angle: 0.9, stem: 0.0058, ropes: 0.0042 },
   'West Indian Marsh Grass': { shoots: 34, tall: [0.6, 0.86], tilt: 0.3, leaves: 7, from: 0.2, leaf: [0.27, 0.0135, 0.4], angle: 0.72, stem: 0.0052, root: 0.55 },
