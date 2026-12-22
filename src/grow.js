@@ -1354,7 +1354,7 @@ function growBase(recipe) {
   const gumScale = gumSprayScale(p, profile)
   const sprayScale = !cards && gumScale
   const sprayRand = sprayScale && random(p.seed + 93133)
-  const sprayFraction = profile.twigs ? 0.62 : min(0.65, h / 45)
+  const sprayFraction = profile.brush ? 1 : profile.twigs ? 0.62 : min(0.65, h / 45)
   const flowerRand = blossoms && random(p.seed + 7717)
   const bareRand = blossoms?.bare && reproductive && random(p.seed + 9973)
   const [bloomRate, bloomSize] = blossoms ? flowerScale(p) : [0, 0]
@@ -2402,11 +2402,14 @@ function growBase(recipe) {
     // bare spike. Outer stems clothe the side they lean to; the first fills the top.
     const stem = stemAngles.length ? i % leaders.length : -1
     const order = Math.floor(i / leaders.length)
-    const last = stem >= 0 && i + leaders.length >= p.branches
+    const highest = i + leaders.length >= p.branches
+    const last = stem >= 0 && highest
     if (stem > 0) a = stemAngles[stem] + (order % 2 ? -1 : 1) * (last ? 0.25 : 0.7) + 0.35 * r()
     const spread = (stem * 0.618034 + order * 0.38) % 1
-    const t = last ? 0.985 : stem >= 0
-      ? max(p.start, 0.1) + (0.8 - max(p.start, 0.1)) * (order + spread) / Math.max(1, Math.floor((p.branches - 1) / leaders.length))
+    // Rank of a side bough on its own stem, staggered between the stems.
+    const rung = stem < 0 ? 0 : (order + spread) / Math.max(1, Math.floor((p.branches - 1) / leaders.length))
+    const t = last || (highest && andean) ? 0.985 : stem >= 0
+      ? max(p.start, 0.1) + (0.88 - max(p.start, 0.1)) * rung
       : grandidier
         ? 0.74 + 0.21 * p.start + u * (0.25 - 0.21 * p.start)
         : crownForm?.bole
@@ -2551,7 +2554,7 @@ function growBase(recipe) {
       d.multiplyScalar(expansion * (1 + bias))
       d.x += reach * p.exposure * 0.2
     }
-    if (shell && !fork) d.lerp(shell.limb(a, last ? (stem ? 0.5 + 0.34 * spread : 0.86) : stem >= 0 ? 0.62 * spread : u, reach / (h * p.spread * profile)).sub(base), dome)
+    if (shell && !fork) d.lerp(shell.limb(a, last ? (stem ? 0.5 + 0.34 * spread : 0.9) : stem > 0 ? 0.1 + 0.62 * rung : stem ? max(u, crownForm?.parasol ? 0.24 : 0) : 0.5 + 0.38 * rung, reach / (h * p.spread * profile)).sub(base), dome)
     if (shell && !fork) d.copy(shell.trim(d.add(base))).sub(base)
     const radius = fork
       ? p.radius * Math.sqrt(expansion) * fork.radius
@@ -2588,6 +2591,16 @@ function growBase(recipe) {
         -0.07,
       )
       continue
+    }
+    if (andean && highest) {
+      // Leafy twigs clothe the tip of each stem, which would end as a bare hook.
+      for (let k = 0; k < 9; k++) {
+        const step = radial(k * 2.4 + 0.5 * r()).multiplyScalar(h * (0.045 + 0.02 * rng()))
+        step.y = h * (0.02 + 0.022 * rng())
+        const twig = limb(at(leaders[i % leaders.length], 0.8 + 0.022 * k), step, radius * 0.11, 3, 4, 'terminal')
+        if (cards) branchCard(twig, 1)
+        else spray(twig, base, 1, 1.3)
+      }
     }
     if (organ === 'redbud') flowers(main, base, 1.19)
     if (blossoms?.wood) inflorescences(main, blossoms.wood, 0.16, 0.9, base, (t) => 0.9 * taperRadius(radius, t, 1))
@@ -2651,7 +2664,8 @@ function growBase(recipe) {
       const forkStart = fork?.gum ? (fork.last ? 0.04 : form.fill ? 0.3 : 0.36) : fork ? (form.fill ? 0.19 : 0.43)
         : p.species === 'Black Cherry' ? 0.66 : p.species === 'Sassafras' ? 0.57
           : crownForm?.forkStart ?? begin
-      const tAttach = forkStart + (1 - forkStart) * v
+      // The bough that ends a leaning polylepis stem is leafy from its base.
+      const tAttach = andean && highest ? 0.08 + 0.92 * v : forkStart + (1 - forkStart) * v
       const anchor = at(main, tAttach)
       // The last fork continues the parent axis. The others grow out to either side.
       const phi =
@@ -2719,7 +2733,9 @@ function growBase(recipe) {
         forkDir.y = extension * (0.68 + 0.63 * p.lift + 0.65 * r() - fork.edge * (0.47 + 0.41 * v))
       if (swept) forkDir.x += extension * 0.64
       if (spired && forkDir.y > 0) forkDir.y *= 0.25 + 0.75 * tipScale
-      if (shell && !fork) forkDir.copy(shell.trim(anchor.clone().add(forkDir), 0.95)).sub(anchor)
+      // A steep fork outgrows its shoots and lifts a lone tuft over the crown.
+      if (shell && !fork) forkDir.clampLength(0, 1.25 * extension)
+      if (shell && !fork) forkDir.copy(shell.trim(anchor.clone().add(forkDir), seaGrape ? 0.84 : 0.95)).sub(anchor)
       // Limit the collar without drawing an extra random number per fork.
       const forkWant = radius * (0.46 - 0.26 * v)
       const forkRad = fork?.gum
@@ -2852,7 +2868,7 @@ function growBase(recipe) {
           step.x *= 0.48
           step.z *= 0.48
         }
-        if (shell && !fork && !willow) step.add(origin).copy(shell.trim(step)).sub(origin)
+        if (shell && !fork && !willow) step.add(origin).copy(shell.trim(step, seaGrape ? 0.88 : 1)).sub(origin)
         // A branching shoot carries foliage right to its end.
         // Leave a woody tip instead of tapering this support to a point.
         const shootWant = max(conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale, radius * 0.061)
