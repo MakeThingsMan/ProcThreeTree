@@ -298,7 +298,7 @@ for (const item of [thor, ...colombiaNature, ...countryNature]) {
 // prettier-ignore
 const habits = {
  'Wollemi Pine':[.22,.15,.13,.52,7,.52,.341,'plate','6c4430',1.34,1.68],
- 'Bunya Pine':[.39,.26,.11,.22,8,.66,.316,'plate','684f41',1.49,1.28],
+ 'Bunya Pine':[.25,.26,.11,.22,8,.66,.316,'plate','684f41',1.49,1.28],
  'Cedar of Lebanon':[.19,.24,.28,.136,8,.74,.281,'furrowed','5c4d41',1.21,1.76],
  'Australian Boab':[.51,.654,.54,.38,9,.791,.343,'fine','9b8267',1.31,.51],
  'Tasmanian Blue Gum':[.43,.68,.43,.63,8,.65,.237,'mottled','c9bba0',1.15,.67],

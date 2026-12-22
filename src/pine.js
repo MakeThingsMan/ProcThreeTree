@@ -60,7 +60,7 @@ export function pineProfile(name, preset, width = 0.4) {
   // Keep the stem longer than the longest terminal fascicle on dwarf forms.
   const foxtail = needle <= 0.03
   const length = foxtail
-    ? 0.36
+    ? 0.3
     : Math.max(0.24, needle * 1.95, Math.min(1.13, preset.height * preset.leafSize * 0.151))
   // The donor supplies needle flexibility. The editable droop control
   // changes branch direction without invalidating the leaf atlas.
@@ -77,10 +77,10 @@ export function pineProfile(name, preset, width = 0.4) {
     length,
     weep,
     scale: length / preset.leafSize,
-    // The two bristlecones grow long, narrow, unbranched brushes. The others
+    // The two bristlecones carry several slim brushes along a twig. The others
     // need a wide card for a round tuft. Hanging needles fold into tassels.
-    aspect: foxtail ? 0.47 : (0.5 / width) * (1 - 0.4 * weep),
-    burst: true,
+    aspect: foxtail ? 1.15 : (0.5 / width) * (1 - 0.4 * weep),
+    burst: !foxtail,
     foxtail,
   }
 }
@@ -139,23 +139,44 @@ export function pineShoot(p, profile, tile) {
   }
   if (foxtail) {
     // The short, persistent needles of the two bristlecones form a dense brush.
-    const a = new Vector3(),
-      b = axisAt(1)
-    const frame = stem(a, b, min(0.005, length * 0.011), true)
-    const sites = max(1, Math.round((tip * 0.972 * fullness * 5400) / tuft))
-    const turn = rand() * 2 * PI
-    for (let i = 0; i < sites; i++) {
-      const t = 0.028 + (0.972 * (i + 0.5 + 0.35 * jitter())) / sites
-      const slope = profile.rise * 0.92 + 0.31 * t + 0.44 * t ** 4 + 0.2 * jitter()
-      fascicle(
-        a.clone().lerp(b, t),
-        frame,
-        turn + i * 2.39996 + 0.21 * jitter(),
-        min(1.44, max(0.1, slope)),
-        0.31 + 0.19 * rand(),
-        needle * (0.72 + 0.36 * rand()) * (1 - 0.13 * t ** 7),
-        0.08 + 0.52 * t,
-      )
+    // Side brushes leave the older wood and curve up beside the leading shoot.
+    function brush(a, b, start, last) {
+      const frame = stem(a, b, min(0.005, length * 0.011) * (start ? 0.8 : 1), last)
+      const run = a.distanceTo(b)
+      const sites = max(1, Math.round((run * fullness * 3400) / tuft))
+      const turn = rand() * 2 * PI
+      for (let i = 0; i < sites; i++) {
+        const t = (i + 0.5 + 0.35 * jitter()) / sites
+        const age = start + (1 - start) * t
+        if (age < 0.05) continue
+        const slope = profile.rise * 0.92 + 0.31 * age + 0.44 * (last ? t ** 4 : 0) + 0.2 * jitter()
+        fascicle(
+          a.clone().lerp(b, t),
+          frame,
+          turn + i * 2.39996 + 0.21 * jitter(),
+          min(1.44, max(0.1, slope)),
+          0.31 + 0.19 * rand(),
+          needle * (0.72 + 0.36 * rand()) * (last ? 1 - 0.13 * t ** 7 : 1),
+          0.08 + 0.52 * age,
+        )
+      }
+    }
+    const count = 4
+    let origin = new Vector3()
+    for (let i = 0; i <= count; i++) {
+      const t = i === count ? 1 : 0.14 + (0.62 * (i + 0.3 * rand())) / count
+      const node = axisAt(t)
+      brush(origin, node, t * 0.7, i === count)
+      if (i < count) {
+        const sign = (i + tile) % 2 ? -1 : 1
+        const run = tip * (0.34 + 0.16 * rand()) * (1.1 - 0.45 * t)
+        const out = sign * min(run * 0.72, span * 0.96 - needle - sign * node.x)
+        const joint = node.clone().add(new Vector3(out * 0.6, run * 0.34, span * 0.2 * jitter()))
+        const end = node.clone().add(new Vector3(out, min(run * 0.92, tip - node.y), joint.z * 0.6))
+        brush(node, joint, 0.25, false)
+        brush(joint, end, 0.6, true)
+      }
+      origin = node
     }
   } else {
     // Needles last two or three years. The older wood is bare, so a branchlet

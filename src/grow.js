@@ -2666,7 +2666,7 @@ function growBase(recipe) {
                 ? r() * 0.12
                 : 0.48 + (1 - v) * 0.82 + r() * 0.21
               : 0.32 + (1 - v) * 1.19 + r() * 0.35)
-      const extension =
+      let extension =
         (spruce
           ? lateralHeight * (0.012 + 0.096 * (1 - u))
           : fork
@@ -2676,6 +2676,8 @@ function growBase(recipe) {
               : max(minFork, length * (0.21 + 0.17 * (1 - v)))) *
         tipScale *
         (0.98 + 0.28 * r())
+      // The last fork of a short bough must not shoot far past its neighbours.
+      if (spired && spruce && f === forks - 1) extension = min(extension, 0.5 * length)
       const forkDir = radial(phi).multiplyScalar(
         extension * (spruce ? 1 : narrow ? 0.42 : yew ? 0.66 : 0.87),
       )
@@ -2741,6 +2743,15 @@ function growBase(recipe) {
       }
       const cluster = at(branch, 0.59),
         light = 0.68 + 0.39 * rng() + 0.27 * u
+      // Shoots stand far apart on the long outer forks of a tall conifer. Clothe
+      // the thin wood between them, or the last sprays float beside the crown.
+      if (spired && spruce && !cards && f >= forks - 2 && extension > 1.1 * shoots * shootLength(shootSettings, conifer)) {
+        const saved = [rng, leafRand]
+        rng = random(p.seed + 71993 * (i + 1) + 577 * f)
+        leafRand = random(p.seed + 72911 * (i + 1) + 577 * f)
+        spray(branch, cluster, light, 0.9, 0.04, false, 0.9 * tipScale)
+        ;[rng, leafRand] = saved
+      }
       // Fruit uses the same atlas layout but grows once per fruiting shoot.
       // A flower whorl here would scatter extra fruit images around each node.
       if (!cards && mixedFlowers && !fruit) flowers(branch, cluster, light + 0.18)
@@ -2950,14 +2961,17 @@ function growBase(recipe) {
     rng = random(p.seed + 60493)
     leafRand = random(p.seed + 61381)
     const lax = deodar || /Hemlock|Western Redcedar|Alaska Yellow/.test(p.species)
-    const nod = lax ? 0.42 : 0.06
-    const size = h * (0.056 + 0.01 * rng())
+    const nod = p.species === 'Alaska Yellow Cedar' ? 0.95 : lax ? 0.42 : 0.06
+    // Scale leaves clasp the shoot, so a thin leader would show as a pale bare
+    // spike. Clothe these leaders in full sprays and keep them short.
+    const scaly = ['fan', 'cypress', 'trimerous', 'awl', 'sequoia', 'lance'].includes(conifer.layout)
+    const size = h * (0.056 + 0.01 * rng()) * (scaly ? 0.7 : 1)
     const step = radial(rng() * 2 * PI).multiplyScalar(size * nod)
     step.y = size
     const line = limb(at(trunk, 0.97), step, max(p.radius * 0.025, 0.004), lax ? 7 : 4, 4, 'terminal', nod * 0.4, 0.3)
     if (cards) branchCard(line, 1.05)
     else {
-      spray(line, trunk.at(-1), 1.05, 1.1, 0, false, 0.36)
+      spray(line, trunk.at(-1), scaly ? 0.92 : 1.05, scaly ? 1.3 : 1.1, 0, false, scaly ? 0.72 : 0.36)
       // Short side shoots join the leader to the last whorl.
       const turn = rng() * 2 * PI
       for (let i = 0; i < 9; i++) {
@@ -2966,7 +2980,7 @@ function growBase(recipe) {
         twig.y = size * (lax ? -0.08 : 0.12)
         const origin = i < 3 ? at(trunk, 0.955 + 0.014 * i) : at(line, t - 0.3)
         const lateral = limb(origin, twig, max(p.radius * 0.012, 0.002), 3, 3, 'terminal', lax ? 0.12 : 0, 0.3)
-        spray(lateral, trunk.at(-1), 1.02, 0.55, 0, false, 0.42 - 0.18 * t)
+        spray(lateral, trunk.at(-1), scaly ? 0.9 : 1.02, 0.55, 0, false, scaly ? 0.85 - 0.3 * t : 0.42 - 0.18 * t)
       }
     }
     ;[rng, leafRand] = saved

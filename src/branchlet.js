@@ -8,7 +8,7 @@ const designs = {
   // layout, shoot length, blade length, half width, aspect, lateral shoots
   'Norfolk Island Pine': ['awl', 0.76, 12, 2.1, 0.95, 15],
   'Paraná Pine': ['lance', 0.58, 49, 3.55, 1.83, 6],
-  'Bunya Pine': ['lance', 0.85, 27, 4.8, 0.8, 4],
+  'Bunya Pine': ['lance', 1.35, 52, 9, 1, 0],
   'Wollemi Pine': ['ranks', 0.62, 49, 3.8, 0.74, 0],
   'Japanese Umbrella Pine': ['whorl', 0.61, 110, 1.72, 0.87, 6],
   'Atlas Cedar': ['spur', 0.65, 26, 0.94, 0.91, 10],
@@ -77,6 +77,8 @@ export function branchletProfile(name, preset) {
     scale: length / preset.leafSize,
     // Araucaria and tōtara leaves crowd into tufts at the branch ends.
     ...(layout === 'lance' || name === 'Tōtara' ? { burst: true } : {}),
+    // The long ropes of bunya pine sag under their own weight.
+    ...(name === 'Bunya Pine' ? { weep: 0.4 } : {}),
   }
 }
 
@@ -109,6 +111,8 @@ export function branchletShoot(p, profile, tile) {
   const rise = profile.rise ?? 0.34
   const bend = (profile.bend ?? 0) + jitter() * (ranks ? 0.085 : 0.16)
   const peak = 0.96 * length - size * (whorl ? 1.05 : ranks ? 0.4 : 1)
+  // Bunya branchlets are long unbranched ropes that hang side by side.
+  const ropes = layout === 'lance' && !forks
   const leader = (t) =>
     new Vector3(
       span * (bend * t + (ranks ? 0.24 : 0.085) * sin(PI * t)),
@@ -250,7 +254,7 @@ export function branchletShoot(p, profile, tile) {
       }
       if (whorl) return
     }
-    const step = ranks ? 0.006 : awl ? 0.0033 : spur ? 0.008 : fir ? 0.00265 : width * 1.07
+    const step = ranks ? 0.006 : ropes ? 0.0075 : awl ? 0.0033 : spur ? 0.008 : fir ? 0.00265 : width * 1.07
     const sites = max(1, round((run * min(density, 1.6)) / step))
     const juvenile = (p.development ?? (p.habit === 'sapling' ? 0.15 : 1)) < 0.4
     for (let i = 0; i < sites; i++) {
@@ -296,8 +300,8 @@ export function branchletShoot(p, profile, tile) {
     start = 0
   // Keep Wollemi sprays unbranched. A card groups three neighbouring
   // sprays at the same socket, each with a separate curved axis.
-  if (ranks) {
-    for (const row of [-1, 0, 1]) {
+  if (ranks || ropes) {
+    for (const row of ropes ? [-1, 0, 1, -0.45, 0.5] : [-1, 0, 1]) {
       let last = a
       const extent = row === 0 ? 1 : 0.67 + 0.19 * rand()
       const spread = 0.64 + 0.08 * jitter()
@@ -314,7 +318,7 @@ export function branchletShoot(p, profile, tile) {
     }
   }
   const laterals = cypress && p.scaleRows != null ? p.scaleRows : forks
-  const count = ranks ? -1 : opposite ? forks / 2 : laterals ? laterals + Math.floor(rand() * 2) : 0
+  const count = ranks || ropes ? -1 : opposite ? forks / 2 : laterals ? laterals + Math.floor(rand() * 2) : 0
   for (let i = 0; i <= count; i++) {
     const t = i === count ? 1 : 0.1 + (0.72 * (i + 0.42 + 0.17 * jitter())) / count
     const node = leader(t)

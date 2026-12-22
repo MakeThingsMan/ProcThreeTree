@@ -57,7 +57,8 @@ export function spruceShoot(p, profile, tile) {
     const side = dir.clone().cross(forward).normalize()
     const face = side.clone().cross(dir)
     const radius = order === 0 ? 0.0032 - 0.0019 * fresh : order === 1 ? 0.0017 : 0.001
-    stems.push({ a, b, radius })
+    // The brown twigs of short-needled spruces barely show between the needles.
+    stems.push({ a, b, radius, green: order > 0 && kind.max <= 15 })
     if (terminal) buds.push({ b, dir, radius: order === 2 ? 0.0014 : 0.0021 })
     // Separate insertion points, progressing in a spiral down each twig.
     // Artist overrides affect density, divergence and bundle size independently.
