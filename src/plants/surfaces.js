@@ -96,6 +96,7 @@ export function surfaces(batch, p, grids) {
       phase = 0,
       torsion = 0,
       tipColour = null,
+      margin = null,
     } = {},
   ) {
     grids?.push(rows, cols, 0)
@@ -107,7 +108,9 @@ export function surfaces(batch, p, grids) {
         width * (0.022 + pow(Math.max(0, sin(PI * t)), shape) * (1 + flare * (t - 0.5))) * edge
       const mid = shifted(base, dir, length * t).addScaledVector(axis, rise * t + arch * 4 * t * (1 - t))
       for (let i = 0; i <= cols; i++) {
-        const x = (i / cols) * 2 - 1
+        let x = (i / cols) * 2 - 1
+        // Move the inner columns out, so that a pale margin stays a narrow rim.
+        if (margin && abs(x) === 0.5) x *= 1.36
         const lift =
           fold * x * x + ripple * (sin(12 * t + phase + 6 * x) + 0.41 * sin(27 * t + 13 * x)) * t
         const twist = torsion * t * t
@@ -121,6 +124,7 @@ export function surfaces(batch, p, grids) {
         const light =
           (0.65 + 0.48 * Math.sqrt(t)) * (1 - 0.11 * abs(x) + 0.045 * sin(x * 12 + phase + t * 6))
         const shade = tint(colour, light)
+        if (margin && abs(x) > 0.9) shade.lerp(margin, 0.92)
         if (tipColour) shade.lerp(tipColour, Math.min(1, t ** 1.4 * 1.3))
         if (panel === 1 && p.species === 'Chinese Pink' && t > 0.19 && t < 0.39 + 0.038 * cos(x * 12))
           shade.multiplyScalar(0.32)
@@ -142,6 +146,17 @@ export function surfaces(batch, p, grids) {
         if (j && i) stitch(batch.count - 1, cols)
       }
     }
+  }
+  // A flat ribbon through the given points, for spikelets, awns and silky hairs.
+  function strip(points, widths, across, colour) {
+    grids?.push(points.length - 1, 1, 0)
+    points.forEach((point, j) => {
+      const t = j / (points.length - 1)
+      for (let i = 0; i <= 1; i++) {
+        vertex(shifted(point, across, (2 * i - 1) * widths[j]), 3, i, t, tint(colour, 0.94 + 0.12 * t))
+        if (j && i) stitch(batch.count - 1, 1)
+      }
+    })
   }
   // One continuous pinnatifid sheet. Lobes sweep towards the tip on both
   // sides of a narrow, folded midrib; the deep cuts never sever the blade.
@@ -186,5 +201,5 @@ export function surfaces(batch, p, grids) {
       }
     }
   }
-  return { tube, bead, blade, compassLeaf, fanLeaf }
+  return { tube, bead, blade, strip, compassLeaf, fanLeaf }
 }

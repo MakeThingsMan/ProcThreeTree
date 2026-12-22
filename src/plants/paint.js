@@ -3,6 +3,7 @@ import { paintWildflowers } from './flowers.js'
 import { wildPlans } from './wild-plans.js'
 import { wildflowerProfile } from './wildflowers.js'
 import { paintTussock } from './tussock.js'
+import { leafyShoots, seedHeads } from './seed-heads.js'
 import { paintFern } from './fern-geometry.js'
 import { cropFinish } from './crop-surfaces.js'
 import { paintCrop } from './crop-geometry.js'
@@ -871,7 +872,7 @@ export function paintCover(p, field, tint, out) {
   const mesh = isPatchMesh(p)
   if (preset.tuft || preset.arrangement)
     paintWildflowers(out, p, preset, random(p.seed), mesh ? 3 : 4)
-  else if (preset.form === 'paramo' || preset.panicle || (mesh && plantKind[p.species] === 'grass'))
+  else if (preset.form === 'paramo' || preset.panicle || seedHeads[p.species] || leafyShoots[p.species] || (mesh && plantKind[p.species] === 'grass'))
     paintTussock(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else if (Object.hasOwn(countryFlowers, p.species) || wildflowerProfile(p.species) || Object.hasOwn(wildPlans, p.species))
     paintWildflowers(out, p, preset, random(p.seed), mesh ? 3 : 4)
