@@ -1,5 +1,6 @@
 import { random as seeded } from '../random.js'
 import { v, up, polar, shift, shade, mix, colour, turn, pi, origin, clamp } from './brush.js'
+import { tropicForms } from './tropics.js'
 const { sin, cos, abs, sqrt, max, round } = Math
 export function bamboo(b) {
   const {
@@ -63,7 +64,9 @@ export function bamboo(b) {
         .addScaledVector(polar(a + pi / 2), 0.009 * sin(t * 5))
     const c = varied(base)
     const radius = (t) => r * (1 - (cane ? 0.49 : 0.91) * t * t)
-    sweep(path, (t) => radius(t) * (f === 'belly' ? 1 + 0.56 * sin(t * n * pi) ** 2 : 1), c, {
+    // Buddha belly joints swell like bottles, widest just above each node.
+    const swell = (t) => 0.8 + 1.15 * sin(pi * ((t * n) % 1) ** 0.72) ** 1.2 * (1 - 0.55 * t)
+    sweep(path, (t) => radius(t) * (f === 'belly' ? swell(t) : 1), c, {
       rows: n * (close ? 5 : 3),
       cols: close ? 12 : 8,
       minRows: Math.min(n, 63),
@@ -124,208 +127,31 @@ export function bamboo(b) {
   }
 }
 export function tropical(b) {
-  const {
-    blade,
-    bloom,
-    stem,
-    sweep,
-    base,
-    accent,
-    rng,
-    random,
-    phase,
-    close,
-    varied,
-    m: { form: f, count, width: w },
-  } = b
-  const banana = f === 'banana',
-    screw = f === 'pandanus',
-    ti = f === 'ti',
-    croton = f === 'croton',
-    ginger = f === 'ginger'
-  const rosette = ['vase', 'bromeliad', 'waterLettuce'].includes(f)
-  const heart = ['ear', 'taro', 'caladium', 'monstera', 'anthurium'].includes(f)
-  const stemHeight = banana ? 0.47 : screw ? 0.56 : ti ? 0.64 : croton ? 0.83 : ginger ? 0.21 : 0.0
-  if (stemHeight) {
-    sweep(
-      (t) => v(0.046 * t * t, stemHeight * t, 0),
-      (t) => (screw ? 0.068 : banana ? 0.056 : 0.021) * (1.28 - 0.49 * t),
-      screw ? colour('#795e42') : base,
-      {
-        rows: 32,
-        paint: (t, a, c) => shade(c, 0.89 + 0.138 * sin(73 * t + 3 * a) + 0.16 * sin(11 * a + t)),
-      },
-    )
-    if (screw)
-      for (let j = 0; j < 11; j++)
-        stem(
-          v(0, 0.11 + rng() * 0.18, 0),
-          polar(j * turn, 0.21 + rng() * 0.19),
-          0.029,
-          0.013,
-          colour('#83674d'),
-        )
-  }
+  const make = tropicForms[b.m.form]
+  if (make) return make(b)
+  // Cordyline. Spiral leaves near the top of a ringed cane.
+  const { blade, sweep, base, accent, rng, random, phase, close, varied, m: { count, width: w } } = b
+  const stemHeight = 0.64
+  sweep(
+    (t) => v(0.046 * t * t, stemHeight * t, 0),
+    (t) => 0.021 * (1.28 - 0.49 * t),
+    mix(base, colour('#8a7458'), 0.7),
+    { rows: 32, tile: 3, paint: (t, a, c) => shade(c, 0.93 + 0.12 * sin(73 * t + 3 * a)) },
+  )
   for (let i = 0; i < count; i++) {
     const a = i * turn + phase,
-      t = (i + 0.37) / count,
-      d = polar(a)
+      t = (i + 0.37) / count
     const l = (0.89 + rng() * 0.21) * (1 - 0.3 * t ** 5)
-    const start = v(
-      0.046 * stemHeight * 1.5,
-      stemHeight * (croton ? 0.12 + 0.88 * t : 0.77 + 0.23 * t),
-      0,
+    const len = l * 0.47
+    blade(
+      v(0.069 * stemHeight, stemHeight * (0.77 + 0.23 * t), 0),
+      polar(a),
+      len * (1 - 0.64 * t),
+      len * (1.52 * t - 0.48),
+      w * l,
+      varied(mix(base, accent, 0.6 * rng())),
+      { arch: len * 0.235, twist: random() * 0.39, fold: 0.33, curve: random() * 0.082, flare: 0.035, ripple: 0.074, rows: close ? 30 : 16, cols: close ? 14 : 8 },
     )
-    const stalk =
-      rosette || ti || screw
-        ? 0
-        : banana
-          ? 0.13
-          : croton
-            ? 0.09
-            : ginger
-              ? 0.66
-              : f === 'paradise'
-                ? 0.59
-                : 0.42
-    const at = shift(start, d, stalk * (0.75 - 0.59 * t) * l).addScaledVector(
-      up,
-      stalk * (0.62 + 0.75 * t) * l,
-    )
-    if (stalk) stem(start, at, w * (banana ? 0.13 : 0.064), w * 0.046, varied(base))
-    const len = l * (screw ? 0.59 : rosette ? 0.84 : croton ? 0.31 : banana ? 0.69 : 0.47)
-    const rise = len * (1.52 * t - (rosette ? 0.28 : banana || screw ? 0.64 : 0.48))
-    const c = varied(mix(base, accent, ti || croton ? 0.6 * rng() : f === 'caladium' ? 0.63 : 0))
-    const opts = {
-      flutter: b.p.mount && rosette,
-      arch: len * (screw ? 0.46 : rosette ? 0.31 : 0.235),
-      twist: random() * 0.39,
-      fold: heart ? 0.21 : 0.33,
-      curve: random() * 0.082,
-      flare: heart ? -0.84 : 0.035,
-      ripple: 0.074,
-      power: heart ? 0.58 : 0.75,
-      rows: close ? 30 : 20,
-      cols: close ? 14 : 10,
-      paint: (u, x, col) => {
-        if (f === 'vase') return shade(col, 1 + 0.25 * max(0, cos(59 * u + sin(x * 6))) ** 3)
-        if (f === 'prayer')
-          return mix(col, accent, 0.57 * max(0, cos(44 * u - 3 * abs(x))) ** 2 * abs(x) ** 0.4)
-        if (croton || f === 'caladium')
-          return mix(
-            col,
-            croton ? accent : base,
-            clamp(0.71 * abs(x) ** 4 + 0.49 * max(0, cos(46 * u - 5 * abs(x))) ** 8),
-          )
-        return col
-      },
-    }
-    if (heart && f !== 'monstera') {
-      // The two basal lobes extend behind the petiole. Shape the blade in its own
-      // inclined plane so a standing leaf has a cupped section too.
-      const span = len * (1 - 0.48 * t)
-      const normal = shift(up.clone().multiplyScalar(span), d, -rise).normalize()
-      const side = polar(a + pi / 2)
-      const width = w * l
-      const back = f === 'anthurium' ? 0.47 : f === 'ear' ? 0.81 : 0.63
-      b.patch(
-        close ? 40 : 26,
-        close ? 24 : 16,
-        1,
-        (u, y) => {
-          const x = 2 * u - 1,
-            q = abs(x)
-          const rim = sqrt(max(0, 1 - y ** 1.6)) * (0.64 + 0.46 * sin(pi * y ** 0.55))
-          const ribs = cos(43 * y - 3.8 * q - 2.4 * q * q)
-          const groove = max(0, ribs) ** 5
-          const pt = shift(at, d, span * y - width * back * (1 - y) ** 6 * sin(q * 2.32))
-            .addScaledVector(up, rise * y + opts.arch * 3 * y * (1 - y))
-            .addScaledVector(side, width * rim * x * (1 + 0.024 * ribs) + opts.curve * y * y)
-            .addScaledVector(
-              normal,
-              width * rim * (0.36 * q * q + opts.twist * x * y - 0.054 * q * groove),
-            )
-          const rib = (1 - q) ** 24 + 0.32 * groove * (1 - q)
-          return [pt, shade(opts.paint(y, x, c), 0.89 + 0.42 * y + rib * 0.51 - 0.11 * q)]
-        },
-        { minRows: 7, minCols: 6 },
-      )
-    } else if (f === 'monstera' || f === 'split' || banana) {
-      const cuts = f === 'monstera' ? 7 : f === 'split' ? 12 : 5
-      // Split the margin into individual pinnae. Connected tissue along the rib
-      // remains visible through the slits, even at lower levels of detail.
-      const path = (u) =>
-        shift(at, d, len * u).addScaledVector(up, rise * u + opts.arch * 4 * u * (1 - u))
-      blade(at, d, len, rise, w * (banana ? 0.77 : 0.34), c, {
-        ...opts,
-        curve: 0,
-        twist: 0,
-        flare: 0,
-        mid: path,
-      })
-      for (const sign of [-1, 1])
-        for (let j = 0; j < cuts; j++) {
-          const u = (j + 0.55 + 0.15 * random()) / (cuts + 0.35),
-            side = polar(a + (sign * pi) / 2)
-          const lobe = w * sin(pi * u) ** 0.54 * (1.12 - 0.28 * u)
-          const point = path(u)
-          const forward = len * (banana ? 0.08 : 0.1 + 0.14 * u)
-          const start = shift(point, side, lobe * (f === 'monstera' && j % 3 !== 1 ? 0.4 : 0.12))
-          blade(start, side, lobe * 0.84, -lobe * 0.25, (len / (2 * cuts)) * (banana ? 1.55 : 1.23), c, {
-            mid: (q) =>
-              shift(start, side, lobe * 0.81 * q)
-                .addScaledVector(d, forward * q)
-                .addScaledVector(up, (0.22 * q - 0.45 * q * q) * lobe),
-            power: banana ? 0.21 : 0.54,
-            fold: 0.15,
-            cols: 4,
-            rows: close ? 9 : 5,
-            twist: 0.16 * random(),
-            ripple: 0.08,
-            tile: 2,
-          })
-          if (f === 'monstera' && j % 3 !== 1)
-            stem(
-              shift(point, side, lobe * 0.16),
-              shift(start, side, lobe * 0.13),
-              w * 0.06,
-              w * 0.034,
-              c,
-            )
-        }
-    } else blade(at, d, len * (1 - 0.64 * t), rise, w * l, c, opts)
-  }
-  if (['paradise', 'ginger', 'bromeliad', 'vase', 'anthurium', 'peace'].includes(f)) {
-    for (let i = 0; i < (rosette ? 1 : 4); i++) {
-      const a = phase + i * turn,
-        tip = polar(a, rosette ? 0 : 0.14 + i * 0.042, rosette ? 0.58 : 0.65 + rng() * 0.27)
-      stem(origin, tip, rosette ? 0.028 : 0.009, 0.009, base)
-      if (f === 'paradise') {
-        blade(tip, a, 0.28, 0.045, 0.036, colour('#704a50'), { fold: 1.5 })
-        for (let j = 0; j < 6; j++)
-          blade(
-            shift(tip, polar(a), j * 0.027),
-            a + 0.14 * random(),
-            0.035 + 0.023 * j,
-            0.22 - 0.024 * j,
-            0.024,
-            j === 2 ? colour('#473ec7') : accent,
-            { fold: 0.6 },
-          )
-      } else if (rosette || ginger) {
-        bloom(tip, ginger ? 0.13 : 0.191, accent, 10, 4, 0.85, { point: 0.91, heart: colour('#a066da') })
-      } else {
-        blade(tip, a, 0.131, 0.19, 0.092, accent, { fold: 0.51, arch: -0.013, flare: -0.42 })
-        stem(
-          tip,
-          shift(tip, polar(a), 0.062).addScaledVector(up, 0.149),
-          0.015,
-          0.009,
-          colour('#efce67'),
-          { cols: 12 },
-        )
-      }
-    }
   }
 }
 export function climbers(b) {

@@ -1,6 +1,7 @@
-import { pi, turn, origin, polar, up, shift, mix, shade, colour } from './brush.js'
+import { pi, turn, origin, polar, up, shift, mix, shade, colour, clamp } from './brush.js'
+import { corolla, needle, pulp, trumpet } from './parts.js'
 
-const { sin, cos } = Math
+const { sin, cos, sqrt, max } = Math
 const bone = colour('#c2ae93')
 
 // A zigzag has an abrupt bend at every node. The short terminal forks
@@ -42,32 +43,121 @@ function thorns({ m, phase, base, accent, random, stem, blade, close }) {
     )
 }
 
+// Alluaudia dumosa. A short trunk forks again and again into thick, almost
+// leafless grey rods with blunt tips and scattered short spines.
+function rods(b) {
+  const { m, phase, base, accent, random, rng, sweep, close } = b
+  const grey = mix(base, colour('#9a8f7c'), 0.45)
+  function rod(at, dir, length, r, depth) {
+    const side = polar(phase + r * 5000, 0.14 * random())
+    const path = (t) => shift(at, dir, length * t).addScaledVector(side, length * sin(pi * t)).addScaledVector(up, 0.12 * length * t * t)
+    const c = b.varied(depth ? grey : mix(grey, accent, 0.25), 0.3)
+    sweep(path, (t) => r * (1 - 0.22 * t) * (depth ? 1 : 1 - 0.6 * max(0, (t - 0.86) / 0.14)), c, {
+      rows: depth > 2 ? 7 : depth ? 5 : 8,
+      cols: depth > 2 ? 9 : 6,
+      minRows: 2,
+      tile: depth > 1 ? 0 : 3,
+      paint: (t, a, col) => shade(col, 0.95 + 0.09 * cos(3 * a + 24 * t)),
+    })
+    if (depth < 3)
+      for (let i = 0; i < (close ? 22 : 11); i++) {
+        const t = (i + rng()) / 11.5,
+          q = i * turn
+        const out = polar(q, 1, 0.25).normalize()
+        if (t > 0.96) continue
+        needle(b, shift(path(t), out, r * 0.75), out, 0.014, 0.0055, bone)
+        if (!depth && i % 2) needle(b, shift(path(t), out, r * 0.8), shift(out, up, 0.8).normalize(), 0.017, 0.013, accent)
+      }
+    if (!depth) return
+    const n = depth > 1 ? 3 : 2,
+      spin = rng() * pi * 2
+    for (let j = 0; j < n; j++) {
+      const lean = depth > 3 ? 0.62 : 0.5
+      const out = dir.clone().addScaledVector(polar(spin + (j * 2 * pi) / n + 0.5 * random(), lean), 1)
+      out.y = max(out.y, 0.72)
+      rod(path(j ? 0.98 - 0.2 * rng() : 1), out.normalize(), length * (depth === 4 ? 1.05 : 0.95) * (0.82 + 0.3 * rng()), r * (j ? 0.7 : 0.78), depth - 1)
+    }
+  }
+  rod(origin, shift(up, polar(phase), 0.06).normalize(), 0.17, 0.034, 4)
+}
+
+// Tall trees of the spiny forest. Long unbranched arms carry rows of leaves.
+function spinyTree(b) {
+  const { m, phase, base, accent, random, rng, sweep, patch, close } = b
+  const octopus = m.form === 'didierea',
+    n = octopus ? m.count : m.count * 2
+  const bark = mix(base, colour('#a39584'), 0.5),
+    fork = octopus ? 0.17 : 0.33,
+    thick = octopus ? 0.05 : 0.024
+  const trunk = (t) => polar(phase, 0.012 * sin(4 * t), fork * t)
+  sweep(trunk, (t) => thick * (1.05 - 0.2 * t + 0.35 * (1 - t) ** 6), bark, { rows: 9, cols: 12, tile: 0, minRows: 4 })
+  for (let i = 0; i < n; i++) {
+    const a = phase + turn * i,
+      q = sqrt((i + 0.3) / n),
+      start = trunk(1 - (octopus ? 0.4 : 0.55) * (i / n))
+    const reach = m.width * (octopus ? 0.35 + 0.75 * q : 0.12 + 0.72 * q),
+      top = octopus ? (0.98 - start.y) * (1 - 0.45 * q + 0.24 * random()) : (1 - start.y) * (1 - 0.24 * q + 0.07 * random())
+    const sway = octopus ? 0.07 * random() : 0.02 * random(),
+      side = polar(a + pi / 2)
+    const path = (t) =>
+      shift(start, polar(a, reach * (octopus ? 1.25 * sin(1.9 * t) - 0.18 * t * t : sin(1.35 * t)), top * (octopus ? t ** 1.25 : t)), 1).addScaledVector(side, sway * sin(4.4 * t))
+    const r = (octopus ? 0.023 : 0.0125) * (1 + 0.15 * random())
+    const rad = (t) => r * (1.15 - 0.5 * t) * sqrt(max(0.01, 1 - t ** 24))
+    sweep(path, rad, bark, { rows: octopus ? 16 : 11, cols: octopus ? 7 : 6, tile: 0, minRows: 5, paint: (t, x, c) => shade(c, 0.92 + 0.1 * cos(5 * x)) })
+    const leaves = (octopus ? 330 : 150) * (close ? 2 : 1)
+    for (let j = 0; j < leaves; j++) {
+      const t = (octopus ? 0.16 : 0.12) + ((octopus ? 0.84 : 0.88) * (j + rng())) / leaves,
+        z = octopus ? j * turn : (j % 5) * 1.257 + 0.35 * t
+      const out = polar(z),
+        at = shift(path(Math.min(1, t)), out, rad(Math.min(0.97, t)) * 0.8)
+      const dir = octopus ? shift(out, up, 0.15 + 0.9 * rng() + 2 * max(0, t - 0.9) * 10).normalize() : shift(out, up, 0.9).normalize()
+      const long = octopus ? 0.044 + 0.022 * rng() : 0.017,
+        wide = octopus ? 0.0062 : 0.0145
+      if (j % (octopus ? 4 : 3) === 0) {
+        needle(b, at, shift(out, up, 0.2 * random()).normalize(), octopus ? 0.03 : 0.012, 0.004, bone)
+        if (t < 0.24) continue
+      }
+      const across = polar(z + pi / 2),
+        c = b.varied(accent, 0.45)
+      patch(
+        2,
+        1,
+        1,
+        (u, y) => [
+          shift(at, dir, long * y)
+            .addScaledVector(across, (u - 0.5) * wide * [0.35, 1, octopus ? 0.1 : 0.55][Math.round(y * 2)])
+            .addScaledVector(up, octopus ? 0.006 * y * y : 0),
+          shade(c, 0.85 + 0.3 * y),
+        ],
+        { fine: j % 3 === 0 },
+      )
+    }
+  }
+}
+
 function columns({ m, phase, base, accent, random, stem, blade, sweep, close }) {
   const curved = m.form === 'procera',
-    upright = m.form === 'ascendens',
-    small = m.form === 'montagnacii'
-  const whip = m.form === 'dumosa',
-    octopus = m.form === 'didierea',
+    small = m.form === 'montagnacii',
     trailing = m.form === 'trollii'
-  const top = shift(origin, up, octopus ? 0.45 : upright ? 0.342 : curved ? 0.173 : 0.056)
-  if (!whip) stem(origin, top, octopus ? 0.076 : 0.044, 0.032, base, { cols: 12 })
+  const top = shift(origin, up, curved ? 0.173 : 0.056)
+  stem(origin, top, 0.044, 0.032, base, { cols: 12 })
   for (let i = 0; i < m.count; i++) {
     const a = phase + turn * i,
       q = (i + 0.18) / m.count
     const start = mix(origin, top, 1 - q * 0.42)
-    const height = (1 - start.y) * (1 - q * (trailing ? 0.98 : whip ? 0.56 : 0.306) + random() * 0.11)
+    const height = (1 - start.y) * (1 - q * (trailing ? 0.98 : 0.306) + random() * 0.11)
     const path = (t) =>
       shift(
         start,
-        polar(a, m.width * (0.086 + q ** 0.54) * (curved || upright ? sin(1.64 * t) : t), height * t),
+        polar(a, m.width * (0.086 + q ** 0.54) * (curved ? sin(1.64 * t) : t), height * t),
         1,
       )
         .addScaledVector(
           polar(a + pi / 2),
           sin(t * pi * (curved ? 2 : 1)) * q * (curved ? 0.048 : 0.087),
         )
-        .addScaledVector(up, trailing || whip ? 0.148 * sin(t * pi) * q : 0)
-    const radius = whip ? 0.009 : upright ? 0.033 : small ? 0.025 : 0.02
+        .addScaledVector(up, trailing ? 0.148 * sin(t * pi) * q : 0)
+    const radius = small ? 0.025 : 0.02
     const thickness = (t) => radius * (1.14 - 0.43 * t - 0.67 * t ** 16)
     sweep(path, thickness, base, {
       rows: 18,
@@ -76,18 +166,6 @@ function columns({ m, phase, base, accent, random, stem, blade, sweep, close }) 
       minCols: 5,
       paint: (t, a, c) => shade(c, 0.81 + 0.17 * cos(5 * a + t * 12) + 0.23 * t),
     })
-    if (whip) {
-      for (let j = 0; j < 6; j++) {
-        const root = path(0.27 + j * 0.105)
-        sweep(
-          (t) => shift(root, polar(a + j * turn, 0.14 * t, 0.28 * t - 0.19 * t * t), 1),
-          (t) => 0.006 * (1 - t),
-          base,
-          { rows: 5, cols: 5 },
-        )
-      }
-      continue
-    }
     // Tiny paired blades alternate with ranks of spines. Keep their
     // spacing along the curved axis when the mesh is reduced.
     const n = close ? 64 : 45
@@ -98,27 +176,27 @@ function columns({ m, phase, base, accent, random, stem, blade, sweep, close }) 
       const point = shift(
         root,
         polar(angle, 1, 0.274 + random() * 0.33),
-        octopus ? 0.061 : small ? 0.048 : 0.034,
+        small ? 0.048 : 0.034,
       )
       stem(root, point, 0.0039, 0.00023, bone, { cols: 3, fine: true })
-      if (t < (upright ? 0.26 : curved ? 0.153 : 0.09)) continue
+      if (t < (curved ? 0.153 : 0.09)) continue
       for (const sign of [-1, 1]) {
         const size =
-          (octopus ? 0.089 : trailing ? 0.065 : small ? 0.031 : upright ? 0.042 : 0.04) *
+          (trailing ? 0.065 : small ? 0.031 : 0.04) *
           (1 + 0.186 * random())
         blade(
           root,
           angle + sign * 0.48,
           size * 0.721,
-          size * (upright ? 0.42 : 0.87),
-          size * (octopus || trailing ? 0.114 : 0.386),
+          size * 0.87,
+          size * (trailing ? 0.114 : 0.386),
           accent,
           {
             rows: 4,
             cols: 2,
             minRows: 2,
             arch: size * 0.135,
-            flare: upright ? 0.81 : 0.39,
+            flare: 0.39,
             power: 0.594,
             twist: sign * 0.6,
           },
@@ -128,25 +206,73 @@ function columns({ m, phase, base, accent, random, stem, blade, sweep, close }) 
   }
 }
 
+// Pachypodium brevicaule. One continuous, lumpy, silver-grey mass.
+function cobble(b) {
+  const { m, phase, base, accent, patch, random, rng, stem, close } = b
+  const grey = colour('#b9b6ab'),
+    lumps = []
+  for (let i = 0; i < 24; i++) {
+    const r = sqrt((i + 0.4) / 24)
+    lumps.push([polar(phase + i * turn, r * 0.92 + 0.03 * random()), 0.165 + 0.055 * rng(), 0.12 + 0.07 * rng()])
+  }
+  const dome = (r) => 0.46 * sqrt(max(0, 1 - (0.93 * Math.min(1, r)) ** 2.4))
+  const surface = (a, t) => {
+    const r = sin(t * pi * 0.5) ** 0.85,
+      p = polar(a, r * (1 + 0.06 * cos(3 * a + 1) + 0.04 * cos(5 * a)))
+    let h = dome(t),
+      seam = 0
+    for (const [c, w, d] of lumps) {
+      const q = (p.x - c.x) ** 2 + (p.z - c.z) ** 2,
+        g = max(0, 1 - q / (w * w * 1.7))
+      seam = max(seam, g)
+      h = max(h, dome(c.length()) + d * (sqrt(g) * 1.5 - 0.5))
+    }
+    return [p.multiplyScalar(1 + 0.12 * seam * t).setY(h * (1 - t ** 18) - 0.02), seam]
+  }
+  patch(
+    close ? 46 : 30,
+    close ? 72 : 48,
+    3,
+    (u, t) => {
+      const [p, seam] = surface(u * pi * 2, max(0.004, t))
+      return [p, shade(grey, 0.62 + 0.42 * Math.min(1, seam * 2.2))]
+    },
+    { wrap: true, minRows: 9, minCols: 16 },
+  )
+  lumps.forEach(([c, , d], i) => {
+    const r = c.length(),
+      at = c.clone().setY(dome(r) + d * 0.9)
+    for (let j = 0; j < 4; j++)
+      pulp(b, shift(at, polar(j * 1.6 + i), 0.01), polar(j * 1.6 + i, 1, 0.75).normalize(), 0.085 + 0.02 * rng(), 0.027, 0.007, base, { rows: 4, cols: 6, bend: -0.2, minRows: 2 })
+    if (i % 4 !== 1) return
+    const lean = shift(up, c, 0.5).normalize(),
+      tip = shift(at, lean, 0.17)
+    stem(at, tip, 0.008, 0.011, mix(base, accent, 0.4), { cols: 6 })
+    corolla(b, tip, 0.115, accent, { axis: shift(lean, polar(i), 0.35).normalize(), petals: 5, cup: 0.18, width: 0.44, round: 6, rows: 5, cols: 4, throat: shade(accent, 0.72) })
+  })
+}
+
 function pachypodium(b) {
   const { m, phase, base, accent, stem, sweep, bead, blade, bloom, random } = b
   const column = m.form === 'geayi',
     tall = column || m.form === 'lamerei' || m.form === 'rutenbergianum'
-  const flat = m.form === 'brevicaule',
-    dense = m.form === 'densiflorum',
+  const dense = m.form === 'densiflorum',
     red = m.form === 'baronii'
-  const grey = colour(flat ? '#b5b0a2' : column ? '#a09186' : red ? '#918168' : '#978d7a')
-  const height = column ? 0.91 : tall ? 0.57 : flat ? 0.109 : red ? 0.327 : 0.241
-  const radius = column ? 0.057 : tall ? 0.076 : flat ? 0.391 : red ? 0.096 : 0.241
+  const grey = colour(column ? '#a09186' : red ? '#918168' : '#978d7a')
+  const height = column ? 0.91 : tall ? 0.57 : red ? 0.327 : 0.241
+  const radius = column ? 0.057 : tall ? 0.076 : red ? 0.096 : 0.241
   const axis = (t) => polar(phase, tall ? 0.025 * sin(pi * t) ** 2 : 0, height * t)
-  if (flat)
-    bead(axis(0.59), radius, 0.099, grey, {
-      depth: 0.96,
-      rows: 10,
+  const swollen = !tall && !red
+  if (swollen)
+    // A smooth flask that is widest near the soil and runs into the branches.
+    sweep((t) => axis(1.06 * t), (t) => radius * (0.52 + 0.56 * sin(pi * (0.12 + 0.72 * t)) - 0.12 * t) * sqrt(max(0.001, 1 - t ** 6)), grey, {
+      rows: 18,
       cols: 22,
+      tile: 3,
       minRows: 8,
-      minCols: 16,
-      shape: (z, a) => 1 + 0.078 * cos(6 * a + z),
+      minCols: 11,
+      sculpt: (pt, o, t, a) => mix(o, pt, 1 + (0.09 * cos(3 * a + 1.5 * t + phase) + 0.05 * cos(5 * a - 3 * t)) * (0.4 + 0.6 * sin(pi * t))),
+      paint: (t, a, c) => shade(mix(c, colour('#c5beb0'), 0.45 * t), 0.86 + 0.16 * t + 0.03 * cos(4 * a)),
     })
   else
     sweep(axis, (t) => radius * (1.1 - 0.51 * t + 0.157 * sin(t * pi) - 0.58 * t ** 12), grey, {
@@ -154,7 +280,7 @@ function pachypodium(b) {
       cols: 17,
       minRows: 9,
       minCols: 11,
-      sculpt: (pt, o, t, a) => mix(o, pt, 1 + 0.05 * cos(6 * a + 2 * t) + 0.028 * sin(14 * a + 39 * t)),
+      sculpt: (pt, o, t, a) => mix(o, pt, 1 + 0.05 * cos(6 * a + 2 * t) + 0.012 * sin(5 * a + 39 * t)),
     })
   function prickles(path, size, n) {
     for (let i = 0; i < n; i++) {
@@ -168,22 +294,21 @@ function pachypodium(b) {
         })
     }
   }
-  if (!flat) prickles(axis, radius, tall ? 123 : 57)
+  if (!swollen) prickles(axis, radius, tall ? 123 : 57)
   for (let i = 0; i < m.count; i++) {
     const a = phase + turn * i,
       q = (i + 0.15) / m.count
     const s = axis(0.975 - q * 0.41)
-    const w = column ? 0 : flat ? 0.32 * (0.26 + q * 0.78) : m.width * (0.17 + 0.841 * q ** 0.59)
-    const h = column ? 0.031 : flat ? 0.11 : (dense ? 0.534 : 0.382) * (1 - 0.67 * q + 0.22 * random())
+    const w = column ? 0 : m.width * (0.17 + 0.841 * q ** 0.59)
+    const h = column ? 0.031 : (dense ? 0.534 : 0.382) * (1 - 0.67 * q + 0.22 * random())
     const path = (t) => shift(s, polar(a, w * (0.72 * t + 0.28 * sin(t * pi * 0.72)), h * t), 1)
-    const r = flat ? 0.14 : tall ? 0.033 : red ? 0.027 : 0.053
-    const end = flat ? shift(path(0.83), up, 0.078) : path(1)
-    if (flat)
-      bead(path(0.83), r, 0.083, grey, { depth: 0.92, rows: 8, cols: 12, minRows: 7, minCols: 10 })
-    else {
-      sweep(path, (t) => r * (1.36 - 0.84 * t + 0.046 * sin(44 * t)), grey, {
+    const r = tall ? 0.033 : red ? 0.027 : 0.053
+    const end = path(1)
+    {
+      sweep(path, (t) => r * (1.3 - 0.72 * t + (swollen ? 1.1 * (1 - t) ** 5 : 0) + 0.02 * sin(44 * t)), swollen ? mix(grey, colour('#c5beb0'), 0.3) : grey, {
         rows: 14,
         cols: 8,
+        tile: 3,
         minRows: 4,
       })
       prickles(path, r, tall ? 37 : 19)
@@ -192,7 +317,7 @@ function pachypodium(b) {
     for (let j = 0; j < count; j++) {
       const u = j / count,
         angle = a + j * turn,
-        span = (tall ? 0.17 : flat ? 0.088 : 0.117) * (1 + 0.24 * random())
+        span = (tall ? 0.17 : 0.117) * (1 + 0.24 * random())
       const tilt = -0.51 + u * 1.85
       blade(
         end,
@@ -214,19 +339,16 @@ function pachypodium(b) {
     if (column || (!red && i % 3 === 1)) continue
     const spike = shift(
       end,
-      polar(a + 0.512, 0.069, tall ? 0.076 : flat ? 0.11 : red ? 0.252 : 0.293 + 0.11 * random()),
+      polar(a + 0.512, 0.069, tall ? 0.076 : red ? 0.252 : 0.293 + 0.11 * random()),
       1,
     )
     stem(end, spike, 0.007, 0.004, base)
-    for (let j = 0; j < (flat ? 1 : red ? 4 : 3); j++) {
+    for (let j = 0; j < (swollen || red ? 4 : 3); j++) {
       const dir = polar(a + j * turn, 0.83, 0.66).normalize()
-      const hub = shift(spike, dir, 0.052)
-      stem(spike, hub, 0.007, 0.013, accent)
-      bloom(hub, tall ? 0.031 : flat ? 0.072 : 0.052, accent, 5, 1, 0.36, {
-        axis: dir,
-        small: true,
-        heart: colour(red ? '#fff4d4' : '#efaf27'),
-      })
+      const hub = shift(spike, dir, swollen ? 0.07 : 0.052)
+      // A narrow tube opens into five separate, slightly twisted lobes.
+      trumpet(b, spike, dir, swollen ? 0.076 : 0.06, 0.0125, mix(accent, base, 0.15), { flare: 1.1, cut: 0, rows: 4, cols: 6 })
+      corolla(b, hub, tall ? 0.044 : 0.047, accent, { axis: dir, petals: 5, cup: 0.22, width: 0.42, round: 4.5, waist: 0.8, curl: 0.25, rows: 5, cols: 3, spin: j, throat: red ? colour('#fff4d4') : shade(accent, 0.7) })
     }
   }
 }
@@ -235,16 +357,16 @@ export const thicketForms = {
   decarya: thorns,
   comosa: thorns,
   procera: columns,
-  ascendens: columns,
+  ascendens: spinyTree,
   montagnacii: columns,
-  dumosa: columns,
-  didierea: columns,
+  dumosa: rods,
+  didierea: spinyTree,
   trollii: columns,
   lamerei: pachypodium,
   geayi: pachypodium,
   rutenbergianum: pachypodium,
   rosulatum: pachypodium,
-  brevicaule: pachypodium,
+  brevicaule: cobble,
   densiflorum: pachypodium,
   horombense: pachypodium,
   baronii: pachypodium,

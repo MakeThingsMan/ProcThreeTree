@@ -1,5 +1,6 @@
 import { turn, pi, origin, up, polar, mix, shift, colour, shade } from './brush.js'
-const { sin, cos, abs } = Math
+import { pulp, lamina, corolla, trumpet, petiole } from './parts.js'
+const { sin, cos, abs, max, min, sqrt } = Math
 
 // Pendant bells are hollow at the mouth. The rim is scalloped into the
 // separate petal tips, visible when looking up past the leaf rosette.
@@ -37,7 +38,7 @@ function aloe(b) {
     const at = polar(
       phase + k * turn,
       bristles && k ? 0.37 : branch ? 0.179 * k : 0.01,
-      tree ? 0.638 : branch ? 0.59 - 0.089 * k : 0.052,
+      tree ? 0.638 : branch ? 0.59 - 0.089 * k : narrow ? 0.02 : 0.052,
     )
     if (tree || branch) {
       sweep(
@@ -46,7 +47,7 @@ function aloe(b) {
         bark,
         { rows: 36, minRows: 9, minCols: 6 },
       )
-    } else stem(origin, at, 0.067, 0.049, base)
+    } else stem(origin, at, narrow ? 0.03 : 0.067, narrow ? 0.024 : 0.049, base)
     const count = bristles ? Math.ceil(m.count * 0.58) : m.count
     for (let j = 0; j < count; j++) {
       const a = j * turn + phase + k * 2.41,
@@ -110,7 +111,7 @@ function aloe(b) {
     }
     if (bristles) continue
     const top = shift(at, up, tree ? 0.188 : branch ? 0.17 : 0.425)
-    stem(at, top, 0.017, 0.012, base)
+    stem(at, top, narrow ? 0.007 : 0.017, narrow ? 0.0055 : 0.012, narrow ? mix(base, accent, 0.22) : base)
     const number = tree ? 8 : branch ? 5 : head ? 3 : 1
     for (let i = 0; i < number; i++) {
       const a = phase + turn * i,
@@ -121,12 +122,24 @@ function aloe(b) {
         1,
       )
       const path = (t) => mix(top, end, t).addScaledVector(polar(a), span * 0.23 * sin(pi * t))
-      sweep(path, (t) => 0.012 - 0.006 * t, base, { rows: 7, cols: 5 })
-      const density = head ? 36 : single ? 62 : tree ? 27 : narrow ? 15 : 19
+      sweep(path, (t) => (narrow ? 0.0055 - 0.003 * t : 0.012 - 0.006 * t), narrow ? mix(base, accent, 0.3) : base, { rows: 7, cols: 5 })
+      const density = head ? 36 : single ? 62 : tree ? 27 : narrow ? 22 : 19
       for (let j = 0; j < density; j++) {
         const q = j / density
         const start = path(1 - (1 - q) * (head ? 0.186 : single ? 0.966 : 0.648))
         const tint = head ? colour('#ffcd32').lerp(accent, q) : accent
+        if (narrow) {
+          // Small nodding bells on hair-thin stalks. The youngest buds stay shut.
+          const tilt = -1.05 + 1.9 * q ** 1.5,
+            dir = polar(a + turn * j, cos(tilt), sin(tilt)),
+            out = shift(start, polar(a + turn * j, 1, 0.1), 0.022 * (1 - 0.5 * q))
+          stem(start, out, 0.0016, 0.0013, tint, { cols: 3 })
+          trumpet(b, out, dir, 0.05 * (1 - 0.45 * q), 0.0095 * (1 - 0.4 * q), tint, { flare: q > 0.6 ? 0.6 : white ? 2.5 : 1.7, lobes: 6, cut: q > 0.6 ? 0 : 0.7, tip: colour(white ? '#ffffff' : '#ffc9b5'), cols: 9, rows: 5 })
+          if (white && q < 0.6)
+            for (let s = 0; s < 3; s++)
+              blade(shift(out, dir, 0.03), shift(dir, polar(s * 2.1 + j), 0.3).normalize(), 0.034, 0, 0.0035, colour('#f0a623'), { rows: 2, cols: 1, minRows: 1, minCols: 1, arch: 0 })
+          continue
+        }
         bell(
           b,
           start,
@@ -141,7 +154,152 @@ function aloe(b) {
   }
 }
 
+// Kalanchoes with thick, felted or glossy leaves in crossed pairs.
+function fleshyKalanchoe(b) {
+  const { m, base, accent, random, rng, phase, stem, sweep, close } = b
+  const f = m.form
+  const scars = (t, a, c) => shade(c, 0.94 + 0.1 * cos(46 * t) + 0.07 * cos(3 * a + 9 * t))
+  if (f === 'beharensis') {
+    const bark = colour('#8c7a63')
+    const trunk = (t) => polar(phase, 0.05 * sin(2.6 * t), 0.34 * t)
+    sweep(trunk, (t) => 0.034 * (1 - 0.2 * t) * (1 + 0.4 * (1 - t) ** 5), bark, { rows: 12, cols: 10, tile: 3, paint: scars })
+    for (let k = 0; k < 4; k++) {
+      const a = phase + k * turn,
+        from = trunk(k ? 0.62 + 0.1 * k : 1),
+        reach = k ? 0.27 + 0.05 * random() : 0.05,
+        top = polar(a, reach, k ? 0.72 - 0.06 * k : 0.86)
+      const path = (t) => mix(from, top, t).addScaledVector(polar(a), 0.06 * sin(pi * t))
+      sweep(path, (t) => 0.026 - 0.009 * t, bark, {
+        rows: 14,
+        cols: 8,
+        tile: 3,
+        paint: scars,
+        // Old leaf bases leave blunt knobs in opposite pairs.
+        sculpt: (pt, o, t, x) => mix(o, pt, 1 + 0.35 * max(0, cos(2 * x)) ** 6 * max(0, cos(38 * t)) ** 2),
+      })
+      const axis = path(1).sub(path(0.8)).normalize()
+      for (let j = 0; j < 6; j++)
+        for (const s of [0, pi]) {
+          const q = j / 5,
+            az = a + s + (j * pi) / 2 + 0.22 * random()
+          const at = path(0.72 + 0.28 * q)
+          const size = m.width * (0.95 - 0.62 * q ** 2) * (0.92 + 0.16 * rng())
+          const out = polar(az, 1, -0.12 + 1.5 * q ** 1.6).normalize()
+          const joint = shift(at, out, size * 0.62 * (1 - 0.5 * q)).addScaledVector(axis, size * 0.1)
+          petiole(b, at, joint, 0.011 * (1 - 0.4 * q), mix(base, bark, 0.25), { rows: 4, cols: 5, bow: 0.1 })
+          const young = colour('#b98a5c'),
+            lobes = (t, s) => {
+              // A triangle with two pointed basal ears and a wavy margin.
+              const w = t < 0.22 ? 0.12 + (t / 0.22) * 0.44 : 0.56 * (1 - ((t - 0.22) / 0.78) ** 1.5) ** 0.8
+              const y = t < 0.22 ? -0.24 * (t / 0.22) : -0.24 + 1.24 * ((t - 0.22) / 0.78)
+              return [y, max(0.01, w * (1 + 0.1 * cos(30 * t) * (t > 0.25 ? 0.7 : 0)))]
+            }
+          lamina(b, joint, polar(az, 1, -0.5 + 1.75 * q).normalize(), size, shade(mix(base, colour('#b3bda4'), 0.4), 1.12).lerp(young, 0.4 * clamp(q * 1.6 - 0.9)), {
+            outline: lobes,
+            rows: close ? 34 : 22,
+            cols: close ? 12 : 8,
+            droop: 0.16,
+            fold: 0.3,
+            wave: 0.16,
+            waves: 2.5,
+            quilt: 0,
+            tile: 3,
+            flutter: false,
+            axisRow: (t) => max(0, (t - 0.14) / 0.86),
+            paint: (t, x, c) => (abs(x) > 0.95 ? mix(c, colour('#a08a62'), 0.45) : abs(x) < 0.03 ? shade(c, 1.1) : c),
+          })
+        }
+    }
+    return
+  }
+  const panda = f === 'tomentosa',
+    copper = f === 'orgyalis',
+    katy = f === 'blossfeldiana'
+  if (f === 'synsepala') {
+    const plant = (at, s, n) => {
+      for (let j = 0; j < n; j++) {
+        const q = j / n,
+          az = phase + j * turn
+        pulp(b, shift(at, up, 0.012 * s), polar(az, 1, 0.22 + 1.1 * q).normalize(), m.width * s * (1 - 0.45 * q) * (0.92 + 0.15 * rng()), m.width * s * 0.33 * (1 - 0.35 * q), m.width * s * 0.035, mix(base, accent, 0.12 + 0.1 * rng()), {
+          keel: 0.65,
+          bend: 0.18,
+          neck: 0.3,
+          rows: close ? 16 : 12,
+          cols: 12,
+          paint: (y, x, c) => (abs(x) > 0.93 ? mix(c, accent, 0.8) : c),
+          shape: (y) => (0.34 + 0.72 * y ** 1.1) * sqrt(max(0, 1 - y ** 5)) * (1 + 0.05 * cos(34 * y)),
+        })
+      }
+    }
+    plant(origin, 1, 9)
+    for (let k = 0; k < 4; k++) {
+      // Thin runners arch out of the rosette and set a plantlet on the soil.
+      const a = phase + 0.5 + k * 1.67,
+        reach = 0.62 + 0.2 * rng(),
+        side = polar(a + pi / 2)
+      const path = (t) => polar(a, reach * t, 0.05 + 0.62 * t * (1 - t) - 0.03 * t).addScaledVector(side, 0.08 * sin(pi * t) * (k % 2 ? 1 : -1))
+      sweep(path, (t) => 0.0065 - 0.002 * t, mix(base, accent, 0.45), { rows: 12, cols: 5, minRows: 5 })
+      plant(path(1).setY(0), 0.3, 5)
+    }
+    return
+  }
+  const stems = panda ? 6 : copper ? 5 : 7
+  for (let k = 0; k < stems; k++) {
+    const a = phase + k * turn,
+      u = sqrt(k / stems)
+    const h = (panda ? 0.56 : copper ? 0.86 : 0.24) * (1 - (copper ? 0.42 : 0.38) * u * u + 0.06 * random())
+    const foot = polar(a, u * (katy ? 0.16 : 0.07)),
+      top = polar(a, u * (panda ? 0.33 : copper ? 0.36 : 0.26), h)
+    const path = (t) => shift(mix(foot, top, t), polar(a), 0.05 * u * sin(pi * t))
+    const wood = panda ? colour('#a39b82') : copper ? colour('#a9774f') : mix(base, colour('#8b9a5a'), 0.4)
+    sweep(path, (t) => (panda ? 0.015 : copper ? 0.015 : 0.013) * (1.1 - 0.4 * t), wood, { rows: 10, cols: 7, tile: 3, paint: scars })
+    const pairs = panda ? 8 : copper ? 7 : 5
+    for (let j = 0; j < pairs; j++)
+      for (const s of [0, pi]) {
+        const q = (j + 0.5) / pairs,
+          az = a + s + j * (pi / 2) + (panda ? j * 0.35 : 0) + 0.15 * random()
+        const at = path(panda ? 0.36 + 0.64 * q : copper ? 0.28 + 0.72 * q : 0.2 + 0.8 * q)
+        const size = m.width * (panda ? 0.82 : copper ? 0.86 : 0.78) * (1 - (panda ? 0.5 : 0.5) * q ** 2.4) * (0.92 + 0.15 * rng())
+        const dir = polar(az, 1, panda ? 0.32 + 1.6 * q ** 1.5 : copper ? 0.12 + 1.7 * q ** 2 : 0.1 + 0.7 * q).normalize()
+        const tint = copper ? mix(mix(base, colour('#a8a58d'), 0.4), accent, clamp(q * 1.35 - 0.1)) : base
+        pulp(b, at, dir, size, size * (panda ? 0.3 : copper ? 0.3 : 0.36), size * (panda ? 0.1 : 0.065), tint, {
+          keel: panda ? 0.35 : copper ? 0.55 : 0.2,
+          bend: copper ? -0.12 : katy ? -0.25 : 0.1,
+          neck: copper ? 0.13 : katy ? 0.16 : 0.24,
+          rows: panda ? 10 : katy ? 10 : 8,
+          cols: panda ? 8 : 8,
+          shape: (y) =>
+            panda
+              ? (0.3 + 0.76 * y ** 0.9) * sqrt(max(0, 1 - y ** 5))
+              : copper
+                ? 1.2 * y ** 0.8 * sqrt(max(0, 1 - y ** 5))
+                : 1.12 * y ** 0.55 * sqrt(max(0, 1 - y ** 4)) * (y > 0.35 ? 1 + 0.09 * cos(28 * y) : 1),
+          paint: (y, x, c, z) => {
+            // Chocolate spots line the outer margin of a panda leaf.
+            if (panda) return abs(x) > 0.9 && y > 0.45 ? mix(c, accent, cos(y * 44) > -0.35 || y > 0.93 ? 0.92 : 0.25) : shade(c, 1.12)
+            if (copper) return z < -0.2 ? mix(c, colour('#c9c3b0'), 0.5) : c
+            return abs(x) > 0.95 ? mix(c, colour('#8f9b45'), 0.4) : c
+          },
+        })
+      }
+    if (!katy || k > 5) continue
+    const hub = shift(path(1), polar(a, 0.25 * u, 1), 0.2 + 0.05 * rng())
+    stem(path(1), hub, 0.008, 0.006, wood)
+    for (let j = 0; j < 30; j++) {
+      const r = sqrt((j + 0.5) / 30),
+        q = a + j * turn
+      const pt = shift(hub, polar(q, 0.13 * r, 0.075 * (1 - r * r) + 0.03), 1),
+        axis = polar(q, 0.75 * r, 1).normalize()
+      if (j % 2 === 0) stem(hub, pt, 0.0018, 0.0022, mix(base, accent, 0.35), { cols: 3 })
+      if (j % 9 === 5) b.bead(pt, 0.007, 0.014, mix(base, accent, 0.7), { axis, rows: 3, cols: 5 })
+      else corolla(b, pt, 0.036, accent, { axis, petals: 4, cup: 0.18, width: 0.44, round: 2.6, rows: 3, cols: 2, spin: q, throat: mix(accent, colour('#ffb347'), 0.35) })
+    }
+  }
+}
+const clamp = (x) => min(1, max(0, x))
+
 function kalanchoe(b) {
+  if (['beharensis', 'tomentosa', 'synsepala', 'blossfeldiana', 'orgyalis'].includes(b.m.form)) return fleshyKalanchoe(b)
   const { m, base, accent, random, phase, stem, blade, bloom } = b
   const felt = m.form === 'beharensis',
     panda = m.form === 'tomentosa',

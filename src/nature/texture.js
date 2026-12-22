@@ -15,6 +15,8 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
     ['bamboo', 'marine', 'succulent', 'epiphyte', 'marsh'].includes(kind) ||
     ['banana', 'ti', 'cane', 'tulip', 'cattail', 'espeletia'].includes(form)
   const broad = kind === 'tropical' || kind === 'plantation' || form === 'waterLettuce'
+  // Waxy skins, fleshy leaves and orchid petals have only a faint fine grain.
+  const waxy = ['cactus', 'succulent', 'epiphyte', 'tropical', 'ornamental', 'climber'].includes(kind)
   const ribs = 6 + (p.seed % 8)
   for (let y = 0, k = 0; y < n; y++)
     for (let x = 0; x < n; x++, k++) {
@@ -29,7 +31,8 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
       let shade = 0.943 + 0.087 * cloud + 0.072 * grain + 0.096 * warp
       if (tile === 0) {
         const fibre = noise(u + 0.017 * warp, v, 43, 5)
-        const crack = max(0, 0.35 - fibre)
+        const crack = max(0, 0.35 - fibre) * (kind === 'cactus' ? 0.2 : waxy ? 0.6 : 1)
+        if (waxy) elevation -= 0.1 * fibre + 0.17 * warp + 0.08 * cloud
         elevation += 0.24 * fibre - (timber ? 1.16 : 0.36) * crack
         shade += (timber ? 0.21 : 0.11) * (fibre - 0.55) - crack * (timber ? 1.18 : 0.3)
         if (timber) {
@@ -47,16 +50,21 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const coord = parallel ? u * 18 + 0.13 * sin(7 * v) : v * ribs - q * 0.98 - q * q * 0.42
         const rib = exp(-q * 58) + max(0, cos(2 * PI * coord)) ** 12 * 0.54
         const network = exp(-cells(u, v, 27, 33) * 16)
-        elevation += 0.74 * (0.26 * rib + 0.108 * network)
+        if (waxy) elevation -= 0.16 * warp + 0.09 * cloud
+        elevation += (waxy ? 0.4 : 0.74) * (0.26 * rib + 0.108 * network)
         shade += p.veins * (0.124 * rib + 0.047 * network - 0.032)
         if (broad) {
           const midrib = exp(-q * (25 + 36 * v))
           const vein = midrib + rib * 0.67 * (1 - q * 0.72) + 0.42 * network
           shade += p.veins * (0.19 * vein + 0.13 * warp - 0.054)
-          elevation += 0.18 * vein
+          elevation += (waxy ? 0.09 : 0.18) * vein
         }
       } else if (tile === 2) {
-        const pleat = sin(u * 95 + 5 * v + warp)
+        const pleat = sin(u * 95 + 5 * v + warp) * (waxy ? 0.2 : 1)
+        if (waxy) {
+          elevation -= 0.17 * warp + 0.11 * cloud
+          shade += 0.045 - 0.06 * warp
+        }
         elevation += pleat * 0.097 + grain * 0.07
         shade += 0.045 * pleat - 0.048 * (1 - v) ** 3
       } else if (form === 'lithops') {
@@ -95,13 +103,16 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const ring = sin(112 * v + 1.6 * warp + sin(u * PI * 6))
         elevation += ring * 0.17
         shade += ring * 0.093
+      } else if (waxy) {
+        elevation = 0.5 + 0.06 * grain + 0.04 * cloud
+        shade = 0.97 + 0.05 * grain + 0.05 * cloud
       } else {
         elevation += 0.22 * grain
         shade += 0.11 * grain
       }
       if (tile === 2 && collection === 'epiphytes') {
         const freckles = max(0, noise(u, v, 34, 31) - 0.61) * (1 - v) ** 2
-        shade -= freckles * 1.27
+        shade -= freckles * 0.4
       }
       height[k] = min(1, max(0, 0.5 + (elevation - 0.5) * (p.veins / 0.74)))
       albedo[k * 4] = shade * 255
@@ -109,7 +120,8 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
       albedo[k * 4 + 2] = (shade - 0.02 * warp) * 255
       albedo[k * 4 + 3] = 255
       orm[k * 4] = 205 + height[k] * 55
-      orm[k * 4 + 1] = 255 * (p.roughness + 0.082 * grain + 0.11 * cloud)
+      const gloss = (kind === 'tropical' || form === 'pothos') && tile === 1 ? 0.24 : 0
+      orm[k * 4 + 1] = 255 * max(0.16, p.roughness - gloss + 0.082 * grain + 0.11 * cloud)
       orm[k * 4 + 3] = 255 * height[k]
     }
 }
