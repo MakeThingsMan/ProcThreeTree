@@ -426,12 +426,17 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           : 0.94 * pow(lobes, 0.38) * (0.83 + 0.27 * f)
         const line = Math.round(cut)
         const gap = cos(line * 14.9 + variant + side * 1.87)
-        const tear = profile.blade
-          ? gap > 0.14 && x > 0.18 + 0.46 * (1 - gap) && abs(cut - line) < (0.053 + 0.28 * x * x) * gap
-          : gap > 0.12 && x > 0.19 + 0.52 * (1 - gap) &&
-            abs(cut - line) < (0.048 + 0.34 * x * x) * gap
-        alpha =
-          (v < 0.83 && x < 0.058) || (f > 0 && f < 1 && x < edge && (x < 0.17 || !tear)) ? 1 : 0
+        const [start, slope, narrow, spread] = profile.blade ? [0.18, 0.46, 0.053, 0.28] : [0.19, 0.52, 0.048, 0.34]
+        // The blade is metres long, so grade the alpha over one texel. Hard
+        // texels would show as stairs along the stalk, margin and tears.
+        const across = n * 0.24,
+          along = n * 0.017
+        const tear =
+          gap > (profile.blade ? 0.14 : 0.12)
+            ? Math.min((x - start - slope * (1 - gap)) * across, ((narrow + spread * x * x) * gap - abs(cut - line)) * along)
+            : -9
+        const lamina = f > 0 ? Math.min((edge - x) * across, Math.max(-tear, (0.17 - x) * across)) : -9
+        alpha = sat(0.45 + Math.max(lamina, v < 0.83 ? (0.058 - x) * across : -9))
         vein = 1.45 * rib + 0.47 * exp(-abs(sin(cut * PI)) * 8)
       }
       if (p.shape === 'succulent') {
@@ -989,6 +994,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           : 0
       for (let c = 0; c < 3; c++) {
         let colour = mix(tint[c], tip[c], t)
+        // The olive stalk fades into the midrib of the blade.
+        if (p.shape === 'paddle' && !flower)
+          colour = mix(colour, [0.56, 0.58, 0.29][c], sat((0.075 - x) * 40) * sat(1.35 - 5 * v))
         if (wax) colour = mix(colour, c === 0 ? 0.53 : c === 1 ? 0.64 : 0.68, wax)
         if (p.shape === 'bloom' && flower) {
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))

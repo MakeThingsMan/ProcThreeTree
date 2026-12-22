@@ -178,35 +178,36 @@ function fleshyKalanchoe(b) {
         sculpt: (pt, o, t, x) => mix(o, pt, 1 + 0.35 * max(0, cos(2 * x)) ** 6 * max(0, cos(38 * t)) ** 2),
       })
       const axis = path(1).sub(path(0.8)).normalize()
-      for (let j = 0; j < 6; j++)
+      for (let j = 0; j < 7; j++)
         for (const s of [0, pi]) {
-          const q = j / 5,
+          const q = j / 6,
             az = a + s + (j * pi) / 2 + 0.22 * random()
-          const at = path(0.72 + 0.28 * q)
-          const size = m.width * (0.95 - 0.62 * q ** 2) * (0.92 + 0.16 * rng())
+          const at = path(0.6 + 0.4 * q)
+          const size = m.width * (0.68 - 0.34 * q ** 2) * (0.92 + 0.16 * rng())
           const out = polar(az, 1, -0.12 + 1.5 * q ** 1.6).normalize()
-          const joint = shift(at, out, size * 0.62 * (1 - 0.5 * q)).addScaledVector(axis, size * 0.1)
-          petiole(b, at, joint, 0.011 * (1 - 0.4 * q), mix(base, bark, 0.25), { rows: 4, cols: 5, bow: 0.1 })
-          const young = colour('#b98a5c'),
+          const joint = shift(at, out, size * 0.72 * (1 - 0.45 * q)).addScaledVector(axis, size * 0.1)
+          petiole(b, at, joint, 0.0105 * (1 - 0.4 * q), mix(base, colour('#a9b48c'), 0.6), { rows: 4, cols: 5, bow: 0.1 })
+          const young = colour('#b9a877'),
             lobes = (t, s) => {
-              // A triangle with two pointed basal ears and a wavy margin.
-              const w = t < 0.22 ? 0.12 + (t / 0.22) * 0.44 : 0.56 * (1 - ((t - 0.22) / 0.78) ** 1.5) ** 0.8
-              const y = t < 0.22 ? -0.24 * (t / 0.22) : -0.24 + 1.24 * ((t - 0.22) / 0.78)
-              return [y, max(0.01, w * (1 + 0.1 * cos(30 * t) * (t > 0.25 ? 0.7 : 0)))]
+              // A blunt triangle with two basal ears and shallow marginal lobes.
+              const u = max(0, (t - 0.2) / 0.8),
+                w = t < 0.2 ? 0.06 + (t / 0.2) * 0.5 : 0.56 * max(0, 1 - u ** 1.2) ** 0.62
+              const y = t < 0.2 ? -0.36 * (t / 0.2) ** 1.4 : -0.36 + 1.36 * u ** 0.95
+              return [y, max(0.01, w * (1 + (t > 0.2 ? 0.11 * cos(8 * pi * u) * (1 - 0.6 * u) : 0)))]
             }
-          lamina(b, joint, polar(az, 1, -0.5 + 1.75 * q).normalize(), size, shade(mix(base, colour('#b3bda4'), 0.4), 1.12).lerp(young, 0.4 * clamp(q * 1.6 - 0.9)), {
+          lamina(b, joint, polar(az, 1, -0.5 + 1.75 * q).normalize(), size, shade(mix(base, colour('#a9ba92'), 0.65), 1.1).lerp(young, 0.4 * clamp(q * 1.6 - 0.9)), {
             outline: lobes,
-            rows: close ? 34 : 22,
+            rows: close ? 34 : 21,
             cols: close ? 12 : 8,
-            droop: 0.16,
-            fold: 0.3,
-            wave: 0.16,
-            waves: 2.5,
+            droop: 0.1,
+            fold: 0.42,
+            wave: 0.1,
+            waves: 3,
             quilt: 0,
             tile: 3,
             flutter: false,
             axisRow: (t) => max(0, (t - 0.14) / 0.86),
-            paint: (t, x, c) => (abs(x) > 0.95 ? mix(c, colour('#a08a62'), 0.45) : abs(x) < 0.03 ? shade(c, 1.1) : c),
+            paint: (t, x, c) => (abs(x) > 0.95 ? mix(c, colour('#e3e6cf'), 0.6) : abs(x) < 0.03 ? shade(c, 1.1) : c),
           })
         }
     }
@@ -216,18 +217,21 @@ function fleshyKalanchoe(b) {
     copper = f === 'orgyalis',
     katy = f === 'blossfeldiana'
   if (f === 'synsepala') {
+    const rim = colour('#8e2a24')
     const plant = (at, s, n) => {
+      // A short stem carries the rosette and its lowest leaves lie on the soil.
+      stem(at, shift(at, up, 0.07 * s), 0.05 * s, 0.035 * s, mix(base, accent, 0.45), { rows: 1, cols: 7 })
       for (let j = 0; j < n; j++) {
         const q = j / n,
           az = phase + j * turn
-        pulp(b, shift(at, up, 0.012 * s), polar(az, 1, 0.22 + 1.1 * q).normalize(), m.width * s * (1 - 0.45 * q) * (0.92 + 0.15 * rng()), m.width * s * 0.33 * (1 - 0.35 * q), m.width * s * 0.035, mix(base, accent, 0.12 + 0.1 * rng()), {
-          keel: 0.65,
-          bend: 0.18,
+        pulp(b, shift(at, up, 0.035 * s), polar(az, 1, -0.02 + 1.15 * q ** 1.25).normalize(), m.width * s * (1 - 0.45 * q) * (0.92 + 0.15 * rng()), m.width * s * 0.33 * (1 - 0.35 * q), m.width * s * 0.035, mix(base, accent, 0.12 + 0.1 * rng()), {
+          keel: 0.4,
+          bend: 0.16 * q - 0.05,
           neck: 0.3,
-          rows: close ? 16 : 12,
+          rows: 18,
           cols: 12,
-          paint: (y, x, c) => (abs(x) > 0.93 ? mix(c, accent, 0.8) : c),
-          shape: (y) => (0.34 + 0.72 * y ** 1.1) * sqrt(max(0, 1 - y ** 5)) * (1 + 0.05 * cos(34 * y)),
+          paint: (y, x, c) => (abs(x) > 0.93 ? rim : abs(x) > 0.8 ? mix(c, rim, 0.4) : c),
+          shape: (y) => (0.34 + 0.72 * y ** 1.1) * sqrt(max(0, 1 - y ** 5)) * (1 + 0.075 * cos(38 * y)),
         })
       }
     }
@@ -237,7 +241,7 @@ function fleshyKalanchoe(b) {
       const a = phase + 0.5 + k * 1.67,
         reach = 0.62 + 0.2 * rng(),
         side = polar(a + pi / 2)
-      const path = (t) => polar(a, reach * t, 0.05 + 0.62 * t * (1 - t) - 0.03 * t).addScaledVector(side, 0.08 * sin(pi * t) * (k % 2 ? 1 : -1))
+      const path = (t) => polar(a, reach * t, 0.05 + 0.62 * t * (1 - t) - 0.035 * t).addScaledVector(side, 0.08 * sin(pi * t) * (k % 2 ? 1 : -1))
       sweep(path, (t) => 0.0065 - 0.002 * t, mix(base, accent, 0.45), { rows: 12, cols: 5, minRows: 5 })
       plant(path(1).setY(0), 0.3, 5)
     }

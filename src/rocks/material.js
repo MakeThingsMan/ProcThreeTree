@@ -170,16 +170,23 @@ export function paintStone(p, _field, tint, { n, albedo, orm, height }) {
             break
           }
           const slate = p.pattern === 'slate',
-            folded = p.pattern === 'folds'
+            folded = p.pattern === 'folds',
+            // Broken scree shows bare grey faces. Full beds would look like wood grain.
+            scree = p.species === 'Alpine Scree',
+            layers = p.layers * (scree ? 0.22 : 1)
           const line = bed + 0.011 * wash + 0.004 * chips + 0.002 * grain
           const lamina = noise(0.73, line, 2.72, slate ? 68 : folded ? 17 : 32)
           const thin = noise(0.4, line, 3.57, 92)
           const ribbon = 0.6 * band + 0.39 * lamina + 0.21 * thin
           inclusion =
-            p.layers * clamp(0.23 + ribbon + 0.11 * dust) * (slate ? 0.36 : folded ? 0.9 : 0.56)
+            layers * clamp(0.23 + ribbon + 0.11 * dust) * (slate ? 0.36 : folded ? 0.9 : 0.56)
           if (p.pattern === 'schist') inclusion = max(inclusion, clamp(1.37 - abs(vein) * 19))
-          shade += p.layers * (0.11 * ribbon + 0.085 * thin - 0.09 * lip)
-          texture = p.layers * (0.045 * ribbon + 0.027 * thin - 0.083 * lip)
+          shade += layers * (0.11 * ribbon + 0.085 * thin - 0.09 * lip)
+          if (scree) {
+            shade *= 1.3
+            tone = [tint[0] * 0.95, tint[1], tint[2] * 1.06].map((c, k) => mix(c, mineral[k], 0.5 * clamp(inclusion)))
+          }
+          texture = layers * (0.045 * ribbon + 0.027 * thin - 0.083 * lip)
           gloss = p.pattern === 'schist' ? clamp(grain * 2) * 0.32 : 0.075 * inclusion
           break
         }

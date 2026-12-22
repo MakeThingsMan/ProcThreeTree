@@ -37,7 +37,8 @@ function ballMoss(b) {
 // Tillandsia tectorum. Long white hairs give every thin leaf a fuzzy coat.
 function snowball(b) {
   const { m, phase, base, random, rng } = b
-  const snow = colour('#f8faf5')
+  const snow = colour('#e9ede4'),
+    silver = mix(mix(base, colour('#9db39a'), 0.4), snow, 0.5)
   for (let i = 0; i < m.count; i++) {
     const t = (i + 0.5) / m.count,
       a = phase + i * turn,
@@ -47,17 +48,19 @@ function snowball(b) {
       side = polar(a + pi / 2),
       out = side.clone().cross(dir).normalize()
     if (out.y < 0) out.negate()
-    const bend = 0.22 * (1 - t) - 0.05,
-      path = (s) => shift(origin, dir, long * s).addScaledVector(out, bend * long * (s - 1.7 * s * s))
-    b.patch(6, 2, 3, (u, s) => {
+    // Soft leaves arch over, and each sweeps a little to one side.
+    const bend = 0.7 - 0.3 * t,
+      sweep = 0.55 * random(),
+      path = (s) => shift(origin, dir, long * s).addScaledVector(out, bend * long * (0.9 * s - 1.6 * s * s)).addScaledVector(side, sweep * long * s * s)
+    b.patch(7, 2, 3, (u, s) => {
       const x = 2 * u - 1
-      return [path(s).addScaledVector(side, x * 0.0115 * (1 - s) ** 0.7 + 0.0001).addScaledVector(out, 0.008 * abs(x) * (1 - s)), shade(mix(mix(base, colour('#9db39a'), 0.4), snow, 0.62 + 0.2 * s), 1.1)]
+      return [path(s).addScaledVector(side, x * 0.019 * (1 - s) ** 0.75 + 0.0001).addScaledVector(out, 0.011 * abs(x) * (1 - s)), shade(silver, 0.72 + 0.34 * s + 0.08 * abs(x))]
     }, { minRows: 3, minCols: 2, flutter: true })
-    for (let k = 0; k < 32; k++) {
-      const s = 0.06 + (0.92 * k) / 32,
+    for (let k = 0; k < 46; k++) {
+      const s = 0.06 + (0.93 * k) / 46,
         q = (k % 2 ? 1 : -1) * (0.9 + 0.35 * random())
-      const hair = shift(side.clone().multiplyScalar(sin(q)), out, cos(q) * 0.8).addScaledVector(dir, 0.75).normalize()
-      needle(b, path(s), hair, 0.055 * (1 - 0.4 * s) * (0.7 + 0.6 * rng()), 0.0062, snow, { across: dir, fine: k % 2 === 1 })
+      const hair = shift(side.clone().multiplyScalar(sin(q)), out, cos(q) * 0.8).addScaledVector(dir, 1.25).normalize()
+      needle(b, path(s).addScaledVector(side, (k % 2 ? 1 : -1) * 0.015 * (1 - s) ** 0.75), hair, 0.019 * (1 - 0.3 * s) * (0.7 + 0.6 * rng()), 0.0045, snow, { across: dir, fine: k % 2 === 1 })
     }
   }
 }

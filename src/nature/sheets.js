@@ -1,4 +1,4 @@
-import { v, up, polar, shift, shade, mix, pi, tau, clamp } from './brush.js'
+import { v, up, polar, shift, shade, mix, turn, pi, tau, clamp } from './brush.js'
 const { sin, cos, sqrt, max, min } = Math
 
 // A thin sheet that fans out of a narrow holdfast. The folds grow toward a rounded
@@ -160,55 +160,62 @@ export function giantKelp(b) {
     varied,
     m: { count, width },
   } = b
-  const flow = polar(0.15 + phase * 0.06),
-    side = v(-flow.z, 0, flow.x)
-  for (let i = 0; i < 9; i++)
+  // The holdfast is a tangled cone of forked roots under the bundle.
+  bead(v(0, 0.012, 0), 0.05, 0.034, shade(base, 0.62), { rows: 4, cols: 9 })
+  for (let i = 0; i < 26; i++) {
+    const a = i * turn,
+      from = polar(a, 0.03, 0.045 * rng()),
+      to = polar(a + 0.7 * random(), 0.085 + 0.045 * rng())
     sweep(
-      (t) => shift(polar(i * 2.4, 0.075 * t), up, 0.035 * (1 - t * t)),
-      (t) => 0.008 * (1 - 0.7 * t),
-      shade(base, 0.8),
-      { rows: 3, cols: 5, fine: i % 2 === 0 },
+      (t) => mix(from, to, t).addScaledVector(up, 0.022 * sin(pi * t)),
+      (t) => 0.0075 * (1 - 0.6 * t),
+      shade(base, 0.62 + 0.25 * rng()),
+      { rows: 3, cols: 4, fine: i % 2 === 0 },
     )
+  }
+  const current = polar(phase + 0.8)
   for (let i = 0; i < count; i++) {
-    const l = 0.7 + 0.3 * rng(),
-      foot = polar(phase + i * 2.4, sqrt(i / count) * 0.15),
-      sway = 0.3 + 0.32 * rng(),
-      drift = 0.2 * random()
+    const a = phase + i * turn,
+      l = 0.76 + 0.24 * rng(),
+      foot = polar(a, sqrt(i / count) * 0.045, 0.02),
+      spread = 0.05 + 0.12 * rng(),
+      reach = 0.15 + 0.14 * rng(),
+      arch = (t) => clamp((t - 0.8) / 0.2)
+    // Stipes rise in a loose bundle and lie over into a canopy at the surface.
     const path = (t) =>
-      shift(foot, up, l * t * (1 - 0.16 * t ** 4))
-        .addScaledVector(flow, sway * t ** 2.3)
-        .addScaledVector(side, drift * t + 0.035 * sin(t * 8 + i))
-    sweep(path, (t) => 0.0052 * (1 - 0.5 * t), mix(base, accent, 0.4), { rows: 19, cols: 5, minRows: 6 })
+      shift(foot, up, l * (t - 0.1 * arch(t) ** 2))
+        .addScaledVector(polar(a), spread * sin(pi * 0.5 * t) + reach * arch(t) ** 1.6)
+        .addScaledVector(polar(a + pi / 2), 0.022 * sin(t * 9 + i * 2))
+        .addScaledVector(current, 0.05 * t * t)
+    sweep(path, (t) => 0.0055 * (1 - 0.5 * t), mix(base, accent, 0.4), { rows: 19, cols: 5, minRows: 6 })
     const n = 20
     for (let j = 1; j <= n; j++) {
-      const t = (j + 0.4 * random()) / n,
-        at = path(min(1, t)),
-        s = j % 2 ? 1 : -1
-      const out = flow
-        .clone()
-        .addScaledVector(side, s * (0.75 + 0.3 * rng()))
-        .addScaledVector(up, 0.35)
-        .normalize()
-      const float = shift(at, out, 0.03)
-      bead(float, 0.0115, 0.026, accent, { axis: out, cols: 6, rows: 5, shape: (z) => 1 - 0.3 * z })
-      const len = (0.31 - 0.17 * t ** 3) * (0.8 + 0.3 * rng()),
-        dip = 0.02 + 0.13 * rng(),
+      const t = min(1, (j + 0.4 * random()) / n),
+        at = path(t)
+      // Blades leave on alternating sides while the stipe slowly twists.
+      const side = a + 1.9 * t + (j % 2) * pi + 0.45 * random(),
+        out = polar(side, 1, 0.35).normalize()
+      const float = shift(at, out, 0.022)
+      bead(float, 0.0105, 0.023, accent, { axis: out, cols: 6, rows: 5, shape: (z) => 1 - 0.3 * z })
+      const len = (0.25 - 0.1 * t ** 3) * (0.8 + 0.35 * rng()),
+        dip = 0.3 + 0.5 * rng(),
         ph = rng() * tau,
-        start = shift(float, out, 0.022)
-      const lateral = side.clone().addScaledVector(up, 0.5 * random()).normalize()
-      blade(start, flow, len, 0, width * 0.72, varied(mix(base, accent, 0.25 + 0.35 * t)), {
+        start = shift(float, out, 0.02)
+      const lateral = polar(side + pi / 2)
+      blade(start, polar(side), len, 0, width * 0.68, varied(mix(base, accent, 0.2 + 0.35 * t)), {
+        // Each blade lifts from its float, then its free end sinks.
         mid: (q) =>
-          shift(start, out, 0.15 * q * (1 - 0.5 * q))
-            .addScaledVector(flow, len * q ** 1.25)
-            .addScaledVector(up, -dip * len * 2 * q * q + 0.03 * sin(5 * q + ph) * q)
-            .addScaledVector(lateral, 0.018 * sin(7 * q + ph) * q),
-        axis: shift(up, side, s * (0.2 + 0.4 * rng())).normalize(),
+          shift(start, polar(side), len * (0.88 * q - 0.18 * q * q))
+            .addScaledVector(up, len * (0.3 * q - dip * q * q) + 0.012 * sin(6 * q + ph) * q)
+            .addScaledVector(current, len * 0.18 * q * q)
+            .addScaledVector(lateral, 0.02 * sin(6 * q + ph) * q),
+        axis: shift(up, lateral, 0.7 * random()).normalize(),
         rows: 11,
         cols: 4,
         power: 0.42,
         ripple: 0.3,
         fold: 0.12,
-        twist: 0.7 * random(),
+        twist: 0.9 * random(),
       })
     }
   }

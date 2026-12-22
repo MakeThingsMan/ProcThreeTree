@@ -218,6 +218,6 @@ export function morelPits(seed) {
           near = d
         } else if (d < next) next = d
       }
-    return clamp((next - near) * 2.6)
+    return clamp((next - near) * 1.7)
   }
 }

@@ -63,10 +63,10 @@ export function fungi(b) {
           minCols: 18,
           angle: spin * tau,
           shape: (z, x) =>
-            (1 - 0.2 * z) * (0.8 + 0.2 * pits(x / tau, (Math.asin(clamp((z + 1) / 2) * 2 - 1) / pi + 0.5))),
+            (1 - 0.2 * z) * (1 - 0.3 * pits(x / tau, (Math.asin(clamp((z + 1) / 2) * 2 - 1) / pi + 0.5))),
           paint: (t, x) => {
             const rim = pits(x / tau, t)
-            return shade(mix(base, capColour, 0.72), 1.02 + 0.5 * (1 - rim) + 0.12 * t)
+            return shade(mix(base, capColour, 0.72), 0.72 + 0.85 * (1 - rim) ** 2 + 0.12 * t)
           },
         })
       }

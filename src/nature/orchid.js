@@ -9,7 +9,7 @@ const white = colour('#ffffff'),
 // Tepals are [angle, length, width, fullness]. Fullness 0 is a narrow point,
 // 1 a broad rounded petal. The lip has its own shape for each group.
 export function orchidFlower(b, at, axis, r, options) {
-  const { sepal, petal, lip, tint, petalTint = tint, lipTint = tint, throat = gold, curl = 0.1, ruffle = 0, blotch, flip = 1, column = white } = options
+  const { sepal, petal, lip, tint, petalTint = tint, lipTint = tint, throat = gold, curl = 0.1, ruffle = 0, blotch, flip = 1, column = white, small = false } = options
   const right = axis.clone().cross(up).normalize().negate(),
     top = right.clone().cross(axis).normalize()
   if (top.y < 0) top.negate()
@@ -23,8 +23,8 @@ export function orchidFlower(b, at, axis, r, options) {
       tone = b.varied(c, 0.1),
       spin = b.rng() * tau
     b.patch(
-      close ? 10 : 7,
-      close ? 8 : 4,
+      small ? 6 : close ? 10 : 7,
+      small ? 2 : close ? 8 : 4,
       2,
       (u, t) => {
         const x = 2 * u - 1
@@ -35,7 +35,7 @@ export function orchidFlower(b, at, axis, r, options) {
         const col = shade(tone, 1.03 + 0.09 * t - 0.04 * abs(x))
         return [pt, blotch ? blotch(col, t, x) : mix(col, shade(tone, 0.86), abs(x) < 0.04 ? 0.35 * (1 - t) : 0)]
       },
-      { minRows: 4, minCols: 4 },
+      { minRows: 4, minCols: small ? 2 : 4 },
     )
   }
   const [sl, sw, sf, spread = 2.25] = sepal,
@@ -48,8 +48,8 @@ export function orchidFlower(b, at, axis, r, options) {
   // A fan-shaped lip that narrows to a claw and may be cleft at its tip.
   function fan(length, spreadAngle, { cleft = 0, wave = 0, out = 0.25, bend = 0.3, claw = 0.3, rows = 8, cols = 10, paint, z = 0.08 } = {}) {
     b.patch(
-      close ? rows + 4 : rows,
-      close ? cols + 6 : cols,
+      close && !small ? rows + 4 : rows,
+      close && !small ? cols + 6 : cols,
       2,
       (u, t) => {
         const x = 2 * u - 1,
@@ -65,10 +65,13 @@ export function orchidFlower(b, at, axis, r, options) {
   }
   if (lip === 'trumpet') {
     // Cattleya: the sides roll around the column, then open into a frilled lobe.
-    const long = options.lipLength ?? 0.95
+    // `lipSize` scales the whole tube, `lipVein` draws dark veins to the frill.
+    const long = options.lipLength ?? 0.95,
+      size = options.lipSize ?? 1,
+      vein = options.lipVein
     b.patch(
       close ? 16 : 11,
-      close ? 22 : 14,
+      close ? 28 : 14,
       2,
       (u, t) => {
         const x = 2 * u - 1,
@@ -81,7 +84,11 @@ export function orchidFlower(b, at, axis, r, options) {
         const c = shade(lipTint, 0.96 + 0.12 * t)
         const edge = options.edge ? mix(c, options.edge, clamp((t - 0.86) * 9) * 0.8) : c
         const inner = mix(edge, throat, clamp(1.25 - abs(t - 0.45) * 5) * clamp(1.4 - 2.6 * abs(x)))
-        return [place(sin(a) * rad * (1 + 0.3 * open), y, forward), t < 0.35 ? mix(inner, options.tube ?? tint, 0.75) : inner]
+        if (vein) {
+          const line = 0.5 + 0.5 * cos((close ? 14 : 7) * pi * x)
+          inner.copy(abs(x) < 0.09 ? mix(c, throat, 0.95) : mix(edge, vein, (0.45 + 0.55 * line) * clamp((0.9 + 0.08 * line - t) * 9)))
+        }
+        return [place(sin(a) * rad * (1 + 0.3 * open) * size, y * size, forward * size), t < 0.35 ? mix(inner, options.tube ?? tint, 0.75) : inner]
       },
       { minRows: 6, minCols: 8 },
     )
@@ -101,7 +108,7 @@ export function orchidFlower(b, at, axis, r, options) {
     }, { minRows: 4, minCols: 3 })
     for (const s of [-1, 1])
       strand(b, (t) => place(s * (0.03 + 0.12 * sin(t * 3.6)), -0.55 - 0.13 * sin(t * 2.6), 0.24 + 0.2 * t), 0.03 * r, lipTint, { rows: 5, side: axis, fine: false })
-  } else if (lip === 'skirt') fan(options.lipLength ?? 1, options.lipSpread ?? 1.25, { cleft: 0.3, wave: 0.05, out: 0.12, bend: 0.1, claw: 0.25, cols: 12, paint: options.lipPaint })
+  } else if (lip === 'skirt') fan(options.lipLength ?? 1, options.lipSpread ?? 1.25, { cleft: 0.3, wave: 0.05, out: 0.12, bend: 0.1, claw: 0.25, rows: small ? 6 : 8, cols: small ? 8 : 12, paint: options.lipPaint })
   else if (lip === 'tongue') fan(options.lipLength ?? 0.55, options.lipSpread ?? 0.5, { out: 0.3, bend: 0.35, claw: 0.75, rows: 6, cols: 6, wave: options.lipWave ?? 0, paint: options.lipPaint })
   else if (lip === 'beak') {
     // Dendrobium: raised sides cup the column, then the lip juts out to a point.

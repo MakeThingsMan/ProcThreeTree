@@ -23,7 +23,7 @@ const wavy = (q, k, s) => (1 - clamp((q - 0.2) * 5) * (0.4 + 0.1 * sin(12 * q + 
 const aroids = {
   ear: { long: 0.5, high: 0.66, wide: 0.44, pitch: [-0.8, 1.3], shape: { lobe: 0.33, width: 0.5, sharp: 0.85, gap: 0.03 }, stalk: 0.02, rows: 26, cols: 10, wave: 0.07, droop: 0.16 },
   taro: { long: 0.52, high: 0.66, wide: 0.42, pitch: [-0.75, 0.5], shape: { lobe: 0.34, width: 0.42, sharp: 0.7, gap: 0.03 }, stalk: 0.021, rows: 26, cols: 10, wave: 0.07, droop: 0.2 },
-  caladium: { long: 0.44, high: 0.62, wide: 0.42, pitch: [-0.7, 0.35], shape: { lobe: 0.4, width: 0.35, sharp: 1, gap: 0.03 }, stalk: 0.007, rows: 21, cols: 12, wave: 0.07, droop: 0.2 },
+  caladium: { long: 0.37, high: 0.66, wide: 0.5, pitch: [-0.85, 0.05], shape: { lobe: 0.5, width: 0.54, sharp: 1.5, gap: 0.12, shoulder: 0.02 }, stalk: 0.007, rows: 27, cols: 12, wave: 0.05, droop: 0.12 },
   anthurium: { long: 0.36, high: 0.56, wide: 0.42, pitch: [-0.6, 0.3], shape: { lobe: 0.3, width: 0.36, sharp: 0.9, gap: 0.02 }, stalk: 0.0075, rows: 20, cols: 8, wave: 0.03, droop: 0.16 },
   monstera: { long: 0.5, high: 0.66, wide: 0.5, pitch: [-0.85, 0.2], shape: { lobe: 0.3, width: 0.56, sharp: 0.42, gap: 0.02 }, stalk: 0.013, lobes: 8, bow: 0.1, droop: 0.24 },
   split: { long: 0.5, high: 0.62, wide: 0.52, pitch: [-0.6, 0.5], shape: { lobe: 0.36, width: 0.52, sharp: 0.85, gap: 0.03 }, stalk: 0.0125, lobes: 9, bow: 0.12, droop: 0.24 },
@@ -36,6 +36,7 @@ export function aroid(b) {
     split = f === 'split',
     white = f === 'caladium',
     count = f === 'monstera' ? n + 3 : f === 'anthurium' ? n + 3 : n
+  const paper = mix(accent, colour('#ffffff'), 0.45)
   let crown = 0
   const vein = f === 'anthurium' ? mix(base, colour('#a5c882'), 0.5) : mix(base, accent, 0.65)
   if (split || f === 'ear') {
@@ -65,12 +66,15 @@ export function aroid(b) {
         paint: (q, x, col) => mix(col, vein, 0.4 * max(0, 1 - 4 * abs(x)) * (1 - 0.6 * q)),
       })
     lamina(b, at, dir, size, c, {
-      rows: close ? round(s.rows * 1.4) : s.rows,
+      rows: close && !white ? round(s.rows * 1.4) : s.rows,
       cols: close ? s.cols + 4 : s.cols,
       outline,
       axisRow: heartAxis,
+      // Rows close up around each vein, so the green lines stay thin.
+      row: white ? (j) => (j % 3 === 1 ? j - 0.78 : j % 3 === 2 ? j + 0.78 : j) / s.rows : undefined,
       droop: s.droop,
-      fold: 0.2,
+      fold: white ? 0.1 : 0.2,
+      tile: white ? 3 : 1,
       wave: s.wave,
       quilt: f === 'ear' ? 0.006 : 0.012,
       minRows: 9,
@@ -80,9 +84,9 @@ export function aroid(b) {
         const q = abs(x)
         if (white) {
           // White panels between green veins, inside a green margin.
-          if (q > 0.86) return shade(base, 0.95)
-          if (q < 0.03) return shade(base, 1.05)
-          return mix(accent, base, j % 3 === 0 ? 0.62 * (1 - 0.4 * q) : 0.05 + 0.5 * q ** 9)
+          if (q > 0.96) return shade(base, 0.8)
+          if (q < 0.03) return shade(base, 0.8)
+          return mix(paper, base, j % 3 === 0 ? 0.95 - 0.25 * q : 0.03)
         }
         return j % 3 ? c : mix(c, vein, (f === 'ear' ? 0.16 : 0.45) * (1 - q))
       },
@@ -408,27 +412,31 @@ export function croton(b) {
 export function prayer(b) {
   const { base, accent, phase, rng, random, varied, m } = b
   const red = colour('#d8404a'),
-    dark = shade(base, 0.42)
-  const n = m.count + 4
+    dark = mix(shade(base, 0.5), colour('#0b4a22'), 0.6),
+    pale = mix(base, colour('#7fd06a'), 0.45)
+  const n = m.count + 1
   for (let i = 0; i < n; i++) {
     const t = (i + 0.3) / n,
       a = phase + i * turn
-    const at = polar(a, 0.95 * sqrt(1 - t) * (0.88 + 0.2 * rng()), 0.3 + 0.55 * t + 0.12 * random())
-    petiole(b, polar(a + 0.3, 0.38 * sqrt(1 - t)), at, 0.016, mix(base, colour('#a0555a'), 0.4), { bow: 0.12, cols: 5, sheath: 0.4 })
+    const at = polar(a, 0.86 * sqrt(1 - t) * (0.88 + 0.2 * rng()), 0.24 + 0.5 * t + 0.12 * random())
+    petiole(b, polar(a + 0.3, 0.38 * sqrt(1 - t)), at, 0.016, mix(shade(base, 1.2), colour('#a0555a'), 0.15), { bow: 0.12, cols: 5, sheath: 0.4 })
     lamina(b, at, polar(a + 0.35 * random(), 1, -0.06 + 0.55 * t).normalize(), 0.78 * (0.85 + 0.25 * rng()), varied(mix(base, accent, 0.2)), {
-      outline: (y) => [y + 0.1 * (1 - y) * min(1, 5 * y), 0.3 * sin(pi * y ** 0.85) ** 0.55],
-      rows: 18,
-      cols: 10,
+      outline: (y) => [y + 0.02 * (1 - y), 0.31 * sin(pi * y ** 0.85) ** 0.55],
+      // Veins sweep forward from the midrib. Rows close up around each one.
+      axisRow: (y) => y - 0.15 * sin(pi * y) ** 0.8,
+      row: (j) => (j % 3 === 1 ? j - 0.72 : j % 3 === 2 ? j + 0.72 : j) / 21,
+      rows: 21,
+      cols: 8,
       droop: 0.14,
       fold: 0.18,
       quilt: 0.008,
       paint: (y, x, c, j) => {
         const q = abs(x)
-        if (q < 0.03) return mix(accent, red, 0.35)
-        if (j % 3 === 0) return mix(c, red, 0.85 * (1 - 0.35 * q))
-        // Paired dark patches beside the pale centre of the leaf.
-        if (q < 0.25) return mix(c, accent, 0.4)
-        return q > 0.3 && q < 0.72 ? mix(c, dark, 0.72) : c
+        if (q < 0.03) return mix(pale, red, 0.3)
+        if (j % 3 === 0 && q < 0.95) return red
+        // Dark velvet between the pale centre and the lighter margin.
+        if (q < 0.25) return pale
+        return q < 0.75 ? dark : mix(c, dark, 0.35)
       },
     })
   }

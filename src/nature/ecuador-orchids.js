@@ -7,7 +7,7 @@ const ivory = colour('#fffbe8'),
 
 // Orchids that share the common flower plan of orchid.js.
 const plans = {
-  maxima: { sepal: [1, 0.17, 0.3, 2.35], petal: [0.98, 0.34, 1, 1.2], lip: 'trumpet', lipLength: 1.05, ruffle: 0.04, curl: 0.05 },
+  maxima: { sepal: [1, 0.17, 0.3, 2.35], petal: [0.98, 0.31, 1, 1.22], lip: 'trumpet', lipLength: 1.05, lipSize: 0.78, ruffle: 0.04, curl: 0.05 },
   sobralia: { sepal: [1, 0.2, 0.4, 2.35], petal: [0.96, 0.32, 1, 1.2], lip: 'trumpet', lipLength: 1.15, ruffle: 0.05, curl: 0.1 },
   vexillaria: { sepal: [0.62, 0.17, 0.6, 2.05], petal: [0.62, 0.23, 1, 0.95], lip: 'skirt', lipLength: 1.2, lipSpread: 1.02, curl: 0.05 },
   macrophylla: { sepal: [1.12, 0.3, 0.4, 2.1], petal: [0.66, 0.25, 0.7, 0.72], lip: 'tongue', lipLength: 0.52, lipSpread: 0.5, lipWave: 0.03, curl: 0.12 },
@@ -17,7 +17,7 @@ function planned(b, at, a, r) {
   const f = b.m.form,
     { accent } = b
   const look = {
-    maxima: { tint: accent, lipTint: mix(accent, ivory, 0.35), throat: gold, edge: mix(accent, ivory, 0.6) },
+    maxima: { tint: accent, lipTint: mix(accent, ivory, 0.55), throat: gold, edge: mix(accent, ivory, 0.7), tube: mix(accent, colour('#8c1070'), 0.55), lipVein: colour('#b30d7c') },
     sobralia: { tint: mix(accent, ivory, 0.45), lipTint: colour('#c02a86'), throat: gold, edge: colour('#d861a6') },
     vexillaria: {
       tint: accent,
@@ -26,7 +26,7 @@ function planned(b, at, a, r) {
       lipPaint: (c, t, x) => (t < 0.32 ? mix(sin(x * 26) > 0.35 && t > 0.1 ? maroon : gold, c, clamp((t - 0.16) * 4)) : c),
     },
     macrophylla: { tint: mix(accent, colour('#7d7a3e'), 0.55), petalTint: ivory, lipTint: ivory, throat: mix(ivory, colour('#d9789a'), 0.35) },
-    medusae: { tint: mix(accent, colour('#8f9a52'), 0.72), lipTint: mix(accent, colour('#5a1024'), 0.6), column: colour('#8c9a4a') },
+    medusae: { tint: mix(accent, colour('#c9808a'), 0.5), lipTint: mix(accent, colour('#5a1024'), 0.6), column: colour('#8c9a4a') },
   }[f]
   orchidFlower(b, at, polar(a, 1, 0.2).normalize(), r, { ...plans[f], ...look })
 }
@@ -173,7 +173,7 @@ function spray(b) {
   const cane = f === 'sobralia' || f === 'nocturnum' || f === 'medusae'
   const hanging = f === 'gongora' || f === 'vampira'
   const bulb = ['maxima', 'macrophylla', 'gongora', 'caudata', 'arcuigera'].includes(f)
-  const stems = cane ? count : f === 'maxima' ? 4 : f === 'gongora' ? 2 : 3
+  const stems = cane ? count : f === 'gongora' ? 2 : 3
   for (let i = 0; i < (cane ? stems : count); i++) {
     const a = phase + i * turn,
       t = (i + 0.5) / count
@@ -232,7 +232,7 @@ function spray(b) {
   // grounded by finish(), but an attached orchid retains its local origin.
   const [flowers, size, rise, reach, arc] = {
     vampira: [1, 0.192, -0.226, 0.393, 0.041],
-    maxima: [4, 0.154, 0.789, 0.417, 0.073],
+    maxima: [3, 0.158, 0.789, 0.46, 0.073],
     besseae: [2, 0.163, 0.937, 0.206, 0.033],
     longifolium: [1, 0.134, 0.939, 0.278, 0.073],
     vexillaria: [4, 0.137, 0.689, 0.382, 0.109],
@@ -248,8 +248,8 @@ function spray(b) {
       polar(a, reach * (hanging ? sin(t * 1.52) : t ** 1.54), t * h + arc * sin(pi * t))
     sweep(path, 0.008, base, { rows: 13, cols: 6, minRows: 7 })
     for (let i = 0; i < flowers; i++) {
-      const pos = path(1 - (0.647 * i) / flowers),
-        facing = f === 'vampira' ? a : a + (0.21 * random() + (i % 2 ? 0.826 : -0.586))
+      const pos = path(1 - ((f === 'maxima' ? 0.9 : 0.647) * i) / flowers),
+        facing = f === 'vampira' ? a : a + (0.21 * random() + (i % 2 ? 0.826 : -0.586) * (f === 'maxima' ? 1.5 : 1))
       const tip = pos.clone().add(polar(facing, size * 0.638, (hanging ? -0.36 : 0.25) * size))
       stem(pos, tip, 0.006, 0.004, base)
       orchid(b, tip, facing, size * (1 - (0.219 * i) / flowers))

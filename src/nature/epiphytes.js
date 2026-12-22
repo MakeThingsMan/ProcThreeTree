@@ -7,10 +7,10 @@ const { sin, cos, abs, sqrt, min } = Math
 const flowers = {
   moth: { sepal: [0.92, 0.36, 1, 2.45], petal: [1, 0.62, 1, 1.32], lip: 'moth', curl: 0.06 },
   cooktown: { sepal: [0.98, 0.21, 0.3, 2.55], petal: [0.98, 0.45, 1, 1.32], lip: 'beak', curl: 0.03 },
-  oncidium: { sepal: [0.42, 0.11, 0.3, 2.3], petal: [0.44, 0.15, 0.3, 1.2], lip: 'skirt', lipLength: 0.98, lipSpread: 1.15, curl: 0.12 },
+  oncidium: { sepal: [0.42, 0.11, 0.3, 2.3], petal: [0.44, 0.15, 0.3, 1.2], lip: 'skirt', lipLength: 0.98, lipSpread: 1.15, curl: 0.12, small: true },
   cattleya: { sepal: [1, 0.2, 0.4, 2.35], petal: [0.98, 0.5, 1, 1.22], lip: 'trumpet', ruffle: 0.05, curl: 0.04 },
   purpurata: { sepal: [1.36, 0.19, 0.3, 2.35], petal: [1.34, 0.34, 0.6, 1.25], lip: 'trumpet', lipLength: 0.75, ruffle: 0.06, curl: 0.05 },
-  coccinea: { sepal: [0.8, 0.3, 0.6, 2.2], petal: [0.86, 0.52, 1, 1.3], lip: 'tongue', lipLength: 0.42, lipSpread: 0.45, curl: 0.05 },
+  coccinea: { sepal: [1.02, 0.2, 0.4, 2.62], petal: [0.94, 0.4, 1, 1.38], lip: 'trumpet', lipLength: 0.8, lipSize: 0.5, curl: 0.05 },
 }
 function orchid(b, at, angle, radius) {
   const { accent, random, m } = b
@@ -29,7 +29,17 @@ function orchid(b, at, angle, radius) {
     },
     cattleya: { tint: accent, lipTint: colour('#b81668'), throat: colour('#f6b52c'), edge: mix(accent, white, 0.35) },
     purpurata: { tint: mix(accent, white, 0.4), lipTint: colour('#b01a62'), throat: colour('#e7b14a'), tube: colour('#c65b93'), edge: colour('#b04084') },
-    coccinea: { tint: accent, lipTint: colour('#ff8a1e'), throat: colour('#ffcf3a'), column: colour('#ffb040') },
+    coccinea: {
+      tint: shade(accent, 0.62),
+      petalTint: accent,
+      // Darker veins and base keep the five parts apart from a distance.
+      blotch: (c, t, x) => shade(c, 0.7 + 0.34 * t - (abs(abs(x) - 0.5) < 0.1 ? 0.13 : 0) - 0.2 * (1 - abs(x)) ** 6),
+      lipTint: colour('#ff9a12'),
+      throat: colour('#ffd83a'),
+      tube: colour('#ffa81c'),
+      edge: colour('#f2551a'),
+      column: colour('#ffc040'),
+    },
   }[f]
   orchidFlower(b, at, axis, radius * (1 + 0.08 * random()), { ...flowers[f], ...look })
 }
@@ -120,25 +130,25 @@ function orchids(b) {
           rise * t * (1 + (moth ? 0.64 : 0.19) * (1 - t)),
         )
       sweep(path, (t) => 0.0094 * (1 - 0.75 * t), shade(base, 0.69), { rows: 14, cols: 6, minRows: 6 })
-      const levels = f === 'coccinea' ? 2 : moth ? 7 : dancing ? 8 : cane ? 5 : 3
+      const levels = f === 'coccinea' ? 2 : moth ? 7 : dancing ? 11 : cane ? 5 : 3
       for (let k = 0; k < levels; k++) {
         const first = moth || cane || dancing ? 0.39 : 0.66
         const t = first + ((0.98 - first) * k) / (levels - 1),
           node = path(t)
         // Moth orchids turn every bloom to one side of the arching spray.
-        const facing = moth ? pi / 2 + (k % 2 ? 0.75 : -0.75) : dir + (k % 2 ? 1 : -1) * ((cane || dancing ? 0.93 : 0.5) + 0.29 * random())
-        const length = dancing ? 0.209 * (1 - 0.54 * t) : w * 0.72
+        const facing = moth ? pi / 2 + (k % 2 ? 0.75 : -0.75) : dancing ? dir + k * turn : dir + (k % 2 ? 1 : -1) * ((cane ? 0.93 : 0.5) + 0.29 * random())
+        const length = dancing ? 0.3 * (1 - 0.68 * t) : w * 0.72
         const end = shift(node, polar(facing), length).addScaledVector(up, 0.44 * length)
         stem(node, end, 0.004, 0.0023, base)
         if (k === levels - 1)
           bead(end, w * 0.17, w * 0.34, mix(base, accent, 0.7), { axis: polar(facing, 0.8, 0.6), rows: 6, shape: (z) => 1 - 0.25 * z })
         else if (dancing)
-          for (let m = 0; m < 3; m++) {
-            const root = mix(node, end, 0.33 + m * 0.33),
+          for (let m = 0; m < 4; m++) {
+            const root = mix(node, end, 0.34 + m * 0.22),
               d = facing + (m % 2 ? 1 : -1) * 1.14
             const pt = shift(root, polar(d), 0.041).addScaledVector(up, 0.024)
             stem(root, pt, 0.0025, 0.001, base)
-            orchid(b, pt, d, w * 0.66)
+            orchid(b, pt, d, w * 0.78)
           }
         else orchid(b, end, moth ? pi / 2 + (k % 2 ? 0.4 : -0.3) + 0.15 * random() : facing, w * (moth ? 0.82 : 1) * (1 - 0.23 * t))
       }
@@ -209,25 +219,27 @@ export function epiphytes(b) {
     face = polar(phase + pi / 2)
   if (face.z < 0) face.negate()
   stem(origin, v(0, 0.66, 0), 0.0085, 0.0085, mix(base, accent, 0.25))
-  const n = 19
+  const n = 21,
+    hot = mix(accent, colour('#ff4fae'), 0.5)
   for (let j = 0; j < n; j++) {
     const t = j / (n - 1),
       sign = j % 2 ? 1 : -1,
-      at = v(0, 0.6 + t * 0.42, 0).addScaledVector(side, sign * 0.004)
-    const wide = 0.62 + 0.5 * sin(pi * (0.12 + 0.62 * t))
-    const dir = shift(side.clone().multiplyScalar(sign * (0.66 - 0.55 * t * t)), up, 0.8).normalize()
-    pulp(b, at, dir, 0.17 * wide, 0.052 * wide, 0.0105, b.varied(accent, 0.3), {
+      at = v(0, 0.66 + t * 0.44, 0).addScaledVector(side, sign * 0.004)
+    const wide = 0.74 + 0.5 * sin(pi * (0.1 + 0.66 * t))
+    const dir = shift(side.clone().multiplyScalar(sign * (1.08 - 0.92 * t * t)), up, 0.75).normalize()
+    // Lower bracts are thicker, so each one laps over the next above it.
+    pulp(b, at, dir, 0.2 * wide, 0.047 * wide, 0.027 - 0.016 * t, b.varied(hot, 0.3), {
       face,
       rows: 6,
       cols: 8,
       keel: 0,
       neck: 0.75,
       bend: 0,
-      shape: (y) => (0.72 + 0.4 * sin(pi * min(1, y * 1.25))) * sqrt(Math.max(0, 1 - y ** 3.2)),
-      paint: (y, x, c) => mix(shade(c, 0.95 + 0.1 * y), mix(base, colour('#a8c25a'), 0.4), abs(x) > 0.9 ? 0.4 : y > 0.92 ? 0.5 : 0),
+      shape: (y) => (0.8 + 0.35 * sin(pi * min(1, y * 1.25))) * sqrt(Math.max(0, 1 - y ** 2.4)),
+      paint: (y, x, c) => y > 0.95 ? mix(c, colour('#a8c25a'), 0.35) : mix(shade(c, 0.62 + 0.5 * y), colour('#ffb3dc'), abs(x) > 0.6 ? 0.45 * y : 0),
     })
     if (j === 6 || j === 11 || j === 14) {
-      const edge = shift(at, dir, 0.17 * wide * 0.92),
+      const edge = shift(at, dir, 0.2 * wide * 0.92),
         axis = shift(side.clone().multiplyScalar(sign), up, 0.35).addScaledVector(face, 0.8).normalize()
       trumpet(b, shift(edge, dir, -0.03), dir, 0.045, 0.008, violet, { lobes: 3, flare: 1, cut: 0, rows: 3, cols: 6 })
       corolla(b, shift(edge, dir, 0.012), 0.088, violet, { axis, petals: 3, cup: 0.12, width: 0.62, round: 5, waist: 0.75, rows: 6, cols: 4, spin: j, throat: colour('#efe6ff') })
