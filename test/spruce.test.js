@@ -114,7 +114,7 @@ test('close-up spruce meshes keep the physical needle lengths and stay within th
 })
 
 test('Game and Mobile sprays remain rooted on a surviving branch at the original fork', () => {
-  checkRoots(norway, 151650, 27424)
+  checkRoots(norway, 151730, 27436)
   checkRoots({ species: 'Blue Spruce', resolution: 128 }, 179978, 32662)
   checkRoots({ species: 'Scots Pine', resolution: 128 }, 143856, 26072)
 })
@@ -152,7 +152,8 @@ function checkRoots(recipe, full, game) {
       }
       const base = point(g, n * 4).lerp(point(g, n * 4 + 1), 0.5)
       // The leader's sprays fall back to the trunk, which keeps more rings than a twig.
-      const h = id === 0 ? Math.max(5, Math.round(rows * Math.sqrt(factor))) : 1
+      // Sprays on a long outer fork follow the two rings kept in the Game level.
+      const h = Math.max(id === 0 ? 5 : 1, Math.round(rows * Math.sqrt(factor)))
       const row = t * h,
         ring = (k) => centre(Math.round((k * rows) / h))
       assert.ok(base.distanceTo(ring(Math.floor(row)).lerp(ring(Math.ceil(row)), row % 1)) < 1e-5)

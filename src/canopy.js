@@ -26,6 +26,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
   const data = { bladeStride: stride }
   const form = organShape(p)
   const profile = foliageProfile(p)
+  const conifer = profile.spruce || profile.pine || profile.branchlet
   const gumSpray = gumSprayScale(p, profile)
   const blossom = treeFlower(p)
   const extra = !blossom && customOrgan(p)
@@ -94,7 +95,11 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     const tile = tileAt(k)
     const tint = new Color().fromArray(crown.tint, start * 3)
     const green = new Color(p.leaf)
-    if (!mixed) green.lerp(new Color(p.tips), 0.29)
+    // Mix the tip colour of a needle shoot as its painted cards do, in display
+    // space, or one solid shoot shows as a yellow patch in the crown.
+    if (conifer)
+      green.convertLinearToSRGB().lerp(new Color(p.tips).convertLinearToSRGB(), 0.26).convertSRGBToLinear()
+    else if (!mixed) green.lerp(new Color(p.tips), 0.29)
     if (season && !(mixed && tile === 2)) atlasColour(green, season)
     green.multiply(tint)
     return {
@@ -142,7 +147,6 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
   const selected = new Set()
   const costsByType = []
   const shoots = []
-  const conifer = profile.spruce || profile.pine || profile.branchlet
   const plan = (tile) => (shoots[tile] ??= coniferShoot(p, profile, tile))
   const rows = 16
   let contours

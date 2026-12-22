@@ -203,7 +203,8 @@ export function paintConifer(p, profile, tint, tip, { n, albedo, orm, height }, 
         : // Small tufts dissolve into grain at a distance unless they are fuller.
           max(0.5, 0.95 - (1.4 * profile.pine.needle) / length)
       : profile.spruce
-        ? 0.5
+        ? // The shortest needles leave the brown twigs bare unless all are drawn.
+          max(0.5, min(1, 1.75 - 50 * profile.spruce.max / 1000))
       : layout === 'fir'
         ? 0.72
         : layout === 'spur' || layout === 'alternate'
