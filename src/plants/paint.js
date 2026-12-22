@@ -1,5 +1,6 @@
 import { countryFlowers } from './countries/index.js'
 import { paintWildflowers } from './flowers.js'
+import { wildPlans } from './wild-plans.js'
 import { wildflowerProfile } from './wildflowers.js'
 import { paintTussock } from './tussock.js'
 import { paintFern } from './fern-geometry.js'
@@ -872,7 +873,7 @@ export function paintCover(p, field, tint, out) {
     paintWildflowers(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else if (preset.form === 'paramo' || preset.panicle || (mesh && plantKind[p.species] === 'grass'))
     paintTussock(out, p, preset, random(p.seed), mesh ? 3 : 4)
-  else if (Object.hasOwn(countryFlowers, p.species) || wildflowerProfile(p.species))
+  else if (Object.hasOwn(countryFlowers, p.species) || wildflowerProfile(p.species) || Object.hasOwn(wildPlans, p.species))
     paintWildflowers(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else if (plantKind[p.species] === 'crop') paintCrop(out, p, preset, random(p.seed), mesh ? 3 : 4)
   else

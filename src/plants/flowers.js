@@ -7,6 +7,8 @@ import { frame, surfaces } from './surfaces.js'
 import { Vector3, Color } from 'three'
 import { cover } from './catalog.js'
 import { countryDraw } from './countries/index.js'
+import { drawPlan } from './wild-plan.js'
+import { cutoutReach, wildPlans } from './wild-plans.js'
 const { PI, cos, sin } = Math
 const up = new Vector3(0, 1, 0)
 const radial = (a) => new Vector3(cos(a), 0, sin(a))
@@ -516,6 +518,11 @@ function drawFlowers(p, batch, rng) {
   const wild = wildflowerProfile(p.species)
   const s = cover[p.species],
     form = s.form
+  // Dormant crowns, spring rosettes, seed heads and stubble keep their seasonal templates.
+  const plan = wildPlans[p.species],
+    season = p.season
+  if (plan && (!season || p.farmStage || !(season.resting || season.rosette || season.stubble || season.thatch || (season.seedFrac && !season.flowerOpen))))
+    return drawPlan(p, s, plan, batch, rng)
   if (countryDraw[p.species]) return countryDraw[p.species](p, s, batch, rng)
   if (p.season?.meadow && form === 'iris') return herb(p, { ...s, wetland: 'iris' }, batch, rng)
   if (p.season && p.species === 'Wild Bergamot') {
@@ -635,13 +642,29 @@ function drawFlowers(p, batch, rng) {
 }
 
 export function paintWildflowers(out, p, s, rng, views) {
-  const atlas = projectedAtlas(out, p, s.spread, views)
+  const atlas = projectedAtlas(out, p, s.spread * cutoutReach(p.species), views)
   drawFlowers({ ...p, height: 1, spread: s.spread, lean: 0 }, atlas, rng)
+}
+
+// Thin pale petals pass skylight. Without this lift their shaded sides only
+// pick up the warm bounce from the ground and turn beige.
+function translucentPetals({ attributes: { uv, color } }) {
+  for (let i = 0; i < uv.count; i++) {
+    if (uv.getX(i) < 0.75 || uv.getY(i) > 0.75) continue
+    const r = color.getX(i),
+      g = color.getY(i),
+      b = color.getZ(i)
+    const pale = Math.min(1, Math.max(0, (Math.min(r, g, b) / Math.max(r, g, b, 1e-4) - 0.45) / 0.35))
+    if (!pale) continue
+    const lift = 1 + 0.34 * pale * Math.min(1, 2 * Math.max(r, g, b))
+    color.setXYZ(i, r * lift, g * lift * (1 + 0.08 * pale), b * lift * (1 + 0.25 * pale))
+  }
 }
 
 export function growFlowers(p, batch, rng) {
   const { count, bloomFocus } = drawFlowers(p, batch, rng)
   const foliageMesh = batch.geometry()
+  translucentPetals(foliageMesh)
   foliageMesh.computeVertexNormals()
   foliageMesh.userData.bloomFocus = bloomFocus
   return { foliage: foliageMesh, leaves: count }
