@@ -44,6 +44,7 @@ import { fitJunction, junction } from './junction.js'
 import { noiseSource } from './noise.js'
 import { barkField, barkSettings } from './bark.js'
 import { supportsSurfaceRoots, surfaceRoots } from './surface-roots.js'
+import { finAt, finColumn, skirtTrunk, spikeTrunk, swellings } from './trunk-base.js'
 import { createRootSite } from './root-site.js'
 import { growSiteRoots, seatCollar, seatSpecialRoot } from './root-growth.js'
 import { foliageProfile } from './foliage.js'
@@ -448,7 +449,7 @@ function growBase(recipe) {
       p.barkType === 'ringed'
         ? 2.8 * p.barkScale
         : min(1.14 * p.barkScale, max(0.15, circumference * 1.6))
-    if (!level) parent = { path: points, axisPoints, sides, wood, loops }
+    if (!level) parent = { path: points, axisPoints, sides, wood, loops, tileHeight, plank: 0 }
     const attachment = level === 1 && !palm && !(site && landing) && attachments.get(origin)
     const join = attachment && junction(parent, attachment, points, radius)
     if (join && !forkFocus) forkFocus = join.focus
@@ -472,6 +473,14 @@ function growBase(recipe) {
     // Branches/forks/shoots use tipRadius; trunk keeps the classic near-point tip.
     const tipFloor = level ? max(0.01, min(0.5, p.tipRadius ?? 0.027)) : 0.027
     const knee = site && bald && landing === 'up'
+    const swelling = !level && swellings[p.species]
+    const plank =
+      !level && (kapok || fig || tualang ? 1 : +(crownForm?.buttress ?? (swelling ? swelling.flutes : 0)))
+    if (plank) parent.plank = plank
+    // Keep the drift of the grain a gentle wander. On a slender stem the same
+    // offset in tiles is a large part of the girth and folds it into chevrons.
+    const wander =
+      bands || p.barkType === 'scroll' ? 0.055 : 0.78 * min(1, (1.35 * radius) / tileHeight)
     for (let i = 0; i <= segments; i++) {
       const t = i / segments
       const dir = points[min(i + 1, segments)].clone().sub(points[max(0, i - 1)])
@@ -544,13 +553,23 @@ function growBase(recipe) {
       if (!level && p.species === 'Giant Sequoia') rad = radius * (1 - 0.97 * t ** 1.9)
       if (!level && redwood) rad = radius * (1 - 0.97 * t ** 1.35)
       if (guide && !level) rad = radius * (drawnTrunk.taper + (1 - drawnTrunk.taper) * pow(1 - t, 0.84))
-      const flare = level ? 0 : p.flare * Math.exp(-t * (bald ? 11 : 20))
+      if (swelling) rad *= 1 + swelling.girth * Math.exp(-((t / swelling.reach) ** 1.6))
+      if (stilts && !level) {
+        // The stem fades out inside its cone of roots and is widest halfway up.
+        rad *= 0.3 + 0.7 * T.MathUtils.smoothstep(t, 0.01, 0.16)
+        if (p.species === 'Iriartea deltoidea') rad *= 1 + 0.42 * Math.exp(-(((t - 0.56) / 0.17) ** 2))
+      }
+      // A prop root spreads into the soil where it lands.
+      if (landing === 'down' && p.species === 'Hippo Fig') rad *= 1 + 0.9 * Math.exp((t - 1) * 18)
+      if (landing === 'base') rad *= 1 + 1.15 * Math.exp(-t * 15)
+      const flare = level ? 0 : p.flare * (palm ? 0.6 : 1) * Math.exp(-t * (bald ? 11 : 20))
       // Frame a real ring below the crown, even for leaning and swollen trunks.
       if (!level && i === Math.round(segments * min(0.16, max(0.085, p.start * 0.6))))
         barkFocus = [...points[i], rad * (1 + flare)]
       const c = new T.Color()
       for (let s = 0; s <= sides; s++) {
-        const a = (s * 2 * PI) / sides
+        let a = (s * 2 * PI) / sides
+        if (plank && t < 0.29) a = finColumn(a, t)
         const n = axis.clone().multiplyScalar(cos(a)).addScaledVector(other, sin(a))
         const fluting = 0.029 * sin(13 * a + 5 * t + phase) + 0.019 * sin(9 * a - 6 * t + phase)
         const ripple = level
@@ -566,10 +585,12 @@ function growBase(recipe) {
           1 +
           0.056 * sin(5 * a + 3 * t) +
           0.035 * cos(3 * a - 2 * t) +
-          flare * (1 + (grounded ? 0.35 : 0.56) * cos(9 * a + 2 * t))
-        if ((kapok || fig || tualang || crownForm?.buttress) && !level && t < 0.29) {
+          flare * (1 + (palm ? 0.07 : grounded ? 0.35 : 0.56) * cos(9 * a + 2 * t))
+        if (plank && t < 0.29) {
           // Thin buttress fins blend into the trunk above the root flare.
-          const ridge = pow(0.5 + 0.5 * cos(7 * a + 0.55 * sin(10 * t)), 12)
+          // A partial value gives low, rounded flutes instead of planks.
+          const { wave, reach } = finAt(a, t, phase)
+          const ridge = plank * reach * pow(wave, 3 + 8 * plank)
           k += ridge * (fig ? 1.74 : 1.6 + 2.25 * p.flare) * pow(1 - t / 0.29, 2.6)
         }
         if (!level && (p.species === 'Red Tingle' || p.species === 'Yellow Tingle')) {
@@ -587,7 +608,7 @@ function growBase(recipe) {
           // Drift the grain over successive tiles without opening the UV seam.
           const drift = surfaceNoise.noise(s / sides, t, 5, 11) - 0.5
           u += 0.12 * drift + 0.14 * sin(9 * t + phase)
-          v += (bands ? 0.055 : 0.78) * (0.16 * drift + 0.073 * cos(3 * a + 4 * t))
+          v += wander * (0.16 * drift + 0.073 * cos(3 * a + 4 * t))
           if (relief) {
             const sample = relief(u, v)
             reliefOffset =
@@ -691,6 +712,7 @@ function growBase(recipe) {
         tileHeight,
       })
     }
+    if (!level) skirtTrunk(parent, radius, 0.91 * p.barkScale, tileHeight, joints)
     if (join) fitJunction(join, start, sides, points, tileHeight, joints)
     if (cropTips && level >= 1 && axisPoints.at(-1).y > p.height * .34)
       cropTips.push({ base: axisPoints.at(-1), branch: id })
@@ -726,7 +748,8 @@ function growBase(recipe) {
     quiver = p.species === 'Quiver Tree',
     jack = p.species === 'Jack Pine',
     loopRoot = p.species === 'Loop-root Mangrove',
-    lenga = p.species === 'Lenga Beech'
+    lenga = p.species === 'Lenga Beech',
+    stilts = p.species === 'Walking Palm' || p.species === 'Iriartea deltoidea'
   const norfolk = p.species === 'Norfolk Island Pine',
     parana = p.species === 'Paraná Pine',
     grandidier = p.species === 'Grandidier’s Baobab',
@@ -906,7 +929,10 @@ function growBase(recipe) {
         const v = points.at(-1).clone().sub(points[0]).setY(0)
         bearings.push({ angle: Math.atan2(v.z, v.x), span: v.length() })
       }
-    : surfaceRoots(p, parent, grids, branches, joints)
+    : surfaceRoots(p, parent, grids, branches, joints) ??
+      // Palms and cycads stand on a mat of fine roots, not on woody spurs.
+      // Keep the draws of the old spurs so that every crown stays as it was.
+      (palm && p.habit !== 'uprooted' ? () => {} : undefined)
   const rootCount = canes ? 0 : palm ? 5 : 9
   const rootStart = grids.length
   for (let a = 0; a < rootCount; a++) {
@@ -927,6 +953,18 @@ function growBase(recipe) {
       false,
       roots,
     )
+  }
+  // Swamp figs stand among pillar roots let down from the stem and lower limbs.
+  const props = random(p.seed + 6131)
+  if (p.species === 'Hippo Fig' && p.habit !== 'uprooted' && !site) {
+    const kept = rng
+    rng = props
+    for (let i = 0; i < 11; i++) {
+      const from = at(trunk, 0.34 + 0.4 * props())
+      const to = radial(i * 2.4 + 0.5 * props()).multiplyScalar(p.radius * (2.4 + 3.6 * props()))
+      contactRoot('down', from, to.sub(from), p.radius * (0.16 + 0.2 * props()), 14, 8, 1, 0.16, 0.62)
+    }
+    rng = kept
   }
   const rootInfo = site && growSiteRoots(p, site, parent, grids, branches, joints, tipCaps, bearings)
   function contactRoot(role, origin, delta, radius, rows, sides, level, arch = 0, end = 0) {
@@ -958,13 +996,30 @@ function growBase(recipe) {
       }
     }
   }
-  if (p.species === 'Walking Palm' || p.species === 'Iriartea deltoidea') {
+  if (stilts) {
+    const first = wood.count
     // Separate stilt roots fan out from progressively higher trunk nodes.
     for (let i = 0; i < 15; i++) {
       const from = at(trunk, 0.076 + (i % 5) * 0.044)
       const to = radial(i * 2.4).multiplyScalar(h * (0.052 + 0.036 * (i % 3)))
       to.y = -0.008 * h
       contactRoot('down', from, to.sub(from), p.radius * (0.41 + 0.05 * (i % 4)), 8, 6, 1, 0.036, 0.62)
+    }
+    // Close the cone with thinner roots. They have their own stream, so the
+    // crown keeps the seed it had with the first fifteen.
+    const kept = rng
+    rng = random(p.seed + 6151)
+    for (let i = 0; i < 17; i++) {
+      const from = at(trunk, 0.09 + 0.2 * rng())
+      const to = radial(i * 2.4 + 1.1 + 0.4 * r()).multiplyScalar(h * (0.034 + 0.075 * rng()))
+      to.y = -0.008 * h
+      contactRoot('down', from, to.sub(from), p.radius * (0.26 + 0.16 * rng()), 8, 6, 1, 0.03, 0.7)
+    }
+    rng = kept
+    for (let i = first * 3; i < wood.count * 3; i += 3) {
+      wood.tint[i] *= 0.5
+      wood.tint[i + 1] *= 0.42
+      wood.tint[i + 2] *= 0.38
     }
   }
   // Pin basal roots, including the extra root plate of an uprooted tree.
@@ -2356,7 +2411,19 @@ function growBase(recipe) {
         const top = k === 0 ? anchor : at(main, 0.42 + 0.57 * rng())
         const drop = k === 0 ? top.y : top.y * (0.23 + rng() * 0.68)
         const foot = top.clone().add(new V(h * r() * 0.012, -drop, h * r() * 0.012))
-        if (k === 0) contactRoot('base', foot, top.clone().sub(foot), p.radius * 0.2, 10, 8, 1, 0, 0.65)
+        if (k === 0) {
+          // Props thicken with age, and later roots fuse with the first one.
+          const age = props()
+          const girth = p.radius * (0.12 + 0.24 * age * age)
+          contactRoot('base', foot, top.clone().sub(foot), girth, 10, 10, 1, 0, 0.55)
+          const kept = rng
+          rng = props
+          for (let q = 0; q < 1 + 2 * age; q++) {
+            const side = foot.clone().addScaledVector(radial(6.3 * props()), girth * (1 + 0.7 * props()))
+            contactRoot('base', side, top.clone().sub(side), girth * (0.42 + 0.3 * props()), 10, 7, 1, 0, 0.5)
+          }
+          rng = kept
+        }
         else limb(top, foot.sub(top), p.radius * 0.035, 10, 6, 1)
       }
     }
@@ -2846,6 +2913,7 @@ function growBase(recipe) {
   const detailData =
     detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch, regions, bladeTriangles, curvedFans ? ribs : bladeCols) : null
   const strips = peelBark(p, wood, grids, branches)
+  spikeTrunk(p, parent, grids, branches)
   // Tip faces after every grid: planar UV / tip normals, side ring untouched.
   const tipFaceColor = new T.Color()
   for (const tip of tipPending) {

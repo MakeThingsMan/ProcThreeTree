@@ -237,7 +237,7 @@ export function structure(type, field, settings) {
         const column = s + 0.021 * drift + 0.006 * grain + 0.002 * chip
         const columns = period(pattern === 'Striped Maple' ? 19 : 24)
         const stripe = cut(cells(column, y, columns, period(2)), 0.19)
-        const fade = clamp(0.7 + 1.6 * grain + 0.4 * chip)
+        const fade = clamp((pattern === 'Striped Maple' ? 0.7 : 1.05) + 1.6 * grain + 0.4 * chip)
         fleck = stripe * fade
         lift = 0.055 * fleck + 0.04 * grain
         stain = 0.89 * fleck + 0.23 * (face - 0.5)

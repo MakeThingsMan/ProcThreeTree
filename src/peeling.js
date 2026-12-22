@@ -6,6 +6,8 @@ import { peeling } from './designer.js'
 // after the branch graph so their indices cannot change twig attachments.
 export function peelBark(p, wood, grids, links) {
   if (!peeling.has(p.barkType) || !p.peelAmount || !p.peelLift || grids[0] < 10) return 0
+  // Snakebark stays smooth and tight. Its stripes are colour, not loose bark.
+  if (p.species === 'Red Snakebark Maple') return 0
   const rng = random(p.seed + 80731),
     [segments, sides] = grids
   const paper = ['scroll', 'paper'].includes(p.barkType),
@@ -25,17 +27,17 @@ export function peelBark(p, wood, grids, links) {
     const cols = paper ? 5 : fibre ? 1 : 3
     const side = Math.floor(rng() * (sides - cols))
     const rows = paper ? 10 : 7
-    const roll = paper ? 3.6 + rng() * 1.72 : shag ? 1.35 : 0.47
+    const roll = paper ? 1.1 + rng() * 1.1 : shag ? 1.35 : 0.47
     const len = Math.min(
       p.height * 0.21,
-      p.radius * (0.6 + rng()) * (paper ? 0.59 : shag ? 1.9 : fibre ? 2.2 : 3.75),
+      p.radius * (0.6 + rng()) * (paper ? 0.44 : shag ? 1.9 : fibre ? 2.2 : 3.75),
       p.height * t * 0.86,
     )
     const axis = new Vector3()
       .fromArray(wood.pos, at(row + 1, side) * 3)
       .sub(new Vector3().fromArray(wood.pos, at(row - 1, side) * 3))
       .normalize()
-    const fraction = (fibre ? 0.19 : paper ? 0.89 : 0.66) * (0.69 + 0.3 * rng())
+    const fraction = (fibre ? 0.72 : paper ? 0.89 : 0.66) * (0.69 + 0.3 * rng())
     const shade = new Color(1.16, 0.95, 0.73).multiplyScalar(0.72 + rng() * 0.55)
     grids.push(rows, cols, 4)
     links.push(0, row / segments, 0)
@@ -55,6 +57,7 @@ export function peelBark(p, wood, grids, links) {
           .addScaledVector(
             normal,
             p.peelLift *
+              (fibre ? 0.3 : 1) *
               len *
               (((1 - cos(angle)) / roll) * (shag ? 0.45 : 1) +
                 0.09 * z +

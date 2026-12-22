@@ -1,6 +1,7 @@
 import { Color, MathUtils, Vector3 } from 'three'
 import { random } from './rules.js'
 import { surface } from './junction.js'
+import { finAngle, fins } from './trunk-base.js'
 import { plantKind, shrubs } from './plants/catalog.js'
 import { countryTrees } from './plants/countries/index.js'
 import { isNature } from './nature/catalog.js'
@@ -78,13 +79,16 @@ export function surfaceRoots(p, trunk, grids, links, joints) {
     const row = i + t
     const centre = path[i].clone().lerp(path[i + 1], t)
     const offset = Math.atan2(centre.z - pos.z, pos.x - centre.x) - startAngle
-    const angle = startAngle + Math.atan2(sin(offset), cos(offset))
+    let angle = startAngle + Math.atan2(sin(offset), cos(offset))
+    if (trunk.plank) angle = finAngle(angle, row / (path.length - 1))
     const col = (angle * trunk.sides) / (2 * PI)
     const base = surface(trunk, row, col)
     const mix = 1 - smoothstep(pos.distanceTo(base.pos) / r, 0.08, 0.94)
     if (!mix) return
     const uv = surface(trunk, row, col, true)
-    joints.push(wood.count, uv.u, uv.v, mix)
+    // The root leaves the stem sideways. Keep the grain moving out along it
+    // instead of holding one line of texels over the whole ridge.
+    joints.push(wood.count, uv.u, uv.v - (0.4 * pos.distanceTo(base.pos)) / trunk.tileHeight, mix)
     colour.lerp(bark.setRGB(base.tint.x, base.tint.y, base.tint.z), mix)
     normal.lerp(base.normal, mix).normalize()
   }
@@ -92,16 +96,16 @@ export function surfaceRoots(p, trunk, grids, links, joints) {
   // The same root collar grows into a surface run as the slider increases.
   // A cross section has its seam on the ground and a rounded, raised crest.
   // Build the sections first so the normals follow the actual varying slope.
-  function trace(base, direction, length, width, low, foot, fork = false) {
+  function trace(base, direction, length, width, low, foot, fork = false, fin = false) {
     const random = fork ? forks : rng
     const side = direction.clone().cross(up)
     const phase = random() * 2 * PI
     const startAngle = Math.atan2(-direction.z, direction.x)
     const curve = (random() - 0.5) * 0.24
-    const drift = (random() - 0.5) * 0.43
     const compact = amount === 0
+    const drift = (random() - 0.5) * (compact ? 0.2 : 0.43)
     const close = p.detail === 'closeup'
-    const segments = fork ? 8 : compact ? 8 : close ? 24 : 16
+    const segments = fork ? 8 : compact ? (close ? 12 : 8) : close ? 24 : 16
     const sides = fork ? 8 : compact ? 10 : close ? 16 : 12
     grids.push(segments, sides, fork ? 2 : 1)
     links.push(-1, 0, 0)
@@ -109,23 +113,26 @@ export function surfaceRoots(p, trunk, grids, links, joints) {
     const sections = []
     for (let i = 0; i <= segments; i++) {
       const t = i / segments
-      const d = length * t
+      // Spend more of a short root's rings on the visible, tapering toe.
+      const d = length * (compact ? t * (1.35 - 0.35 * t) : t)
       const bend = t * (curve * sin(7 * t + phase) + drift * t + 0.018 * sin(14 * t - phase))
       const center = base
         .clone()
         .addScaledVector(direction, d)
         .addScaledVector(side, length * bend)
       // The visible ridge subsides before it narrows to a point.
-      const taper = 0.008 + 0.992 * (1 - 0.49 * t) * Math.sqrt(1 - t ** 5)
+      const taper = 0.008 + 0.992 * (1 - 0.49 * t) * (compact ? 1 - (d / length) ** 2.8 : Math.sqrt(1 - t ** 5))
       const swell = 1 + 0.136 * sin(11 * t + phase) + 0.064 * sin(19 * t - phase)
       const shoulder = fork ? 0 : 1 - smoothstep(d, 0, foot + r * 1.2)
+      // Leave the stem in a hollow curve, under the flare rather than above it.
+      const rise = fork ? 0 : r * (low ? 0.2 : 1) * Math.max(0, 1 - d / (foot + r * 0.9)) ** 2
       // Bury the open first ring inside its parent, including slender
       // forks whose first section turns sharply across a broader root.
-      const inlet = i === 0 ? (fork ? 0.38 : 0.51) : 1
-      const halfWidth = width * taper * swell * (1 + 0.59 * shoulder) * inlet
+      const inlet = i === 0 ? (fork ? 0.38 : fin ? 0.3 : 0.51) : 1
+      const halfWidth = width * taper * swell * (1 + (fin ? 0.1 : 0.59) * shoulder) * inlet
       const crest = low ? 0.25 + 0.065 * sin(13 * t + phase) : 0.94 + 0.16 * sin(8 * t + phase)
       const height =
-        halfWidth * (crest + (low ? 0.13 : 1.38) * shoulder) * (1 - 0.99 * smoothstep(t, 0.54, 1))
+        (halfWidth * crest + rise * (fin ? 0.38 : 1)) * (1 - 0.99 * smoothstep(t, 0.54, 1))
       sections.push({ center, halfWidth, height })
       trunk.extent = Math.max(trunk.extent ?? 0, center.length() + halfWidth)
     }
@@ -172,17 +179,22 @@ export function surfaceRoots(p, trunk, grids, links, joints) {
     const delta = points.at(-1).clone().sub(points[0]).setY(0)
     const load = MathUtils.clamp(delta.length() / r, 1, 4.8)
     const direction = delta.normalize()
+    // Give every plank its own root before doubling up on any of them.
+    if (trunk.plank && index < fins)
+      direction.set(cos((2 * PI * index) / fins), 0, sin((2 * PI * index) / fins))
     const radius = collar(direction)
-    const start = Math.min(r * 0.38, radius * 0.35)
+    // A plank buttress already carries the root most of the way out.
+    const fin = trunk.plank > 0 && radius > 2.4 * r
+    const start = fin ? radius - 1.7 * r : Math.min(r * 0.38, radius * 0.35)
     const base = direction.clone().multiplyScalar(start)
     const foot = radius - start
     if (index % 3 === 0) shallow = index + Math.floor(relief() * 3)
     const low = index === shallow
     const major = index++ % 2 === 0
     const reach = major ? 0.86 + rng() * 1.09 : 0.07 + rng() * 0.71
-    const length = foot + r * load * ((0.05 + rng() * 0.17) * Math.min(1, p.flare) + amount * reach)
-    const width = r * (major ? 0.51 : 0.37) * (0.86 + rng() * 0.28) * (0.89 + 0.17 * p.flare)
-    const sections = trace(base, direction, length, width, low, foot)
+    const length = foot + r * load * ((0.15 + rng() * 0.27) * Math.min(1, p.flare) + amount * reach)
+    const width = r * (major ? 0.51 : 0.37) * (fin ? 0.62 : 1) * (0.86 + rng() * 0.28) * (0.89 + 0.17 * p.flare)
+    const sections = trace(base, direction, length, width, low, foot, false, fin)
     if (major && amount > 0) {
       // This exact centre ring is kept by every reduced mesh. Start the
       // fork inside it and let the fork emerge as more root is exposed.

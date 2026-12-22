@@ -117,6 +117,7 @@ const presetDetails = {
   'Shortleaf Pine': { grooveScale: 1.14, grooveDepth: 0.88 },
   'Red Spruce': { grooveScale: 0.79, grooveDepth: 0.94 },
   'Black Ash': { grooveScale: 0.69, grooveDepth: 0.71 },
+  'Red Snakebark Maple': { lichen: 0.04, weathering: 0.08 },
   'Shellbark Hickory': { grooveScale: 1.23, grooveDepth: 1.26 },
 }
 
