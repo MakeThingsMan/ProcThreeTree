@@ -8,7 +8,10 @@ export const sprayWidth = 0.42
 export function gumSprayScale(p, profile) {
   if (!profile.adultLength || profile.blade !== p.species || p.leafForm !== 'native') return 0
   const span = presetHeight(p.species) / profile.adultLength
-  return Math.min(6, Math.max(1.8, 0.29 * Math.sqrt(span)))
+  // Broad blades need a longer branchlet. A handful of them on a short one
+  // would read as a single lobed leaf from a distance.
+  const broad = Math.min(1, Math.max(0, ((profile.width ?? 0) - 0.11) * 14))
+  return Math.min(6, Math.max(1.8 + 1.4 * broad, (0.29 + 0.07 * broad) * Math.sqrt(span)))
 }
 
 // Reuse the native blade in tile zero, including its veins, colour and
@@ -18,35 +21,86 @@ export function paintGumSpray(p, profile, { albedo, orm, height, n }) {
   if (!scale) return
   const rand = random(p.seed + 419)
   const length = 1 / scale
-  const stamp = sprayStamp({ albedo, orm, height, n }, profile.width, length, rand)
-  const tip = 1 - length
-  const lean = (rand() - 0.5) * 0.12
-  stamp(0, 0, lean, tip, true)
-  stamp(lean, tip, -lean, length)
-  const ranks = Math.round(scale * 2)
-  for (let j = 0; j < ranks; j++) {
-    const t = (j + 0.2 + 0.6 * rand()) / ranks
-    const sign = j % 2 ? 1 : -1
-    const x = lean * t,
-      y = tip * t
-    const reach = (0.32 - 0.34 * length) * (1 - 0.65 * t * t)
-    const dx = sign * reach * (0.68 + rand() * 0.32)
-    const dy = Math.min(tip - y, Math.abs(dx) * (0.5 + rand()))
-    stamp(x, y, dx, dy, true)
-    const count = Math.ceil(2 + (6 * Math.hypot(dx, dy)) / length)
-    for (let i = 0; i < count; i++) {
-      const a = (i + 0.5) / count
-      const angle = sign * (0.36 + (i % 2 ? 0.56 : -0.56) + 0.68 * (rand() - 0.5))
-      const size = length * (0.7 + 0.32 * rand())
-      const base = x + dx * a
-      const limit = Math.max(0, sprayWidth - Math.abs(base) - size * profile.width)
-      const lateral = Math.min(limit, Math.max(-limit, size * Math.sin(angle)))
-      stamp(base, y + dy * a, lateral, Math.sqrt(size * size - lateral * lateral))
-    }
-  }
+  const stamp = sprayStamp({ albedo, orm, height, n }, profile.width, length, rand, undefined, 1, 1, undefined, 0.9)
+  const total = Math.round(0.27 / (length * length * Math.max(0.1, profile.width)))
+  drawGumBranchlet(stamp, gumBranchlet(profile.width, length, rand, Math.max(7, Math.min(64, total))))
 }
 
-function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark, target = 1, thickness = 1, bamboo) {
+function drawGumBranchlet(stamp, { stems, leaves }) {
+  for (const [x, y, dx, dy] of stems) stamp(x, y, dx, dy, true)
+  // The source blade's petiole is too thin to survive at this size.
+  for (const [x, y, dx, dy] of leaves) stamp(x, y, dx * 0.17, dy * 0.17, 0.5)
+  for (const [x, y, dx, dy, bow] of leaves) stamp(x, y, dx, dy, false, 0, bow)
+}
+
+// One hanging branchlet. Adult gum leaves dangle almost parallel from a few
+// wiry twigs with sky between them. Blades that fan out from the shoot and
+// overlap at the base would fuse into one lobed, maple-like silhouette.
+function gumBranchlet(width, length, rand, total, fan = 1, mirror = 1) {
+  const wide = Math.max(0.1, width)
+  const stems = []
+  const sites = []
+  const top = 1 - length * 0.92
+  const twig = (x, y, dx, dy, weight) => {
+    const kink = (rand() - 0.5) * 0.16 * Math.hypot(dx, dy)
+    stems.push([x, y, dx * 0.52 + kink, dy * 0.5], [x + dx * 0.52 + kink, y + dy * 0.5, dx * 0.48 - kink, dy * 0.5])
+    return (t) => t < 0.5
+      ? [x + 2 * t * (dx * 0.52 + kink), y + dy * t]
+      : [x + dx * 0.52 + kink + (2 * t - 1) * (dx * 0.48 - kink), y + dy * t]
+  }
+  const lean = (rand() - 0.5) * 0.16
+  const lines = [{ at: twig(0, 0, lean, top), size: top, dx: lean }]
+  const forks = Math.max(2, Math.round(1 + 0.8 / length))
+  const first = (rand() < 0.5 ? 1 : -1) * mirror
+  for (let i = 0; i < forks; i++) {
+    const t = 0.04 + (0.62 * (i + 0.7 * rand())) / forks
+    const [x, y] = lines[0].at(t)
+    const sign = i % 2 ? -first : first
+    const dx = sign * Math.min(1, fan) * (sprayWidth - length * 0.2) * (0.62 + 0.32 * rand()) * (1 - 0.3 * t)
+    const dy = Math.min(top - y, Math.abs(dx) * (0.3 + 0.62 * rand()))
+    lines.push({ at: twig(x, y, dx, dy), size: Math.hypot(dx, dy), dx })
+  }
+  const span = lines.reduce((sum, line) => sum + line.size, 0)
+  for (const [k, line] of lines.entries()) {
+    const count = Math.max(2, Math.round((total * line.size) / span))
+    for (let i = 0; i < count; i++) {
+      const t = i ? 1 - (0.9 * (i - 0.25 + 0.5 * rand())) / count : 1
+      sites.push([...line.at(t), i ? (i % 2 ? 1 : -1) : 0, Math.sign(line.dx) * (k ? 0.1 : 0)])
+    }
+  }
+  // Fill the outer nodes first. Each blade takes the clearest of a few hanging
+  // directions, so neighbouring margins stay apart.
+  const leaves = []
+  const points = []
+  for (const [x, y, side, drift] of sites) {
+    let best, least = Infinity
+    for (let i = 0; i < 9; i++) {
+      const angle = drift + (side ? side * (0.62 * rand() - 0.06) : (rand() - 0.5) * 0.3)
+      const size = length * (0.74 + 0.27 * rand())
+      const dx = size * Math.sin(angle), dy = size * Math.cos(angle)
+      const reach = Math.abs(x + dx) + size * wide * 0.6
+      if (reach > sprayWidth || y + dy > 0.995) continue
+      const bow = -Math.sign(angle || 1) * (0.04 + 0.09 * rand())
+      const own = [0.24, 0.45, 0.66, 0.88].map((t) => {
+        const b = bow * 4 * t * (1 - t)
+        return [x + dx * t + dy * b, y + dy * t - dx * b]
+      })
+      let cost = 0
+      for (const a of own)
+        for (const b of points) cost += Math.max(0, 1 - Math.hypot(a[0] - b[0], a[1] - b[1]) / (size * wide * 1.9)) ** 2
+      if (cost < least) {
+        least = cost
+        best = [[x, y, dx, dy, bow], own]
+      }
+    }
+    if (!best || least > 3.4) continue
+    leaves.push(best[0])
+    points.push(...best[1])
+  }
+  return { stems, leaves }
+}
+
+function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark, target = 1, thickness = 1, bamboo, light = 0.78) {
   const side = n / 2
   const offset = ((target >> 1) * n + target % 2) * side
   const span = 2 * sprayWidth
@@ -57,22 +111,23 @@ function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark, targe
       height[i] = 0
     }
   }
-  return function stamp(x, y, dx, dy, stem = false, tile = 0) {
+  return function stamp(x, y, dx, dy, stem = false, tile = 0, bow = 0) {
     const len = Math.hypot(dx, dy)
     if (!len) return
-    const radius = stem ? Math.max(0.6 / side, length * 0.018 * thickness) : len * (tile ? 0.5 : width)
-    const shade = stem ? (bark ? 1 : 0.68) : 0.78 + 0.36 * rand()
+    const radius = stem ? Math.max(0.6 / side, length * 0.018 * thickness * stem) : len * (tile ? 0.5 : width)
+    const shade = stem ? (bark ? 1 : 0.68) : light + 0.36 * rand()
     const column = (u) => Math.floor((0.5 + u / span) * side)
-    const left = Math.max(1, column(x + Math.min(0, dx) - radius))
-    const right = Math.min(side - 2, column(x + Math.max(0, dx) + radius))
-    const low = Math.max(bark && stem ? 0 : 1, Math.floor((y - radius) * side))
-    const high = Math.min(side - 2, Math.ceil((y + dy + radius) * side))
+    const sag = Math.abs(bow) * len
+    const left = Math.max(1, column(x + Math.min(0, dx) - radius - sag))
+    const right = Math.min(side - 2, column(x + Math.max(0, dx) + radius + sag))
+    const low = Math.max(bark && stem ? 0 : 1, Math.floor((y - radius - sag) * side))
+    const high = Math.min(side - 2, Math.ceil((y + dy + radius + sag) * side))
     for (let row = low; row <= high; row++) {
       const v = (row + 0.5) / side - y
       for (let col = left; col <= right; col++) {
         const u = ((col + 0.5) / side - 0.5) * span - x
         const along = (u * dx + v * dy) / (len * len)
-        const across = 0.5 + (u * dy - v * dx) / (2 * len * radius)
+        const across = 0.5 + ((u * dy - v * dx) / len - bow * len * 4 * along * (1 - along)) / (2 * radius)
         if (along < 0 || along >= 1 || across < 0 || across >= 1) continue
         if (stem && bark && radius * (1 - 0.46 * along) > 0.6 / side &&
           Math.abs(across - 0.5) > 0.5 - 0.23 * along) continue
@@ -111,6 +166,17 @@ function paintBranchCard(p, profile, buffers, flowering, tile) {
   const rand = random(p.seed + 73129 * tile)
   const gum = gumSprayScale(p, profile)
   const needles = profile.branchlet || profile.spruce || profile.pine
+  if (gum && !p.cardSplits) {
+    // The same open branchlet as the leaf spray, on the card's leaf budget.
+    // Bark-coloured twigs would show as a white skeleton on pale gums.
+    const blade = Math.max(0.1, profile.width)
+    const size = Math.max(0.13, Math.min(0.32, Math.sqrt(0.29 / (p.cardLeaves * blade))))
+    const stamp = sprayStamp(buffers, profile.width, size, rand, undefined, tile, p.cardThickness, undefined, 0.9)
+    const branchlet = gumBranchlet(profile.width, size, rand, p.cardLeaves, 0.42 + 0.89 * p.cardFan, tile === 3 ? -1 : 1)
+    drawGumBranchlet(stamp, branchlet)
+    if (flowering) paintCardOrgans(p, profile, rand, stamp, branchlet.leaves, tile)
+    return
+  }
   const width = needles ? 0.42 : Math.min(0.65, (profile.width ?? 0.36) * (gum ? 1.55 : 1))
   const count = p.cardLeaves
   const length = Math.min(0.36, (gum || needles ? 1.43 : 0.93) / Math.sqrt(count)) * (width < 0.18 ? 1.12 : 1)
@@ -165,13 +231,15 @@ function paintBranchCard(p, profile, buffers, flowering, tile) {
   for (const [x, y, dx, dy] of leaves) stamp(x, y, dx * 0.19, dy * 0.19, true)
   for (const blade of leaves) stamp(...blade)
   stamp(lean, tip, -lean, length)
-  if (flowering) {
-    const fraction = p.organ !== 'native' ? p.organDensity : p.season
-      ? 0.45 * Math.max(p.season.flowerOpen, p.season.seedFrac)
-      : profile.bloom ?? 0.14
-    const scale = p.organ === 'native' ? 0.7 : Math.min(1, p.organSize * 0.7)
-    // Tile 3 is still an organ source while drawing 1, but never sample a card into itself.
-    for (const [x, y, dx, dy] of leaves)
-      if (rand() < fraction) stamp(x, y, dx * scale, dy * scale, false, tile === 1 && rand() >= 0.5 ? 3 : 2)
-  }
+  if (flowering) paintCardOrgans(p, profile, rand, stamp, leaves, tile)
+}
+
+function paintCardOrgans(p, profile, rand, stamp, leaves, tile) {
+  const fraction = p.organ !== 'native' ? p.organDensity : p.season
+    ? 0.45 * Math.max(p.season.flowerOpen, p.season.seedFrac)
+    : profile.bloom ?? 0.14
+  const scale = p.organ === 'native' ? 0.7 : Math.min(1, p.organSize * 0.7)
+  // Tile 3 is still an organ source while drawing 1, but never sample a card into itself.
+  for (const [x, y, dx, dy] of leaves)
+    if (rand() < fraction) stamp(x, y, dx * scale, dy * scale, false, tile === 1 && rand() >= 0.5 ? 3 : 2)
 }

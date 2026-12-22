@@ -1,6 +1,7 @@
 import { Color, Vector3 } from 'three'
 import { random } from './rules.js'
 import { peeling } from './designer.js'
+import { eucalypts } from './plants/australian-trees.js'
 
 // Each hanging sheet starts on an actual trunk grid edge. Append open strips
 // after the branch graph so their indices cannot change twig attachments.
@@ -14,6 +15,7 @@ export function peelBark(p, wood, grids, links) {
     shag = p.barkType === 'shaggy'
   const fibre = p.barkType === 'stringybark' || p.barkType === 'fibrous'
   const hickory = shag && ['Shagbark Hickory', 'Shellbark Hickory'].includes(p.species)
+  const gum = !!eucalypts[p.species] && !paper && !shag
   const amount = Math.round(
     (hickory ? 1 : p.peelAmount) *
       (fibre ? 90 : paper ? 46 : hickory ? 120 : 34) *
@@ -23,7 +25,7 @@ export function peelBark(p, wood, grids, links) {
   const at = (row, side) => row * (sides + 1) + side
   const { sin, cos, PI } = Math
   for (let i = 0; i < amount; i++) {
-    const t = p.barkTransition < 1 ? p.barkTransition * (0.5 + 0.54 * rng()) : (hickory ? 0.03 : 0.12) + 0.6 * rng()
+    const t = p.barkTransition < 1 ? p.barkTransition * (gum ? 0.66 + 0.56 * rng() : 0.5 + 0.54 * rng()) : (hickory ? 0.03 : 0.12) + 0.6 * rng()
     const row = Math.min(segments - 1, Math.max(2, Math.round(t * segments)))
     const cols = paper ? 4 : fibre ? 1 : 3
     const side = Math.floor(rng() * (sides - cols))
@@ -31,15 +33,23 @@ export function peelBark(p, wood, grids, links) {
     const roll = paper ? 0.9 + rng() * 1.9 : hickory ? 0.8 : shag ? 1.35 : 0.47
     const len = Math.min(
       p.height * 0.21,
-      p.radius * (0.6 + rng()) * (paper ? 0.62 : hickory ? 0.95 : shag ? 1.9 : fibre ? 1.5 : 3.75),
+      p.radius * (0.6 + rng()) * (paper ? 0.62 : hickory ? 0.95 : shag ? 1.9 : fibre ? (gum ? 0.8 : 1.5) : 3.75),
       p.height * t * 0.86,
     )
     const axis = new Vector3()
       .fromArray(wood.pos, at(row + 1, side) * 3)
       .sub(new Vector3().fromArray(wood.pos, at(row - 1, side) * 3))
       .normalize()
-    const fraction = (fibre ? 0.19 : paper ? 0.89 : 0.66) * (0.69 + 0.3 * rng())
-    const shade = new Color(1.16, 0.95, 0.73).multiplyScalar((hickory ? 0.8 : 0.72) + rng() * 0.55)
+    const fraction = (fibre ? (gum ? 0.6 : 0.19) : paper ? 0.89 : 0.66) * (0.69 + 0.3 * rng())
+    // Gum ribbons hang from the upper edge of the old bark and follow the
+    // bole down, bowing out and curling instead of splaying from its foot.
+    const drop = gum && len / new Vector3().fromArray(wood.pos, at(row + 1, side) * 3)
+      .distanceTo(new Vector3().fromArray(wood.pos, at(row, side) * 3))
+    const twist = gum && (rng() - 0.5) * 2
+    // Loose fibre stays matted against the bole and keeps the bark's colour.
+    const lift = p.peelLift * len * (gum && fibre ? 0.3 : 1)
+    const shade = (gum && fibre ? new Color(1.12, 1.04, 0.95) : gum ? new Color(1.08, 0.96, 0.82) : new Color(1.16, 0.95, 0.73))
+      .multiplyScalar((hickory ? 0.8 : 0.72) + rng() * 0.55)
     grids.push(rows, cols, 4)
     links.push(0, row / segments, 0)
     for (let j = 0; j <= rows; j++) {
@@ -53,6 +63,22 @@ export function peelBark(p, wood, grids, links) {
         const from = (arr) =>
           new Vector3().fromArray(arr, 3 * a).lerp(new Vector3().fromArray(arr, 3 * b), width)
         const normal = from(wood.nor).normalize()
+        if (gum) {
+          const level = Math.max(0.2, row - drop * z)
+          const lower = Math.floor(level)
+          const ring = (r) => new Vector3().fromArray(wood.pos, 3 * at(r, side))
+            .lerp(new Vector3().fromArray(wood.pos, 3 * at(r, side + cols)), (width * k) / cols)
+          const across = ring(row).sub(ring(row - 1)).cross(normal).normalize()
+          const point = ring(lower).lerp(ring(lower + 1), level - lower)
+            .addScaledVector(normal, lift * (0.055 * sin(PI * z ** 0.8) + 0.045 * z + 0.02 * twist * z * (k / cols - 0.5)) + 0.002 * z)
+            .addScaledVector(across, len * 0.045 * twist * sin(3.3 * z) * z)
+          const u = wood.uv[2 * a] + width * (wood.uv[2 * b] - wood.uv[2 * a])
+          const v = wood.uv[2 * a + 1] - (len * z) / p.barkScale
+          wood.vertex(point, normal, u, v, shade)
+          const cur = wood.count - 1
+          if (j && k) wood.quad(cur - cols - 2, cur - 1, cur, cur - cols - 1)
+          continue
+        }
         const point = from(wood.pos)
           .addScaledVector(axis, (-len * sin(angle)) / roll)
           .addScaledVector(
