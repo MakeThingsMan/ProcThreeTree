@@ -3,6 +3,7 @@ import { random } from '../rules.js'
 import { formations } from './catalog.js'
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three'
 import { inset, project, stoneField, clamp } from './field.js'
+import { chart, wall, span, drip, ceiling, beds } from './formations.js'
 
 export function rockGeometry(p) {
   if (formations.includes(p.species)) return formation(p)
@@ -12,13 +13,13 @@ export function rockGeometry(p) {
 export function supportRock(p) {
   return fragment(p, 16)
 }
-function fragment(p, n, deform) {
+function fragment(p, n, { place, crisp } = {}) {
   const count = 6 * (n + 1) ** 2
   const pos = new Float32Array(count * 3),
     color = new Float32Array(count * 3),
     uv = new Float32Array(count * 2)
   const index = new Uint16Array(36 * n * n)
-  const { sample } = stoneField(p)
+  const { sample } = place ? {} : stoneField(p)
   const direction = new Vector3(),
     s = {},
     edges = new Map()
@@ -30,7 +31,7 @@ function fragment(p, n, deform) {
         const u = (2 * col - n) / n,
           v = (2 * row - n) / n
         project(face, u, v, direction)
-        sample(direction, s)
+        if (!place) sample(direction, s)
         const id = vertex++
         if (!col || !row || col === n || row === n) {
           const key = direction
@@ -40,9 +41,15 @@ function fragment(p, n, deform) {
           if (!edges.has(key)) edges.set(key, [])
           edges.get(key).push(id)
         }
-        direction.multiplyScalar(s.radius).toArray(pos, id * 3)
-        const shade =
-          1 - 0.18 * s.cut - 0.08 * s.lip - 0.21 * s.pit - 0.28 * clamp(-direction.y * 1.42 - 0.43)
+        let shade
+        if (place) {
+          shade = place(chart(face, u, v, direction), s)
+          direction.toArray(pos, id * 3)
+        } else {
+          direction.multiplyScalar(s.radius).toArray(pos, id * 3)
+          shade =
+            1 - 0.18 * s.cut - 0.08 * s.lip - 0.21 * s.pit - 0.28 * clamp(-direction.y * 1.42 - 0.43)
+        }
         color.fill(shade, id * 3, id * 3 + 3)
         uv[id * 2] = ((face % 3) + 0.5 + u * (0.5 - inset)) / 3
         uv[id * 2 + 1] = (Math.floor(face / 3) + 0.5 + v * (0.5 - inset)) / 2
@@ -62,17 +69,19 @@ function fragment(p, n, deform) {
   wood.setAttribute('color', new BufferAttribute(color, 3))
   wood.setAttribute('uv', new BufferAttribute(uv, 2))
   wood.setIndex(new BufferAttribute(index, 1))
-  wood.computeBoundingBox()
-  const size = wood.boundingBox.getSize(new Vector3()),
-    center = wood.boundingBox.getCenter(new Vector3())
-  wood.translate(-center.x, -wood.boundingBox.min.y, -center.z)
-  wood.scale((p.height * p.width) / size.x, p.height / size.y, (p.height * p.depth) / size.z)
-  if (deform) deform(wood.attributes.position)
+  if (!place) {
+    wood.computeBoundingBox()
+    const size = wood.boundingBox.getSize(new Vector3()),
+      center = wood.boundingBox.getCenter(new Vector3())
+    wood.translate(-center.x, -wood.boundingBox.min.y, -center.z)
+    wood.scale((p.height * p.width) / size.x, p.height / size.y, (p.height * p.depth) / size.z)
+  }
   wood.computeVertexNormals()
   // Split UVs only. Average the normals of two or three incident faces.
   const normals = wood.attributes.normal,
     total = new Vector3()
-  for (const ids of edges.values()) {
+  // Broken rubble keeps a hard edge between its faces.
+  for (const ids of crisp ? [] : edges.values()) {
     total.set(0, 0, 0)
     for (const id of ids) total.add(direction.fromBufferAttribute(normals, id))
     total.normalize()
@@ -87,55 +96,127 @@ function fragment(p, n, deform) {
 function formation(p) {
   const rng = random(p.seed + 211)
   const [cliff, arch, stalagmites, stalactites, scree] = formations.map((name) => p.species === name)
-  const count = arch ? 1 : cliff ? 12 : scree ? 55 : 9
-  const pieces = []
-  for (let i = 0; i < count; i++) {
-    const amp = 0.59 + 0.43 * rng()
-    const n = (arch ? 36 : scree ? 6 : cliff ? 11 : 13) * (p.detail === 'closeup' ? 2 : 1)
-    const part = fragment({ ...p, height: 1, width: 1, depth: 1 }, n, (pos) => {
-      const phase = rng() * Math.PI * 2,
-        angle = i * 2.399963,
-        dist = Math.sqrt(i / count)
-      const { sin, cos } = Math
-      for (let k = 0; k < pos.count; k++) {
-        const x = pos.getX(k),
-          y = pos.getY(k),
-          z = pos.getZ(k)
-        if (arch) {
-          const t = x * Math.PI * 1.19,
-            rad = 0.715 + y * 0.495 + 0.047 * cos(11 * t)
-          pos.setXYZ(k, sin(t) * rad, Math.max(0.015, cos(t) * rad), z * (1 + 0.71 * Math.abs(x)))
-        } else if (cliff) {
-          const ledge = 0.055 * Math.sin(29 * y + 0.43 * x + phase) * p.layers
-          pos.setXYZ(
-            k,
-            (i % 6) + (1.47 + 0.32 * sin(phase)) * x + 0.14 * sin(9 * y + phase),
-            y * amp * (i >= 6 ? 0.61 : 1),
-            z + ledge + Math.floor(i / 6) * 0.55 - 0.31 * y + 0.21 * sin(phase),
-          )
-        } else if (stalagmites || stalactites) {
-          const radius =
-            (0.021 + (1 - y) ** (stalactites ? 1.34 : 0.73)) * (1 + 0.067 * sin(63 * y + phase)) * 0.265
-          pos.setXYZ(
-            k,
-            cos(angle) * dist * 0.41 + x * radius + 0.023 * sin(5 * y + phase),
-            Math.max(0, y - 0.11) * (i ? amp * 0.76 : 1) * (stalactites ? -1 : 1),
-            sin(angle) * dist * 0.39 + z * radius,
-          )
-        } else {
-          const scale = (1.31 - dist) * amp
-          pos.setXYZ(
-            k,
-            cos(angle) * dist + (x * cos(phase) - z * sin(phase)) * 0.58 * scale,
-            (0.043 * y + 0.021 * x) * scale + 0.16 * (1 - dist),
-            sin(angle) * dist + (x * sin(phase) + z * cos(phase)) * 0.43 * scale,
-          )
-        }
-      }
-    })
-    const colors = part.attributes.color
-    for (let k = 0; k < colors.array.length; k++) colors.array[k] *= amp
-    pieces.push(part)
+  const fine = p.detail === 'closeup' ? 2 : 1
+  const pieces = [],
+    seed = (p.seed % 311) * 0.37
+  const { sin, cos, sqrt, max, PI } = Math
+  const at = new Vector3()
+  if (cliff) {
+    pieces.push(
+      fragment(p, 34 * fine, {
+        place(c) {
+          const { gap } = wall(c, seed, at)
+          c.copy(at)
+          return (0.9 + 0.12 * (beds(at.y, seed) - 0.5)) * (1 - 0.5 * gap)
+        },
+      }),
+    )
+  } else if (arch) {
+    pieces.push(
+      fragment(p, 36 * fine, {
+        place(c) {
+          span(c, seed, at)
+          c.copy(at)
+          return 0.94 + 0.12 * (beds(at.y * 1.05, seed) - 0.5)
+        },
+      }),
+    )
+  }
+  if (cliff || scree) {
+    // Angular blocks with skewed corners. Each one is sunk until it touches its bed.
+    const count = cliff ? 14 : 150
+    const mound = (d) => 0.24 * max(0, 1 - d) ** 1.25
+    if (scree)
+      pieces.push(
+        fragment(p, 9 * fine, {
+          place(c) {
+            const r = Math.max(Math.abs(c.x), Math.abs(c.z)),
+              a = Math.atan2(c.z, c.x)
+            const d = r * (1 + 0.08 * sin(3 * a + seed) + 0.05 * sin(7 * a))
+            c.set(cos(a) * d * 0.98, c.y > 0 ? mound(d) * 0.94 * (c.y > 0.999 ? 1 : (c.y + 1) / 2) : 0, sin(a) * d * 0.98)
+            return 0.55
+          },
+        }),
+      )
+    for (let i = 0; i < count; i++) {
+      const dist = cliff ? 0 : sqrt((i + 0.5) / count),
+        angle = i * 2.399963
+      const grade = rng()
+      const scale = cliff ? 0.035 + 0.06 * grade ** 2 : (0.05 + 0.115 * grade ** 2.2) * (0.75 + 0.5 * dist)
+      const x = cliff ? (rng() * 2 - 1) * 1.05 : cos(angle) * dist * 0.98,
+        z = cliff ? 0.42 + 0.16 * rng() : sin(angle) * dist * 0.98
+      const spin = rng() * PI * 2,
+        lean = (rng() - 0.5) * 0.9,
+        roll = (rng() - 0.5) * 0.9,
+        tall = 0.26 + 0.5 * rng(),
+        deep = 0.6 + 0.4 * rng()
+      const corners = Array.from({ length: 8 }, (_, k) => {
+        const jag = () => 1 - 0.55 * rng() ** 1.5
+        return new Vector3(
+          (k & 1 ? 1 : -1) * scale * jag(),
+          (k & 2 ? 1 : -1) * scale * tall * jag(),
+          (k & 4 ? 1 : -1) * scale * deep * jag(),
+        )
+          .applyAxisAngle(axisX, lean)
+          .applyAxisAngle(axisZ, roll)
+          .applyAxisAngle(axisY, spin)
+      })
+      const lift = (cliff ? 0 : mound(dist)) - Math.min(...corners.map((c) => c.y)) - 0.18 * scale,
+        tone = 0.78 + 0.36 * rng(),
+        bump = rng() * 9
+      pieces.push(
+        fragment(p, 3 * fine, {
+          crisp: true,
+          place(c) {
+            at.set(0, 0, 0)
+            corners.forEach((corner, k) =>
+              at.addScaledVector(
+                corner,
+                ((1 + (k & 1 ? c.x : -c.x)) * (1 + (k & 2 ? c.y : -c.y)) * (1 + (k & 4 ? c.z : -c.z))) / 8,
+              ),
+            )
+            const swell = 1 + 0.07 * sin(4 * c.x + bump) + 0.06 * sin(5 * c.z + 3 * c.y - bump)
+            c.set(x + at.x * swell, max(0, at.y * swell + lift), z + at.z * swell)
+            return tone
+          },
+        }),
+      )
+    }
+  }
+  if (stalagmites || stalactites) {
+    const count = stalactites ? 10 : 9
+    for (let i = 0; i < count; i++) {
+      const dist = sqrt(i / count) * (0.88 + 0.24 * rng()),
+        angle = i * 2.399963 + 0.4 * rng(),
+        tall = i ? 0.24 + 0.5 * rng() ** 1.4 : 1,
+        girth = (0.17 + 0.06 * rng()) * (0.45 + 0.55 * tall),
+        phase = rng() * 9
+      pieces.push(
+        fragment(p, (stalactites ? 11 : 13) * fine, {
+          place(c) {
+            drip(c, phase, at, stalactites)
+            const tone = 0.8 + 0.22 * at.y
+            c.set(
+              cos(angle) * dist * 0.47 + at.x * girth + 0.02 * sin(5 * at.y + phase) * tall,
+              at.y * tall * (stalactites ? -1 : 1),
+              sin(angle) * dist * 0.4 + at.z * girth,
+            )
+            return tone
+          },
+        }),
+      )
+    }
+    // One shared floor of flowstone, or the ceiling that carries every column.
+    pieces.push(
+      fragment(p, 12 * fine, {
+        place(c) {
+          const top = c.y
+          ceiling(c, seed, at)
+          c.set(at.x * 0.6, stalactites ? (top > 0 ? 0.05 : 0.01) + at.y * 0.06 * (1.2 - 0.5 * Math.hypot(c.x, c.z)) : (top > 0 ? 0.02 : 0) + max(0, at.y) * 0.045, at.z * 0.55)
+          return 0.86
+        },
+      }),
+    )
   }
   const mesh = mergeGeometries(pieces)
   mesh.lodGrids = Uint16Array.from(pieces.flatMap((g) => [...g.lodGrids]))
@@ -147,3 +228,6 @@ function formation(p) {
   mesh.scale((p.height * p.width) / size.x, p.height / size.y, (p.height * p.depth) / size.z)
   return mesh
 }
+const axisX = new Vector3(1, 0, 0),
+  axisY = new Vector3(0, 1, 0),
+  axisZ = new Vector3(0, 0, 1)

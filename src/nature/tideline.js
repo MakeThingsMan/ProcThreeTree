@@ -319,7 +319,7 @@ export function tideline(b) {
   if (f === 'mussel') {
     // A tight bed. The beaks point down and the rounded ends face up and out.
     const n = Math.round(count * 2.4),
-      radius = w * 3.7
+      radius = w * 3.1
     for (let i = 0; i < n; i++) {
       const a = i * turn + phase,
         q = sqrt((i + 0.3) / n),

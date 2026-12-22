@@ -79,6 +79,16 @@ export function stoneField(p) {
   const split = rng() * 0.84 - 0.42,
     secondary = rng() * 0.76 - 0.38
   const weather = (1 - round) ** 1.2
+  const scars = glass
+    ? Array.from({ length: 17 }, (_, i) => {
+        const y = 1 - (2 * i + 1) / 17,
+          a = phase + i * 2.4 + 0.5 * rng(),
+          r = Math.sqrt(1 - y * y)
+        const size = 0.44 + 0.3 * rng(),
+          b = a + 1.1 * size
+        return [cos(a) * r, y, sin(a) * r, size, cos(b) * r * 1.05, y + 0.6 * size, sin(b) * r * 1.05]
+      })
+    : []
   function sample(d, s) {
     const { x, y, z } = d
     const top = y + lean * x + tilt * z
@@ -127,9 +137,23 @@ export function stoneField(p) {
       (macro * (0.055 + weather * 0.056) + chip * 0.017 + grit * 0.008 - flake * weather * 0.07) *
       (glass ? 0.13 : column ? 0.25 : 1) *
       (1 - round * 0.68)
+    // Conchoidal fracture: shallow dishes that meet in thin, sharp ridges.
+    let dish = 0
+    s.ripple = 0
+    if (glass)
+      for (const [px, py, pz, size, ax, ay, az] of scars) {
+        const q = hypot(x - px, y - py, z - pz) / size
+        const depth = size * 0.3 * (1 - q * q)
+        if (depth > dish) {
+          dish = depth
+          // Ripples spread from a blow at the edge of the dish.
+          s.ripple = sin((hypot(x - ax, y - ay, z - az) / size) * 23) * q * q
+        }
+      }
+    s.dish = dish
     const radius =
       shape *
-      (1 + relief + weather * (step * fracture * 0.084 - 0.136 * cut - 0.043 * lip - 0.046 * pit))
+      (1 + relief - dish * (1 - round) + weather * (step * fracture * 0.084 - 0.136 * cut - 0.043 * lip - 0.046 * pit))
     s.x = a
     s.y = b
     s.z = c

@@ -360,7 +360,7 @@ export function litter(b) {
           tint = varied(mix(base, accent, rng()), 0.5)
         for (const s of [-1, 1])
           blade(q, d + s * (0.05 + 0.09 * rng()), long, 0.03 * random(), 0.021, tint, {
-            rows: 2,
+            rows: j % 3 ? 2 : 3,
             cols: 1,
             tile: 2,
             arch: 0.05 * rng(),
