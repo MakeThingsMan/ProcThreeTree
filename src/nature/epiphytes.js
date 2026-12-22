@@ -1,6 +1,6 @@
 import { up, origin, v, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
 import { orchidFlower } from './orchid.js'
-import { corolla, pulp, strand, trumpet } from './parts.js'
+import { corolla, pulp, strand, trumpet } from './organs.js'
 const { sin, cos, abs, sqrt, min } = Math
 
 // Flower measurements by form. See orchid.js for the meaning of each part.

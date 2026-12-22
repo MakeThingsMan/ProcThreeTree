@@ -1,6 +1,6 @@
 import { up, polar, shift, mix, shade, colour, turn, pi, origin, clamp } from './brush.js'
 import { orchidFlower } from './orchid.js'
-import { lamina, needle, petiole, pulp } from './parts.js'
+import { lamina, needle, petiole, pulp } from './organs.js'
 const { sin, cos, abs, sqrt, max, min } = Math
 const ivory = colour('#fffbea'),
   pollen = colour('#f6b82e')

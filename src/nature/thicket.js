@@ -1,5 +1,5 @@
 import { pi, turn, origin, polar, up, shift, mix, shade, colour } from './brush.js'
-import { corolla, needle, pulp, trumpet } from './parts.js'
+import { corolla, needle, pulp, trumpet } from './organs.js'
 
 const { sin, cos, sqrt, max } = Math
 const bone = colour('#c2ae93')

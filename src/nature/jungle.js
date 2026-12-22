@@ -1,5 +1,5 @@
 import { v, origin, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
-import { lamina, heart, heartAxis, petiole, pulp, corolla, trumpet, needle } from './parts.js'
+import { lamina, heart, heartAxis, petiole, pulp, corolla, trumpet, needle } from './organs.js'
 const { sin, cos, abs, sqrt, max, min, round } = Math
 
 const oval = (width, waist = 0.8, blunt = 0.62) => (y) => [y + 0.06 * (1 - y) * min(1, 5 * y), width * sin(pi * y ** waist) ** blunt]

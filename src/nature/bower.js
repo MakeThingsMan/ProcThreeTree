@@ -1,5 +1,5 @@
 import { v, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
-import { lamina, heart, heartAxis, petiole, corolla, trumpet, needle, strand } from './parts.js'
+import { lamina, heart, heartAxis, petiole, corolla, trumpet, needle, strand } from './organs.js'
 const { sin, cos, abs, sqrt, max, min, floor, round } = Math
 
 const ray = (b, at, a, long, pitch, width, c, opts) => {

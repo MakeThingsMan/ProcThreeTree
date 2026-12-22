@@ -1,5 +1,5 @@
 import { v, origin, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
-import { lamina, clefts, heart, heartAxis, petiole, pulp, corolla, trumpet } from './parts.js'
+import { lamina, clefts, heart, heartAxis, petiole, pulp, corolla, trumpet } from './organs.js'
 const { sin, cos, abs, sqrt, max, min, floor, round } = Math
 
 // Lobed blades repeat four rows for each lobe: the bottom of a slit, then the

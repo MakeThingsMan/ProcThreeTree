@@ -1,5 +1,5 @@
 import { v, up, polar, shift, shade, mix, colour, turn, pi, tau, origin, clamp } from './brush.js'
-import { pleated, areoles, spines, needle, strand, corolla, trumpet, pulp } from './parts.js'
+import { pleated, areoles, spines, needle, strand, corolla, trumpet, pulp } from './organs.js'
 const { sin, cos, sqrt, abs, max, min, round } = Math
 export function cactus(b) {
   const {

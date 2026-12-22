@@ -1,5 +1,5 @@
 import { turn, pi, origin, up, polar, mix, shift, colour, shade } from './brush.js'
-import { pulp, lamina, corolla, trumpet, petiole } from './parts.js'
+import { pulp, lamina, corolla, trumpet, petiole } from './organs.js'
 const { sin, cos, abs, max, min, sqrt } = Math
 
 // Pendant bells are hollow at the mouth. The rim is scalloped into the

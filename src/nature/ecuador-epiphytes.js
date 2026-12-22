@@ -1,5 +1,5 @@
 import { origin, polar, turn, pi, mix, colour, up, shift, shade } from './brush.js'
-import { needle, pulp, strand, trumpet } from './parts.js'
+import { needle, pulp, strand, trumpet } from './organs.js'
 const { sin, cos, abs, sqrt, max, min } = Math
 
 // Ball moss. Wiry threads leave the centre in every direction and curl back.

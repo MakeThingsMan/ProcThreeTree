@@ -1,5 +1,5 @@
 import { up, shift, shade, mix, colour, pi, tau, clamp } from './brush.js'
-import { strand } from './parts.js'
+import { strand } from './organs.js'
 const { sin, cos, abs, sqrt, max, min } = Math
 const white = colour('#ffffff'),
   gold = colour('#f4b81f')
