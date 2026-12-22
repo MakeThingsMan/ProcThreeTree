@@ -170,7 +170,7 @@ export function buildFlower(batch, spec, p, item, full) {
     // Two shoulders round each petal off. Crowded heads drop to one point.
     const step = pick(spec.n, 1) > 9 ? 2 : 3
     const total = step * n
-    const notch = { claw: 0.34, strap: 0.5 }[spec.style] ?? 0.68
+    const notch = spec.notch ?? { claw: 0.34, strap: 0.5 }[spec.style] ?? 0.68
     for (let i = 0; i < total; i++) {
       const k = i % step
       const reach = r * (k ? 1 : notch)
