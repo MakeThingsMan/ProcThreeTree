@@ -1,7 +1,7 @@
 import { shadeGeometry } from './shader/bake.js'
 import { mountPoint } from './attachments.js'
 import { sortLeafDraw } from './leaf-opacity.js'
-import { leafWind } from './leaf-wind.js'
+import { leafWind, wispGrid } from './leaf-wind.js'
 import { proceduralModel, reducedLeafWriter } from './leaf-transforms.js'
 import * as T from 'three'
 import { isPatchMesh, cardLayouts } from './plants/catalog.js'
@@ -176,7 +176,15 @@ function grids(tree, factor, emit, emitLeaf) {
       const rows = patches[k],
         cols = patches[k + 1],
         flags = patches[k + 2]
-      if (!(flags & 4096) || factor >= 0.065) {
+      if (flags & wispGrid) {
+        // Too small to simplify, so hairs drop out evenly and the rest widen.
+        const [keep, scale] =
+          factor < 0.009 ? [0.14, 1.5] : factor < 0.065 ? [0.3, 1.38] : factor < 0.3 ? [0.58, 1.16] : [1, 1]
+        if (((k / 3) * 0.61803398875) % 1 < keep) {
+          grid(offset, rows, cols, factor < 0.065 ? 1 : Math.min(rows, 2), cols, scale, undefined, translation)
+          if (host) leaves++
+        }
+      } else if (!(flags & 4096) || factor >= 0.065) {
         const minRows = Math.max(2, Math.round(((flags >> 6) & 63) * sampling))
         const minCols = Math.max(flags & 8192 ? 3 : 1, Math.floor((flags & 63) * sampling))
         const h = Math.min(rows, Math.max(minRows, Math.round(rows * step)))

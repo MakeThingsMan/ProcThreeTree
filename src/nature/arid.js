@@ -1,4 +1,5 @@
 import { v, up, polar, shift, shade, mix, colour, turn, pi, tau, origin, clamp } from './brush.js'
+import { flower, stamens } from './parts.js'
 const { sin, cos, sqrt, abs, max, round } = Math
 export function cactus(b) {
   const {
@@ -166,8 +167,32 @@ export function cactus(b) {
       const from = polar(a, 0.4 * w, 0.96),
         tip = shift(from, polar(a), w * 0.36)
       tip.y += f === 'globose' ? 0.37 : 0.031
-      stem(from, tip, 0.044, 0.032, base)
-      bloom(tip, w * (f === 'globose' ? 0.66 : 0.24), accent, 12, 2, 0.59)
+      stem(from, tip, f === 'globose' ? 0.034 : 0.044, f === 'globose' ? 0.058 : 0.032, base)
+      if (f === 'fishhook') {
+        bloom(tip, w * 0.24, accent, 12, 2, 0.59)
+        continue
+      }
+      // Long pointed petals open from a scaly tube around a ring of stamens.
+      const axis = tip.clone().sub(from).normalize(),
+        r = w * 0.8,
+        pale = mix(accent, colour('#ffffff'), 0.4)
+      flower(
+        b,
+        tip,
+        r,
+        accent,
+        [
+          [12, 0.6, 1.75, 1, 0.085, mix(accent, base, 0.25)],
+          [12, 0.5, 1.4, 1, 0.12],
+          [11, 0.35, 1.1, 0.92, 0.12, pale],
+        ],
+        { axis, tip: 0.85, cup: 0.35, stalk: 0.14, petal: { cols: 2, widest: 0.62 } },
+      )
+      stamens(b, shift(tip, axis, r * 0.12), axis, 26, r * 0.24, r * 0.42, mix(pale, colour('#dfe6b0'), 0.5), {
+        anther: colour('#e8c766'),
+        width: r * 0.012,
+        inner: 0.4,
+      })
     }
     if (!num)
       for (let k = 0; k < 34; k++)

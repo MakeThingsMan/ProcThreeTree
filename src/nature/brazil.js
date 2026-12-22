@@ -1,49 +1,6 @@
 import { origin, up, polar, shift, shade, mix, colour, turn, pi, tau, clamp } from './brush.js'
 import { epiphytes } from './epiphytes.js'
 
-// Keep each floating leaf in a separate sector. The last two rings turn
-// upwards and back in so the rim also reads on a coarse radial grid.
-function victoria({
-  patch,
-  stem,
-  bloom,
-  bead,
-  phase,
-  base,
-  accent,
-  close,
-  rng,
-  varied,
-  m: { count, width },
-}) {
-  const wall = colour('#854334')
-  for (let i = 0; i < count; i++) {
-    const a = phase + (i * tau) / count
-    const r = width * (0.76 + 0.23 * rng())
-    const center = polar(a, width * (1.73 + 0.25 * rng()), 0.012 * rng())
-    const c = varied(base)
-    patch(
-      close ? 24 : 12,
-      close ? 60 : 36,
-      1,
-      (u, t) => {
-        const theta = tau * u + a
-        const edge = clamp((t - 5 / 6) * 6)
-        const radius = r * (0.004 + 0.996 * clamp((t * 6) / 5) - 0.018 * edge ** 3)
-        const pos = shift(center, polar(theta), radius)
-        pos.y += r * (0.038 * t ** 2 + 0.153 * edge + 0.01 * Math.sin(theta * 9) * t)
-        const ribs = Math.cos(18 * (theta - a))
-        return [pos, shade(mix(c, wall, edge * 0.76), 0.86 + 0.22 * t + 0.083 * ribs)]
-      },
-      { wrap: true, minRows: 6, minCols: 18 },
-    )
-  }
-  const flower = shift(origin, up, 0.077)
-  stem(origin, flower, 0.016, 0.011, base)
-  bloom(flower, 0.277, accent, 17, 4, 0.66, { point: 0.81, flutter: true })
-  bead(shift(flower, up, 0.1), 0.044, 0.041, colour('#f6ba61'))
-}
-
 function riverbank({ stem, blade, phase, base, accent, random, rng, m: { count, width } }) {
   for (let i = 0; i < count; i++) {
     const a = phase + i * turn,
@@ -267,7 +224,6 @@ function sinningia({ blade, patch, stem, phase, base, accent, random, m: { count
 function campo({
   stem,
   blade,
-  bloom,
   bead,
   base,
   accent,
@@ -276,31 +232,18 @@ function campo({
   random,
   m: { count, width, form },
 }) {
-  const golden = form === 'syngonanthus',
-    star = form === 'vellozia'
+  const golden = form === 'syngonanthus'
   const straw = colour(golden ? '#d39b3e' : '#b6a462')
-  const fans = star ? count : 1
-  for (let i = 0; i < fans; i++) {
-    const d = phase + turn * i
-    const top = star ? polar(d, 0.25, 0.19 + 0.321 * rng()) : origin
-    if (star) stem(polar(d, 0.113), top, 0.038, 0.033, colour('#675039'))
-    for (let j = 0; j < (star ? 18 : 35); j++) {
-      const t = rng(),
-        l = star ? 0.38 : golden ? 0.246 : 0.337
-      blade(top, d + j * turn, l * (1 - t * 0.67), l * (t + 0.12), width, base, {
-        fold: 0.43,
-        arch: l * 0.19,
-        flutter: true,
-        power: 0.53,
-      })
-    }
-    if (star) {
-      const at = shift(top, polar(d, 0.084, 0.391), 1)
-      stem(top, at, 0.009, 0.006, base)
-      bloom(at, 0.132, accent, 6, 1, 0.2, { axis: polar(d, 0.6, 0.8), point: 0.931 })
-    }
+  for (let j = 0; j < 35; j++) {
+    const t = rng(),
+      l = golden ? 0.246 : 0.337
+    blade(origin, phase + j * turn, l * (1 - t * 0.67), l * (t + 0.12), width, base, {
+      fold: 0.43,
+      arch: l * 0.19,
+      flutter: true,
+      power: 0.53,
+    })
   }
-  if (star) return
   // A spherical spray on a single stalk, or a basal tuft of golden scapes.
   const from = golden ? origin : shift(origin, up, 0.524)
   if (!golden) stem(origin, from, 0.019, 0.014, base)
@@ -352,116 +295,41 @@ function dryRosette({ phase, blade, bead, stem, base, accent, random, m: { form,
 function wetland({
   phase,
   blade,
-  bead,
   bloom,
   stem,
   base,
   accent,
   rng,
   random,
-  m: { form, count, width },
-}) {
-  const arrow = form === 'sagittaria',
-    spike = form === 'pontederia'
-  for (let i = 0; i < count; i++) {
-    const d = phase + i * turn
-    const start = polar(d, 0.107 * Math.sqrt(i / count))
-    const node = shift(start, polar(d, 0.196 * rng(), 0.247 + 0.251 * rng()), 1)
-    stem(start, node, spike ? 0.011 : 0.007, 0.005, base)
-    const size = spike ? 0.291 : arrow ? 0.238 : 0.382
-    const lift = 0.149 + 0.135 * random()
-    blade(node, d, size, lift, width, base, {
-      power: arrow ? 0.87 : spike ? 0.78 : 0.611,
-      flare: arrow ? -1.18 : spike ? -0.56 : 0.12,
-      arch: 0.066,
-      twist: 0.29 * random(),
-      flutter: true,
-    })
-    if (arrow || spike)
-      for (let side of [-1, 1])
-        blade(
-          node,
-          d + side * (arrow ? 2.41 : 2.03),
-          arrow ? 0.11 : 0.069,
-          arrow ? -0.068 : -0.011,
-          width * 0.56,
-          base,
-          { power: arrow ? 0.91 : 0.52, flutter: true },
-        )
-    if (i % 4) continue
-    const tip = shift(node, up, 0.924 + 0.156 * random() - node.y)
-    stem(node, tip, 0.006, 0.004, base)
-    if (arrow) {
-      for (let j = 0; j < 9; j++) {
-        const a = d + j * turn,
-          at = shift(tip, up, -Math.floor(j / 3) * 0.09)
-        const end = shift(at, polar(a, 0.081, 0.033), 1)
-        stem(at, end, 0.003, 0.002, base)
-        bloom(end, 0.061, accent, 3, 1, 0.21, { axis: polar(a, 0.8, 0.6), point: 0.39 })
-      }
-    } else if (spike) {
-      for (let j = 0; j < 49; j++) {
-        const a = d + j * turn,
-          at = shift(tip, up, -0.0049 * j)
-        const taper = 0.51 + 0.489 * Math.sin((Math.PI * (j + 0.19)) / 54)
-        const end = shift(at, polar(a, 0.023 * taper, 0.014), 1)
-        stem(at, end, 0.006, 0.004, accent, { cols: 4 })
-        bloom(end, 0.019 * taper, accent, 5, 1, 0.32, { axis: polar(a, 0.8, 0.6), small: true })
-      }
-    } else {
-      for (let j = 0; j < 6; j++) {
-        const a = d + j * turn,
-          at = shift(tip, up, -0.013 * j)
-        const joint = shift(at, polar(a, 0.037, 0.014), 1)
-        stem(at, joint, 0.003, 0.002, base)
-        const end = shift(joint, polar(a, 0.055, -0.106), 1)
-        stem(joint, end, 0.003, 0.002, base)
-        for (let k = 0; k < 6; k++)
-          bead(mix(joint, end, k / 5), 0.009, 0.016, k % 3 ? base : accent, { rows: 4, cols: 5 })
-      }
-    }
-  }
-}
-function waterPoppy({
-  patch,
-  bloom,
-  stem,
-  base,
-  accent,
-  phase,
-  rng,
-  close,
-  varied,
   m: { count, width },
 }) {
   for (let i = 0; i < count; i++) {
     const d = phase + i * turn
-    const at = polar(d, 0.116 + 0.335 * rng(), 0.023 * rng())
-    stem(origin, at, 0.008, 0.007, base)
-    const forward = polar(d),
-      side = polar(d + pi / 2)
-    const tint = varied(mix(base, colour('#83ae35'), 0.25 + 0.29 * rng()))
-    patch(
-      close ? 18 : 12,
-      close ? 64 : 40,
-      1,
-      (u, t) => {
-        const a = tau * u,
-          x = Math.cos(a),
-          z = Math.sin(a)
-        const rib = Math.cos(9 * a + 1.2 * t)
-        const r = t * (1 - 0.44 * Math.max(0, -x) ** 15 + 0.019 * rib)
-        const p = shift(at, forward, width * (0.42 + 0.58 * x) * r)
-          .addScaledVector(side, 0.174 * r * z)
-          .addScaledVector(up, t * (0.016 + 0.012 * Math.sin(3 * a + i) - 0.01 * t ** 4))
-        return [p, shade(tint, 0.82 + 0.33 * t + 0.058 * rib)]
-      },
-      { wrap: true, minRows: 4, minCols: 12 },
-    )
-    if (i % 3) continue
-    const top = shift(at, up, 0.166)
-    stem(at, top, 0.008, 0.006, base)
-    bloom(top, 0.139, accent, 3, 1, 0.43, { heart: colour('#60212b'), point: 0.39, flutter: true })
+    const start = polar(d, 0.107 * Math.sqrt(i / count))
+    const node = shift(start, polar(d, 0.196 * rng(), 0.247 + 0.251 * rng()), 1)
+    stem(start, node, 0.011, 0.005, base)
+    const size = 0.291
+    const lift = 0.149 + 0.135 * random()
+    blade(node, d, size, lift, width, base, {
+      power: 0.78,
+      flare: -0.56,
+      arch: 0.066,
+      twist: 0.29 * random(),
+      flutter: true,
+    })
+    for (let side of [-1, 1])
+      blade(node, d + side * 2.03, 0.069, -0.011, width * 0.56, base, { power: 0.52, flutter: true })
+    if (i % 4) continue
+    const tip = shift(node, up, 0.924 + 0.156 * random() - node.y)
+    stem(node, tip, 0.006, 0.004, base)
+    for (let j = 0; j < 49; j++) {
+      const a = d + j * turn,
+        at = shift(tip, up, -0.0049 * j)
+      const taper = 0.51 + 0.489 * Math.sin((Math.PI * (j + 0.19)) / 54)
+      const end = shift(at, polar(a, 0.023 * taper, 0.014), 1)
+      stem(at, end, 0.006, 0.004, accent, { cols: 4 })
+      bloom(end, 0.019 * taper, accent, 5, 1, 0.32, { axis: polar(a, 0.8, 0.6), small: true })
+    }
   }
 }
 function sedge({ stem, blade, base, accent, phase, random, rng, m: { count, width } }) {
@@ -513,14 +381,10 @@ function wingedBroom({ stem, blade, base, accent, phase, rng, random, m: { count
 
 export const brazilForms = {
   trimera: wingedBroom,
-  sagittaria: wetland,
   pontederia: wetland,
-  thalia: wetland,
-  hydrocleys: waterPoppy,
   giganteus: sedge,
   laciniosa: dryRosette,
   variegata: dryRosette,
-  vellozia: campo,
   paepalanthus: campo,
   syngonanthus: campo,
   carolinae: bromeliad,
@@ -531,7 +395,6 @@ export const brazilForms = {
   purpurata: epiphytes,
   sinningia,
   maculata: begonia,
-  victoria,
   montrichardia: riverbank,
   costus: spiralGinger,
   stricta: heliconia,

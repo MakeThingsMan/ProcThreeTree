@@ -2,6 +2,8 @@ import { BufferAttribute } from 'three'
 
 // Nature grids use bits 0–13 for tessellation and topology.
 export const flutterGrid = 1 << 14
+// Hairs, needles and stamens thin out with distance and the rest grow to cover.
+export const wispGrid = 1 << 15
 
 // One RGBA8 attribute per vertex. Keep the base grid even on detailed
 // models because the lower LODs are reconstructed from those samples.

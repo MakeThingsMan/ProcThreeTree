@@ -33,7 +33,7 @@ export const fernRows = profiles.map(([name, latin, regions, habitats, traits]) 
 ])
 // Listed in michiganRows instead of fernRows to preserve intervening IDs.
 const nativeFronds = [
-  ['Sensitive Fern',,,,, 'sensitive', .55, 1.05, '#79ab41', '#b2ca61', 3, .36, 7, .22],
+  ['Sensitive Fern',,,,, 'sensitive', .55, 1.05, '#79ab41', '#b2ca61', 6, .36, 7, .22],
   ['Cinnamon Fern',,,,, 'ostrich', 1.24, .76, '#598134', '#b0c455', 15, .24, 25, .12],
   ['Christmas Fern',,,,, 'sword', .55, 1.09, '#1e5036', '#4c733a', 17, .22, 19, .108],
 ]

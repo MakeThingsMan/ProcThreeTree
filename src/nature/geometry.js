@@ -2,7 +2,7 @@ import { nature } from './catalog.js'
 import { makeBrush } from './brush.js'
 import { cactus, succulent } from './arid.js'
 import { bamboo, tropical, climbers } from './canopy.js'
-import { fungi, timber, litter, moss } from './forest-floor.js'
+import { fungi, timber, litter } from './forest-floor.js'
 import { herbs, plantations, landscaping } from './garden.js'
 import { water, carnivores } from './water.js'
 import { berries, kitchen } from './edible.js'
@@ -23,6 +23,11 @@ import { groundForms } from './ecuador-ground.js'
 import { orchidForms } from './ecuador-orchids.js'
 import { epiphyticForms } from './ecuador-epiphytes.js'
 import { fernForms } from './ecuador-ferns.js'
+import { pondForms } from './pond.js'
+import { fieldForms } from './field.js'
+import { cushionForms } from './cushions.js'
+import { dewForms } from './dew.js'
+import { wildForms } from './wilds.js'
 const byForm = {
   ...fernForms,
   ...epiphyticForms,
@@ -37,6 +42,11 @@ const byForm = {
   espeletia: frailejon,
   pycnophylla: frailejon,
   chusquea: paramoBamboo,
+  ...pondForms,
+  ...fieldForms,
+  ...cushionForms,
+  ...dewForms,
+  ...wildForms,
 }
 const special = { reef, tideline, marshes, woodlandFungi, carpets, epiphytes, berries, kitchen }
 const generators = {
@@ -46,7 +56,6 @@ const generators = {
   tropical,
   climber: climbers,
   fungus: fungi,
-  moss,
   debris: (b) => (b.m.traits.startsWith('deadwood') ? timber(b) : litter(b)),
   herb: herbs,
   ornamental: herbs,
