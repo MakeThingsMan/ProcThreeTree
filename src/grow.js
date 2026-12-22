@@ -3043,7 +3043,7 @@ function growBase(recipe) {
     const nod = p.species === 'Alaska Yellow Cedar' ? 0.95 : lax ? 0.42 : 0.06
     // Scale leaves clasp the shoot, so a thin leader would show as a pale bare
     // spike. Clothe these leaders in full sprays and keep them short.
-    const scaly = ['fan', 'cypress', 'trimerous', 'awl', 'sequoia', 'lance'].includes(conifer.layout)
+    const scaly = ['fan', 'cypress', 'trimerous', 'awl', 'sequoia', 'lance'].includes(conifer?.layout)
     const size = h * (0.056 + 0.01 * rng()) * (scaly ? 0.7 : 1)
     const step = radial(rng() * 2 * PI).multiplyScalar(size * nod)
     step.y = size
