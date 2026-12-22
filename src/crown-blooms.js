@@ -3,11 +3,16 @@ import { Color, Vector3 } from 'three'
 import { fruitShape } from './plants/catalog.js'
 import { surfaces } from './plants/surfaces.js'
 import { treeBloom } from './tree-blooms.js'
+import { drawFlower } from './tree-flower-geometry.js'
 import { gumBlossom } from './plants/australian-trees.js'
 
 // Build a small solid or cupped head once. Local +Z follows the shoot, with
 // its base at zero. The expensive macro versions stay on the nearest sprays.
-function template(p, batch) {
+function template(p, batch, blossom) {
+  if (blossom) {
+    const unit = { base: new Vector3(), dir: new Vector3(0, 0, 1), len: 1, green: new Color(p.leaf), tint: new Color(0xffffff), phase: 0 }
+    return drawFlower(batch, blossom, p, unit, false)
+  }
   const brush = surfaces(batch, { height: 1, species: p.species })
   const base = new Vector3(),
     dir = new Vector3(0, 0, 1)
@@ -127,9 +132,9 @@ function template(p, batch) {
 
 // Expand the repeated prototype straight into the existing indexed canopy.
 // No per-flower objects, extra materials or instancing extensions in exports.
-export function appendBlossoms(crown, p, indices, shoot, Batch) {
+export function appendBlossoms(crown, p, indices, shoot, Batch, blossom) {
   const local = new Batch(512)
-  template(p, local)
+  template(p, local, blossom)
   const g = local.geometry()
   g.computeVertexNormals()
   const normal = g.attributes.normal.array
