@@ -1,4 +1,5 @@
 import { v, up, polar, shift, shade, mix, colour, turn, pi, tau, origin, clamp } from './brush.js'
+import { brackets, vessel, morelPits } from './turned.js'
 const { sin, cos, abs, sqrt, max } = Math
 export function fungi(b) {
   const {
@@ -14,51 +15,30 @@ export function fungi(b) {
     varied,
     m: { form: f, count, width: w },
   } = b
-  const bracket = f === 'shelf' || f === 'oyster'
+  if (f === 'shelf' || f === 'oyster') return brackets(b)
+  const pits = f === 'morel' && morelPits(b.p.seed)
   for (let i = 0; i < count; i++) {
     const a = phase + i * turn,
       h = i ? 0.52 + 0.41 * rng() : 1,
       r = w * h
     const foot = polar(a, sqrt(i) * w * 0.99)
     const capColour = varied(accent)
-    if (bracket) {
-      const center = v(0.038 * random(), i * 0.048, 0)
-      const facing = a * 0.7
-      const loc = (u, t, side) => {
-        const ang = facing + (u - 0.5) * 2.44,
-          flute = 1 + 0.055 * sin(17 * ang + 2 * t) + 0.031 * sin(33 * ang)
-        return shift(center, polar(ang), (0.012 + 0.96 * t) * flute * r).addScaledVector(
-          up,
-          r * (0.18 * t + 0.071 * sin(6 * ang) * t + side * (0.08 - 0.07 * t)),
-        )
-      }
-      for (const side of [-1, 1])
-        patch(
-          close ? 15 : 10,
-          close ? 36 : 22,
-          3,
-          (u, t) => {
-            const x = t + 0.022 * sin(u * 21 + t)
-            const c =
-              side < 0
-                ? base
-                : f === 'shelf'
-                  ? mix(capColour, base, clamp(0.43 + 0.33 * cos(x * 33) + 0.17 * sin(57 * x) + x ** 14))
-                  : mix(capColour, base, t ** 6)
-            return [loc(u, t, side), shade(c, 0.58 + 0.55 * t)]
-          },
-          { minRows: 3, minCols: 8 },
-        )
+    if (f === 'puff') {
+      puffball(b, foot, h, r)
       continue
     }
-    const tall = f === 'morel' || f === 'ink' || f === 'puff'
-    const shaft = f === 'puff' ? 0.34 : tall ? 0.51 : f === 'bolete' ? 0.57 : 0.76
+    if (f === 'chanterelle') {
+      chanterelle(b, foot, a, h, r, capColour, i)
+      continue
+    }
+    const tall = f === 'morel' || f === 'ink'
+    const shaft = f === 'ink' ? 0.42 : tall ? 0.45 : f === 'bolete' ? 0.57 : 0.76
     const path = (t) =>
       shift(foot, polar(a), h * (0.09 * t + 0.046 * sin(t * pi))).addScaledVector(up, t * h * shaft)
     const at = path(1),
-      thick = (f === 'bolete' || f === 'puff' ? 0.169 : f === 'ink' ? 0.037 : 0.078) * h
+      thick = (f === 'bolete' ? 0.169 : f === 'ink' ? 0.043 : 0.078) * h
     sweep(path, (t) => thick * (1.25 - 0.58 * t + 0.16 * cos(t * 6)), base, {
-      cols: close ? 14 : 8,
+      cols: close ? 18 : 12,
       rows: 9,
       tile: 0,
       minRows: 4,
@@ -68,41 +48,44 @@ export function fungi(b) {
         (t) => path(0.62 + 0.17 * t),
         (t) => thick * (2.06 - 1.22 * t),
         base,
-        { rows: 4, cols: 14, sculpt: (pt, o, t, x) => shift(pt, up, 0.017 * h * sin(8 * x) * (1 - t)) },
+        { rows: 4, cols: 22, paint: (t) => shade(base, 1.12 - 0.12 * t), sculpt: (pt, o, t, x) => shift(pt, up, 0.012 * h * sin(5 * x) * (1 - t)) },
       )
     if (tall) {
-      const length = f === 'puff' ? 0.38 : 0.29
-      bead(shift(at, up, h * length * 0.79), r, h * length, f === 'puff' ? base : capColour, {
-        rows: close ? 30 : 17,
-        cols: close ? 40 : 24,
-        shape: (z, x) =>
-          f === 'morel'
-            ? 1 - 0.19 * z + 0.089 * sin(13 * x + z * 5) * cos(z * 13)
-            : f === 'ink'
-              ? 1 - 0.32 * z + 0.043 * sin(27 * x)
-              : 1 + 0.1 * z,
-        paint: (t, x, c) =>
-          f === 'ink' ? mix(colour('#2a2630'), c, clamp(t * 4)) : shade(c, 0.72 + 0.42 * t),
-      })
+      if (f === 'ink') inkCap(b, at, h, r, i)
+      else {
+        const spin = rng()
+        const length = 0.3
+        bead(shift(at, up, h * length * 0.82), r * 0.92, h * length, capColour, {
+          rows: close ? 44 : 30,
+          cols: close ? 64 : 36,
+          minRows: 14,
+          minCols: 18,
+          angle: spin * tau,
+          shape: (z, x) =>
+            (1 - 0.2 * z) * (0.8 + 0.2 * pits(x / tau, (Math.asin(clamp((z + 1) / 2) * 2 - 1) / pi + 0.5))),
+          paint: (t, x) => {
+            const rim = pits(x / tau, t)
+            return shade(mix(base, capColour, 0.72), 1.02 + 0.5 * (1 - rim) + 0.12 * t)
+          },
+        })
+      }
       continue
     }
-    const funnel = f === 'chanterelle',
-      bolete = f === 'bolete'
+    const bolete = f === 'bolete'
     function cap(t, a, underside) {
       const flute = 0.68 * sin(a * 6 + i) + 0.32 * cos(a * 13 - 2 * t)
-      const radius = r * (0.003 + 0.997 * t) * (1 + (funnel ? 0.13 : 0.035) * flute)
-      const z = funnel ? 0.21 * t ** 1.5 : (bolete ? 0.38 : 0.31) * sqrt(max(0, 1 - t * t))
+      const radius = r * (0.003 + 0.997 * t) * (1 + 0.022 * flute)
+      const z = (bolete ? 0.38 : 0.31) * sqrt(max(0, 1 - t * t))
       const gill = underside ? 0.024 * sin(a * 52) : 0
       const y =
-        (underside ? (funnel ? 0.33 * t ** 1.7 - 0.12 : -0.043 * (1 - t)) + gill * (1 - t) : z) +
-        (0.016 + (funnel ? 0.066 : 0.012) * t) * flute * t
+        (underside ? -0.043 * (1 - t) + gill * (1 - t) : z) + (0.01 + 0.008 * t) * flute * t
       return shift(at, polar(a), radius).addScaledVector(up, h * y)
     }
     for (const underside of [false, true]) {
       patch(
         close ? 19 : 12,
-        close ? 64 : 32,
-        3,
+        close ? 64 : 36,
+        underside && !bolete ? 2 : 3,
         (u, t) => {
           const theta = u * tau,
             light = underside
@@ -494,5 +477,97 @@ export function moss(b) {
         bead(tip, 0.032, 0.061, colour('#c58b45'), { cols: 5, rows: 4 })
       }
     }
+  }
+}
+function puffball(b, foot, h, r) {
+  const { base, accent, close } = b
+  const tint = b.varied(mix(base, accent, 0.3))
+  // A pear: the round head runs into the sterile stalk without a joint.
+  b.bead(shift(foot, up, h * 0.5), r * 0.98, h * 0.5, tint, {
+    rows: close ? 34 : 22,
+    cols: close ? 44 : 28,
+    minRows: 8,
+    minCols: 10,
+    shape: (z, a) => {
+      const stalk = clamp((0.25 - z) / 0.75)
+      return (1 - 0.1 * z * z) * (1 - 0.42 * stalk ** 0.8) * (1 + 0.45 * stalk ** 5) * (1 + 0.02 * sin(3 * a + 5 * z))
+    },
+    paint: (t, a, c) => shade(mix(c, base, 1 - t), 0.76 + 0.3 * t),
+  })
+}
+function chanterelle(b, foot, a, h, r, tint, i) {
+  const { base, accent, close } = b
+  // Stem and cap are one trumpet, with decurrent ridges and a wavy margin.
+  const lean = 0.13 * h
+  vessel(
+    b,
+    foot,
+    (k, d) => {
+      const fold = 0.62 * sin(3 * d + i) + 0.38 * sin(7 * d - 2 * i)
+      const flare = r * (0.2 + 0.1 * (1 - k) ** 3 + 0.8 * k ** 3.4)
+      return [
+        Math.min(1, k / 0.09) * flare * (1 + 0.09 * fold * k ** 5),
+        h * (0.98 * max(0, (k - 0.09) / 0.91) ** 0.92 - 0.17 * k ** 9 + 0.07 * fold * k ** 7),
+      ]
+    },
+    h * 0.05,
+    {
+      tile: 2,
+      innerTile: 3,
+      rows: close ? 46 : 30,
+      cols: close ? 72 : 40,
+      warp: (pt, k) => pt.addScaledVector(polar(a), lean * k * k),
+      paint: (k, d, inner) =>
+        inner
+          ? shade(mix(tint, accent, 0.5), 0.8 + 0.3 * k)
+          : shade(mix(base, tint, 0.25 + 0.3 * k), 0.8 + 0.26 * k),
+    },
+  )
+}
+function inkCap(b, at, h, r, i) {
+  const { base, accent, close, rng, random } = b
+  const crown = mix(accent, colour('#8a5c34'), 0.75),
+    ink = colour('#2c2629'),
+    white = mix(base, colour('#ffffff'), 0.55)
+  const old = i % 3 === 1
+  const top = 0.565 * h,
+    bottom = -0.13 * h
+  // Tall bullet cap that opens a little at the inky margin with age.
+  const radius = (t) => r * (0.62 + 0.36 * t ** 0.7) * sqrt(max(0, 1 - (1 - t) ** 3.1)) * (old ? 1 + 0.3 * t ** 7 : 1 - 0.13 * t ** 8)
+  const place = (t, a) => shift(at, polar(a), radius(t) * (1 + 0.02 * sin(5 * a))).addScaledVector(up, top + (bottom - top) * (1 - (1 - t) ** 1.25))
+  const colourAt = (t) => {
+    const c = mix(crown, white, clamp((t - 0.06) * 9))
+    return mix(c, ink, clamp((t - (old ? 0.72 : 0.93)) * (old ? 5 : 9)) * 0.85)
+  }
+  b.patch(close ? 22 : 14, close ? 34 : 22, 3, (u, s) => {
+    const t = s ** 1.7
+    return [place(t, u * tau), shade(colourAt(t), 0.94 + 0.1 * (1 - t))]
+  }, {
+    wrap: true,
+    minRows: 7,
+    minCols: 9,
+  })
+  b.patch(4, close ? 34 : 22, 2, (u, t) => [place(1, u * tau).lerp(shift(at, up, bottom * 0.3), t), shade(ink, 1.5 - 0.6 * t)], {
+    wrap: true,
+    minRows: 1,
+    minCols: 9,
+  })
+  // Upturned scales in loose rows, browner toward the crown.
+  const n = close ? 120 : 64
+  for (let k = 0; k < n; k++) {
+    const t = 0.1 + 0.82 * ((k + rng()) / n) ** 0.85,
+      a = k * turn + 0.4 * random()
+    const s = r * (0.36 + 0.2 * rng())
+    b.blade(place(t, a), polar(a, 0.25, -1).normalize(), s, s * (0.16 + 0.24 * rng()), s * 0.27, mix(colourAt(t), crown, clamp(0.75 - t) * 0.6), {
+      cols: 2,
+      rows: 3,
+      power: 0.45,
+      tile: 3,
+      axis: polar(a),
+      arch: -s * 0.03,
+      fine: k % 3 !== 0,
+      minRows: 1,
+      paint: (y, x, c) => shade(mix(c, crown, 0.4 * y), 1.1),
+    })
   }
 }

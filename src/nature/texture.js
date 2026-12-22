@@ -1,5 +1,7 @@
 import { coralChannels } from './coral-pattern.js'
 import { nature } from './catalog.js'
+import { morelPits } from './turned.js'
+import { leafCarpet } from './clipped.js'
 const { sin, cos, abs, exp, max, min, PI } = Math
 
 // Colours are in the mesh so stems, margins and flowers can share a single draw.
@@ -9,6 +11,13 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
     timber = kind === 'debris' || form === 'drift',
     fungus = kind === 'fungus'
   const channels = form === 'brain' ? coralChannels(p.seed, nature[p.species].count) : null
+  const pits = form === 'morel' ? morelPits(p.seed) : null
+  const carpet =
+    kind === 'landscaping' && form !== 'lawn'
+      ? leafCarpet(p.seed % 97, form === 'spiral' ? 27 : 12, form === 'spiral' ? 0.2 : 0.52)
+      : null
+  const hosted = ['oyster', 'shelf', 'sulphur'].includes(form)
+  const gills = { deceiver: 20, chanterelle: 26, oyster: 34 }[form] ?? 58
   const shell = kind === 'shore' && !timber && form !== 'wrackline'
   const coral = kind === 'reef' && form !== 'bubble'
   const parallel =
@@ -25,6 +34,8 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         grain = noise(u, v, 89, 101) - 0.5
       const warp = noise(u, v, 6, 9) - 0.5,
         cloud = noise(u, v, 12, 19) - 0.5
+      let red = 0,
+        blue = 0
       let elevation = 0.49 + 0.083 * grain + 0.15 * cloud + 0.23 * warp
       let shade = 0.943 + 0.087 * cloud + 0.072 * grain + 0.096 * warp
       if (tile === 0) {
@@ -43,6 +54,20 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const fleck = noise(u, v, 42, 41) - 0.5
         elevation += 0.13 * fleck
         shade += 0.11 * fleck + 0.16 * warp
+      } else if (tile === 1 && carpet) {
+        const [light, top] = carpet(u, v)
+        shade = light + 0.05 * cloud
+        elevation = top + 0.05 * grain
+      } else if (tile === 1 && form === 'lawn') {
+        const blade = noise(u + 0.03 * warp, v, 26, 107) - 0.5
+        elevation += 0.5 * blade
+        shade += 0.7 * blade + 0.12 * warp
+      } else if (tile === 1 && hosted) {
+        // Bark of the wood that carries the brackets.
+        const ridge = min(1, 1.6 * cells(u + 0.05 * warp + 0.02 * cloud, v, 21, 5))
+        const crack = exp(-ridge * 6)
+        elevation += 0.2 * noise(u, v, 61, 30) + 0.2 * ridge - 0.5 * crack
+        shade += 0.34 * (noise(u, v, 57, 23) - 0.5) + 0.12 * ridge - 0.42 * crack
       } else if (tile === 1) {
         const coord = parallel ? u * 18 + 0.13 * sin(7 * v) : v * ribs - q * 0.98 - q * q * 0.42
         const rib = exp(-q * 58) + max(0, cos(2 * PI * coord)) ** 12 * 0.54
@@ -55,6 +80,12 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
           shade += p.veins * (0.19 * vein + 0.13 * warp - 0.054)
           elevation += 0.18 * vein
         }
+      } else if (tile === 2 && fungus && form !== 'mane') {
+        // Gills or ridges with deep gaps. Only the chanterelle's ridges fork.
+        const fork = form === 'chanterelle' ? 0.7 * warp + 0.3 * sin(7 * v) : 0
+        const gill = 0.5 + 0.5 * cos(2 * PI * (u * gills + fork))
+        elevation += 0.3 * gill
+        shade = 0.95 - (form === 'chanterelle' ? 0.16 : 0.36) * (1 - gill) ** 1.6 + 0.05 * cloud
       } else if (tile === 2) {
         const pleat = sin(u * 95 + 5 * v + warp)
         elevation += pleat * 0.097 + grain * 0.07
@@ -82,11 +113,31 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         const ridges = exp(-cells(u, v, 11, 15) * 9)
         elevation += 0.24 * ridges
         shade += 0.22 * ridges - 0.094
+      } else if (pits) {
+        const rim = pits((u - 0.024) / 0.952, (v - 0.024) / 0.952)
+        elevation -= 0.42 * rim
+        shade -= 0.34 * rim
+      } else if (form === 'shelf') {
+        // Crisp concentric zones. V runs from the wood to the pale margin.
+        const x = v * 9.4 + 0.55 * warp + 0.16 * cloud,
+          step = Math.floor(x),
+          tone = abs(sin(step * 12.9898 + 4.1) * 43.7) % 1
+        const velvet = noise(u, v, 70, 60) - 0.5
+        const zone = v > 0.93 ? 1 : 0.42 + 0.56 * tone - 0.16 * exp(-min(x - step, step + 1 - x) * 16)
+        elevation += 0.12 * velvet + 0.1 * tone
+        shade = zone + 0.1 * velvet
+        red = v > 0.93 ? 0 : 0.1 * (tone - 0.4)
+        blue = v > 0.93 ? 0 : -0.16 * (tone - 0.55)
+      } else if (form === 'puff') {
+        // Conical warts with smaller grains between them, wearing off below.
+        const wart = min(1, 1.7 * cells(u, v, 64, 46)) ** 1.5 * min(1, max(0, v * 3 - 0.5))
+        const grit = min(1, 2 * cells(u, v, 130, 90))
+        elevation += 0.62 * wart + 0.12 * grit
+        shade += 0.2 * wart + 0.06 * grit - 0.12
       } else if (fungus) {
-        const d = cells(u, v, 17, 14)
-        const pit = form === 'morel' ? min(1, d * 4) : 0.29 * max(0, cloud)
-        elevation -= 0.41 * pit
-        shade -= 0.46 * pit
+        const smooth = ['sulphur', 'oyster', 'elfcup', 'deceiver', 'violet'].includes(form) ? 0.4 : 1
+        elevation = 0.49 + smooth * (elevation - 0.49 - 0.12 * max(0, cloud))
+        shade -= 0.13 * smooth * max(0, cloud)
       } else if (form === 'acorns') {
         const stripe = noise(u + 0.014 * warp, v, 29, 4) - 0.5
         elevation += 0.084 * stripe
@@ -104,9 +155,9 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
         shade -= freckles * 1.27
       }
       height[k] = min(1, max(0, 0.5 + (elevation - 0.5) * (p.veins / 0.74)))
-      albedo[k * 4] = shade * 255
+      albedo[k * 4] = (shade + red) * 255
       albedo[k * 4 + 1] = (shade + 0.015 * cloud) * 255
-      albedo[k * 4 + 2] = (shade - 0.02 * warp) * 255
+      albedo[k * 4 + 2] = (shade - 0.02 * warp + blue) * 255
       albedo[k * 4 + 3] = 255
       orm[k * 4] = 205 + height[k] * 55
       orm[k * 4 + 1] = 255 * (p.roughness + 0.082 * grain + 0.11 * cloud)
