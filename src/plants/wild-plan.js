@@ -238,7 +238,7 @@ export function drawPlan(p, s, plan, batch, rng) {
   function stalked(node, a, length, h, size) {
     const tip = offset(offset(node, ray(a), length * 0.8), up, length * 0.62)
     curve([node, offset(offset(node, ray(a), length * 0.36), up, length * 0.46), tip], 0.0019, 0.0015, twig, { sides: 4, steps: 4 })
-    umbel(tip, offset(ray(a).multiplyScalar(0.75), up, 0.65).normalize(), a, h, size)
+    umbel(tip, offset(ray(a).multiplyScalar(0.75), up, h.tilt ?? 0.65).normalize(), a, h, size)
   }
 
   function head(point, axis, a, size, h) {
@@ -268,7 +268,7 @@ export function drawPlan(p, s, plan, batch, rng) {
         const bud = t > 1 - (h.buds ?? 0.2) || inBud
         const grow = size * (1 - (h.taper ?? 0.35) * t) * (bud ? 0.8 - 0.4 * max(0, t - 0.7) : 1)
         if (h.bract) blade(node, angle, h.bract, size * (1 - 0.6 * t))
-        pedicel(node, angle, h.len * size * (1 - (h.shrink ?? 0.5) * t) * vary(0.3), h.rise ?? 0.3, grow, !bud, h)
+        pedicel(node, angle, h.len * size * (1 - (h.shrink ?? 0.5) * t) * vary(0.3), bud ? (h.budRise ?? h.rise ?? 0.3) : (h.rise ?? 0.3), grow, !bud, h)
       }
     } else if (h.type === 'corymb') {
       // Unequal stalks that all reach the same flat or gently domed top.
@@ -282,7 +282,7 @@ export function drawPlan(p, s, plan, batch, rng) {
         for (let j = 0; j < h.n; j++) {
           const q = sqrt((j + 0.3) / h.n),
             b = angle + j * turn
-          const tip = offset(offset(hub, ray(b), h.cluster * size * q), up, h.cluster * size * (0.75 - 0.22 * q) * vary(0.2))
+          const tip = offset(offset(hub, ray(b), h.cluster * size * q), up, h.cluster * size * (0.75 - (h.bulge ?? 0.22) * (h.bulge ? q * q : q)) * vary(0.2))
           curve([hub, tip], (h.girth ?? 0.0012) * 0.55, (h.girth ?? 0.0012) * 0.4, twig, { sides: 3 })
           flower(tip, offset(ray(b).multiplyScalar((h.tilt ?? 0.3) * vary(1)), up, 1).normalize(), b, size * vary(0.2), f, !inBud && rng() > (h.closed ?? 0.06))
         }
@@ -393,7 +393,7 @@ export function drawPlan(p, s, plan, batch, rng) {
         const t = l.at ?? l.from + (l.to - l.from) * (j / max(1, l.n - 1))
         const size = 1 - (l.taper ?? 0.45) * ((t - (l.from ?? t)) / max(0.01, 1 - (l.from ?? 0)))
         for (let m = 0; m < w; m++)
-          leaf(stem(t * climb), a + (l.ranked ? (j % 2 ? 1 : -1) * l.ranked : k + j * (w === 2 ? PI / 2 : turn)) + (m * 2 * PI) / w + 0.2 * rng(), l.leaf, size)
+          leaf(stem(t * climb), a + (l.ranked ? (j % 2 ? 1 : -1) * l.ranked : k + j * (w === 2 ? PI / 2 : turn)) + (l.twist ?? 0) * j + (m * 2 * PI) / w + 0.2 * rng(), l.leaf, size)
       }
     }
     const tops = plan.head && flowering && (plan.sterile ? i % plan.sterile !== plan.sterile - 1 : true)

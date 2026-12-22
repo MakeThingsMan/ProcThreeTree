@@ -98,7 +98,7 @@ function poppyBud({ organ, point, a, size, green, stemColour }) {
 // One continuous spathe: a fluted tube whose back runs on into the hood.
 function pulpit({ organ, point, a, size, petalColour, stemColour, paint, inBud, seed, show, rng }) {
   const base = point(1),
-    f = ray(0.35 * Math.sin(a) + 1.2),
+    f = ray(0.3 * Math.sin(a) + 0.6),
     s = f.clone().cross(up).negate()
   const pale = paint('#b9cf86')
   if (seed) {
@@ -109,35 +109,45 @@ function pulpit({ organ, point, a, size, petalColour, stemColour, paint, inBud, 
     show(base, 0.05, f)
     return
   }
-  const rows = 26,
-    cols = 20,
-    tall = 0.115 * size
-  organ.grid(rows, cols, 1, (t, u, j, i) => {
-    const open = t < 0.5 ? 1 : Math.max(0.015, 1 - ((t - 0.5) / 0.5) ** 1.15)
-    const h = Math.max(0, (t - 0.56) / 0.44),
-      bend = 2.05 * h * h * (inBud ? 0.6 : 1) + 0.5 * h
-    // Integrate the bend of the hood along its spine.
-    const spine = Math.min(t, 0.56) * tall
-    let rise = 0, reach = 0
-    const n = 10
-    for (let k = 0; k < n; k++) {
-      const q = (h * (k + 0.5)) / n,
-        e = 2.05 * q * q * (inBud ? 0.6 : 1) + 0.5 * q
-      rise += (Math.cos(e) * h * 0.085 * size) / n
-      reach += (Math.sin(e) * h * 0.085 * size) / n
-    }
-    const radius = size * (t < 0.5 ? 0.0085 + 0.016 * t : 0.0165 * (1 + 0.55 * Math.sin(Math.PI * Math.min(1, h * 1.15))))
-    const arc = (2 * u - 1) * Math.PI * open
-    const back = f.clone().negate().multiplyScalar(Math.cos(bend)).addScaledVector(up, Math.sin(bend))
-    const flare = t > 0.4 && t < 0.62 ? 1 + 0.35 * Math.max(0, -Math.cos(arc)) * (1 - Math.abs(t - 0.5) / 0.12) : 1
-    const pos = base.clone().addScaledVector(up, spine + rise).addScaledVector(f, reach)
-      .addScaledVector(back, radius * flare * Math.cos(arc)).addScaledVector(s, radius * flare * Math.sin(arc))
-    const c = (i % 4 === 0 ? pale : i % 4 === 2 && t < 0.62 ? pale : petalColour).clone().multiplyScalar(0.85 + 0.25 * t)
-    return [pos, c]
+  const tall = 0.07 * size,
+    wide = 0.019 * size
+  const stripe = (i, k, t) => (i % 2 ? petalColour : pale).clone().multiplyScalar(k + 0.2 * t)
+  // Open tube. The rim rolls outwards at the front and sides.
+  organ.grid(12, 24, 1, (t, u, j, i) => {
+    const a = 2 * Math.PI * u,
+      front = 0.5 - 0.5 * Math.cos(a),
+      lip = Math.max(0, (t - 0.82) / 0.18)
+    const radius = wide * (0.5 + 0.5 * t ** 0.8 + 0.45 * lip * lip * front)
+    const pos = base.clone().addScaledVector(up, tall * t - 0.004 * size * lip ** 3 * front)
+      .addScaledVector(f, -radius * Math.cos(a)).addScaledVector(s, radius * Math.sin(a))
+    return [pos, (i % 4 === 2 ? pale.clone().lerp(petalColour, 0.55) : pale).clone().multiplyScalar(0.85 + 0.2 * t)]
   })
-  organ.curve([base, base.clone().addScaledVector(up, 0.6 * tall), base.clone().addScaledVector(up, 0.86 * tall)], 0.0032, 0.0046, paint('#8a7a44'), { sides: 7, steps: 5 })
-  organ.ball(base.clone().addScaledVector(up, 0.86 * tall), up, 0.0047, 0.006, paint('#8a7a44'), 7, 4)
-  show(base.clone().addScaledVector(up, 0.75 * tall), 0.085, f)
+  // Hood: rises from the back of the rim, then folds forward over the mouth to a point.
+  const length = 0.135 * size,
+    bend = inBud ? 2.7 : 2.25,
+    rows = 18
+  const spine = [[-wide, tall * 0.97]]
+  for (let j = 0; j < rows; j++) {
+    const e = bend * ((j + 0.5) / rows) ** 0.95,
+      [x, y] = spine[j]
+    spine.push([x + (Math.sin(e) * length) / rows, y + (Math.cos(e) * length) / rows])
+  }
+  organ.grid(rows, 14, 1, (t, u, j, i) => {
+    const e = bend * t ** 0.95,
+      half = 1.75 * (1 - t ** 1.7) ** 0.9 + 0.02,
+      rho = wide * (1 + 0.45 * Math.sin(Math.PI * Math.min(1, 1.15 * t))),
+      phi = (2 * u - 1) * half
+    const inward = f.clone().multiplyScalar(Math.cos(e)).addScaledVector(up, -Math.sin(e))
+    const pos = base.clone().addScaledVector(f, spine[j][0]).addScaledVector(up, spine[j][1])
+      .addScaledVector(s, rho * Math.sin(phi)).addScaledVector(inward, rho * (1 - Math.cos(phi)))
+    return [pos, stripe(i, 0.85, t).lerp(petalColour, 0.4 + 0.6 * t)]
+  })
+  // The club stands clear of the tube, under the hood.
+  const club = paint('#c9cf86'),
+    crown = base.clone().addScaledVector(up, 1.26 * tall)
+  organ.curve([base, base.clone().addScaledVector(up, 0.7 * tall), crown], 0.0032 * size, 0.0046 * size, club, { sides: 8, steps: 5 })
+  organ.ball(crown, up, 0.0047 * size, 0.006 * size, club, 8, 4)
+  show(base.clone().addScaledVector(up, 1.05 * tall), 0.085, f)
 }
 // Swollen two-lipped tube with a beaked upper lip closing over the lower one.
 function turtle({ organ, base, axis, r, colour, paint }) {
@@ -195,11 +205,40 @@ function florets({ organ, base, axis, around, r, colour, vary }) {
 }
 // Milkweed umbels droop from the upper axils while the leafy tip grows on.
 function axillary({ umbel, point, a, size }) {
-  for (let k = 0; k < 4; k++) {
-    const b = a + 0.8 + k * 2.2,
-      node = point(0.98 - 0.082 * k)
-    umbel(node, b, 0.055 * (1 - 0.1 * (k === 0)), { n: 62, reach: 0.035, low: -0.4, pack: 0.95, loose: 0.1, closed: k < 1 ? 0.5 : 0.08, girth: 0.0007, zoom: 1.5 }, size)
+  // Heavy, crowded umbels on stout stalks from the upper leaf axils.
+  for (let k = 0; k < 5; k++)
+    umbel(point(0.955 - 0.07 * k), a + 0.8 + k * 2.2, 0.05 + 0.007 * k, { n: 72, reach: 0.056, low: -0.55, pack: 0.95, loose: 0.1, sag: 0.3,
+      closed: k < 1 ? 0.4 : 0.06, girth: 0.0008, zoom: 1.5, tilt: k < 1 ? 0.65 : 0.15 }, size)
+}
+
+// Meadowsweet: ascending arms of unequal length, each set with small dense
+// clusters at different heights. The outer arms often overtop the centre.
+function froth({ organ, point, axis, a, size, rng, vary, stemColour, inBud, show, flower, f }) {
+  const pale = stemColour.clone().lerp(new Color('#c3c888'), 0.6)
+  const arms = 8
+  for (let k = 0; k < arms; k++) {
+    const node = point(1 - 0.115 * (k / arms)),
+      b = a + k * 2.4,
+      l = (k ? 0.065 + 0.08 * rng() : 0.05) * size,
+      e = k ? 0.4 + 0.65 * rng() : 1.45
+    const at = (t) => node.clone().addScaledVector(ray(b), l * Math.cos(e) * t).addScaledVector(up, l * Math.sin(e) * t ** 1.3)
+    organ.curve([node, at(0.5), at(1)], 0.0013, 0.0008, pale, { sides: 4, steps: 4 })
+    for (let j = 0; j < 4; j++) {
+      const c = b + j * 2.4,
+        out = j ? (0.016 + 0.012 * rng()) * size : 0
+      const from = at(1 - 0.2 * j),
+        hub = from.clone().addScaledVector(ray(c), out).addScaledVector(up, 0.55 * out)
+      if (j) organ.curve([from, hub], 0.0007, 0.0005, pale, { sides: 3 })
+      const ball = 0.0175 * size * vary(0.5)
+      for (let m = 0; m < 11; m++) {
+        const y = 1 - (1.15 * (m + 0.5)) / 11,
+          q = Math.sqrt(1 - y * y)
+        const d = ray(c + m * 2.4).multiplyScalar(q).addScaledVector(up, y)
+        flower(hub.clone().addScaledVector(d, ball * vary(0.35)), d.clone().addScaledVector(up, 0.7).normalize(), m, size ** 0.3 * vary(0.3), f, !inBud && rng() > 0.08 + 0.35 * (j === 0))
+      }
+    }
   }
+  show(point(1).addScaledVector(up, 0.03 * size), 0.13 * size, axis.clone().addScaledVector(ray(a), 0.4).normalize())
 }
 
 const violetInk = new Color('#8c74b8')
@@ -319,11 +358,11 @@ const robertLeaf = (len) => ({ len: len * 0.12, ternate: true, angle: 1.35, pitc
   leaflet: { len, w: len * 0.36, shape: 'oval', lobes: 3, depth: 0.72, sweep: 0.8, cols: 2, fold: 0.1, stalk: len * 0.12 } })
 // Fleshy flat leaves carry no net of veins, so they use the smooth panel.
 const sedum = (leafHex, edge, stems) => ({
-  stems, stature: 0.88, uneven: 0.2, girth: 0.0056, root: 0.16, splay: 0.42, bow: 0.05, stemColour: edge ? '#8a3a52' : '#93a878',
-  leaves: [{ n: 9, from: 0.06, to: 0.9, whorl: 2, taper: 0.3, leaf: { len: 0.086, w: 0.0205, shape: 'oval', teeth: 0.09, rows: 9, cols: 4, panel: 1, fold: 0.2, pitch: 0.5, droop: 0.35, colour: leafHex, roll: 0.3,
+  stems, stature: 0.88, uneven: 0.2, girth: 0.0038, fine: 0.7, root: 0.16, splay: 0.42, bow: 0.05, stemColour: edge ? '#8a3a52' : '#93a878',
+  leaves: [{ n: 9, from: 0.06, to: 0.9, whorl: 2, taper: 0.3, leaf: { len: 0.112, w: 0.034, shape: 'oval', teeth: 0.06, rows: 9, cols: 4, panel: 1, fold: 0.1, pitch: 0.55, droop: 0.45, colour: leafHex, roll: 0.3,
     shade: (c, t, x) => { if (Math.abs(x) < 0.05) c.multiplyScalar(1.1); if (edge && Math.abs(x) > 0.9) c.lerp(new Color(edge), 0.6) } } }],
-  head: { type: 'corymb', arms: 14, n: 11, reach: 0.058, cluster: 0.0185, lift: 0.38, dome: 0.22, depth: 0.06, girth: 0.0022, tilt: 0.4, closed: 0.15 },
-  flower: { r: 0.0085, petals: [{ n: 5, w: 0.22, shape: 'lance', e0: 0.5, e1: 0.1, rows: 2, cols: 1, from: 0.05 }], button: [0.2, 0.32, edge ? '#c96a80' : '#c94858'], bud: [0.32, 0.45], fruit: [0.35, 0.5, '#8a3f3a'] },
+  head: { type: 'corymb', arms: 17, n: 15, reach: 0.06, cluster: 0.021, lift: 0.4, dome: 0.42, bulge: 1.1, depth: 0.045, girth: 0.0015, tilt: 0.7, closed: 0.12, stalk: edge ? '#c08a90' : '#a9bd8c' },
+  flower: { r: 0.0092, petals: [{ n: 5, w: 0.27, shape: 'lance', e0: 0.5, e1: 0.1, rows: 2, cols: 1, from: 0.05 }], button: [0.2, 0.32, edge ? '#c96a80' : '#c94858'], bud: [0.32, 0.45], fruit: [0.35, 0.5, '#8a3f3a'] },
 })
 
 const strap = { shape: 'strap', fold: 0.35, rows: 9 }
@@ -336,6 +375,25 @@ const cutLeaflet = (len, lobes = 3, depth = 0.42, extra) => ({ len, outline: pal
 // `girdle` is how far a species reaches beyond its catalogue spread. The
 // distant cutouts widen by the same factor.
 export const wildPlans = {
+  Ramsons: {
+    girdle: 1.25,
+    // Paired leaves on long stalks arch over a patch of leafless scapes.
+    stems: 5, stature: 0.9, uneven: 0.22, girth: 0.0017, fine: 0.8, sides: 3, root: 0.38, splay: 0.3, bow: 0.1, stemColour: '#8fa865',
+    basal: { n: 17, crowns: 6, fan: 0.35, leaf: { petiole: 0.075, stand: 0.95, girth: 0.0014, len: 0.15, w: 0.029, shape: 'oval', pitch: 0.75, droop: 1.15, fold: 0.18, rows: 7, cols: 4 } },
+    head: { type: 'umbel', n: 15, reach: 0.028, low: 0.05, loose: 0.3, girth: 0.0006, closed: 0.05, zoom: 1.6 },
+    flower: { r: 0.0135, petals: [{ n: 6, w: 0.18, shape: 'lance', e0: 0.45, e1: 0.08, from: 0.06, rows: 3, cols: 2 }],
+      stamens: { n: 6, len: 0.38, spread: 0.26, ring: true, colour: '#ffffff', anther: '#e9e2b8', fat: 0.05 }, pistil: [0.13, 0.26, '#9db262'], bud: [0.2, 0.42, '#f3f4e2'] },
+  },
+  'Canada Anemone': {
+    girdle: 1.2,
+    // A spreading colony: each scape rises through a ruff of three stalkless leaves.
+    stems: 8, stature: 0.95, uneven: 0.28, girth: 0.0017, fine: 0.7, root: 0.5, splay: 0.42, bow: 0.1, stemColour: '#8f9a62',
+    basal: { n: 14, crowns: 7, fan: 0.3, leaf: { petiole: 0.17, stand: 1.05, scatter: 0.6, girth: 0.0015, len: 0.085, outline: palm(5, 0.66, { arc: 2.5, point: 1.2, back: 0.82, teeth: 0.13, steps: 7 }), palmate: true, nerve: 0.14, pitch: 0.12, droop: 0.45, cup: 0.12 } },
+    leaves: [{ at: 0.62, n: 1, whorl: 3, leaf: { len: 0.078, outline: palm(3, 0.6, { arc: 1.35, point: 1.2, back: 0.9, teeth: 0.14, steps: 8 }), palmate: true, nerve: 0.14, pitch: 0.35, droop: 0.6 } }],
+    head: { type: 'single', lean: 0.55, zoom: 1.6 },
+    flower: { r: 0.028, petals: [{ n: 5, w: 0.42, shape: 'obovate', e0: 0.35, e1: 0.02, from: 0.05, rows: 6, cols: 4, fold: 0.08, ragged: 0.14 }],
+      stamens: { n: 30, len: 0.26, spread: 0.3, colour: '#f3efc0', anther: '#f0c437', fat: 0.04 }, pistil: [0.12, 0.2, '#a9bd55'], bud: [0.3, 0.4, '#e6ead0'], fruit: [0.3, 0.3] },
+  },
   Pigface: {
     girdle: 1.25,
     stems: 9, stature: 0.62, uneven: 0.35, splay: 0.92, root: 0.1, creep: 0.72, curl: 0.85, girth: 0.0032, stemColour: '#a8624a', bow: 0.3,
@@ -519,7 +577,7 @@ export const wildPlans = {
     leaves: [{ n: 6, from: 0.12, to: 0.72, taper: 0.15, leaf: { petiole: 0.014, stand: 0.25, len: 0.042, w: 0.0105, shape: 'oval', pitch: 0.12, droop: 0.2, fold: 0.1, rows: 6 } },
       { n: 7, from: 0.8, to: 0.98, taper: 0.3, leaf: { petiole: 0.012, stand: 0.6, len: 0.036, w: 0.0098, shape: 'oval', pitch: 0.4, droop: 0.4, fold: 0.1, rows: 6 } }],
     head: { type: 'single', lean: 0.5 },
-    flower: { r: 0.0185, petals: [{ n: 5, w: 0.33, shape: 'heart', e0: 0.3, e1: 0.02, notch: 0.12, from: 0.1 }],
+    flower: { r: 0.0195, petals: [{ n: 5, w: 0.47, shape: 'round', e0: 0.32, e1: 0.04, from: 0.06, rows: 6, cols: 6, fold: 0.06 }],
       stamens: { n: 10, len: 0.24, spread: 0.26, ring: true, colour: '#f6dc58', anther: '#e8a51a', fat: 0.05 }, pistil: [0.07, 0.24, '#c9c04a'], calyx: { n: 5, len: 0.5, w: 0.1, e0: 0.25, e1: 0.05 } },
   },
   'Tree Dahlia': {
@@ -594,8 +652,8 @@ export const wildPlans = {
   'Werneria nubigena': {
     girdle: 1.65,
     // Stemless heads in rosettes of long strap leaves.
-    stems: 3, stature: 0.52, uneven: 0.35, girth: 0.0042, fine: 0.9, root: 0.45, splay: 0.12, bow: 0.05, stemColour: '#a8a070',
-    basal: { n: 30, crowns: 3, fan: 0.75, ring: 0.006, leaf: { ...strap, len: 0.085, w: 0.0045, pitch: 0.75, droop: 0.8, fold: 0.3 } },
+    stems: 3, stature: 0.3, uneven: 0.2, girth: 0.0016, fine: 1, root: 0.55, splay: 0.12, bow: 0.05, stemColour: '#a8a070',
+    basal: { n: 30, crowns: 3, fan: 0.75, ring: 0.006, leaf: { ...strap, len: 0.085, w: 0.0045, pitch: 0.6, droop: 0.65, fold: 0.3 } },
     head: { type: 'single', lean: 0.45 },
     flower: { r: 0.03, petals: [{ n: 21, w: 0.092, shape: 'ray', e0: 0.2, e1: -0.05, from: 0.26, rows: 5, cols: 2, ragged: 0.2 }], disc: [0.31, 0.12, '#efb81c', 60], calyx: { rows: [[-0.35, 0.12], [-0.2, 0.28], [0, 0.32]], sides: 10 } },
   },
@@ -654,10 +712,10 @@ export const wildPlans = {
   },
   Fireweed: {
     stems: 5, stature: 0.93, uneven: 0.25, girth: 0.0045, root: 0.24, splay: 0.36, bow: 0.05, stemColour: '#8a5a4c',
-    leaves: [{ n: 22, from: 0.06, to: 0.62, taper: 0.45, leaf: { len: 0.125, w: 0.0092, shape: 'lance', pitch: 0.45, droop: 0.6, fold: 0.15, rows: 5 } }],
-    head: { type: 'raceme', n: 46, from: 0.62, len: 0.024, rise: 0.3, buds: 0.32, taper: 0.25, shrink: 0.6, girth: 0.0011, tilt: 0.1 },
-    flower: { r: 0.021, petals: [{ n: 4, w: 0.36, shape: 'heart', e0: 0.2, e1: -0.02, notch: 0.1, from: 0.08, rows: 3, cols: 2 }, { n: 4, w: 0.09, len: 0.9, shape: 'lance', e0: 0.1, e1: -0.05, shift: 0.5, rows: 2, cols: 1, colour: '#93305f' }],
-      stamens: { n: 6, len: 0.4, spread: 0.24, ring: true, colour: '#f3c9e6', anther: '#7b5a50', fat: 0.05 }, bud: [0.13, 0.4, '#a23b6a'] },
+    leaves: [{ n: 22, from: 0.06, to: 0.62, taper: 0.45, leaf: { len: 0.125, w: 0.0092, shape: 'lance', pitch: 0.45, droop: 0.6, fold: 0.15, rows: 4 } }],
+    head: { type: 'raceme', n: 34, from: 0.6, len: 0.036, rise: 0.3, buds: 0.42, budRise: -0.55, taper: 0.2, shrink: 0.45, girth: 0.0011, tilt: 0.1 },
+    flower: { r: 0.0265, petals: [{ n: 4, w: 0.42, shape: 'heart', e0: 0.2, e1: -0.02, notch: 0.1, from: 0.08, rows: 3, cols: 2 }, { n: 4, w: 0.09, len: 0.9, shape: 'lance', e0: 0.1, e1: -0.05, shift: 0.5, rows: 2, cols: 1, colour: '#93305f' }],
+      stamens: { n: 4, len: 0.45, spread: 0.24, ring: true, colour: '#f3c9e6', anther: '#7b5a50', fat: 0.05 }, bud: [0.11, 0.42, '#a23b6a'] },
   },
   'Golden Peruvian Lily': {
     stems: 5, stature: 0.86, uneven: 0.25, girth: 0.0038, root: 0.16, splay: 0.46, bow: 0.08,
@@ -809,11 +867,11 @@ export const wildPlans = {
     }, bud: [0.24, 0.42], fruit: [0.3, 0.25] },
   },
   'Common Milkweed': {
-    stems: 1, stature: 0.95, girth: 0.0068, fine: 0.55, root: 0, splay: 0.08, bow: 0.05, stemColour: '#8f9d68',
-    leaves: [{ n: 11, from: 0.07, to: 0.99, whorl: 2, taper: 0.45, leaf: { petiole: 0.009, len: 0.205, w: 0.052, shape: 'oval', pitch: 0.65, droop: 0.65, fold: 0.13, rows: 12, cols: 6, roll: 0.3,
-      shade: (c, t, x) => { if (Math.abs(x) < 0.1) c.lerp(cream, 0.6); else if (Math.sin(34 * t - 9 * Math.abs(x)) > 0.72) c.lerp(cream, 0.14) } } }],
+    stems: 1, stature: 0.95, girth: 0.0062, fine: 0.6, root: 0, splay: 0.08, bow: 0.05, stemColour: '#8f9d68',
+    leaves: [{ n: 12, from: 0.07, to: 0.995, whorl: 2, taper: 0.28, twist: 0.45, leaf: { petiole: 0.012, stand: 0.6, len: 0.25, w: 0.066, shape: 'oval', pitch: 0.55, droop: 0.6, fold: 0.05, stir: 0.4, rows: 12, cols: 6, roll: 0.3,
+      shade: (c, t, x) => { if (Math.abs(x) < 0.05) c.lerp(cream, 0.25) } } }],
     head: { type: 'heads', draw: axillary },
-    flower: { r: 0.0108, petals: [{ n: 5, w: 0.3, shape: 'oval', e0: -0.75, e1: -1.35, from: 0.1, rows: 3, cols: 2 }, { n: 5, w: 0.2, len: 0.55, shape: 'oval', e0: 1.1, e1: 1.5, shift: 0.5, from: 0.16, rows: 3, cols: 2, colour: '#f1c9d6' }], bud: [0.32, 0.36, '#c59aa4'] },
+    flower: { r: 0.0135, petals: [{ n: 5, w: 0.3, shape: 'oval', e0: -0.75, e1: -1.35, from: 0.1, rows: 3, cols: 1 }, { n: 5, w: 0.2, len: 0.55, shape: 'oval', e0: 1.1, e1: 1.5, shift: 0.5, from: 0.16, rows: 3, cols: 1, colour: '#f1c9d6' }], bud: [0.32, 0.36, '#c59aa4'] },
   },
   'Wild Geranium': {
     stems: 6, stature: 0.92, uneven: 0.3, girth: 0.0022, root: 0.18, splay: 0.55, bow: 0.12, stemColour: '#8a8a5a',
@@ -963,9 +1021,9 @@ export const wildPlans = {
     basal: { n: 7, crowns: 3, fan: 0.4, leaf: { petiole: 0.13, stand: 0.95, girth: 0.0028, len: 0.26, pairs: 3, start: 0.2, angle: 1.15, pitch: 0.75, droop: 0.8, leaflet: { len: 0.085, w: 0.024, shape: 'oval', teeth: 0.16, rows: 10, fold: 0.12 } } },
     leaves: [{ n: 6, from: 0.14, to: 0.84, taper: 0.6, leaf: { petiole: 0.04, stand: 0.7, girth: 0.0022, len: 0.19, pairs: 3, start: 0.15, angle: 1.15, pitch: 0.6, droop: 0.75, leaflet: { len: 0.072, w: 0.0205, shape: 'oval', teeth: 0.16, rows: 10, fold: 0.12 } } }],
     branches: { n: 2, from: 0.78, to: 0.88, len: 0.15, rise: 1.1, size: 0.75 },
-    // Uneven frothy sprays; side arms overtop the centre.
-    head: { type: 'corymb', stalk: '#b4b67e', arms: 26, n: 13, reach: 0.056, cluster: 0.021, lift: 0.62, dome: 0.3, depth: 0.05, girth: 0.0012, tilt: 1.2, closed: 0.12 },
-    flower: { r: 0.0088, petals: [{ n: 5, w: 0.42, shape: 'round', e0: 0.3, e1: 0, rows: 2, cols: 1, from: 0.05 }], bud: [0.4, 0.4, '#f2ecc6'] },
+    head: { type: 'heads', draw: froth },
+    // Long stamens blur the outline of each tiny flower.
+    flower: { r: 0.0078, petals: [{ n: 5, w: 0.42, shape: 'round', e0: 0.3, e1: 0, rows: 2, cols: 1, from: 0.05 }, { n: 7, w: 0.05, len: 1.35, shape: 'strap', e0: 1, e1: 0.7, stir: 0.7, rows: 1, cols: 1, from: 0.05 }], bud: [0.4, 0.4, '#f2ecc6'] },
   },
   'Hedge Bedstraw': {
     stems: 8, stature: 0.93, uneven: 0.24, girth: 0.0019, fine: 0.6, root: 0.14, splay: 0.42, bow: 0.12,
@@ -980,10 +1038,10 @@ export const wildPlans = {
     flower: { r: 0.0064, petals: [{ n: 4, w: 0.36, shape: 'oval', e0: 0.2, e1: -0.05, rows: 2, cols: 1, from: 0.03 }], stamens: { n: 4, len: 0.4, spread: 0.5, ring: true, colour: '#ffffff', anther: '#b05c56', fat: 0.12, thin: 0.03 }, bud: [0.4, 0.35], fruit: [0.35, 0.3] },
   },
   'Marsh Mallow': {
-    stems: 5, stature: 0.95, uneven: 0.22, girth: 0.0068, root: 0.14, splay: 0.8, bow: 0.05, stemColour: '#a3b08a',
-    leaves: [{ n: 15, from: 0.06, to: 0.94, taper: 0.6, leaf: { petiole: 0.032, stand: 0.7, girth: 0.0022, len: 0.105, outline: palm(3, 0.2, { arc: 2.5, back: 0.72, teeth: 0.09, steps: 9, point: 1.3 }), palmate: true, nerve: 0.1, pitch: 0.2, droop: 0.65, cup: 0.18 } }],
-    head: { type: 'raceme', n: 26, whorl: 2, from: 0.55, len: 0.034, rise: 0.75, buds: 0.24, taper: 0.1, shrink: 0.4, tilt: 0.45, girth: 0.0016, zoom: 1.6 },
-    flower: { r: 0.0215, petals: [{ n: 5, w: 0.44, shape: 'wedge', e0: 0.45, e1: 0.08, notch: 0.08, from: 0.04, rows: 6, cols: 4, fold: 0.06, shade: eye('#d98fb4', 0.04, 0.3) }], calyx: { n: 5, len: 0.46, w: 0.16, e0: 0.45, e1: 0.4 },
+    stems: 6, stature: 0.95, uneven: 0.3, girth: 0.0062, root: 0.2, splay: 1.05, bow: 0.08, stemColour: '#a3b08a',
+    leaves: [{ n: 16, from: 0.06, to: 0.99, taper: 0.55, leaf: { petiole: 0.036, stand: 0.7, girth: 0.0022, len: 0.128, outline: palm(3, 0.2, { arc: 2.5, back: 0.72, teeth: 0.09, steps: 9, point: 1.3 }), palmate: true, nerve: 0.1, pitch: 0.2, droop: 0.65, cup: 0.18 } }],
+    head: { type: 'raceme', n: 15, from: 0.52, len: 0.034, rise: 0.65, buds: 0.28, taper: 0.1, shrink: 0.4, tilt: 0.45, girth: 0.0016, zoom: 1.6 },
+    flower: { r: 0.028, petals: [{ n: 5, w: 0.46, shape: 'wedge', e0: 0.45, e1: 0.08, notch: 0.08, from: 0.04, rows: 6, cols: 4, fold: 0.06, shade: eye('#d98fb4', 0.04, 0.3) }], calyx: { n: 5, len: 0.46, w: 0.16, e0: 0.45, e1: 0.4 },
       pistil: [0.05, 0.32, '#e7a9c6'], stamens: { n: 14, len: 0.36, spread: 0.11, colour: '#d98fb4', anther: '#b04d7f', fat: 0.036 }, bud: [0.3, 0.3], fruit: [0.36, 0.2] },
   },
   "Square-Stalked St John's Wort": {
@@ -1011,10 +1069,10 @@ export const wildPlans = {
     flower: campion(0.0165, 0.4, 0.42, { rows: [[-0.1, 0.05], [0.1, 0.22], [0.55, 0.32], [1.05, 0.25], [1.25, 0.16]], sides: 10, n: 5, len: 0.2, w: 0.05, e0: 1.2, e1: 1, shade: (c, t, u, i) => { if (i % 2) c.multiplyScalar(0.62) } }),
   },
   'Common Mallow': {
-    stems: 5, stature: 0.93, uneven: 0.28, girth: 0.0056, root: 0.14, splay: 0.45, bow: 0.08,
+    stems: 5, stature: 0.93, uneven: 0.28, girth: 0.0048, root: 0.18, splay: 0.85, curl: 1.15, bow: 0.14,
     basal: { n: 7, crowns: 3, fan: 0.5, leaf: { petiole: 0.13, stand: 0.85, girth: 0.0024, len: 0.068, outline: palm(7, 0.2, { arc: 2.8, back: 0.8, teeth: 0.06, steps: 6 }), palmate: true, nerve: 0.14, pitch: 0.2, droop: 0.4, wave: 0.03, cup: 0.18 } },
-    leaves: [{ n: 9, from: 0.12, to: 0.92, taper: 0.5, leaf: { petiole: 0.06, stand: 0.75, girth: 0.0021, len: 0.08, outline: palm(5, 0.32, { arc: 2.65, back: 0.75, teeth: 0.07, steps: 7 }), palmate: true, nerve: 0.14, pitch: 0.2, droop: 0.45, wave: 0.03 } }],
-    head: { type: 'raceme', n: 16, whorl: 2, from: 0.46, len: 0.042, rise: 0.75, buds: 0.2, taper: 0.1, shrink: 0.4, tilt: 0.35, girth: 0.0015, zoom: 1.5 },
+    leaves: [{ n: 13, from: 0.1, to: 0.99, taper: 0.5, leaf: { petiole: 0.06, stand: 0.75, girth: 0.0021, len: 0.08, outline: palm(5, 0.32, { arc: 2.65, back: 0.75, teeth: 0.07, steps: 7 }), palmate: true, nerve: 0.14, pitch: 0.2, droop: 0.45, wave: 0.03 } }],
+    head: { type: 'raceme', n: 13, from: 0.36, len: 0.055, rise: 0.75, buds: 0.24, taper: 0.1, shrink: 0.4, tilt: 0.35, girth: 0.0015, zoom: 1.5 },
     // Notched petals with dark radiating veins and clear gaps at the base.
     flower: { r: 0.031, petals: [{ n: 5, w: 0.36, shape: 'heart', e0: 0.4, e1: 0.02, notch: 0.2, from: 0.06, rows: 7, cols: 8, fold: 0.05, shade: pencil('#6d1159', 0.6) }], calyx: { n: 5, len: 0.4, w: 0.15, e0: 0.45, e1: 0.4 },
       pistil: [0.05, 0.3, '#e9b6d6'], stamens: { n: 14, len: 0.34, spread: 0.1, colour: '#e2a4cb', anther: '#d8b8d0', fat: 0.036 }, bud: [0.24, 0.32], fruit: [0.34, 0.14] },
@@ -1112,7 +1170,7 @@ export const wildPlans = {
     flower: campion(0.0195, 0.48, 0.07, { rows: [[-0.1, 0.05], [0.05, 0.16], [0.5, 0.22], [0.8, 0.14]], colour: '#c2cfc0', sides: 10 }),
   },
   "Sedum 'Herbstfreude' (Autumn Joy)": sedum('#86a88c', null, 7),
-  "Sedum 'Matrona'": sedum('#7d8a80', '#8e4a5e', 6),
+  "Sedum 'Matrona'": sedum('#94a48f', '#9a5a6c', 6),
   "Strawflower 'Lemon Yellow'": {
     stems: 6, stature: 0.93, uneven: 0.24, girth: 0.0034, root: 0.12, splay: 0.45, bow: 0.07,
     leaves: [{ n: 16, from: 0.05, to: 0.92, taper: 0.4, leaf: { len: 0.088, w: 0.0086, shape: 'lance', pitch: 0.5, droop: 0.6, fold: 0.16, rows: 6 } }],

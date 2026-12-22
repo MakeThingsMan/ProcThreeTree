@@ -29,11 +29,11 @@ export const plants = [
   plant(1689, "Old Man's Beard", 'Clematis vitalba', 'Wildlife farm',
     'chalk hedge scrub woodland edge', 'climber woody white pinnate plumes',
     'Trace opposite leaves divided into pointed leaflets to four greenish-white sepals around a tuft of stamens and later silky seed plumes.',
-    flower(2.96,.26,'#49782d','#fbffdc','clematis',8,.0078,'#d4c675',5,.049,.0076,.96)),
+    flower(2.96,.26,'#49782d','#fbffdc','clematis',11,.0095,'#e3dba0',5,.049,.0076,.96)),
   plant(1695, 'White Bryony', 'Bryonia dioica', 'Wildlife farm',
     'hedge scrub chalk woodland edge', 'climber perennial tendrils white green lobed berries',
     'Look for tightly coiled tendrils opposite five-lobed leaves, with small green-veined stars and later red berries on female plants.',
-    flower(2.74,.204,'#5a8c38','#f6ffd3','bryony',5,.0056,'#ddc53d',5,.035,.017,.968)),
+    flower(2.74,.204,'#5a8c38','#f6ffd3','bryony',5,.0085,'#ddc53d',5,.035,.017,.968)),
   plant(1723, "Sweet Pea 'Cathy'", 'Lathyrus odoratus', 'Wildlife farm',
     'sunny garden border cultivated', 'climber annual fragrant tendrils cream white',
     'Compare the broad paired leaflets with the ruffled cream standards rising above the folded wings of each flower.',
@@ -116,7 +116,7 @@ function draw(p, s, batch, stemRand) {
   function tendril(base, angle, length) {
     const dir = radial(angle), side = radial(angle + PI / 2)
     let last = base
-    const coils = bryony ? 4 : 2
+    const coils = bryony ? 3 : 2
     for (let j = 1; j <= 6 * coils; j++) {
       const t = j / (6 * coils), a = j * PI / 3
       const point = offset(base, dir, length * (.35 + .65 * t), .12 * length * (1 - cos(a)))
@@ -134,7 +134,7 @@ function draw(p, s, batch, stemRand) {
     const end = offset(base, dir, length * (legume || clematis ? 1 : honey ? .12 : .44), length * .19)
     tube(base, end, Math.max(.00078, .64 * line), Math.max(.00048, .55 * line), stalk, 4)
     if (hop || spinach || bryony) broadLeaf(end, dir, length, width, rise - .36, colour)
-    if (bryony) tendril(base, angle + PI, 1.24 * length)
+    if (bryony && rng() > .5) tendril(base, angle + PI, 1.24 * length)
     if (legume || clematis) {
       const pairs = vetch ? 8 : pea ? 1 : 2
       for (let j = 0; j < pairs; j++) {
@@ -198,12 +198,24 @@ function draw(p, s, batch, stemRand) {
   function star(base, dir, r) {
     const axis = offset(dir, up, kiwi ? -.85 : .34).normalize()
     const around = frame(axis)
-    const petals = clematis ? 4 : 5
-    for (let j = 0; j < petals; j++)
-      blade(base, axis, around(2 * PI * j / petals), r, r * (kiwi ? .49 : .39),
-        (kiwi ? .33 : .18) * r, -.12 * r, bryony ? stalk : tips, {
+    if (clematis) {
+      // Four reflexed sepals almost hidden by a burst of long, fine stamens.
+      for (let j = 0; j < 4; j++)
+        blade(base, axis, around(PI * j / 2), .8 * r, .19 * r, -.34 * r, .16 * r, tips,
+          { panel: 1, shape: .5, flare: .3, rows: 4, cols: 2 })
+      for (let j = 0; j < 22; j++) {
+        const spread = .25 + .8 * Math.sqrt((j + .5) / 22)
+        const ray = offset(axis, around(turn * j), spread * 1.3).normalize()
+        blade(base, around(turn * j + PI / 2), ray, r * (1 - .12 * spread) * vary(.3), .055 * r, 0, .05 * r, tips,
+          { panel: 1, shape: .7, rows: 2, cols: 1, tipColour: j % 3 ? tips : core })
+      }
+      return bead(base, axis, .13 * r, .3 * r, core, 5, 3)
+    }
+    for (let j = 0; j < 5; j++)
+      blade(base, axis, around(2 * PI * j / 5), r, r * (kiwi ? .49 : .39),
+        (kiwi ? .33 : .18) * r, -.12 * r, bryony ? stalk.clone().lerp(tips, .55) : tips, {
           panel: 1, shape: bryony ? .85 : .46, flare: bryony ? -.58 : .52,
-          tipColour: tips, rows: 6, cols: 4, ripple: .065,
+          tipColour: tips, rows: bryony ? 4 : 6, cols: bryony ? 2 : 4, ripple: .065,
         })
     bead(base, axis, .26 * r, .28 * r, kiwi ? leaf : core)
     if (bryony) return
@@ -229,12 +241,14 @@ function draw(p, s, batch, stemRand) {
 
   function fruit(base, dir, r) {
     if (clematis) {
-      for (let j = 0; j < 15; j++) {
-        const ray = offset(radial(j * turn), up, j / 5 - 1.5).normalize()
-        const end = offset(base, ray, .17 * r)
-        bead(end, ray, .085 * r, .19 * r, core, 4, 2)
-        blade(end, dir, ray, 1.66 * r, .119 * r, .52 * r, .26 * r, silk,
-          { panel: 1, rows: 8, cols: 2, serration: .53, torsion: j })
+      // Each achene trails one long, curling, feathery style.
+      bead(base, up, .2 * r, .2 * r, core, 5, 3)
+      for (let j = 0; j < 26; j++) {
+        const y = 1 - 1.85 * (j + .5) / 26
+        const ray = offset(new Vector3(), radial(j * turn), Math.sqrt(1 - y * y), y)
+        const side = radial(j * turn + PI / 2)
+        blade(offset(base, ray, .12 * r), side, ray, 1.75 * r * vary(.4), .075 * r, (rng() - .5) * 1.9 * r, .5 * r, silk,
+          { panel: 1, shape: .6, rows: 6, cols: 1, torsion: 2 * rng() })
       }
       return
     }
@@ -292,14 +306,16 @@ function draw(p, s, batch, stemRand) {
         }
         continue
       }
-      const pedicel = honey ? .0028 : legume ? r * (vetch ? .72 : 1.1) * vary() : .009 + .01 * rng()
-      const rise = kiwi || hop ? -.012 * vary(1.8) : legume ? .19 * r : .014 * t
+      const pedicel = honey ? .0028 : legume ? r * (vetch ? .72 : 1.1) * vary() : clematis ? .006 + .024 * rng() : .009 + .01 * rng()
+      const rise = kiwi || hop ? -.012 * vary(1.8) : legume ? .19 * r : clematis ? .026 * t : .014 * t
       const point = offset(joint, ray, pedicel, rise)
       const size = r * (.89 + .15 * cos(j * turn) - (vetch ? .14 * t : 0))
       if (!j && !reach && !honey)
         focus(hop && !buds ? offset(point, up, -r) : point, (hop || mature ? 3.15 : 2.2) * r)
       tube(joint, point, .00047, .00031, stalk, 4)
-      const closed = buds || (legume && t >= .8) || (honey && j > 6) || (clematis && j === 6)
+      const closed = buds || (legume && t >= .8) || (honey && j > 6) || (clematis && j % 5 === 4)
+      // Seed heads are twice as wide as the flowers, so fewer fill the spray.
+      if (clematis && mature && j > 5) continue
       if (hop && !buds) cone(point, size)
       else if (mature) fruit(point, ray, size)
       else if (honey) trumpet(point, ray, r, closed)
@@ -347,7 +363,18 @@ function draw(p, s, batch, stemRand) {
         foliage(node, a, scale)
         if (opposite) foliage(node, a + PI, scale)
       }
-      if (t < .3 || (j !== nodes && j % (woody ? 4 : 3))) continue
+      const spent = dry || stage === 'ripe' || (stage === 'faded' && t < .8) ||
+        // Lower sprays set seed while the tips still flower.
+        (!p.farmStage && !buds && ((clematis && t < .4) || (kiwi && t < .6)))
+      if (t < .3 || (j !== nodes && j % (woody ? 4 : 3))) {
+        // Panicles also stand out from the axils between the side shoots.
+        if (t > .3 && !dormant && (bryony || clematis) && j % 2) {
+          const spray = offset(node, radial(a + .4), p.spread * (bryony ? .16 : .3) * vary(), .02)
+          branch(node, spray)
+          cluster(spray, a + .4, spent)
+        }
+        continue
+      }
       const direction = j === nodes ? angle + sweep : a
       let base = node
       if (j !== nodes) {
@@ -364,9 +391,7 @@ function draw(p, s, batch, stemRand) {
           if (opposite) foliage(base, direction + 1.62, .71)
         }
       }
-      if (!dormant) cluster(base, direction, dry || stage === 'ripe' || (stage === 'faded' && t < .8) ||
-        // Lower sprays set seed while the tips still flower.
-        (!p.farmStage && !buds && ((clematis && t < .5) || (kiwi && t < .6))))
+      if (!dormant) cluster(base, direction, spent)
     }
   }
   return { count, bloomFocus }
