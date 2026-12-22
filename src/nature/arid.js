@@ -703,11 +703,12 @@ function pearls({ sweep, bead, base, accent, phase, rng, varied, close, m: { cou
 // parts two flat, marbled faces above smooth sides.
 function stones({ patch, phase, base, accent, rng, varied, close, m: { count, width: w }, ...b }) {
   for (let i = 0; i < count; i++) {
-    const a = phase + i * turn,
-      size = w * (0.82 + 0.3 * rng()),
-      at = polar(a, sqrt(i) * 0.6, 0.02 * rng())
-    const face = varied(mix(base, colour('#dcc3a4'), 0.68 + rng() * 0.25)),
-      skin = mix(face, colour('#b3b3a0'), 0.85)
+    const size = w * (0.82 + 0.3 * rng()),
+      at = polar(phase + i * turn, sqrt(i) * 0.6, 0.02 * rng()),
+      // Bodies in a clump split along roughly the same line.
+      a = 0.75 * (2 * rng() - 1) + (i % 2) * pi
+    const face = varied(mix(mix(base, colour('#bd6238'), 0.85), colour('#d59a72'), 0.4 * rng())),
+      skin = mix(face, colour('#8f7a60'), 0.55)
     for (const s of [-1, 1]) {
       const forward = polar(a, s),
         across = polar(a + pi / 2, s)
@@ -724,20 +725,23 @@ function stones({ patch, phase, base, accent, rng, varied, close, m: { count, wi
           const top = clamp((t - 0.45) / 0.55),
             rim = max(0, cos(bend)) ** 0.62 * (0.88 + 0.1 * sin(min(1, t * 2.2) * pi * 0.5))
           const h = 0.4 * sin(bend) ** 0.62
-          const y = 0.025 + d * (0.36 * (1 - rim) + 0.88 * max(0, x) ** 0.8 * rim)
+          const y = 0.032 + d * (0.36 * (1 - rim) + 0.88 * max(0, x) ** 0.8 * rim)
           const pt = shift(at, up, h * w * 1.5)
             .addScaledVector(forward, y * size)
             .addScaledVector(across, z * rim * size * 0.95)
           const net = sin(9 * x * rim + 4 * sin(5 * z * rim + i)) * sin(11 * z * rim + 3 * sin(4 * x + i * 2))
           let c = mix(skin, face, clamp((t - 0.42) * 6))
-          if (t > 0.5 && top < 0.95) c = mix(c, colour('#6a402b'), 0.72 * clamp(net * 2.4 - 0.1))
-          return [pt, shade(c, t < 0.45 ? 0.95 + 0.9 * t : 1.4)]
+          if (t > 0.5 && top < 0.95) c = mix(c, colour('#47190f'), 0.78 * clamp(net * 2.4 - 0.1))
+          // The walls of the fissure are dark, so the two halves stay readable.
+          if (x < -0.5 && t < 0.55) c = shade(c, 0.45)
+          return [pt, shade(c, t < 0.45 ? 0.85 + 0.7 * t : 1.32)]
         },
         { wrap: true, minRows: 6, minCols: 12 },
       )
     }
-    if (i === 0 || i === 3)
-      corolla({ ...b, patch, phase, rng, varied, close }, shift(at, up, 0.36 * w * 1.4), size * 0.85, accent, { petals: 26, layers: 2, cup: 0.22, width: 0.09, round: 3, inner: 0.72, rows: 4, cols: 2, throat: colour('#fff3b0'), eye: colour('#f3c22e') })
+    if (i !== 0 && i !== 3) continue
+    b.stem(shift(at, up, 0.3 * w), shift(at, up, 0.71 * w), size * 0.13, size * 0.1, mix(accent, colour('#f3e6b0'), 0.7), { rows: 1, cols: 7 })
+    corolla({ ...b, patch, phase, rng, varied, close }, shift(at, up, 0.71 * w), size * 0.95, accent, { petals: 26, layers: 2, cup: 0.3, width: 0.09, round: 3, inner: 0.72, rows: 4, cols: 2, throat: colour('#fff3b0'), eye: colour('#f3c22e') })
   }
 }
 

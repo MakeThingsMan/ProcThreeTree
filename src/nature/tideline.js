@@ -319,19 +319,22 @@ export function tideline(b) {
   if (f === 'mussel') {
     // A tight bed. The beaks point down and the rounded ends face up and out.
     const n = Math.round(count * 2.4),
-      radius = w * 3.1
+      radius = w * 3
+    const ground = shorePatch(b, radius * 1.22, w * 1.2, colour('#66625a'), close ? 40 : 26, close ? 10 : 7)
     for (let i = 0; i < n; i++) {
       const a = i * turn + phase,
         q = sqrt((i + 0.3) / n),
         at = polar(a, radius * q)
-      const tilt = 0.5 + 0.55 * rng() + 0.25 * (1 - q),
+      const tilt = 0.42 + 0.55 * rng() + 0.3 * (1 - q),
         dir = a + 1.5 * random() * (1.15 - q * 0.5)
-      at.y = 0.03 + w * 0.7 * (1 - q * q)
+      // Byssus threads hold the beak in the rock, so sink it a little.
+      at.y = ground(at.x, at.z) - w * 0.16
       mussel(b, at, polar(dir, cos(tilt), sin(tilt)), rng() * pi, w * (2 + 1.1 * rng()))
     }
     return
   }
   if (f === 'wrackline') return kelpLine(b)
+  const laid = []
   for (let i = 0; i < count; i++) {
     const a = i * turn + phase,
       dir = a + random() * 0.49,
@@ -342,7 +345,12 @@ export function tideline(b) {
       const slope = 0.128,
         point = polar(dir + 1.2, cos(slope), -sin(slope)),
         s = r * 0.62
-      spiral(b, polar(a, q * 3 * w, s * 1.02).addScaledVector(point, -3.4 * s), point, polar(dir - 0.37, 0.8, 0.6), s, true)
+      // Move each shell outwards until it lies clear of the ones before it.
+      const line = (d) => Array.from({ length: 9 }, (_, k) => polar(a, d).addScaledVector(point, (k - 4) * 0.95 * s).setY(0))
+      let far = q * 2.2 * w
+      while (laid.some(([o, size]) => line(far).some((p, k) => o.some((c, h) => p.distanceTo(c) < (s * (12 - k) + size * (12 - h)) * 0.115)))) far += 0.2 * w
+      laid.push([line(far), s])
+      spiral(b, polar(a, far, s * 1.02).addScaledVector(point, -3.4 * s), point, polar(dir - 0.37, 0.8, 0.6), s, true)
     } else if (f === 'snail') {
       spiral(b, v(0, r * 1.7, 0), v(-0.36, 0.9, -0.22).normalize(), v(0.95, 0.1, 0.28), r, false)
     } else if (f === 'scallop') scallop(b, polar(a, q * r * 1.35), dir + pi * 0.36, r)

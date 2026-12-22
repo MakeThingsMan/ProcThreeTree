@@ -12,8 +12,8 @@ const ray = (b, at, a, long, pitch, width, c, opts) => {
 // Bracts of a heliconia head, their length, depth and thickness, the spike
 // length and whether it hangs. Every spike grows out of the top of a shoot.
 const spikes = {
-  rostrata: { hang: true, bracts: 13, long: 0.14, deep: 0.031, span: 0.5, heads: 3, tip: '#ffd21f', edge: 0.5 },
-  chartacea: { hang: true, bracts: 9, long: 0.185, deep: 0.029, span: 0.56, heads: 3, tip: '#b9c79a', edge: 0.6 },
+  rostrata: { hang: true, bracts: 14, long: 0.185, deep: 0.05, span: 0.52, heads: 3, tip: '#ffd21f', edge: 0.5 },
+  chartacea: { hang: true, bracts: 9, long: 0.2, deep: 0.034, span: 0.56, heads: 3, tip: '#b9c79a', edge: 0.6 },
   hirsuta: { bracts: 6, long: 0.13, deep: 0.013, span: 0.2, heads: 3, tip: '#ffc52c', edge: 0.4 },
   stricta: { bracts: 7, long: 0.215, deep: 0.034, span: 0.27, heads: 4, tip: '#7d9a35', edge: 0.4 },
 }
@@ -21,7 +21,7 @@ export function heliconia(b) {
   const { base, accent, phase, rng, random, varied, sweep, m } = b
   const s = spikes[m.form],
     edge = colour(s.tip)
-  const canes = Math.max(9, m.count)
+  const canes = s.hang ? 8 : Math.max(9, m.count)
   for (let i = 0; i < canes; i++) {
     const a = phase + i * turn,
       bears = i < s.heads,
@@ -33,23 +33,24 @@ export function heliconia(b) {
     sweep(cane, (t) => 0.0125 * (1 - 0.45 * t), varied(mix(base, colour('#7f9a4c'), 0.35)), { rows: 7, cols: 6, tile: 3, minRows: 3 })
     // Paddle leaves alternate in two ranks and clear the flowering side.
     const rank = a + pi / 2 + 0.3 * random(),
-      leaves = bears ? 3 : 4
+      leaves = s.hang ? (bears ? 2 : 3) : bears ? 3 : 4
     for (let k = 0; k < leaves; k++) {
       const t = 0.52 + (0.48 * k) / (leaves - 1),
         q = rank + k * pi + 0.2 * random()
-      const pitch = 0.75 + 1.1 * t * (k / leaves),
+      // The hanging species hold a few large upright blades on long stalks.
+      const pitch = s.hang ? 1.15 + 2.1 * (k / leaves) + 0.25 * random() : 0.75 + 1.1 * t * (k / leaves),
         from = cane(t),
-        at = shift(from, polar(q, 1, pitch + 0.8).normalize(), 0.085)
+        at = shift(from, polar(q, 1, pitch + 0.8).normalize(), s.hang ? 0.15 : 0.085)
       petiole(b, from, at, 0.007, base, { bow: 0.04, rows: 3, cols: 5 })
-      lamina(b, at, polar(q, 1, pitch).normalize(), (m.form === 'stricta' ? 0.36 : 0.4) * (0.88 + 0.22 * rng()), varied(base, 0.4), {
-        outline: oval(m.form === 'hirsuta' ? 0.13 : 0.2, 0.86, 0.5),
+      lamina(b, at, polar(q, 1, pitch).normalize(), (m.form === 'stricta' ? 0.36 : s.hang ? 0.52 : 0.4) * (0.88 + 0.22 * rng()), varied(base, 0.4), {
+        outline: oval(m.form === 'hirsuta' ? 0.13 : s.hang ? 0.195 : 0.2, 0.86, 0.5),
         rows: m.form === 'stricta' ? 11 : 9,
-        cols: m.form === 'stricta' ? 6 : 4,
-        droop: 0.5,
-        fold: 0.4,
+        cols: m.form === 'stricta' || s.hang ? 6 : 4,
+        droop: s.hang ? 0.42 : 0.5,
+        fold: s.hang ? 0.22 : 0.4,
         wave: 0.05,
         quilt: 0.004,
-        vein: mix(base, colour('#b4c97a'), 0.6),
+        vein: mix(base, colour('#b4c97a'), s.hang ? 0.32 : 0.6),
       })
     }
     if (!bears) continue
@@ -72,7 +73,7 @@ export function heliconia(b) {
       const t = k / (n - 1),
         at = path(from + (1 - from) * t),
         sign = k % 2 ? 1 : -1
-      const twist = m.form === 'chartacea' ? k * 0.2 : 0
+      const twist = m.form === 'chartacea' ? k * 0.2 : s.hang ? k * 0.11 : 0
       const across = flat.clone().multiplyScalar(sign * cos(twist)).addScaledVector(out, sign * sin(twist))
       const lift = s.hang ? (t > 0.9 ? -1.4 : m.form === 'chartacea' ? 0.12 - 0.35 * t : -0.12 - 0.4 * t) : 0.55 + 0.9 * t
       const dir = across.clone().addScaledVector(up, lift).normalize(),
@@ -85,6 +86,9 @@ export function heliconia(b) {
         cols: s.hang ? 6 : 8,
         keel: 0,
         neck: 0.5,
+        // Claws curve up to a point.
+        bend: 0,
+        arc: s.hang && t < 0.9 ? 0.2 * Math.sign(dir.clone().cross(out).dot(up)) : 0,
         shape: (y) => (0.62 + 0.5 * sin(pi * min(1, y * 1.5))) * (1 - y) ** 0.75,
         paint: (y, x, c) => {
           const upper = x * Math.sign(dir.clone().cross(out).dot(up))
@@ -232,25 +236,26 @@ export function nerve(b) {
     const a = phase + i * turn,
       u = sqrt((i + 0.2) / 16)
     const path = (t) => polar(a + 0.4 * t, u * 1.05 * (0.35 + 0.65 * t), 0.05 + (0.42 - 0.2 * u) * t * t + 0.08 * sin(pi * t))
-    sweep(path, 0.018, mix(leaf, colour('#a98a72'), 0.5), { rows: 5, cols: 5, tile: 3 })
+    sweep(path, 0.014, mix(leaf, colour('#9a8a6a'), 0.3), { rows: 5, cols: 5, tile: 3 })
     for (let j = 0; j < 3; j++)
       for (const s of [0, pi]) {
         const t = 0.4 + 0.3 * j,
           q = a + s + (j * pi) / 2 + 0.25 * random()
         lamina(b, shift(path(t), polar(q, 0.03), 1), polar(q, 1, 0.12 + 0.22 * j).normalize(), 0.4 * (1 - 0.16 * j) * (0.88 + 0.24 * rng()), varied(leaf, 0.4), {
           outline: oval(0.32, 0.88, 0.52),
-          rows: 12,
-          cols: 10,
+          // Side veins sweep forward, and rows close up to keep them thin.
+          axisRow: (y) => y - 0.16 * sin(pi * y) ** 0.8,
+          row: (k) => (k % 3 === 1 ? k - 0.74 : k % 3 === 2 ? k + 0.74 : k) / 15,
+          rows: 15,
+          cols: 8,
           droop: 0.25,
           fold: 0.14,
-          quilt: 0.01,
+          quilt: 0,
+          tile: 3,
           minRows: 6,
           paint: (y, x, c, k) => {
-            // A fine pale net joins the side veins inside the margin.
-            const e = abs(abs(x) - 0.6) < 0.03
-            if (abs(x) < 0.03) return mix(c, accent, 0.95)
-            if (k % 3 === 0) return mix(c, accent, 0.78)
-            return e && k % 3 === 1 ? mix(c, accent, 0.5) : c
+            if (abs(x) < 0.03) return mix(c, accent, 0.6)
+            return k % 3 === 0 && abs(x) < 0.95 ? accent : c
           },
         })
       }

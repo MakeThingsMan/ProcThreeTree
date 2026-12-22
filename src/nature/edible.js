@@ -241,13 +241,13 @@ export function berries(b) {
       // Short leafy uprights rise from the runners and make the mat.
       for (let k = 0; k < 6; k++) {
         const root = path(0.12 + 0.15 * k),
-          lean = polar(a + k * turn, 0.16),
-          h = 0.34 + 0.3 * rng()
+          lean = polar(a + k * turn, 0.15),
+          h = 0.2 + 0.17 * rng()
         const up1 = (t) => shift(root, up, h * t).addScaledVector(lean, t * t)
         hair(b, up1, 0.012, mix(base, colour('#8a5138'), 0.4), { taper: 0.3 })
-        for (let j = 0; j < 13; j++) {
-          const t = 0.12 + (0.88 * j) / 12
-          sheet(b, up1(t), i + j * turn, 0.115, 0.027, mix(base, accent, j > 10 ? 0.12 : 0), {
+        for (let j = 0; j < 10; j++) {
+          const t = 0.12 + (0.88 * j) / 9
+          sheet(b, up1(t), i + j * turn, 0.115, 0.027, mix(base, accent, j > 7 ? 0.12 : 0), {
             from: 1.05 - 0.5 * t ** 6,
             to: 1.5,
             narrow: 0.5,
@@ -258,11 +258,12 @@ export function berries(b) {
             fine: j % 3 === 1,
           })
         }
-        if ((i + k) % 5) continue
-        const at = shift(root, polar(a + k, 0.09, 0.13), 1)
+        if ((i + k) % 5 > 2) continue
+        // Fruit hangs clear of the mat on a thin arching stalk.
+        const at = shift(up1(0.9), polar(a + k * turn, 0.1 + 0.04 * rng(), 0.02 - 0.05 * rng()), 1)
         hair(
           b,
-          (t) => mix(up1(0.5), at, t).addScaledVector(up, 0.06 * sin(pi * t)),
+          (t) => mix(up1(0.6), at, t).addScaledVector(up, 0.05 * sin(pi * t)),
           0.007,
           colour('#a4543f'),
         )
@@ -428,7 +429,7 @@ export function berries(b) {
 }
 
 // Spokes with small open flowers. The outer rays curve up to one level dome.
-function umbel(b, at, r, rays, each, c, heart) {
+function umbel(b, at, r, rays, each, c, heart, size = 0.05, head = 0.15) {
   for (let k = 0; k < rays; k++) {
     const q = sqrt((k + 0.4) / rays),
       out = polar(k * turn, q)
@@ -439,12 +440,12 @@ function umbel(b, at, r, rays, each, c, heart) {
       tilt: k,
     })
     for (let j = 0; j < each; j++) {
-      const s = r * 0.15 * sqrt((j + 0.2) / each)
+      const s = r * head * sqrt((j + 0.2) / each)
       speck(
         b,
         shift(tip, polar(j * turn, s, r * 0.05 - s * 0.16), 1),
         polar(j * turn, 0.4 * sqrt(j / each), 1).normalize(),
-        r * 0.05,
+        r * size * (size > 0.05 ? 0.75 + 0.45 * sqrt(j / each) : 1),
         b.varied(c, 0.3),
         { heart, angle: j },
       )
@@ -472,7 +473,8 @@ export function kitchen(b) {
     const a = phase + i * turn,
       q = sqrt((i + 0.1) / count)
     // Coriander keeps low leafy shoots between its tall flowering stems.
-    const h = (1 - q * (thyme ? 0.5 : 0.34)) * (0.79 + 0.36 * rng()) * (cori && i % 2 ? 0.5 : 1)
+    // Sage shoots without flowers stay down among the leaves.
+    const h = (1 - q * (thyme ? 0.5 : 0.34)) * (0.79 + 0.36 * rng()) * (cori && i % 2 ? 0.5 : f === 'sage' && i % 3 === 2 ? 0.62 : 1)
     const reach = q * (thyme ? 0.92 : chives ? 0.52 : parsley ? 0.56 : dill ? 0.26 : cori ? 0.42 : 0.46)
     const path = (t) =>
       polar(
@@ -537,12 +539,22 @@ export function kitchen(b) {
       umbel(
         b,
         tip,
-        dill ? 0.15 : 0.075,
+        dill ? 0.15 : 0.1,
         dill ? 19 : 8,
-        dill ? 9 : 7,
-        accent,
-        dill ? shade(accent, 0.75) : mix(accent, colour('#d9a6c0'), 0.5),
+        dill ? 9 : 10,
+        dill ? accent : mix(accent, white, 0.6),
+        dill ? shade(accent, 0.75) : mix(accent, colour('#e6b8cf'), 0.25),
+        dill ? 0.05 : 0.12,
+        dill ? 0.15 : 0.27,
       )
+    if (cori && i % 2 === 0)
+      // Side branches end in smaller umbels just below the first.
+      for (let j = 0; j < 2; j++) {
+        const node = path(0.62 + 0.16 * j),
+          end = shift(node, polar(a + 2 + j * 2.6, 0.11, 0.2 - 0.04 * j), 1)
+        hair(b, (t) => mix(node, end, t), 0.006, base, { rows: 1, taper: 0.4 })
+        umbel(b, end, 0.075, 7, 8, mix(accent, white, 0.6), mix(accent, colour('#e6b8cf'), 0.25), 0.14, 0.27)
+      }
     // Hair-fine leaves divide twice along a soft arching axis.
     const plume = (from, dir, len, tint) => {
       const axis = (t) =>
@@ -607,7 +619,7 @@ export function kitchen(b) {
                 tilt: 1.45 + 0.45 * random(),
                 droop: 0.18,
                 pleat: 0.07,
-                rows: 3,
+                rows: cori ? 2 : 3,
                 seg: 4,
                 fine: j > 0 && k > 0,
               },
@@ -649,7 +661,7 @@ export function kitchen(b) {
       for (const side of [0, pi]) {
         const d = a + side + (pi * j) / 2 + 0.2 * random()
         const at = path(t),
-          open = (j === pairs - 1 ? 0.55 : 0.95) + 0.2 * random()
+          open = (j === pairs - 1 && !(sage && !spikes) ? 0.55 : 0.95) + 0.2 * random()
         if (thyme) {
           sheet(b, at, d, 0.058, 0.0145, mix(base, colour('#9aa585'), 0.35), {
             from: open,
@@ -722,6 +734,10 @@ export function kitchen(b) {
                 fine: s > 0,
               },
             )
+    if (sage && !spikes)
+      // A spreading tuft of young leaves closes the shoot.
+      for (let j = 0; j < 6; j++)
+        sheet(b, path(1), a + j * turn, 0.1 - 0.008 * j, 0.0165, mix(base, white, 0.12), { from: 0.85 - 0.11 * j, to: 1.45 - 0.14 * j, narrow: 0.5, tip: 0.7, cup: 0.06, fold: 0.16, rows: 6, cols: 2 })
     if (!spikes) continue
     if (sage) {
       // Two-lipped flowers sit in spaced whorls around a square stalk.

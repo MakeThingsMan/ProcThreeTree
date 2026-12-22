@@ -233,7 +233,7 @@ export function speck(b, at, axis, r, c, opts = {}) {
     5,
     2,
     (u, t) => [
-      shift(at, ring(u * tau + (opts.angle ?? 0)), r * (t || 0.02)).addScaledVector(axis, r * 0.35 * t),
+      shift(at, ring(-u * tau + (opts.angle ?? 0)), r * (t || 0.02)).addScaledVector(axis, r * 0.35 * t),
       t ? c : (opts.heart ?? shade(c, 0.8)),
     ],
     { wrap: true, minCols: 3, wisp: true },

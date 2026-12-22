@@ -86,7 +86,7 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
           star = min(1, 1.6 * cells(u, v, 47, 45))
         elevation += 0.4 * star + 0.3 * tuft
         shade += 0.42 * tuft + 0.26 * star - 0.16
-      } else if (tile === 1 && form === 'barnacle') {
+      } else if (tile === 1 && (form === 'barnacle' || form === 'mussel')) {
         const pit = noise(u, v, 47, 43) - 0.5
         elevation += 0.5 * pit + 0.3 * grain
         shade += 0.4 * pit + 0.3 * warp + 0.2 * grain
@@ -170,7 +170,7 @@ export function paintNature(p, { noise, cells }, _, { n, albedo, orm, height }) 
       } else if (pits) {
         const rim = pits((u - 0.024) / 0.952, (v - 0.024) / 0.952)
         elevation -= 0.42 * rim
-        shade -= 0.34 * rim
+        shade -= 0.4 * rim
       } else if (form === 'shelf') {
         // Crisp concentric zones. V runs from the wood to the pale margin.
         const x = v * 9.4 + 0.55 * warp + 0.16 * cloud,

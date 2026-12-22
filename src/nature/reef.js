@@ -300,7 +300,7 @@ export function reef(b) {
         const y = 1 - j / 42,
           d = polar(j * turn, sqrt(1 - y * y), y)
         const pt = shift(centre, d, r * 1.14)
-        bead(pt, r * 0.37, r * (0.72 + 0.25 * random()), mix(base, accent, 0.54 + 0.42 * rng()), {
+        bead(pt, r * 0.42, r * (0.5 + 0.08 * random()), mix(base, accent, 0.54 + 0.42 * rng()), {
           axis: d,
           rows: close ? 9 : 6,
           cols: close ? 13 : 8,

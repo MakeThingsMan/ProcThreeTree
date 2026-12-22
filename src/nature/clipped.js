@@ -58,6 +58,8 @@ export function clipped(b) {
     const a = rng() * tau
     const side = (abs(n.y) > 0.8 ? v(1, 0, 0) : up).clone().cross(n).normalize(),
       other = n.clone().cross(side)
+    // The shell under the leaves is slightly uneven, so follow it.
+    pt.addScaledVector(n, lump(pt))
     const d = side.multiplyScalar(cos(a)).addScaledVector(other, sin(a)).addScaledVector(n, lift).normalize()
     blade(pt, d, length, 0, width, varied(mix(base, accent, 0.12 + 0.5 * rng()), 0.5), {
       axis: n,
