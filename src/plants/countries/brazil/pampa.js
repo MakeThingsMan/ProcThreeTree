@@ -16,7 +16,7 @@ export const pampa = [
     'Silvery feather leaves curve down towards a stout trunk with a rough collar of old leaf bases.',
     palm([7.9,.289,.436,.432,.447,23,8,.197,.152,.597],
       ['frond',.258,1.29,'#54734e','#a9b379'],
-      ['fibrous','#856f52',1.393,1.136,.189],
+      ['ringed','#81725f',1.393,1.136,.189],
       .046,[-1.16,1.287,.311,.106,.247,.186,.16])),
   plant(1203, 'Peruvian Pepper Tree', 'Schinus molle', 'Pampa woodland and scrub',
     'dry grassland woodland', 'evergreen pinnate weeping',

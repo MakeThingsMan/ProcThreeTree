@@ -40,7 +40,7 @@ export const palms = [
   plant(1398, 'Bactris major', 'Bactris major', 'Native palms',
     'humid forest scrub', 'clustered cane spiny',
     'Slender dark canes cluster closely and each carries narrow ascending feather leaves.',
-    palm([4.87,.08,.193,.377,.714,49,6,.175,.247,.428],
+    palm([4.87,.047,.193,.377,.714,49,6,.175,.247,.428],
       ['frond',.24,1.081,'#285426','#7da74c'],
       ['ringed','#5b4338',.88,1.772,.129],
       .046,[-.28,1.389,.19,.106,.148,.218,.142,6])),
@@ -56,6 +56,6 @@ export const palms = [
     'An exceptionally slim pale shaft with fine grey rings ends in a small sparse head of arching feathers.',
     palm([21.2,.152,.643,.264,.513,11,7,.143,.112,.649],
       ['frond',.26,1.149,'#324527','#8da054'],
-      ['ringed','#a6ad89',.34,1.258,.207],
+      ['ringed','#b7b6a6',.34,1.258,.207],
       .059,[-.754,1.174,.246,.146,.211,.113,.173])),
 ]

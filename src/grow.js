@@ -2,7 +2,7 @@ import { shadeGeometry } from './shader/bake.js'
 import { seasonalClusters } from './plants/seasonal-clusters.js'
 import { surfaces } from './plants/surfaces.js'
 import { nativeLeaf } from './plants/native-leaves.js'
-import { peelBark } from './peeling.js'
+import { growThorns, peelBark } from './peeling.js'
 import { leafRecorder } from './leaf-transforms.js'
 import { coarse, customOrgan, organShape } from './designer.js'
 import { conditionShape, fracture, deposit, topple } from './conditions.js'
@@ -251,6 +251,9 @@ function growBase(recipe) {
   const scale = h / 10,
     rows = p.detail === 'closeup' ? 3 : 2
   const bands = p.barkType === 'paper' || p.barkType === 'ringed'
+  // Pores and torn sheets run around the stem. Limit the drift of the grain
+  // here, as it folds these marks into chevrons.
+  const girdled = bands || ['satin', 'lenticel', 'scroll'].includes(p.barkType) || p.species === 'Cavanillesia platanifolia'
   const surfaceNoise = noiseSource(p.seed + 13)
   const surfaceRecipe = barkSettings(p)
   const nativeSkin = evergreenPresets[surfaceRecipe.species]?.barkType === p.barkType
@@ -581,13 +584,14 @@ function growBase(recipe) {
         const b = wood.count
         let u = (s / sides) * loops + phase
         let v = distance / tileHeight + phase
+        if (landing === 'down' && p.barkType === 'ringed') v = 0.03 + distance / (tileHeight * 15)
         let reliefOffset = 0
         let stain = 0
         if (!level) {
           // Drift the grain over successive tiles without opening the UV seam.
           const drift = surfaceNoise.noise(s / sides, t, 5, 11) - 0.5
           u += 0.12 * drift + 0.14 * sin(9 * t + phase)
-          v += (bands ? 0.055 : 0.78) * (0.16 * drift + 0.073 * cos(3 * a + 4 * t))
+          v += (girdled ? 0.055 : 0.78) * (0.16 * drift + 0.073 * cos(3 * a + 4 * t))
           if (relief) {
             const sample = relief(u, v)
             reliefOffset =
@@ -640,6 +644,8 @@ function growBase(recipe) {
         const ao = (0.6 + 0.4 * min(1, t * 7)) * (0.68 + 0.32 * min(1, clearance / (0.06 * h)))
         const tint = ao * (1 + stain * 0.49)
         c.setRGB(tint * (1 - 0.52 * moss), tint * (1 + 0.09 * moss), tint * (1 - 0.45 * moss))
+        // Prop roots are browner than the ringed stem that they carry.
+        if (landing === 'down' && p.barkType === 'ringed') c.multiply(new T.Color(0.72, 0.56, 0.45))
         if (age > 0)
           for (const ch of ['r', 'g', 'b'])
             c[ch] *= 1 + (young[ch] - 1) * age * (upper > 0.001 ? 1 : 0.38)
@@ -1017,12 +1023,17 @@ function growBase(recipe) {
       leaders.push(limb(at(trunk, 0.115), step, p.radius * 0.71, 15, 12, 1, -0.12))
     }
   }
+  // Clumping palms sucker below ground, so every stem rises on its own.
+  function shootBase(step, spread) {
+    if (site) return at(trunk, 0.01)
+    return new V(step.x, 0, step.z).setLength(p.radius * spread)
+  }
   if (!drawnTrunk && feather?.canes) {
     // Stagger the heights of the young shoots in clumping palms.
     for (let k = 1; k < feather.canes; k++) {
       const step = radial(k * 2.4 + 0.2 * r()).multiplyScalar(h * p.spread * (0.29 + 0.24 * rng()))
       step.y = h * stemHeight * (1 - (0.53 * k) / feather.canes)
-      leaders.push(limb(at(trunk, 0.01), step, p.radius * 0.84, 16, 9, 1, -0.11, 0.82))
+      leaders.push(limb(shootBase(step, 1.9 + 0.8 * k), step, p.radius * 0.84, 16, 9, 1, -0.11, 0.82))
     }
   }
   if (!cut && !drawnTrunk && (birch || alder || acai || andean || mountainBirch)) {
@@ -1047,7 +1058,7 @@ function growBase(recipe) {
         delta.multiplyScalar(0.78 + 0.4 * rng())
         leaders.push(limb(at(trunk, 0.095 + 0.22 * rng()), delta, p.radius * 0.8, 22, 15, 1, -0.048))
       } else
-        leaders.push(limb(at(trunk, 0.017), delta, p.radius * 0.79, 24, 16, 1, -0.038, acai ? 0.78 : 0))
+        leaders.push(limb(acai ? shootBase(delta, 3.1) : at(trunk, 0.017), delta, p.radius * 0.79, 24, 16, 1, -0.038, acai ? 0.78 : 0))
     }
   }
   if (!drawnTrunk && doum) {
@@ -2846,6 +2857,7 @@ function growBase(recipe) {
   const detailData =
     detail && leaves ? detailCanopy(p, foliage, leaves, bladeStride / 3, Batch, regions, bladeTriangles, curvedFans ? ribs : bladeCols) : null
   const strips = peelBark(p, wood, grids, branches)
+  growThorns(p, wood, grids, branches)
   // Tip faces after every grid: planar UV / tip normals, side ring untouched.
   const tipFaceColor = new T.Color()
   for (const tip of tipPending) {

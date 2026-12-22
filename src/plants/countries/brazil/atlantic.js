@@ -58,7 +58,7 @@ export const atlantic = [
     'Short slender stems hold an open spray of arched fronds with relatively broad spaced leaflets.',
     palm([3.32,.081,.293,.441,.577,10,5,.196,.26,.351],
       ['frond',.261,.873,'#25502b','#78a856'],
-      ['fine','#887761',.574,.546,.315],
+      ['ringed','#8b8066',.574,.546,.315],
       .071,[-.323,1.262,.218,.176,-.282,.252,.094])),
   plant(1125, 'Brazilian Pepper Tree', 'Schinus terebinthifolia', 'Atlantic Forest edge',
     'coast riverbank woodland', 'evergreen pinnate red fruiting',
