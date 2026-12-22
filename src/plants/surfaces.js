@@ -27,14 +27,15 @@ export function surfaces(batch, p, grids) {
   function stitch(i, w) {
     batch.quad(i - w - 2, i - w - 1, i, i - 1)
   }
-  function tube(from, to, radius, tip, colour, sides = 6) {
+  // Joined segments of one stem use even light, so that no bands mark the joints.
+  function tube(from, to, radius, tip, colour, sides = 6, even = false) {
     grids?.push(1, sides, 8192)
     const normal = to.clone().sub(from).normalize(),
       dir = frame(normal)
     for (let j = 0; j <= 1; j++)
       for (let i = 0; i <= sides; i++) {
         const pos = shifted(j ? to : from, dir((i * 2 * PI) / sides), j ? tip : radius)
-        vertex(pos, 0, i / sides, j, tint(colour, j ? 1.08 : 0.91))
+        vertex(pos, 0, i / sides, j, tint(colour, even ? 1 : j ? 1.08 : 0.91))
         if (j && i) stitch(batch.count - 1, sides)
       }
   }
@@ -94,6 +95,7 @@ export function surfaces(batch, p, grids) {
       phase = 0,
       torsion = 0,
       tipColour = null,
+      margin = null,
     } = {},
   ) {
     grids?.push(rows, cols, 0)
@@ -119,6 +121,7 @@ export function surfaces(batch, p, grids) {
         const light =
           (0.65 + 0.48 * Math.sqrt(t)) * (1 - 0.11 * abs(x) + 0.045 * sin(x * 12 + phase + t * 6))
         const shade = tint(colour, light)
+        if (margin && abs(x) > 0.9) shade.lerp(margin, 0.92)
         if (tipColour) shade.lerp(tipColour, Math.min(1, t ** 1.4 * 1.3))
         if (panel === 1 && p.species === 'Chinese Pink' && t > 0.19 && t < 0.39 + 0.038 * cos(x * 12))
           shade.multiplyScalar(0.32)
@@ -140,6 +143,17 @@ export function surfaces(batch, p, grids) {
         if (j && i) stitch(batch.count - 1, cols)
       }
     }
+  }
+  // A flat ribbon through the given points, for spikelets, awns and silky hairs.
+  function strip(points, widths, across, colour) {
+    grids?.push(points.length - 1, 1, 0)
+    points.forEach((point, j) => {
+      const t = j / (points.length - 1)
+      for (let i = 0; i <= 1; i++) {
+        vertex(shifted(point, across, (2 * i - 1) * widths[j]), 3, i, t, tint(colour, 0.94 + 0.12 * t))
+        if (j && i) stitch(batch.count - 1, 1)
+      }
+    })
   }
   // One continuous pinnatifid sheet. Lobes sweep towards the tip on both
   // sides of a narrow, folded midrib; the deep cuts never sever the blade.
@@ -184,5 +198,5 @@ export function surfaces(batch, p, grids) {
       }
     }
   }
-  return { tube, bead, blade, compassLeaf, fanLeaf }
+  return { tube, bead, blade, strip, compassLeaf, fanLeaf }
 }

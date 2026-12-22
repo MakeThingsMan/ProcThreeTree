@@ -1,11 +1,13 @@
 import { countryGrasses } from './countries/index.js'
 import { Color, Vector3 } from 'three'
 import { surfaces, frame } from './surfaces.js'
+import { leafyShoots, seedHead, seedHeads, tussocks } from './seed-heads.js'
 
 const turn = Math.PI * (3 - Math.sqrt(5))
 const up = new Vector3(0, 1, 0)
 const radial = (a, length = 1) => new Vector3(length * Math.cos(a), 0, length * Math.sin(a))
 const offset = (p, d, k) => p.clone().addScaledVector(d, k)
+const tint = (c, k) => c.clone().multiplyScalar(k)
 
 // The growth and projection passes share one unit-height surface stream.
 // Blade length and outer arch are independent of the flowering stem height.
@@ -116,8 +118,14 @@ export function meadowProfile(s) {
 
 export function drawMeadow(batch, p, s, rng) {
   if (!p.density) return 0
-  const { blade, tube, bead } = surfaces(batch, { ...p, height: 1 })
+  const tools = surfaces(batch, { ...p, height: 1 })
+  const { blade, tube, bead } = tools
   const { form, spread } = s
+  const head = seedHeads[p.species]
+  const shoots = leafyShoots[p.species]
+  const tussock = tussocks[p.species] ?? {}
+  // Card strokes keep enough width to survive the projection into a small tile.
+  const line = batch.geometry ? 0 : (1.2 * spread) / p.resolution
   const leaf = new Color(p.leaf),
     seed = new Color(p.tips),
     straw = new Color('#bea061')
@@ -126,54 +134,51 @@ export function drawMeadow(batch, p, s, rng) {
     leaf.lerp(straw, 0.84)
     seed.lerp(straw, 0.62)
   }
-  const blades = Math.ceil(s.count * p.density * (lush ? 1.28 : 1))
+  const share = shoots ? (shoots.tufted ?? 0) : 1
+  const blades = Math.ceil(s.count * (tussock.count ?? 1) * share * p.density * (lush ? 1.28 : 1))
   const phase = 2 * Math.PI * rng()
   const stiff = form === 'fine' || form === 'spike'
-  const push = form === 'silk' ? 0.156 : form === 'spike' ? 0.11 : 0
+  const push = tussock.push ?? (head ? 0 : form === 'silk' ? 0.156 : form === 'spike' ? 0.05 : 0)
   const variation = () => 1 + (rng() - 0.5) * p.variation
   for (let i = 0; i < blades; i++) {
     const a = i * turn + phase
     const outer = Math.sqrt((i + rng()) / blades)
-    const foot = radial(a, spread * outer * (0.09 + 0.14 * rng()))
+    const foot = radial(a, spread * outer * (0.05 + 0.15 * rng()) * (tussock.root ?? 1))
     if (form === 'carpet') {
       // Creeping stolons root at the nodes. Place leaf pairs along each
       // runner, maintaining the same node spacing when density changes.
       const bearing = (i % 9) * turn
       const node = (Math.floor(i / 18) % 10) + 1
-      foot.copy(radial(bearing, node * 0.073 * spread))
-      if (i % 18 < 9) tube(radial(bearing, (node - 1) * 0.073 * spread), foot, 0.005, 0.004, leaf, 4)
+      const at = (n) => radial(bearing + 0.16 * Math.sin(n * 1.7 + bearing), n * 0.073 * spread)
+      foot.copy(at(node))
+      if (i % 18 < 9) tube(at(node - 1), foot, 0.005, 0.004, leaf, 4)
     }
-    const age = outer ** (stiff ? 3.1 : 2.36)
-    const reach = spread * (0.04 + outer ** 1.7 * (0.37 + 0.42 * rng()))
+    // Low leaves of every length hide the foot of the clump and trail on the soil.
+    const low = i % (tussock.low ?? 5) === 2 && form !== 'carpet'
+    const age = low ? 0.93 + 0.07 * rng() : outer ** (stiff ? 3.1 : 2.36)
+    const reach = spread * (0.04 + outer ** 1.7 * (0.37 + 0.42 * rng())) * (low ? 0.45 + 0.55 * rng() : 1)
     const direction = radial(a + 0.63 * (rng() - 0.5))
     direction.x += push / Math.max(0.21, reach)
-    const rise = s.rise * (0.72 + 0.34 * rng()) * (1 - age * (stiff ? 0.69 : 0.96))
-    const arch = s.arch * outer * (0.54 + 0.74 * rng()) * (p.arching ? 1.6 : 1)
+    const rise = s.rise * (tussock.rise ?? 1) * (0.72 + 0.34 * rng()) * (1 - age * (stiff && !low ? 0.69 : 0.96))
+    const arch =
+      s.arch * (tussock.arch ?? 1) * outer * (0.54 + 0.74 * rng()) * (p.arching ? 1.6 : 1) * (low ? 0.35 + 0.5 * rng() : 1)
     const dry = age > (lush ? 0.92 : 0.68) + rng() * 0.32
     const colour = leaf
       .clone()
-      .lerp(dry ? straw : seed, dry ? 0.31 + 0.52 * rng() : 0.057 * rng())
+      .lerp(dry ? straw : seed, dry ? 0.24 + 0.5 * rng() : 0.057 * rng())
       .multiplyScalar(variation())
-    const jointed = ['reed', 'sasa', 'basket', 'tier'].includes(s.habit)
-    if (jointed) {
-      const node = 1 + (i % 5)
-      const stem = Math.floor(i / 5)
-      const base = radial(stem * turn + phase, spread * (0.08 + 0.23 * ((stem * 0.618) % 1)))
-      foot.copy(base)
-      foot.y = node * 0.13
-      if (node === 1) tube(base, offset(base, up, 0.65), 0.005, 0.002, colour, 6)
-    }
     blade(
       foot,
       up,
       direction,
       reach,
-      s.size * (0.54 + 0.68 * rng()),
-      jointed ? rise * 0.33 : rise,
+      // Dead leaves roll up as they dry.
+      s.size * (tussock.size ?? 1) * (0.54 + 0.68 * rng()) * (dry ? 0.6 : 1),
+      rise,
       arch,
       colour,
       {
-        rows: stiff ? 8 : 12,
+        rows: stiff || (head && s.size * (tussock.size ?? 1) * s.height < 0.0075) ? 8 : 12,
         ripple: stiff ? 0.035 : 0.112,
         tipColour: s.habit === 'flameBlade' ? seed : null,
         cols: 2,
@@ -181,15 +186,20 @@ export function drawMeadow(batch, p, s, rng) {
         shape: 0.42,
         flare: -0.65,
         phase: a,
-        torsion: (rng() - 0.5) * (stiff ? 0.67 : 1.71),
+        torsion: (rng() - 0.5) * (stiff ? 0.67 : 1.71) * (dry ? 1.5 : 1),
       },
     )
   }
+  const tops = shoots ? drawShoots(tools, shoots, { p, s, leaf, straw, phase, variation, lush, line, rng }) : []
   const flowering = p.season ? Math.max(p.season.flowerOpen, p.season.seedFrac) : 1
-  const heads = Math.ceil(s.heads * p.density * flowering * (p.variant === 'seeded' ? 1.65 : lush ? 0.34 : 1))
+  const heads = Math.ceil(s.heads * (head?.heads ?? 1) * p.density * flowering * (p.variant === 'seeded' ? 1.65 : lush ? 0.34 : 1))
   for (let i = 0; i < heads; i++) {
     const a = phase + turn * i
     const side = radial(a)
+    if (head) {
+      placeHead(tools, head, { p, s, i, heads, side, top: tops[Math.floor(((i + 0.5) * tops.length) / heads)], leaf, seed, line, variation, rng })
+      continue
+    }
     const foot = radial(a, rng() * spread * 0.19)
     const length = s.panicle * (0.81 + 0.31 * rng())
     const lean = (stiff ? 0.34 : 0.58) * spread * (0.1 + 0.9 * Math.sqrt((i + 0.2) / heads))
@@ -200,11 +210,10 @@ export function drawMeadow(batch, p, s, rng) {
           ? 0.61 + 0.39 * rng() - lean * 0.37
           : 0.77 + 0.211 * rng()
     const c = seed.clone().multiplyScalar(variation())
-    const stem = leaf.clone().lerp(c, form === 'cloud' ? 0.27 : 0.41)
-    const nod = form === 'drooping'
+    const stem = leaf.clone().lerp(c, 0.41)
     const neck = radial(a, lean * 0.74)
     neck.x += push
-    neck.y = nod ? tall - 0.07 : tall - length
+    neck.y = tall - length
     const base = foot.clone().add(neck)
     const axis = side.clone().multiplyScalar(lean * 1.6)
     axis.x += form === 'silk' ? push * 2.5 + lean * 0.61 : push
@@ -212,109 +221,8 @@ export function drawMeadow(batch, p, s, rng) {
     axis.normalize()
     const around = frame(axis)
     const at = (t) => offset(base, axis, length * t)
-    const radius = form === 'cloud' || form === 'silk' ? 0.0011 : 0.0023
+    const radius = form === 'silk' ? 0.0011 : 0.0023
     tube(foot, base, radius * 1.2, radius, stem, 4)
-    if (s.habit === 'pennant' && (p.season || p.prairieMesh)) {
-      // Sideoats Grama bears pendulous spikelets on one side of the stem.
-      let previous = base
-      for (let j = 1; j <= 12; j++) {
-        const t = j / 12
-        const node = at(t).addScaledVector(side, 0.12 * t ** 2)
-        node.y -= 0.08 * t ** 3
-        tube(previous, node, 0.002, 0.0018, stem, 4)
-        const end = offset(node, side, 0.029).addScaledVector(up, -0.051)
-        tube(node, end, 0.007, 0.002, c, 5)
-        previous = node
-      }
-      continue
-    }
-    if (form === 'digits' || form === 'comb') {
-      const rays = { tumble: 16, spokes: 7, pennant: 1, comb: 1 }[s.habit] ?? 3
-      for (let j = 0; j < rays; j++) {
-        const lateral = around(turn * j)
-        const end = offset(base, lateral, length * (s.habit === 'comb' ? 1 : 0.58)).addScaledVector(
-          axis,
-          length * (s.habit === 'comb' ? 0.14 : 0.8),
-        )
-        tube(base, end, 0.0027, 0.0006, stem, 4)
-        for (let k = 0; k < 18; k++) {
-          const from = base.clone().lerp(end, k / 18)
-          const dir = form === 'comb' ? axis : around(j * turn + Math.PI * (k % 2))
-          tube(from, offset(from, dir, 0.024 * variation()), 0.0039, 0.0007, c, 4)
-        }
-      }
-      continue
-    }
-    if (form === 'pendant') {
-      tube(base, at(1), radius, radius * 0.36, stem, 4)
-      for (let j = 0; j < 11; j++) {
-        const node = at(j / 11)
-        const end = offset(node, around(turn * j), 0.06 * variation()).addScaledVector(up, -0.028)
-        tube(node, end, 0.0012, 0.0006, stem, 3)
-        bead(offset(end, up, -0.014), up, 0.009, s.habit === 'oats' ? 0.024 : 0.014, c, 5, 4)
-      }
-      continue
-    }
-    if (form === 'paspalum' || form === 'inflexa') {
-      // Rows of spikelets on separate racemes. The short bent spike
-      // of Echinolaena has a single row of pendant grains.
-      const single = form === 'inflexa'
-      const n = single ? 1 : p.species === 'Dallisgrass' ? 5 : p.species === 'Brownseed Paspalum' ? 6 : 9
-      if (!single) tube(base, at(1), 0.0021, 0.0008, stem, 4)
-      for (let k = 0; k < n; k++) {
-        const node = at(k / n)
-        const dir = single ? side : around(k * turn)
-        const tip = offset(node, dir, length * (single ? 0.88 : 0.53 - (0.17 * k) / n)).addScaledVector(
-          axis,
-          length * (single ? -0.23 : 0.35),
-        )
-        tube(node, tip, 0.0023, 0.0007, stem, 4)
-        for (let j = 0; j < 14; j++) {
-          const from = node.clone().lerp(tip, j / 14)
-          const grain = offset(from, dir, 0.008).addScaledVector(
-            axis,
-            single ? -0.027 : 0.012 * (j % 2 ? 1 : -1),
-          )
-          tube(from, grain, 0.0039, 0.0017, c, 4)
-        }
-      }
-      continue
-    }
-    if (form === 'carpet') {
-      for (const sign of [-1, 1]) {
-        const tip = offset(at(1), side, sign * 0.091)
-        tube(base, tip, 0.0024, 0.00087, stem, 4)
-        for (let j = 0; j < 15; j++) {
-          const n = base.clone().lerp(tip, j / 15)
-          const grain = offset(n, side, (j % 2 ? 1 : -1) * 0.008).addScaledVector(axis, 0.016)
-          tube(n, grain, 0.0039, 0.0016, c, 4)
-        }
-      }
-      continue
-    }
-    if (form === 'featherAwn') {
-      tube(base, at(1), 0.0023, 0.0008, c, 4)
-      const pale = c.clone().lerp(new Color('#fff7e8'), 0.64)
-      // Each awn coils back towards the ripe spike rather than sharing
-      // a flat plume with the rest of the stem.
-      for (let k = 0; k < 7; k++) {
-        const node = at(0.125 * k)
-        const ray = around(turn * k)
-        const root = offset(node, ray, 0.016).addScaledVector(axis, 0.056)
-        tube(node, root, 0.0039, 0.00094, c, 4)
-        let last = root
-        for (let j = 1; j <= 15; j++) {
-          const t = j / 15
-          const angle = 3 * Math.PI * t
-          const tip = offset(root, ray, 0.069 * t + 0.012 * Math.sin(angle))
-            .addScaledVector(axis, 0.099 * t * (1 - 1.4 * t) + 0.014 * (1 - Math.cos(angle)))
-            .addScaledVector(around(turn * k + Math.PI / 2), 0.009 * Math.sin(angle))
-          tube(last, tip, 0.00104 - 0.00058 * t, 0.00093 - 0.00058 * t, pale, 3)
-          last = tip
-        }
-      }
-      continue
-    }
     if (form === 'matRush') {
       // Small clusters at spaced nodes, each subtended by a pointed bract.
       tube(base, at(1), 0.0034, 0.0012, stem, 5)
@@ -350,28 +258,6 @@ export function drawMeadow(batch, p, s, rng) {
             pale,
             3,
           )
-        }
-      }
-      continue
-    }
-    if (nod) {
-      // Drooping panicle with long awns hanging below individual spikelets.
-      const curve = (t) =>
-        offset(base, side, length * 0.81 * t).addScaledVector(up, length * t * (0.72 - 1.14 * t))
-      for (let j = 1; j <= 10; j++) {
-        const node = curve(j / 10)
-        tube(curve((j - 1) / 10), node, 0.002, 0.0017, stem, 4)
-        for (let k = 0; k < 2; k++) {
-          const dir = radial(a + 1.64 * (k - 0.5), 0.019 + 0.04 * rng())
-          dir.y = -0.022 - 0.062 * rng()
-          const end = node.clone().add(dir)
-          tube(node, end, 0.0017, 0.0011, stem, 3)
-          for (let b = 0; b < 3; b++) {
-            const grain = offset(end, dir, -0.17 * b)
-            const awn = radial(a + turn * b, 0.017).addScaledVector(dir, 0.55)
-            tube(grain, grain.clone().add(awn), 0.0058, 0.0011, c, 4)
-            tube(grain.clone().add(awn), offset(grain, awn, 2), 0.001, 0.00021, c, 3)
-          }
         }
       }
       continue
@@ -412,34 +298,124 @@ export function drawMeadow(batch, p, s, rng) {
         }
       }
     } else {
-      const cloud = form === 'cloud',
-        fan = form === 'fan',
-        silk = form === 'silk'
-      const n = cloud ? 15 : fan ? 16 : silk ? 14 : 9
+      const silk = form === 'silk'
+      const n = silk ? 14 : 9
       for (let j = 0; j < n; j++) {
         const t = j / n
         const start = at(t * 0.89)
         const dir = around(turn * j)
-        const width =
-          length * (cloud ? 0.31 : fan ? 0.43 : silk ? 0.156 : 0.124) * (1 - 0.72 * t) * variation()
-        const ray = dir
-          .multiplyScalar(width)
-          .addScaledVector(axis, length * (1 - t) * (silk ? 0.91 : fan ? 0.79 : 0.41))
+        const width = length * (silk ? 0.156 : 0.124) * (1 - 0.72 * t) * variation()
+        const ray = dir.multiplyScalar(width).addScaledVector(axis, length * (1 - t) * (silk ? 0.91 : 0.41))
         const end = start.clone().add(ray)
         const colour = c.clone().multiplyScalar(variation())
-        tube(start, end, fan ? 0.0029 : 0.00119, 0.00054, colour, 3)
-        for (let k = 0; k < (fan ? 11 : cloud ? 4 : 5); k++) {
+        tube(start, end, 0.00119, 0.00054, colour, 3)
+        for (let k = 0; k < 5; k++) {
           const node = offset(start, ray, 0.18 + 0.79 * rng())
-          const hair = offset(
-            node,
-            around(turn * k),
-            (cloud ? 0.034 : fan ? 0.016 : 0.011) * variation(),
-          )
-          hair.addScaledVector(axis, (fan ? 0.044 : silk ? 0.072 : 0.024) * variation())
-          tube(node, hair, fan ? 0.0029 : cloud ? 0.0015 : 0.00196, 0.00022, colour, 3)
+          const hair = offset(node, around(turn * k), 0.011 * variation())
+          hair.addScaledVector(axis, (silk ? 0.072 : 0.024) * variation())
+          tube(node, hair, 0.00196, 0.00022, colour, 3)
         }
       }
     }
   }
-  return blades + heads
+  return blades + tops.length + heads
+}
+
+// Leaves in two ranks along each stem. Creeping plants send their stems up from
+// the joints of runners, others from a loose crown. Returns the stem tips.
+function drawShoots({ blade, tube }, o, { p, s, leaf, straw, phase, variation, lush, line, rng }) {
+  const { spread } = s
+  const shoots = Math.ceil(o.shoots * p.density * (lush ? 1.2 : 1))
+  const runners = o.runner ? 7 : 0
+  const margin = o.margin ? new Color(o.margin).multiplyScalar(1.25) : null
+  const cane = leaf.clone().lerp(straw, 0.28)
+  const along = (k, t) =>
+    radial(phase + (k * 2 * Math.PI) / runners + 0.3 * Math.sin(k * 5 + 3 * t), t * spread * o.runner * (0.7 + 0.3 * Math.sin(k * 7.3)))
+  for (let k = 0; k < runners; k++)
+    for (let j = 0; j < 7; j++) {
+      const width = Math.max(line, o.ropes ?? o.stem * 0.9)
+      const lift = (point) => offset(point, up, width * 0.8)
+      tube(lift(along(k, j / 7)), lift(along(k, (j + 1) / 7)), width, width * 0.86, tint(cane, 0.8 + 0.2 * (j % 2)), 4)
+    }
+  const tops = []
+  for (let i = 0; i < shoots; i++) {
+    const row = Math.floor(i / Math.max(1, runners)) / Math.ceil(shoots / Math.max(1, runners))
+    const foot = runners
+      ? along(i % runners, 0.08 + 0.92 * (1 - row) * (0.94 + 0.06 * rng()))
+      : radial(phase + i * turn, spread * (o.root ?? 0.3) * Math.sqrt((i + 0.4) / shoots) * (0.7 + 0.3 * rng()))
+    const heading = phase + i * turn + (runners ? 2.4 * rng() : 0.7 * (rng() - 0.5))
+    const out = radial(heading)
+    const length = o.tall[0] + (o.tall[1] - o.tall[0]) * rng()
+    const tilt = o.tilt * (0.35 + 0.95 * rng())
+    // Stems lean out at the base and turn up towards the light.
+    const at = (t) =>
+      foot.clone()
+        .addScaledVector(out, length * Math.sin(tilt) * t * (1.3 - 0.45 * t))
+        .addScaledVector(up, length * t * (Math.cos(tilt) + (1 - Math.cos(tilt)) * 0.6 * t))
+    const girth = Math.max(line, o.stem)
+    const shade = tint(cane, variation())
+    for (let j = 0; j < 4; j++) tube(at(j / 4), at((j + 1) / 4), girth * (1 - 0.13 * j), girth * (0.87 - 0.13 * j), shade, 5, true)
+    const plane = heading + (rng() - 0.5) * 2.2 + Math.PI / 2
+    for (let j = 0; j < o.leaves; j++) {
+      const t = o.from + ((1 - o.from) * (j + (o.fan ? 1 : 0.5 + 0.4 * rng()))) / o.leaves
+      const bearing = plane + (j % 2) * Math.PI + (rng() - 0.5) * (o.fan ? 1.9 : 0.8)
+      const [size, width, droop] = o.leaf
+      const long = size * (0.72 + 0.4 * rng()) * (1 - 0.35 * Math.abs(2 * t - 1.1))
+      const angle = o.angle * (1.2 - 0.45 * t) * (0.8 + 0.4 * rng())
+      const old = t < 0.34 && rng() < (o.old ?? 0.3) && !lush
+      const colour = leaf.clone().lerp(straw, old ? 0.6 : 0.06 * rng()).multiplyScalar(variation() * (o.light ?? 1))
+      const sink = droop * (0.7 + 0.6 * rng())
+      blade(at(t), up, radial(bearing), long * Math.sin(angle), Math.max(line, width * (0.8 + 0.3 * rng())), long * (Math.cos(angle) - 0.62 * sink), long * 0.27 * sink, colour, {
+        rows: size > 0.3 ? 9 : 7,
+        cols: margin ? 4 : 2,
+        fold: 0.3,
+        shape: o.shape ?? 0.42,
+        flare: -0.7,
+        margin,
+        phase: bearing,
+        ripple: o.wave ?? 0.06,
+        torsion: (rng() - 0.5) * 1.1,
+      })
+    }
+    tops.push(at(1))
+  }
+  return tops
+}
+
+function placeHead(tools, o, { p, s, i, heads, side, top, leaf, seed, line, variation, rng }) {
+  const { spread } = s
+  const length = (o.length ?? s.panicle) * (0.82 + 0.32 * rng())
+  const [low, high] = o.tall ?? [0.77, 1]
+  const lean = 0.5 * spread * (o.lean ?? 1) * (0.1 + 0.9 * Math.sqrt((i + 0.2) / heads)) * (0.8 + 0.4 * rng())
+  const axis = offset(up, side, lean * 1.15)
+  if (o.sweep) axis.x += o.sweep * 3
+  axis.normalize()
+  // Stand the highest point of the bent head at its height on the plant.
+  const nod = o.nod ?? 0
+  let rise = 0
+  for (let j = 0; j <= 8; j++) {
+    const t = j / 8
+    const branch = t <= (o.last ?? 1) ? (o.reach ?? 0) * (1 - (o.taper ?? 0.5) * t) * Math.max(0, Math.cos(o.open ?? 0)) * 0.85 : 0
+    rise = Math.max(rise, axis.y * t * (1 - 0.3 * nod * t) - 0.62 * nod * t ** 3 + branch)
+  }
+  const tall = low + (high - low) * (i ? rng() : 1)
+  const foot = top ?? side.clone().multiplyScalar(rng() * spread * 0.15)
+  const base = top ? offset(top, side, lean * 0.12) : offset(foot, side, lean * 0.6)
+  if (o.sweep) base.x += o.sweep
+  base.y = Math.max(foot.y + 0.03, Math.min(tall, 1) - length * rise)
+  const c = seed.clone().lerp(leaf, o.green ?? 0).multiplyScalar(variation())
+  const stem = leaf.clone().lerp(c, 0.4)
+  const girth = Math.max(line, Math.min(0.0024, 0.0016 / Math.sqrt(s.height)))
+  const reach = foot.distanceTo(base)
+  const bend = offset(base, axis, -reach * 0.42)
+  const at = (t) =>
+    foot.clone().multiplyScalar((1 - t) ** 2).addScaledVector(bend, 2 * t * (1 - t)).addScaledVector(base, t * t)
+  for (let j = 0; j < 3; j++) tools.tube(at(j / 3), at((j + 1) / 3), girth * (1.25 - 0.1 * j), girth * (1.15 - 0.1 * j), stem, 3, true)
+  for (let j = 0; j < (o.leaves ?? 0); j++) {
+    const t = 0.3 + (0.4 * (j + 0.5 * rng())) / o.leaves
+    const dir = radial(Math.atan2(side.z, side.x) + 1.4 + j * Math.PI + rng())
+    const long = 0.13 + 0.1 * rng()
+    tools.blade(at(t), up, dir, long * 0.75, Math.max(line, s.size * 0.62), long * 0.35, long * 0.3, tint(leaf, variation()), { rows: 7, cols: 2, fold: 0.34, shape: 0.42, flare: -0.65, torsion: rng() - 0.5 })
+  }
+  seedHead(tools, o, { base, axis, side, length, height: s.height ?? p.height, colour: c, stem, line, vary: (k = 1) => 1 + (rng() - 0.5) * p.variation * k, rng })
 }
