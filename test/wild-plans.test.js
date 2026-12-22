@@ -18,7 +18,7 @@ test('species plans name catalogue flowers and stay inside their distant cutouts
     const reach = Math.max(max.x, -min.x, max.z, -min.z) / height
     assert.ok(reach < spread * cutoutReach(species) * 1.1, `${species} reaches ${reach}`)
     assert.ok(max.y > height * 0.5 && max.y < height * 1.1, `${species} is ${max.y} m tall`)
-    assert.ok(min.y > -0.1 * height, species + ' sinks into the ground')
+    assert.ok(min.y > -0.02 * height, species + ' sinks into the ground')
   }
 })
 

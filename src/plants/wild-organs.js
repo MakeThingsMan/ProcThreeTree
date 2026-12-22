@@ -59,6 +59,8 @@ export function palm(lobes, depth, { arc = 2.6, point = 1, teeth = 0, back = 0.7
 export function organs(batch, p, scale, line = 0) {
   const squash = nativeLeaf(p)?.herb ? 0.025 : 1
   function vertex(pos, panel, u, v, colour) {
+    // Drooping leaves come to rest on the soil instead of growing through it.
+    if (pos.y < 0) pos.y *= 0.04
     batch.vertex(pos.multiplyScalar(scale), up,
       0.5 + 0.25 * ((panel % 2) + 0.055 + 0.89 * u),
       0.5 + 0.25 * ((panel >> 1) + 0.055 + 0.89 * v * (panel ? 1 : squash)), colour)
