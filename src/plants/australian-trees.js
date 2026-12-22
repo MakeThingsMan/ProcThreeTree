@@ -141,8 +141,8 @@ export const australianDefaults = {
   },
   'Ghost Gum': {
     start: 0.33,
-    bark: '#f2f0e7',
-    youngBark: '#f0eedd',
+    bark: '#f6fcfb',
+    youngBark: '#f6fbf7',
     scars: 0.091,
     weathering: 0.055,
     lichen: 0.018,
@@ -195,23 +195,26 @@ export const australianDefaults = {
     leafSize: 0.215,
     barkTransition: 0.185,
     density: 1.31,
-    branches: 19,
+    branches: 23,
   },
   'Spotted Gum': {
     height: 38,
-    start: 0.51,
-    spread: 0.25,
+    start: 0.47,
+    spread: 0.35,
+    branches: 18,
     barkScale: 1.86,
-    bark: '#bcb9ac',
+    bark: '#e3e6e3',
     youngBark: '#dedacc',
     leafSize: 0.25,
   },
   'Tasmanian Blue Gum': {
-    start: 0.48,
-    spread: 0.27,
+    start: 0.3,
+    spread: 0.44,
     radius: 0.84,
-    leaf: '#4b6d5e',
-    tips: '#8dae98',
+    branches: 22,
+    barkTransition: 0.16,
+    leaf: '#5f7d66',
+    tips: '#9ab59a',
     youngBark: '#c9cebf',
     barkScale: 1.51,
   },
@@ -335,9 +338,10 @@ export const australianDefaults = {
   Marri: { branches: 22, bend: 0.4 },
   'White Box': { density: 1.25, branches: 19 },
   'Broad-leaved Ironbark': { density: 1.22, branches: 17 },
-  'Rough-barked Apple': { branches: 19, density: 1.42 },
+  'Rough-barked Apple': { spread: 0.5, branches: 19, density: 1.42 },
   'Dwarf Apple': {
-    density: 1.62,
+    start: 0.04,
+    density: 1.58,
     branches: 14,
     bend: 0.5,
     radius: 0.14,
@@ -349,7 +353,8 @@ export const australianDefaults = {
   Tallowwood: { height: 38, start: 0.45, spread: 0.29, radius: 0.82 },
   'Grey Ironbark': { height: 30, start: 0.4, spread: 0.35, bend: 0.3, density: 1.15 },
   'Narrow-leaved Peppermint': { spread: 0.438, droop: 0.56, density: 1.3, forks: 8 },
-  'Scribbly Gum': { bark: '#e0dace', youngBark: '#dcd4c4', barkScale: 1.72, radius: 0.406, spread: 0.532, droop: 0.52 },
+  'Swamp Gum': { leaf: '#56704a', branches: 22 },
+  'Scribbly Gum': { branches: 16, bark: '#e8e6de', youngBark: '#e2ded2', barkScale: 1.72, radius: 0.406, spread: 0.532, droop: 0.52 },
   Karri: {
     height: 58,
     barkScale: 2.28,
@@ -464,7 +469,7 @@ function gumScaffold(p, form, trunk, { at, limb, radial, gumRadius, crownRand })
     const reach = span * form.reach * strength * (1.21 - 0.31 * rank)
     const delta = radial(angle).multiplyScalar(reach)
     const target =
-      form.height - form.drop * (1.18 - 0.58 * rank + 0.51 * r()) + (form.basal ? 0.1 * strength : 0)
+      form.height - form.drop * (1.18 - 0.58 * rank + 0.51 * r()) + (form.basal ? 0.1 * strength - 0.38 * Math.max(0, reach / span - 0.42) : 0)
     delta.y = Math.max(h * 0.075, h * target - base.y)
     delta.x += p.lean * delta.y
     const radius = form.basal
@@ -481,7 +486,7 @@ function gumScaffold(p, form, trunk, { at, limb, radial, gumRadius, crownRand })
     const base = at(trunk, t)
     const angle = phase + Math.PI + r() * 0.82
     const delta = radial(angle).multiplyScalar(span * (0.092 + 0.088 * crownRand()))
-    delta.y = h * (0.89 + 0.058 * crownRand()) - base.y
+    delta.y = h * (0.85 + 0.05 * crownRand()) - base.y
     delta.x += p.lean * delta.y
     const radius = Math.min(0.47, boleRadius(form, p.start, t) * 0.73)
     const endRatio = 0.044
@@ -505,7 +510,7 @@ function gumScaffold(p, form, trunk, { at, limb, radial, gumRadius, crownRand })
     // The highest lateral takes over where its leader tapers out, so no limb
     // ends above its own foliage as a bare spike.
     const last = order === counts[slot] - 1
-    const u = last ? 0.95 : (order + 0.5 + 0.26 * r()) / counts[slot]
+    const u = last ? 0.97 : (order + 0.5 + 0.26 * r()) / (counts[slot] - 0.3)
     const start = slot ? (form.fill ? 0.24 : 0.32) : split + 0.22 * (1 - split)
     const t = start + (1 - start) * u
     const base = at(path, t)
@@ -515,13 +520,18 @@ function gumScaffold(p, form, trunk, { at, limb, radial, gumRadius, crownRand })
       path === trunk
         ? heading
         : Math.max(phase + gap * 0.28, Math.min(phase + 2 * Math.PI - gap * 0.28, heading))
-    const reach = span * (slot ? 0.43 : 0.29) * (1.11 - 0.44 * u + 0.25 * r()) * (0.72 + 0.28 * weight)
+    const reach = span * (slot ? 0.43 : 0.29) * (last ? 0.58 : 1) * (1.11 - 0.44 * u + 0.25 * r()) * (0.72 + 0.28 * weight)
     const edge = Math.min(1, Math.hypot(base.x - p.lean * base.y, base.z) / span)
-    const available = Math.max(h * 0.026, h * (0.96 - 0.22 * edge) - base.y)
+    // Limit each lateral by where it ends, so none shoots out past the dome.
+    const end = Math.min(1, Math.hypot(
+      base.x - p.lean * base.y + 0.9 * reach * Math.cos(direction),
+      base.z + 0.9 * reach * Math.sin(direction),
+    ) / span)
+    const available = Math.max(h * 0.026, h * (0.95 - 0.36 * end ** 1.5) - base.y)
     const rise = Math.min(available, reach * (0.36 + 0.68 * p.lift + 0.33 * r()))
     const parent = slot ? gumRadius(radius, t, 1, endRatio) : boleRadius(form, p.start, t)
     const collar = (parent * (0.38 + 0.1 * weight)) / 1.28
-    return { base, direction, reach, rise, edge, radius: collar, gum: true }
+    return { base, direction, reach, rise, edge, radius: collar, gum: true, last }
   }
 }
 

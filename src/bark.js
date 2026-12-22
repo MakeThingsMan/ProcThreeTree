@@ -195,6 +195,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         collar,
         rings,
         wound,
+        ink = 0,
         peelRoughness = 0,
       } = sample(u, v)
       const dust = randomGrain() - 0.5
@@ -215,6 +216,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         const warm = skin.warm * (1 - underLayer)
         const cool = skin.cool * smooth(underLayer)
         layerTint = [1 + warm - cool * 0.54, 1 - 0.4 * warm, 1 - warm + cool]
+        if (ink) layerTint = [layerTint[0] * (1 - 0.1 * ink), layerTint[1] * (1 - 0.38 * ink), layerTint[2] * (1 - 0.56 * ink)]
         h = 0.48 + relief - socket + 0.016 * fibre + 0.019 * streak + 0.017 * pore
         cavity = groove * 0.57
         exposed = 0.09 + 0.24 * groove

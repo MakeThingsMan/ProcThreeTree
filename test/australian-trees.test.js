@@ -333,10 +333,38 @@ test('shedding bark is periodic, follows the bark source and yields to a manual 
   assert.ok(gumSkin(donor.barkType, donor.species))
   for (const [species, style] of [
     ['Ghost Gum', 'powder'],
-    ['Spotted Gum', 'dimple'],
+    ['Spotted Gum', 'spots'],
     ['Scribbly Gum', 'gallery'],
   ])
     assert.equal(gumSkin(rules({ species }).barkType, species).style, style)
+})
+
+test('scribbles are thin, connected lines that cover a small part of the bark', () => {
+  const p = rules({ species: 'Scribbly Gum' })
+  const field = barkField(p.barkType, noiseSource(p.seed), 0, p)
+  const n = 512
+  const inked = new Set()
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) if (field((x + 0.5) / n, (y + 0.5) / n).ink > 0.4) inked.add(y * n + x)
+  assert.ok(inked.size > 0.01 * n * n && inked.size < 0.12 * n * n)
+  // Follow the largest line across the tile: it must be one long stroke.
+  let longest = 0
+  while (inked.size) {
+    const stack = [inked.values().next().value]
+    inked.delete(stack[0])
+    let size = 0
+    while (stack.length) {
+      const i = stack.pop()
+      size++
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const j = (((i / n) | 0) + dy) * n + (i % n) + dx
+          if (inked.delete(j)) stack.push(j)
+        }
+    }
+    longest = Math.max(longest, size)
+  }
+  assert.ok(longest > 200)
 })
 
 test('younger mallee and snow gum leaves are wider and bake a different alpha-cut atlas', () => {

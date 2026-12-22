@@ -590,7 +590,7 @@ function growBase(recipe) {
           u += 0.12 * drift + 0.14 * sin(9 * t + phase)
           // Turn smooth gum bark a little with height, so that its patches do
           // not stack above each other as regular rings.
-          if (gumCrown && shedding) u += (0.27 * distance) / tileHeight + 0.11 * sin(23 * t + 2 * phase)
+          if (gumCrown && shedding && p.barkType !== 'scribbly') u += (0.27 * distance) / tileHeight + 0.11 * sin(23 * t + 2 * phase)
           v += (bands ? 0.055 : 0.78) * (0.16 * drift + 0.073 * cos(3 * a + 4 * t))
           if (relief) {
             const sample = relief(u, v)
@@ -2391,7 +2391,7 @@ function growBase(recipe) {
             : oak || gum || olive || banyan
               ? 0.35
               : 0.17
-      const forkStart = fork?.gum ? (form.fill ? 0.3 : 0.36) : fork ? (form.fill ? 0.19 : 0.43)
+      const forkStart = fork?.gum ? (fork.last ? 0.04 : form.fill ? 0.3 : 0.36) : fork ? (form.fill ? 0.19 : 0.43)
         : p.species === 'Black Cherry' ? 0.66 : p.species === 'Sassafras' ? 0.57
           : crownForm?.forkStart ?? begin
       const tAttach = forkStart + (1 - forkStart) * v

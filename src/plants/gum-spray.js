@@ -8,7 +8,10 @@ export const sprayWidth = 0.42
 export function gumSprayScale(p, profile) {
   if (!profile.adultLength || profile.blade !== p.species || p.leafForm !== 'native') return 0
   const span = presetHeight(p.species) / profile.adultLength
-  return Math.min(6, Math.max(1.8, 0.29 * Math.sqrt(span)))
+  // Broad blades need a longer branchlet. A handful of them on a short one
+  // would read as a single lobed leaf from a distance.
+  const broad = Math.min(1, Math.max(0, ((profile.width ?? 0) - 0.11) * 14))
+  return Math.min(6, Math.max(1.8 + 1.4 * broad, (0.29 + 0.07 * broad) * Math.sqrt(span)))
 }
 
 // Reuse the native blade in tile zero, including its veins, colour and
