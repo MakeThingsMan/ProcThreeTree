@@ -130,9 +130,11 @@ test('species sources retain botanical parameters, geometry edits and project se
   for (const item of assetCatalog.filter((x) => x.isTree || x.kind === 'shrub')) {
     const transferred = rules({ species: 'English Oak', leafSource: item.name })
     assert.equal(transferred.shape, item.shape)
+    // Leafy twigs are part of the host crown, not of a grafted blade.
+    const { twigs, ...own } = foliageProfile(rules({ species: item.name }))
     assert.deepEqual(
       foliageProfile(transferred),
-      foliageProfile(rules({ species: item.name })),
+      own,
       item.name,
     )
     assert.ok(foliageProfile(transferred).width > 0, item.name)

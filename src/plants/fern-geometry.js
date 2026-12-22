@@ -97,12 +97,16 @@ function drawFern(batch, p, s, rng) {
     const panel = bladeTile()
     const phase = 57 * root.y + 31 * root.x - 23 * root.z
     const twist = p.variation * sin(phase)
-    const rows = fan ? 5 : serrated ? 10 : round ? 6 : 5,
-      cols = fan ? 12 : 2
+    // Sensitive fern lobes keep their full width down to the winged rachis.
+    const winged = f === 'sensitive' && round && len > 0.03
+    const rows = fan ? 5 : winged ? 12 : serrated ? 10 : round ? 6 : 5,
+      cols = fan ? 12 : winged ? 4 : 2
     for (let j = 0; j <= rows; j++) {
       const t = round ? 0.5 - 0.5 * cos((PI * j) / rows) : j / rows
       const span = fan
         ? 0.05 + 0.88 * sin(1.77 * t)
+        : winged
+        ? pow(max(0.0004, 1 - t ** 2.6), 0.5) * (0.78 + 0.5 * pow(1 - t, 7) + 0.16 * sin(PI * t))
         : 0.025 +
           pow(max(0, sin(PI * t)), round ? 0.37 : serrated ? 0.54 : 0.62) *
             (1.19 - 0.46 * t) *
@@ -110,7 +114,7 @@ function drawFern(batch, p, s, rng) {
       for (let i = 0; i <= cols; i++) {
         const x = (2 * i) / cols - 1
         const notch = fan ? 0.31 * x * x * t + 0.108 * pow(0.5 + 0.5 * cos(x * 4 * PI), 3) * t ** 4 : 0
-        const lobule = f === 'sensitive' && round ? 1 + .14 * sin(5 * PI * t) : style === 'small' ? 1 + 0.12 * sin(j * PI * 0.92 + x * 1.74 + roll * 4) : 1
+        const lobule = winged ? 1 + .1 * sin(9 * PI * t + 1) * abs(x) : style === 'small' ? 1 + 0.12 * sin(j * PI * 0.92 + x * 1.74 + roll * 4) : 1
         // A forward toe above the attachment, then an almost parallel-sided blade.
         const ear = p.species === 'Christmas Fern'
           ? (x > 0 && j === 2 ? 1.85 : 1) * (j > 0 && j < rows ? 1 / Math.sqrt(span) : 1)
@@ -464,7 +468,7 @@ function drawFern(batch, p, s, rng) {
               )
             } else {
               const width =
-                (f === 'sensitive' ? 0.044 : p.species === 'Christmas Fern' ? .023 : f === 'sword' ? 0.013 : f === 'deer' ? 0.018 : f === 'boston' ? 0.016 : 0.015) *
+                (f === 'sensitive' ? 0.034 : p.species === 'Christmas Fern' ? .023 : f === 'sword' ? 0.013 : f === 'deer' ? 0.018 : f === 'boston' ? 0.016 : 0.015) *
                 scale *
                 (0.56 + 0.44 * shape)
               segment(

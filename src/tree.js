@@ -8,10 +8,13 @@ import { conditionMaterial } from './conditions.js'
 import { isRock } from './rocks/catalog.js'
 import { growthParameters } from './growth.js'
 import * as T from 'three'
-import { meshAtlas, usesBranchCards } from './plants/catalog.js'
+import { isTreeMesh, meshAtlas, usesBranchCards } from './plants/catalog.js'
 import { createSpeciesPicker } from './catalog.js'
 import { applyBarkShader } from './bark-shader.js'
 import { grow } from './grow.js'
+import { treeFlower } from './tree-flowers.js'
+import { foliageProfile } from './foliage.js'
+import { organShape } from './designer.js'
 import { rules } from './rules.js'
 import { generateMaps } from './maps.js'
 // Apply the key's shadow visibility before adding transmitted light.
@@ -24,8 +27,19 @@ const leafLight = T.ShaderChunk.lights_fragment_begin.replace(
   $2`,
 )
 
+// A needle shoot is a tuft, not a blade with an underside. Light both faces of
+// its card from above, or half of a blue crown takes on the colour of the soil.
+const needleNormal = T.ShaderChunk.normal_fragment_begin.replace(
+  'gl_FrontFacing ? 1.0 : - 1.0',
+  '1.0',
+)
+
+const petalled = (p) => treeFlower(p) || (foliageProfile(p).axillary === 'ulmo' && organShape(p) === 'bloom')
+
 // The graph preview and the generated mesh share the same thin-leaf lighting.
 export function applyLeafLighting(shader, p) {
+  // Petals show their own colour from behind, not the leaf's underside.
+  const petals = petalled(p) ? ' && (vMapUv.y < .5' + (isTreeMesh(p) ? ' || vMapUv.x < .5' : '') + ')' : ''
   shader.uniforms.leafTransmission = {
     get value() {
       return p.transmission ?? (p.species === 'Bloodroot' && p.detail === 'closeup' ? 0 : 1)
@@ -48,9 +62,9 @@ export function applyLeafLighting(shader, p) {
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-   if(!gl_FrontFacing && undersideMix>0.) {
+   if(!gl_FrontFacing && undersideMix>0.${petals}) {
      float brightness=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-     diffuseColor.rgb=mix(diffuseColor.rgb,underColour*sqrt(max(0.,brightness)),undersideMix);
+     diffuseColor.rgb=mix(diffuseColor.rgb,underColour*pow(max(0.,brightness),.5-.24*undersideMix*undersideMix),undersideMix);
    }`,
       )
       .replace('#include <lights_fragment_begin>', leafLight)
@@ -175,6 +189,7 @@ export class ThreeJSTreeGen extends T.Group {
     ]) {
       const isLeaf = kind === 'leaf'
       const panel = isLeaf ? nativePanel(p) : ''
+      const needles = isLeaf && !!foliage.userData.coniferShoots
       const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(this.recipe, kind))
       const material = new T.MeshStandardMaterial({
         name: kind,
@@ -214,9 +229,16 @@ export class ThreeJSTreeGen extends T.Group {
           if (!p.asset) applyBarkShader(shader, p)
         } else {
           applyLeafLighting(shader, p)
+          if (needles)
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <normal_fragment_begin>',
+              needleNormal,
+            )
         }
       }
-      material.customProgramCacheKey = () => (p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel)
+      material.customProgramCacheKey = () =>
+        p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel + (needles ? 'needles' : '') +
+        (isLeaf && petalled(p) ? 'flower' + isTreeMesh(p) : '')
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)
       mesh.name = kind

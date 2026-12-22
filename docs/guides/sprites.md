@@ -41,7 +41,7 @@ The selected filter reduces the supersampled colour image in linear light before
 
 ## Run the editor examples
 
-[Download the 2D projects](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.21.0/TreeGen-2D-projects.zip) and extract the archive. [Step-by-step setup](../../examples/sprites/README.md)
+[Download the 2D projects](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.22.0/TreeGen-2D-projects.zip) and extract the archive. [Step-by-step setup](../../examples/sprites/README.md)
 
 ![A still River Red Gum beside frame two of the wind loop in Construct 3 Preview](../images/screens/construct-preview.jpg)
 

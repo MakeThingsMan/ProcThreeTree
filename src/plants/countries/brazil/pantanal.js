@@ -31,7 +31,7 @@ export const pantanal = [
     canopy('Broadleaf',[17.83,.719,.244,.726,.364,25,8,.454,.729,.142],
       ['compound',.247,1.187,'#2e5427','#91b049'],
       ['furrowed','#988f83',.964,1.54,.303],
-      {...crown(.736,[.963,1,.928,.786,.483],.096,.64),buttress:true},{...pinnate(.438,7,8,false),divided:true})),
+      {...crown(.736,[.963,1,.928,.786,.483],.096,.64),buttress:.3},{...pinnate(.438,7,8,false),divided:true})),
   plant(1189, 'Pseudobombax longiflorum', 'Pseudobombax longiflorum', 'Pantanal floodplain woodland',
     'savanna floodplain woodland', 'deciduous palmate open',
     'A green streaked trunk carries long open forks with widely separated fans of large leaflets.',

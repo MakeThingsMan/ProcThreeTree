@@ -13,6 +13,8 @@ import { seasonalRecipe } from './phenology.js'
 import { growthParameters } from './growth.js'
 import { foliageMips } from './foliage-mips.js'
 import { flowerSurface } from './plants/flower-surface.js'
+import { paintShrubBlooms } from './plants/shrub-blooms.js'
+import { fruitPatch, paintFruitPatch } from './plants/tree-fruit.js'
 import { isCard, isTreeMesh, floweringShape, fruitShape, shrubs, plantKind, usesBranchCards } from './plants/catalog.js'
 import { paintCover } from './plants/paint.js'
 import * as T from 'three'
@@ -22,10 +24,14 @@ import { paintConifer } from './conifer.js'
 import { autumnMix, parchment } from './autumn.js'
 import { paintBark } from './bark.js'
 import { random, rules } from './rules.js'
+import { treeFlower } from './tree-flowers.js'
+import { paintFlowers } from './tree-flower-geometry.js'
 const { abs, sin, cos, pow, floor, PI, exp } = Math
 const sat = (x) => Math.max(0, Math.min(1, x))
 const smooth = (x) => x * x * (3 - 2 * x)
 const mix = (a, b, k) => a + (b - a) * k
+// Fruit across and down one cutout for species that fruit in groups.
+const fruitDots = { 'Brazilian Pepper Tree': [7, 8], 'Rio Grande Cherry': [3, 3], 'Sweet Cherry Tree': [3, 3] }
 export function generateMaps(input = {}, kind = 'bark') {
   const p = conditionMaterial(growthParameters(seasonalRecipe(rules(input)))),
     wood = kind === 'bark' || kind === 'stone',
@@ -60,6 +66,8 @@ export function generateMaps(input = {}, kind = 'bark') {
             : paintLeaves
   const buffers = { albedo, orm, height, n }
   paint(p, field, tint, buffers)
+  const blossom = !wood && treeFlower(p)
+  if (blossom) paintFlowers(p, blossom, buffers)
   if (!wood && isTreeMesh(p)) flowerSurface(p, p.shape, buffers)
   const spec = !wood && nativeLeaf(p)
   if (spec) leafPanels(spec, buffers, tint, usesBranchCards(p) && !p.legacyBranchCards)
@@ -89,12 +97,13 @@ export function generateMaps(input = {}, kind = 'bark') {
     else {
       if (p.stemCount) applyImages(p, 'bark', material, [0])
       const organ = organShape(p)
-      const paired = floweringShape(organ) || fruitShape(organ) || organ === 'cone'
+      const paired = blossom || floweringShape(organ) || fruitShape(organ) || organ === 'cone'
       const blades = p.stemCount ? [1] : cards ? [0] : paired ? [0, 1] : isTreeMesh(p) ? [0, 1, 2] : [0, 1, 2, 3]
       applyImages(p, 'leaf', material, blades)
       if (cards) applyImages(p, 'card', material, tiles)
     }
   }
+  if (!wood && fruitPatch(p)) paintFruitPatch(material, n)
   if (!wood && p.epiphytes) {
     // Reserve the last eighth for vertex-coloured epiphytes. The same
     // square texture and two material slots work in all mesh exporters.
@@ -417,12 +426,17 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           : 0.94 * pow(lobes, 0.38) * (0.83 + 0.27 * f)
         const line = Math.round(cut)
         const gap = cos(line * 14.9 + variant + side * 1.87)
-        const tear = profile.blade
-          ? gap > 0.14 && x > 0.18 + 0.46 * (1 - gap) && abs(cut - line) < (0.053 + 0.28 * x * x) * gap
-          : gap > 0.12 && x > 0.19 + 0.52 * (1 - gap) &&
-            abs(cut - line) < (0.048 + 0.34 * x * x) * gap
-        alpha =
-          (v > 0 && v < 0.83 && x < 0.058) || (f > 0 && f < 1 && x < edge && (x < 0.17 || !tear)) ? 1 : 0
+        const [start, slope, narrow, spread] = profile.blade ? [0.18, 0.46, 0.053, 0.28] : [0.19, 0.52, 0.048, 0.34]
+        // The blade is metres long, so grade the alpha over one texel. Hard
+        // texels would show as stairs along the stalk, margin and tears.
+        const across = n * 0.24,
+          along = n * 0.017
+        const tear =
+          gap > (profile.blade ? 0.14 : 0.12)
+            ? Math.min((x - start - slope * (1 - gap)) * across, ((narrow + spread * x * x) * gap - abs(cut - line)) * along)
+            : -9
+        const lamina = f > 0 ? Math.min((edge - x) * across, Math.max(-tear, (0.17 - x) * across)) : -9
+        alpha = sat(0.45 + Math.max(lamina, v < 0.83 ? (0.058 - x) * across : -9))
         vein = 1.45 * rib + 0.47 * exp(-abs(sin(cut * PI)) * 8)
       }
       if (p.shape === 'succulent') {
@@ -598,6 +612,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           const lateralTip = 0.195 * exp(-abs(abs(a) - 1.1) * 4.3)
           rim = 0.69 + 0.13 * cos(a) + 0.25 * exp(-x * 7) + lateralTip + margin
         }
+        // A balsa blade is a broad heart whose shoulders end in two shallow corners.
+        if (profile.angled) rim += 0.085 * exp(-abs(abs(a) - 0.95) * 7)
         const sinus = 0.035 + 0.203 * exp(-x * 6)
         alpha = stem || (f > sinus && f < 1 && rad < rim) ? 1 : 0
         vein = rib + 0.68 * exp(-abs(sin(5 * a)) * rad * 30) + 0.2 * exp(-network * 9)
@@ -655,6 +671,16 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
                 : 0.932
         alpha = stem || (v > 0 && v < 1 && rad < rim) ? 1 : 0
         vein = 1.32 * sat(1 - rad * rad) + 0.22 * grain
+        const group = !extra && fruitDots[p.species]
+        if (group) {
+          // Separate small fruit on stalks, matching the solid groups.
+          const [across, down] = group
+          const row = Math.floor(f * down), odd = (row % 2) * 0.5
+          const cx = (signed * 0.5 + 0.5) * across + odd + (across > 3 ? 0.3 * sin(row * 5 + variant) : 0)
+          const d = Math.hypot(((cx % 1) - 0.5) / across, ((f * down) % 1 - 0.5) / down) * Math.max(across, down)
+          const inside = abs(x * 0.5 * across) < across * (group[0] > 3 ? 0.3 : 0.4) * sat(1.3 - 0.8 * f)
+          alpha = stem || (v > 0 && v < 1 && f > 0.2 && inside && d < 0.47) ? 1 : 0
+        }
       } else if (gumFlowers && flower) {
         // A cup and radiating, pollen-tipped stamens share the same
         // silhouette as the individual filaments in the close-up mesh.
@@ -888,12 +914,13 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
         (p.shape === 'needle' ||
           p.shape === 'pine' ||
           profile.scales ||
+          profile.needled ||
           p.shape === 'compound' ||
           flame ||
           profile.pinnae ||
           profile.compound)
       ) {
-        if (profile.scales || p.shape === 'needle' || p.shape === 'pine')
+        if (profile.scales || profile.needled || p.shape === 'needle' || p.shape === 'pine')
           needles(profile, x, v, side, variant, sample)
         else leaflet(profile, x, v, side, variant, sample)
         alpha = sample.alpha ? 1 : 0
@@ -930,7 +957,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       }
       // A transparent texel at every edge keeps neighbouring atlas tiles
       // out of the alpha test at all supported source resolutions.
-      if (u < 2 / n || u > 1 - 2 / n || v <= 0 || v >= 1) alpha = 0
+      // The stalk of a paddle stops one texel short, where it meets the petiole.
+      const foot = p.shape === 'paddle' ? (2 / n - 0.021) / 0.958 : 0
+      if (u < 2 / n || u > 1 - 2 / n || v <= foot || v >= 1) alpha = 0
       const freckles =
         smooth(sat((0.47 * mottled + 0.38 * mottling + 0.15 * speck - 0.69) * 12)) * p.spots
       const edge = sat((x - outline + 0.065) * 14) * 0.08
@@ -965,6 +994,9 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
           : 0
       for (let c = 0; c < 3; c++) {
         let colour = mix(tint[c], tip[c], t)
+        // The olive stalk fades into the midrib of the blade.
+        if (p.shape === 'paddle' && !flower)
+          colour = mix(colour, [0.56, 0.58, 0.29][c], sat((0.075 - x) * 40) * sat(1.35 - 5 * v))
         if (wax) colour = mix(colour, c === 0 ? 0.53 : c === 1 ? 0.64 : 0.68, wax)
         if (p.shape === 'bloom' && flower) {
           colour = mix(colour, 1, 0.06 + 0.26 * sat(0.5 + sin(v * 8) * 0.5))
@@ -1033,7 +1065,8 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
       orm[i * 4 + 1] = rough * 255
       orm[i * 4 + 3] = 255
     }
-  if (profile.adultLength && !usesBranchCards(p)) paintGumSpray(p, profile, { albedo, orm, height, n })
+  if (shrubs[p.species]) paintShrubBlooms(p, shrubs[p.species], { albedo, orm, height, n })
+  if ((profile.adultLength || profile.twigs) && !usesBranchCards(p)) paintGumSpray(p, profile, { albedo, orm, height, n })
 }
 
 export function createMaps({ albedo, normal, orm, mips, tree }, n, kind) {

@@ -77,7 +77,7 @@ export function junction(parent, t, points, radius) {
 
 // Sample the same two triangles as the trunk mesh. Unwrap before interpolation
 // so a socket crossing the cylindrical UV seam doesn't smear the grain.
-export function surface({ wood, sides, loops }, row, col, uvOnly = false) {
+export function surface({ wood, sides, loops, skirt }, row, col, uvOnly = false) {
   const turn = Math.floor(col / sides)
   col -= sides * turn
   const a = Math.floor(row) * (sides + 1) + Math.floor(col)
@@ -89,6 +89,8 @@ export function surface({ wood, sides, loops }, row, col, uvOnly = false) {
     w1 = Math.abs(u - v),
     w2 = Math.min(u, v)
   const read = (arr, j, n = 3) => arr[a * n + j] * w0 + arr[b * n + j] * w1 + arr[c * n + j] * w2
+  if (uvOnly && skirt && row < skirt.rows)
+    return { u: read(skirt.chart, 0, 2) + turn * skirt.loops, v: read(skirt.chart, 1, 2) }
   if (uvOnly) return { u: read(wood.uv, 0, 2) + turn * loops, v: read(wood.uv, 1, 2) }
   const vec = (arr) => new V(read(arr, 0), read(arr, 1), read(arr, 2))
   return { pos: vec(wood.pos), normal: vec(wood.nor).normalize(), tint: vec(wood.tint) }

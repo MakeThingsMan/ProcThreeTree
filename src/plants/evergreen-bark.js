@@ -1,4 +1,5 @@
 import { evergreenPresets } from './evergreens.js'
+import { marks } from './sheet-bark.js'
 
 const { abs, sin, cos, PI, round, max, min, floor } = Math
 const clamp = (x) => max(0, min(1, x))
@@ -11,9 +12,12 @@ const band = (x, width) => {
 // trunk vertices in sync with the colour, cavity and normal maps.
 export function evergreenBark(type, settings, { noise, cells }) {
   const name = settings.species
-  if (evergreenPresets[name]?.barkType !== type) return
+  // A stout palm or cycad keeps the stubs of its old leaves down to the ground.
+  const stubs = type === 'ringed' && (name === 'Jelly Palm' || name === 'Madagascar Cycad')
+  if (evergreenPresets[name]?.barkType !== type && !stubs) return
   const period = (n) => min(253, max(2, round(n / (settings.grooveScale ?? 1))))
   const depth = settings.grooveDepth ?? 1
+  const cycad = name === 'Madagascar Cycad'
   const phoenix = name === 'Canary Island Date Palm' || name === 'Date Palm'
   const royal = name === 'Cuban Royal Palm'
   const washingtonia = name === 'California Fan Palm'
@@ -23,6 +27,7 @@ export function evergreenBark(type, settings, { noise, cells }) {
   const quiver = name === 'Quiver Tree'
   const yew = name === 'English Yew'
   const joshua = name === 'Joshua Tree'
+  const pewter = [1, 1, 1]
   return (s, u, v) => {
     const { grain, chip, grit, drift, x, y } = s
     let cut,
@@ -36,12 +41,12 @@ export function evergreenBark(type, settings, { noise, cells }) {
       cut = 0.46 * band(roots + 0.17 * grit, 0.17) + 0.21 * band(tangle, 0.13)
       lift = 0.31 * roots + 0.29 * tangle + 0.21 * chip
       colour = 0.49 * roots + 0.37 * tangle + 0.12 * drift - 0.12
-    } else if (phoenix || name === 'Bismarck Palm' || name === 'Doum Palm' || silver) {
+    } else if (phoenix || name === 'Bismarck Palm' || name === 'Doum Palm' || silver || stubs) {
       // Staggered leaf bases. Two crossing families of diagonals give a
       // continuous spiral of sockets without a step at a texture boundary.
       const canary = name === 'Canary Island Date Palm'
-      const rows = period(silver ? 4 : canary ? 6 : 8)
-      const cols = period(silver ? 7 : canary ? 3 : 4)
+      const rows = period(silver ? 4 : canary ? 6 : cycad ? 25 : 8)
+      const cols = period(silver ? 7 : canary ? 3 : cycad ? 7 : 4)
       const across = cols * (u + 0.074 * grain + 0.037 * chip) + 0.06 * grit + 0.14 * drift
       const along = rows * (v + 0.034 * drift + 0.021 * grain + 0.011 * chip) + 0.05 * grit
       const bow = (canary ? 0.071 : 0.049) * cos(4 * PI * across) + 0.041 * sin(2 * PI * along)
@@ -60,9 +65,11 @@ export function evergreenBark(type, settings, { noise, cells }) {
         colour = 0.65 * fibres + 0.54 * stub + 0.23 * grain
         flake = stub
       } else {
-        cut = (phoenix ? 0.76 : 0.46) * outer
+        cut = (phoenix || stubs ? 0.76 : 0.46) * outer
         lift = 0.186 * bevel + 0.194 * top + 0.19 * fibres
         colour = 0.27 * top + 0.31 * bevel - 0.24 * outer + 0.43 * fibres + 0.53 * drift
+        // Old cycad stems are dark, with the scars packed close together.
+        if (cycad) colour = 0.6 * colour - 0.36
         flake = clamp(0.5 + 0.46 * top - outer)
       }
     } else if (type === 'ringed' || royal || name === 'Siberian Fir' || name === "Dragon's Blood Tree") {
@@ -104,18 +111,38 @@ export function evergreenBark(type, settings, { noise, cells }) {
       lift = 0.18 * band(line - 0.17, 0.18) + 0.21 * crease + 0.13 * chip
       colour = 0.29 * grain + 0.25 * crease - 0.2 * fold
       flake = scale
-    } else if (kauri || quiver || name === 'Outeniqua Yellowwood') {
-      // Thin exfoliating flakes on kauri and ochre sheets on quiver tree.
+    } else if (kauri) {
+      // Pale grey skin is dimpled as if by a hammer. Small round flakes drop
+      // from it and leave darker or rusty scars that soon turn grey again.
+      const a = u + 0.02 * grain + 0.004 * chip, b = v + 0.016 * drift + 0.004 * grit
+      const dent = clamp(1.7 * cells(a, b, period(24), period(27)))
+      const plate = max(
+        marks(noise, a, b, period(12), period(16), 0.36),
+        marks(noise, a + 0.27, b + 0.41, period(25), period(32), 0.3),
+      )
+      const scar = clamp(6 * plate + 1.3 * chip)
+      const rim = plate > 0 ? band(clamp(plate) - 0.1, 0.1) : 0
+      const rust = scar * clamp(2.6 * noise(a, b, period(12), period(16)) - 0.9)
+      const line = band(period(9) * v + 0.4 * drift + 0.1 * grain, 0.022) * clamp(3 * noise(u, v, 7, period(9)) - 1.2)
+      cut = 0.3 * rim + 0.3 * line
+      lift = -0.07 * dent - 0.05 * scar + 0.05 * chip
+      colour = 0.1 * drift + 0.08 * chip - 0.07 * dent - 0.12 * scar - 0.16 * line
+      pewter[0] = 1.26 + 0.17 * rust
+      pewter[1] = 1.34 - 0.09 * rust
+      pewter[2] = 1.49 - 0.36 * rust
+      s.tint = pewter
+    } else if (quiver || name === 'Outeniqua Yellowwood') {
+      // Thin exfoliating flakes on yellowwood and ochre sheets on quiver tree.
       const islands =
         noise(x, y, period(quiver ? 9 : 8), period(quiver ? 7 : 8)) + 0.12 * chip + 0.049 * grit
-      const plate = islands * (kauri ? 3.7 : 3.1)
+      const plate = islands * 3.1
       const seam = band(plate, 0.112)
       const lip = band(plate - 0.09, 0.108)
       const age = floor(plate) / 3
-      const scale = quiver ? 0.72 : kauri ? 0.34 : 0.56
+      const scale = quiver ? 0.72 : 0.56
       cut = scale * seam
       lift = 0.155 * lip + 0.14 * age + 0.09 * chip
-      colour = (age - 0.5) * (kauri ? 0.33 : 0.46) + 0.23 * lip - 0.21 * seam
+      colour = (age - 0.5) * 0.46 + 0.23 * lip - 0.21 * seam
       flake = clamp(age + lip * 0.41)
     } else {
       const windmill = name === 'Windmill Palm'

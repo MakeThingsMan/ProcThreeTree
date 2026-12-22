@@ -1,3 +1,4 @@
+import { cutoutReach } from './wild-plans.js'
 import { Vector3, Color, BufferAttribute } from 'three'
 import { cardLayouts, isPatchMesh } from './catalog.js'
 
@@ -6,7 +7,7 @@ import { cardLayouts, isPatchMesh } from './catalog.js'
 export function growCards(p, wood, foliage, rng) {
   const count = p.density > 0 ? cardLayouts[p.planes] : 0
   const height = p.height * (p.variant === 'short' ? 0.58 : 1)
-  const width = height * p.spread
+  const width = height * p.spread * cutoutReach(p.species)
   const phase = Math.floor(rng() * 4)
   const mesh = isPatchMesh(p)
   const inset = mesh ? 0.035 : 0

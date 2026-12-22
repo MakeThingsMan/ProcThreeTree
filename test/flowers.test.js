@@ -77,7 +77,7 @@ test('sparse tree crowns stay visible through every mip level', () => {
 })
 
 test('fine tree crowns survive the last mip without changing close leaf detail', () => {
-  for (const species of ['Silver Birch', 'Ginkgo', 'Red Maple', 'Coast Redwood', 'Australian Boab']) {
+  for (const species of ['European Beech', 'Silver Birch', 'Ginkgo', 'Red Maple', 'Coast Redwood', 'Australian Boab']) {
     const recipe = rules({ species, resolution: 256 })
     const { data, buffers } = prepare('leaf', recipe)
     const worker = hydrate('leaf', recipe, structuredClone(data, { transfer: buffers }))
@@ -85,7 +85,7 @@ test('fine tree crowns survive the last mip without changing close leaf detail',
     const { image, mipmaps } = direct.albedo
     assert.deepEqual(worker.albedo.mipmaps, mipmaps)
     const original = foliageMips(image.data, image.width)
-    if (species === 'Silver Birch') {
+    if (species === 'European Beech') {
       assert.ok(original.at(-1)[3] >= 110)
       assert.deepEqual(
         mipmaps.slice(1).map((m) => m.data),

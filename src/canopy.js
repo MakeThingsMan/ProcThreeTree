@@ -9,7 +9,10 @@ import { meshConifer, coniferShoot } from './conifer.js'
 import { surfaces } from './plants/surfaces.js'
 import { appendBlossoms } from './crown-blooms.js'
 import { treeBloom } from './tree-blooms.js'
-import { floweringShape, fruitShape } from './plants/catalog.js'
+import { treeFlower } from './tree-flowers.js'
+import { drawFlower } from './tree-flower-geometry.js'
+import { floweringShape, fruitShape, shrubs } from './plants/catalog.js'
+import { shrubOrgans } from './plants/shrub-blooms.js'
 
 const { sin, cos, PI, abs } = Math
 const up = new V(0, 1, 0)
@@ -23,15 +26,18 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
   const data = { bladeStride: stride }
   const form = organShape(p)
   const profile = foliageProfile(p)
+  const conifer = profile.spruce || profile.pine || profile.branchlet
   const gumSpray = gumSprayScale(p, profile)
-  const organRecipe = customOrgan(p)
+  const blossom = treeFlower(p)
+  const extra = !blossom && customOrgan(p)
+  const organRecipe = extra
     ? { ...p, shape: form, tips: p.organColour }
     : form === 'bloom' && profile.axillary
       ? { ...p, shape: profile.axillary }
       : p
   const fan = cols > 2,
-    fruit = !customOrgan(p) && fruitShape(form),
-    mixed = customOrgan(p) || fruit || floweringShape(form)
+    fruit = !blossom && !extra && fruitShape(form),
+    mixed = blossom || extra || fruit || floweringShape(form)
   const season = autumnMix(p)
   const point = (i) => new V().fromArray(crown.pos, i * 3)
   const root = cols / 2
@@ -48,11 +54,14 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     normal = new V()
   const edge = new V()
   const originalTris = bladeTriangles / count
+  // Shrub flower heads are assembled from painted cards, so keep them whole.
+  const painted = shrubs[p.species] && shrubOrgans(p, shrubs[p.species])
   for (let i = 0; i < count; i++) {
     const k = i * stride
     const tile = tileAt(k)
     // A whole spray must not turn into one giant tessellated leaf.
     if (gumSpray && tile === 1) continue
+    if (painted && tile > 1) continue
     const organ = Number(mixed && tile === 2)
     const base = k + root,
       tip = k + tipOffset
@@ -86,7 +95,11 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     const tile = tileAt(k)
     const tint = new Color().fromArray(crown.tint, start * 3)
     const green = new Color(p.leaf)
-    if (!mixed) green.lerp(new Color(p.tips), 0.29)
+    // Mix the tip colour of a needle shoot as its painted cards do, in display
+    // space, or one solid shoot shows as a yellow patch in the crown.
+    if (conifer)
+      green.convertLinearToSRGB().lerp(new Color(p.tips).convertLinearToSRGB(), 0.26).convertSRGBToLinear()
+    else if (!mixed) green.lerp(new Color(p.tips), 0.29)
     if (season && !(mixed && tile === 2)) atlasColour(green, season)
     green.multiply(tint)
     return {
@@ -108,7 +121,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     const center = offset(base, dir, len * (fan ? 0.48 : 0.52))
     // View a corolla through the open end. A side view reveals the length
     // of a firebush style, a wattle raceme or a fruit's supporting stem.
-    const lateral = fruit || organRecipe.shape === 'longstalk' || ['firebush', 'wattle', 'raceme', 'silk'].includes(p.shape)
+    const lateral = fruit || (blossom && (blossom.head ?? 'one') !== 'one') || organRecipe.shape === 'longstalk' || ['firebush', 'wattle', 'raceme', 'silk'].includes(p.shape)
     const direction = organ
       ? axis
           .clone()
@@ -134,7 +147,6 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
   const selected = new Set()
   const costsByType = []
   const shoots = []
-  const conifer = profile.spruce || profile.pine || profile.branchlet
   const plan = (tile) => (shoots[tile] ??= coniferShoot(p, profile, tile))
   const rows = 16
   let contours
@@ -144,7 +156,8 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     const item = shoot(i),
       start = detail.triangles * 3
     const { base, dir, len, green } = item
-    if (item.organ) treeBloom(brush, organRecipe, item)
+    if (item.organ && blossom) drawFlower(detail, blossom, p, item, true)
+    else if (item.organ) treeBloom(brush, organRecipe, item)
     else if (nativeLeaf(p)?.leaflets) compound(detail,brush,nativeLeaf(p),item)
     else if (nativeLeaf(p)) {
       const spec = nativeLeaf(p)
@@ -205,7 +218,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
   // their anchors so lower LODs and exports use the same seeded layout.
   // Keep excess designer organs on their existing cards instead of multiplying
   // an unbounded number of solid meshes at high density.
-  const remaining = organs.filter((i) => !selected.has(i)).slice(0, customOrgan(p) ? 256 : Infinity)
+  const remaining = organs.filter((i) => !selected.has(i)).slice(0, extra ? 256 : Infinity)
   for (const i of remaining) {
     selected.add(i)
     if (fruit) selected.add(i + 1)
@@ -244,7 +257,7 @@ export function detailCanopy(p, crown, count, stride, Batch, regions = [], blade
     data.organCount = organs.length
     if (remaining.length) {
       const start = crown.count
-      appendBlossoms(crown, organRecipe, remaining, shoot, Batch)
+      appendBlossoms(crown, organRecipe, remaining, shoot, Batch, blossom)
       const size = (crown.count - start) / remaining.length
       remaining.forEach((card, i) => regions.push(start + size * i, card))
     }

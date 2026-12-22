@@ -3,6 +3,7 @@ import { evergreenPresets } from './plants/evergreens.js'
 import { broadleaves } from './plants/broadleaves.js'
 import { eucalypts } from './plants/australian-trees.js'
 import { bushLeaves } from './plants/bushes.js'
+import { shrubLeaves } from './plants/shrub-styles.js'
 import { countryLeaves } from './plants/countries/index.js'
 import { colombiaLeaves } from './plants/colombia.js'
 import { kutchLeaves } from './plants/kutch.js'
@@ -52,7 +53,7 @@ export const foliageProfiles = {
   'Horse Chestnut': {
     width: 0.532,
     fingers: 7,
-    fingerWidth: 1.26,
+    fingerWidth: 1.02,
     petiolule: 0.04,
     obovate: true,
     tooth: 0.125,
@@ -99,7 +100,7 @@ export const foliageProfiles = {
   'European Silver Fir': { ...spray(0.38, 15, 0.17), blunt: true },
   'Sycamore Maple': { width: 0.565, lobes: 5, depth: 0.43, tooth: 0.029 },
   'Alpine Rose': simple(0.164, 'oblong', 8),
-  'Holm Oak': simple(0.224, 'ellipse', 8, 6),
+  'Holm Oak': { ...simple(0.224, 'ellipse', 8, 6), twigs: 4.6 },
   'Aleppo Pine': spray(0.434, 8, 0.56, 2),
   'Gum Rockrose': simple(0.122, 'lance', 7),
   'Japanese Cedar': { width: 0.266, scales: true, rows: 12, rise: 0.52 },
@@ -172,7 +173,7 @@ export const foliageProfiles = {
   Oleander: simple(0.11, 'lance', 17),
   'Japanese Spirea': simple(0.29, 'pointed', 12, 16),
   'King Protea': simple(0.34, 'obovate', 9),
-  'Silver Birch': simple(0.4, 'diamond', 7, 19),
+  'Silver Birch': { ...simple(0.4, 'diamond', 7, 19), twigs: 2.6 },
   'Himalayan Birch': simple(0.37, 'ovate', 10, 27),
   'Mountain Birch': simple(0.45, 'round', 7, 16),
   Lombardy: simple(0.49, 'triangle', 6, 22),
@@ -228,7 +229,7 @@ export const foliageProfiles = {
   'Flat-top Acacia': pinnate(0.42, 5, 8, false),
   'Fever Tree': pinnate(0.39, 4, 9, false),
   Guanacaste: { ...pinnate(0.46, 8, 11, false), divided: true },
-  'Ghaf Tree': { ...pinnate(0.44, 3, 11, false), divided: true },
+  'Ghaf Tree': { ...pinnate(0.4, 4, 11, false), divided: true, twigs: 2.8 },
   'Royal Poinciana': pinnate(0.42, 9, 13, false),
   'Persian Silk Tree': pinnate(0.43, 7, 12, false),
   'Cherry Bloom': { ...simple(0.31, 'pointed', 9, 25), bloom: 0.72 },
@@ -331,6 +332,7 @@ export function foliageProfile(p) {
         ? species
         : familySources[shape]
   const profile = { ...foliageProfiles[donor] }
+  if (shrubLeaves[donor] && (!p.leafForm || p.leafForm === 'native')) Object.assign(profile, shrubLeaves[donor])
   // Bloom profiles share an atlas layout, not the host's flowers or fruit.
   if (donor !== species && shape === 'bloom' && presets[species]?.shape === 'bloom') {
     const host = foliageProfiles[species]
@@ -339,7 +341,9 @@ export function foliageProfile(p) {
     profile.bloomScale = host?.bloomScale
   }
   const native = donor === species || p.leafSource === donor
-  const gum = native && shape === 'lance' ? eucalypts[donor] : null
+  // Leafy twigs belong to the host crown, so a grafted blade leaves them out.
+  if (donor !== species) delete profile.twigs
+  const gum = native && (shape === 'lance' || donor === 'Dwarf Apple') ? eucalypts[donor] : null
   if (gum) profile.adultLength = gum.adultLength
   if (native && broadleaves[donor] && (!p.leafForm || p.leafForm === 'native')) {
     Object.assign(profile, broadleaves[donor].blade)
@@ -362,10 +366,12 @@ export function foliageProfile(p) {
     profile.bend = Math.max(0.15, profile.bend ?? 0)
     if (donor !== 'River Red Gum') {
       profile.gumBlade = true
-      profile.gumWax = ['Ghost Gum', 'Mugga Ironbark', 'Swamp Gum', 'Tasmanian Blue Gum'].includes(donor)
+      profile.gumWax = ['Ghost Gum', 'Mugga Ironbark', 'Tasmanian Blue Gum'].includes(donor)
         ? 0.23
         : 0.045
     }
+    // This shrub keeps its broad, stem-clasping pairs for life.
+    if (donor === 'Dwarf Apple') Object.assign(profile, { gumJuvenile: 0.95, petiole: 0.03, bend: 0.03, width: 0.3 })
     if (['Red Mallee', 'Snow Gum', 'Tasmanian Blue Gum'].includes(donor)) {
       const maturity = (p.leafAge ?? 1) * (p.development ?? (p.habit === 'sapling' ? 0.19 : 1))
       profile.gumJuvenile = Math.max(0, 1 - maturity * 1.58)
@@ -387,7 +393,7 @@ export function foliageProfile(p) {
   }
   if (shape === 'needle' || shape === 'pine') {
     if (native || shape === 'pine') {
-      const pine = pineProfile(donor, presets[donor])
+      const pine = pineProfile(donor, presets[donor], profile.width)
       if (pine) profile.pine = pine
     }
     profile.pairs ??= shape === 'pine' ? 7 : 14
@@ -619,7 +625,7 @@ export function needles(profile, x, v, side, variant, out) {
     if (x > length) continue
     const d = abs(local - id + 0.26 * jitter * x + 0.105 * sin(5.7 * id + variant))
     const endWidth = profile.blunt ? Math.sqrt(clamp((length - x) * 26)) : clamp((length - x) * 8 + 0.03)
-    const width = (tuft === 1 ? 0.37 : tuft === 2 ? 0.237 : 0.12) * endWidth
+    const width = (profile.thin ?? 1) * (tuft === 1 ? 0.37 : tuft === 2 ? 0.237 : 0.12) * endWidth
     if (d < width) {
       alpha = true
       vein = max(vein, 0.59 * (1 - d / width))

@@ -37,7 +37,7 @@ export const landscapeRows = [
 // Sample the same five-point branch envelope as the woodland trees.
 export const landscapeCrowns = {
   'Bur Oak': { stem: 0.71, widths: [0.88, 1, 0.95, 0.73, 0.31], arch: 0.094, forkLift: 0.76 },
-  'Maritime Pine': { stem: 0.94, widths: [0.93, 0.64, 1, 0.48, 0.16], arch: -0.12, forkLift: 1.32 },
+  'Maritime Pine': { stem: 0.94, widths: [0.74, 0.92, 1, 0.72, 0.3], arch: -0.06, forkLift: 0.9, domed: true },
   'Coast Banksia': { stem: 0.74, widths: [0.82, 0.93, 0.8, 0.61, 0.24], arch: 0.039, forkLift: 1.16 },
   Mopane: { stem: 0.62, widths: [0.94, 1, 0.87, 0.68, 0.42], arch: 0.18, forkLift: 0.49 },
   'Japanese Larch': {

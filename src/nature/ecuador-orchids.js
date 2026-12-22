@@ -1,23 +1,47 @@
-import { polar, pi, turn, shift, mix, shade, colour } from './brush.js'
-const { sin, cos, abs } = Math
+import { polar, pi, turn, shift, mix, colour, clamp } from './brush.js'
+import { orchidFlower } from './orchid.js'
+const { sin, cos } = Math
 const ivory = colour('#fffbe8'),
   gold = colour('#f7bb28'),
   maroon = colour('#692033')
+
+// Orchids that share the common flower plan of orchid.js.
+const plans = {
+  maxima: { sepal: [1, 0.17, 0.3, 2.35], petal: [0.98, 0.31, 1, 1.22], lip: 'trumpet', lipLength: 1.05, lipSize: 0.78, ruffle: 0.04, curl: 0.05 },
+  sobralia: { sepal: [1, 0.2, 0.4, 2.35], petal: [0.96, 0.32, 1, 1.2], lip: 'trumpet', lipLength: 1.15, ruffle: 0.05, curl: 0.1 },
+  vexillaria: { sepal: [0.62, 0.17, 0.6, 2.05], petal: [0.62, 0.23, 1, 0.95], lip: 'skirt', lipLength: 1.2, lipSpread: 1.02, curl: 0.05 },
+  macrophylla: { sepal: [1.12, 0.3, 0.4, 2.1], petal: [0.66, 0.25, 0.7, 0.72], lip: 'tongue', lipLength: 0.52, lipSpread: 0.5, lipWave: 0.03, curl: 0.12 },
+  medusae: { sepal: [0.95, 0.19, 0.4, 2.35], petal: [0.88, 0.075, 0.3, 1.3], lip: 'fringe', curl: 0.08 },
+}
+function planned(b, at, a, r) {
+  const f = b.m.form,
+    { accent } = b
+  const look = {
+    maxima: { tint: accent, lipTint: mix(accent, ivory, 0.55), throat: gold, edge: mix(accent, ivory, 0.7), tube: mix(accent, colour('#8c1070'), 0.55), lipVein: colour('#b30d7c') },
+    sobralia: { tint: mix(accent, ivory, 0.45), lipTint: colour('#c02a86'), throat: gold, edge: colour('#d861a6') },
+    vexillaria: {
+      tint: accent,
+      lipTint: mix(accent, colour('#ffffff'), 0.25),
+      // A yellow base with short dark streaks runs into the pale lip.
+      lipPaint: (c, t, x) => (t < 0.32 ? mix(sin(x * 26) > 0.35 && t > 0.1 ? maroon : gold, c, clamp((t - 0.16) * 4)) : c),
+    },
+    macrophylla: { tint: mix(accent, colour('#7d7a3e'), 0.55), petalTint: ivory, lipTint: ivory, throat: mix(ivory, colour('#d9789a'), 0.35) },
+    medusae: { tint: mix(accent, colour('#c9808a'), 0.5), lipTint: mix(accent, colour('#5a1024'), 0.6), column: colour('#8c9a4a') },
+  }[f]
+  orchidFlower(b, at, polar(a, 1, 0.2).normalize(), r, { ...plans[f], ...look })
+}
 
 // Each axis faces out from its spray. The lip occupies the lower sector
 // of the flower, independently of the pitch of its supporting stalk.
 function orchid(b, at, a, r) {
   const { blade, stem, bead, m, accent, close } = b
+  if (plans[m.form]) return planned(b, at, a, r)
   const f = m.form,
     spider = f === 'caudata' || f === 'arcuigera',
     tailed = f === 'vampira'
   const slipper = f === 'besseae' || f === 'longifolium',
     ribbon = f === 'longifolium'
-  const ruffled = f === 'maxima' || f === 'sobralia',
-    round = f === 'vexillaria',
-    large = f === 'macrophylla'
-  const fringe = f === 'medusae',
-    hook = f === 'gongora',
+  const hook = f === 'gongora',
     star = f === 'nocturnum'
   const axis = polar(a, 1, tailed ? -0.137 : 0.249).normalize()
   const right = polar(a + pi / 2),
@@ -28,14 +52,12 @@ function orchid(b, at, a, r) {
     if (tailed && j >= 3 && j < 5) continue
     const lip = j === 5,
       petal = j === 3 || j === 4
-    const angle = [0, -2.346, 2.346, round ? -1.04 : -1.423, round ? 1.04 : 1.423, pi][j]
+    const angle = [0, -2.346, 2.346, -1.423, 1.423, pi][j]
     const d = dir(angle)
     const length = lip
       ? spider || tailed
         ? 0.568
-        : fringe
-          ? 1.13
-          : 1.037
+        : 1.037
       : tailed
         ? 1.15
         : spider
@@ -48,42 +70,26 @@ function orchid(b, at, a, r) {
             ? 2.478
             : hook
               ? 1.186
-              : round
-                ? 0.919
-                : 1
+              : 1
     const width = lip
-      ? round
-        ? 0.806
-        : fringe
-          ? 0.613
-          : star
-            ? 0.211
-            : spider
-              ? 0.313
-              : 0.43
+      ? star
+        ? 0.211
+        : spider
+          ? 0.313
+          : 0.43
       : spider || star
         ? 0.098
         : tailed
           ? 0.672
-          : large && !petal
-            ? 0.526
-            : round
-              ? 0.495
-              : ribbon && petal
-                ? 0.087
-                : slipper && petal
-                  ? 0.286
-                  : petal && ruffled
-                    ? 0.383
-                    : hook
-                      ? 0.153
-                      : 0.223
+          : ribbon && petal
+            ? 0.087
+            : slipper && petal
+              ? 0.286
+              : hook
+                ? 0.153
+                : 0.223
     let tint = accent
-    if (lip) {
-      if (spider || tailed || large || star) tint = ivory
-      if (ruffled) tint = colour(f === 'maxima' ? '#be2895' : '#bd67d6')
-    } else if (large && petal) tint = ivory
-    else if (fringe) tint = colour('#bf7924')
+    if (lip && (spider || tailed || star)) tint = ivory
     const tip = blade(
       at,
       d,
@@ -94,11 +100,12 @@ function orchid(b, at, a, r) {
       {
         axis,
         arch: r * (lip ? -0.073 : 0.084),
-        power: round ? 0.493 : spider ? 0.818 : 0.722,
-        flare: lip || round ? 0.574 : spider ? -1.38 : -0.039,
-        fold: lip && ruffled ? 0.734 : tailed ? 0.53 : 0.251,
+        power: spider ? 0.818 : 0.722,
+        flare: lip ? 0.574 : spider ? -1.38 : -0.039,
+        fold: tailed ? 0.53 : 0.251,
         twist: ribbon && petal ? 2.21 : spider ? 0.382 : 0.094,
-        ripple: lip && ruffled ? 0.205 : ruffled ? 0.084 : 0.019,
+        ripple: 0.019,
+        tile: 2,
         rows: close ? 16 : 9,
         cols: tailed ? 24 : close ? 10 : 6,
         minRows: 5,
@@ -116,9 +123,6 @@ function orchid(b, at, a, r) {
               maroon,
               (t < 0.57 || lip) && sin(t * 30 + x * 5) * sin(x * 10 - t * 7) > 0.5 ? 0.918 : 0,
             )
-          if (lip && ruffled)
-            return mix(c, ivory, abs(x) > 0.85 ? 0.88 : t < 0.24 ? 0.696 : 0.13 + 0.161 * sin(x * 15))
-          if (round || large) return mix(c, ivory, 0.713 * (1 - t) ** 2)
           if (ribbon && petal) return mix(c, maroon, 0.672 * t)
           return c
         },
@@ -143,24 +147,24 @@ function orchid(b, at, a, r) {
       { axis: vertical },
     )
   }
-  if (fringe || star) {
-    const sectors = star ? 2 : 32
+  if (star) {
+    const sectors = 2
     for (let i = 0; i < sectors; i++) {
-      const d = dir(star ? (i ? -2.39 : 2.39) : (i * 2 * pi) / sectors)
+      const d = dir(i ? -2.39 : 2.39)
       blade(
         shift(at, axis, 0.334 * r).addScaledVector(vertical, -0.54 * r),
         d,
-        (star ? 0.548 : 0.872) * r,
+        0.548 * r,
         0.184 * r,
-        r * (star ? 0.107 : 0.021),
-        star ? ivory : accent,
+        r * 0.107,
+        ivory,
         { axis, rows: 4, cols: 2, curve: 0.093 * r },
       )
     }
   }
   const column = shift(at, axis, 0.312 * r)
   stem(at, column, 0.107 * r, 0.087 * r, ivory)
-  bead(column, 0.115 * r, 0.127 * r, gold, { axis })
+  bead(column, 0.085 * r, 0.1 * r, mix(ivory, gold, 0.4), { axis, rows: 4, cols: 6 })
 }
 
 function spray(b) {
@@ -169,7 +173,7 @@ function spray(b) {
   const cane = f === 'sobralia' || f === 'nocturnum' || f === 'medusae'
   const hanging = f === 'gongora' || f === 'vampira'
   const bulb = ['maxima', 'macrophylla', 'gongora', 'caudata', 'arcuigera'].includes(f)
-  const stems = cane ? count : f === 'maxima' ? 4 : f === 'gongora' ? 2 : 3
+  const stems = cane ? count : f === 'gongora' ? 2 : 3
   for (let i = 0; i < (cane ? stems : count); i++) {
     const a = phase + i * turn,
       t = (i + 0.5) / count
@@ -195,8 +199,11 @@ function spray(b) {
     }
     if (bulb) {
       const end = polar(a, 0.133, f === 'maxima' ? 0.294 : 0.165)
-      bead(mix(pt, end, 0.5), width * 0.659, pt.distanceTo(end) * 0.534, shade(base, 1.24), {
+      bead(mix(pt, end, 0.5), width * 0.6, pt.distanceTo(end) * 0.534, mix(base, colour('#8fa85c'), 0.4), {
         axis: end.clone().sub(pt).normalize(),
+        rows: 6,
+        cols: 10,
+        shape: (z, q) => 1 + 0.06 * cos(5 * q),
       })
       pt.copy(end)
     }
@@ -225,11 +232,11 @@ function spray(b) {
   // grounded by finish(), but an attached orchid retains its local origin.
   const [flowers, size, rise, reach, arc] = {
     vampira: [1, 0.192, -0.226, 0.393, 0.041],
-    maxima: [4, 0.154, 0.789, 0.417, 0.073],
+    maxima: [3, 0.158, 0.789, 0.46, 0.073],
     besseae: [2, 0.163, 0.937, 0.206, 0.033],
     longifolium: [1, 0.134, 0.939, 0.278, 0.073],
     vexillaria: [4, 0.137, 0.689, 0.382, 0.109],
-    macrophylla: [1, 0.18, 0.446, 0.364, 0.054],
+    macrophylla: [1, 0.2, 0.5, 0.364, 0.054],
     caudata: [4, 0.129, 0.298, 0.584, 0.115],
     arcuigera: [7, 0.104, 0.468, 0.694, 0.163],
     gongora: [11, 0.064, -0.776, 0.347, 0.108],
@@ -241,8 +248,8 @@ function spray(b) {
       polar(a, reach * (hanging ? sin(t * 1.52) : t ** 1.54), t * h + arc * sin(pi * t))
     sweep(path, 0.008, base, { rows: 13, cols: 6, minRows: 7 })
     for (let i = 0; i < flowers; i++) {
-      const pos = path(1 - (0.647 * i) / flowers),
-        facing = f === 'vampira' ? a : a + (0.21 * random() + (i % 2 ? 0.826 : -0.586))
+      const pos = path(1 - ((f === 'maxima' ? 0.9 : 0.647) * i) / flowers),
+        facing = f === 'vampira' ? a : a + (0.21 * random() + (i % 2 ? 0.826 : -0.586) * (f === 'maxima' ? 1.5 : 1))
       const tip = pos.clone().add(polar(facing, size * 0.638, (hanging ? -0.36 : 0.25) * size))
       stem(pos, tip, 0.006, 0.004, base)
       orchid(b, tip, facing, size * (1 - (0.219 * i) / flowers))

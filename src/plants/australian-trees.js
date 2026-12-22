@@ -24,7 +24,7 @@ const thicket = form(5, 0.71, 0.42, 0.18, 0.68, { basal: true, fill: true })
 const g = (crown, adultLength) => ({ ...crown, adultLength })
 export const eucalypts = {
   'River Red Gum': g(form(5, 0.78, 0.64, 0.28, 0.94), 0.19),
-  'Snow Gum': g(form(3, 0.69, 0.46, 0.14, 1.26, { basal: true }), 0.12),
+  'Snow Gum': g(form(3, 0.69, 0.46, 0.14, 1.26, { basal: true }), 0.15),
   Jarrah: g(forest, 0.13),
   'Yellow Box': g(woodland, 0.11),
   'Blakely’s Red Gum': g(woodland, 0.15),
@@ -40,7 +40,7 @@ export const eucalypts = {
   'Manna Gum': g(forest, 0.17),
   'Alpine Ash': g(tall, 0.17),
   Karri: g(tall, 0.13),
-  Messmate: g(woodland, 0.16),
+  Messmate: g(forest, 0.16),
   Blackbutt: g(tall, 0.15),
   Tallowwood: g(forest, 0.12),
   'Sydney Blue Gum': g(tall, 0.16),
@@ -58,18 +58,18 @@ export const eucalypts = {
   'Mountain Gum': g(forest, 0.15),
   'Brown Stringybark': g(crooked, 0.13),
   'Narrow-leaved Peppermint': g(woodland, 0.12),
-  'Broad-leaved Peppermint': g(woodland, 0.12),
+  'Broad-leaved Peppermint': g(woodland, 0.14),
   'Red Tingle': g(forest, 0.11),
   Wandoo: g(crooked, 0.12),
   'Coral Gum': g(dense, 0.12),
   'Salmon Gum': g(form(4, 0.8, 0.52, 0.13, 0.61), 0.1),
   'Sugar Gum': g(forest, 0.12),
-  'Red Flowering Gum': g(form(5, 0.78, 0.41, 0.35, 0.76, { fill: true }), 0.14),
+  'Red Flowering Gum': g(form(5, 0.78, 0.41, 0.35, 0.76, { fill: true }), 0.15),
   'Lemon-scented Gum': g(tall, 0.17),
   'Red Bloodwood': g(woodland, 0.14),
-  Marri: g(spreading, 0.13),
+  Marri: g(spreading, 0.15),
   'Dwarf Apple': g(thicket, 0.1),
-  'Rough-barked Apple': g(spreading, 0.12),
+  'Rough-barked Apple': g(spreading, 0.14),
   'Yellow Tingle': g(tall, 0.11),
 }
 export function gumBlossom(p) {
@@ -84,17 +84,13 @@ export const australianCrowns = {
   'Broad-leaved Paperbark': form(3, 0.82, 0.32, 0.13, 0.48, { fill: true }),
   'Illawarra Flame Tree': dense,
   Mulga: form(4, 0.7, 0.41, 0.15, 0.54, { fill: true }),
-  'Desert Oak': woodland,
   'Australian Boab': form(4, 0.61, 0.48, 0.1, 0.94),
   'Old Man Banksia': form(4, 0.72, 0.47, 0.21, 1.14, { fill: true }),
   'Lilly Pilly': dense,
   'Silver Wattle': dense,
   'Coastal Tea Tree': form(4, 0.64, 0.51, 0.18, 1.4, { basal: true, fill: true }),
-  'Swamp Paperbark': thicket,
   'Narrow-leaved Paperbark': thicket,
   'Silky Oak': forest,
-  'Queensland Kauri': tall,
-  Sheoak: woodland,
   'Firewood Banksia': dense,
   Blackwood: dense,
 }
@@ -131,18 +127,18 @@ export const australianDefaults = {
     start: 0.215,
     density: 1.62,
     branches: 20,
-    leaf: '#374f3c',
-    tips: '#83985c',
-    bark: '#d3c7ae',
-    youngBark: '#d5c9b8',
+    leaf: '#526b4c',
+    tips: '#93a76a',
+    bark: '#d6d6c6',
+    youngBark: '#dedccf',
     barkScale: 1.44,
     twigSmooth: 0.35,
     weathering: 0.097,
   },
   'Ghost Gum': {
     start: 0.33,
-    bark: '#f2f0e7',
-    youngBark: '#f0eedd',
+    bark: '#f6fcfb',
+    youngBark: '#f6fbf7',
     scars: 0.091,
     weathering: 0.055,
     lichen: 0.018,
@@ -168,12 +164,12 @@ export const australianDefaults = {
     barkTransition: 0.26,
     youngBark: '#c2ae97',
     bark: '#766150',
-    leaf: '#566853',
-    tips: '#95a57c',
+    leaf: '#71876c',
+    tips: '#a3b388',
   },
   'Sydney Red Gum': {
-    bark: '#c48365',
-    youngBark: '#ce997d',
+    bark: '#cba08b',
+    youngBark: '#d6b09c',
     barkScale: 2.14,
     density: 1.49,
     branches: 17,
@@ -190,28 +186,31 @@ export const australianDefaults = {
   'Mountain Ash Eucalypt': {
     height: 66,
     start: 0.568,
-    spread: 0.168,
+    spread: 0.19,
     radius: 1.13,
     leafSize: 0.215,
     barkTransition: 0.185,
     density: 1.31,
-    branches: 16,
+    branches: 23,
   },
   'Spotted Gum': {
     height: 38,
-    start: 0.51,
-    spread: 0.25,
+    start: 0.47,
+    spread: 0.35,
+    branches: 18,
     barkScale: 1.86,
-    bark: '#bcb9ac',
+    bark: '#e3e6e3',
     youngBark: '#dedacc',
     leafSize: 0.25,
   },
   'Tasmanian Blue Gum': {
-    start: 0.48,
-    spread: 0.27,
+    start: 0.3,
+    spread: 0.44,
     radius: 0.84,
-    leaf: '#3d6052',
-    tips: '#83a68e',
+    branches: 22,
+    barkTransition: 0.16,
+    leaf: '#5f7d66',
+    tips: '#9ab59a',
     youngBark: '#c9cebf',
     barkScale: 1.51,
   },
@@ -236,8 +235,8 @@ export const australianDefaults = {
     spread: 0.43,
   },
   'Salmon Gum': {
-    bark: '#c58260',
-    youngBark: '#d39773',
+    bark: '#d0ae9b',
+    youngBark: '#dbb9a6',
     barkScale: 2.11,
     start: 0.406,
     spread: 0.47,
@@ -276,12 +275,15 @@ export const australianDefaults = {
   },
   'Yellow Tingle': {
     height: 37,
-    spread: 0.25,
+    spread: 0.29,
     flare: 0.92,
     barkScale: 1.76,
     bark: '#786758',
     radius: 0.845,
     leafSize: 0.24,
+    start: 0.47,
+    branches: 19,
+    density: 1.25,
   },
   'Rose Gum': {
     height: 45,
@@ -326,11 +328,29 @@ export const australianDefaults = {
     leafSize: 0.256,
   },
   'Alpine Ash': { height: 48, start: 0.52, spread: 0.215, radius: 0.86 },
-  Messmate: { height: 42, start: 0.44, spread: 0.32, radius: 0.93 },
+  Messmate: { height: 42, start: 0.44, spread: 0.32, radius: 0.93, bend: 0.2, density: 1.2, branches: 19 },
+  'Red Bloodwood': { density: 1.2, branches: 20, bend: 0.44 },
+  'Brown Stringybark': { density: 1.24, branches: 17 },
+  Marri: { branches: 22, bend: 0.4 },
+  'White Box': { density: 1.25, branches: 19 },
+  'Broad-leaved Ironbark': { density: 1.22, branches: 17 },
+  'Rough-barked Apple': { spread: 0.45, branches: 33, density: 0.72 },
+  'Dwarf Apple': {
+    start: 0.04,
+    density: 1.58,
+    branches: 14,
+    bend: 0.5,
+    radius: 0.14,
+    leaf: '#7b9a68',
+    tips: '#b0b07c',
+    barkType: 'fibrous',
+  },
+  Candlebark: { barkTransition: 0.13, youngBark: '#e9e2d3', bark: '#a8937f' },
   Tallowwood: { height: 38, start: 0.45, spread: 0.29, radius: 0.82 },
-  'Grey Ironbark': { height: 30, start: 0.4, spread: 0.35 },
+  'Grey Ironbark': { height: 30, start: 0.4, spread: 0.35, bend: 0.3, density: 1.15 },
   'Narrow-leaved Peppermint': { spread: 0.438, droop: 0.56, density: 1.3, forks: 8 },
-  'Scribbly Gum': { barkScale: 1.72, radius: 0.406, spread: 0.532, droop: 0.52 },
+  'Swamp Gum': { leaf: '#56704a', branches: 22 },
+  'Scribbly Gum': { branches: 16, bark: '#e8e6de', youngBark: '#e2ded2', barkScale: 1.72, radius: 0.406, spread: 0.532, droop: 0.52 },
   Karri: {
     height: 58,
     barkScale: 2.28,
@@ -406,15 +426,19 @@ export const australianDefaults = {
     bark: '#988578',
   },
   'Coastal Tea Tree': {
-    leafSize: 0.246,
-    density: 1.52,
+    leafSize: 0.068,
+    density: 1.2,
+    organ: 'flower',
+    organColour: '#fffaf0',
+    organDensity: 0.05,
+    organSize: 0.7,
     branches: 19,
     forks: 9,
     lean: 0.155,
     start: 0.096,
   },
-  'Swamp Paperbark': { density: 1.65, leafSize: 0.258, branches: 21, droop: 0.4, surfaceRoots: 0.19 },
-  'Narrow-leaved Paperbark': { leafSize: 0.279, density: 1.72, droop: 0.36, spread: 0.35, branches: 22 },
+  'Swamp Paperbark': { density: 1, leafSize: 0.1, branches: 21, droop: 0.4, surfaceRoots: 0.19 },
+  'Narrow-leaved Paperbark': { leafSize: 0.115, density: 0.75, droop: 0.36, spread: 0.35, branches: 18 },
 }
 
 // Visible forks retain girth through the clear bole. Above the fork, more
@@ -445,7 +469,7 @@ function gumScaffold(p, form, trunk, { at, limb, radial, gumRadius, crownRand })
     const reach = span * form.reach * strength * (1.21 - 0.31 * rank)
     const delta = radial(angle).multiplyScalar(reach)
     const target =
-      form.height - form.drop * (1.18 - 0.58 * rank + 0.51 * r()) + (form.basal ? 0.1 * strength : 0)
+      form.height - form.drop * (1.18 - 0.58 * rank + 0.51 * r()) + (form.basal ? 0.1 * strength - 0.38 * Math.max(0, reach / span - 0.42) : 0)
     delta.y = Math.max(h * 0.075, h * target - base.y)
     delta.x += p.lean * delta.y
     const radius = form.basal
@@ -462,7 +486,7 @@ function gumScaffold(p, form, trunk, { at, limb, radial, gumRadius, crownRand })
     const base = at(trunk, t)
     const angle = phase + Math.PI + r() * 0.82
     const delta = radial(angle).multiplyScalar(span * (0.092 + 0.088 * crownRand()))
-    delta.y = h * (0.89 + 0.058 * crownRand()) - base.y
+    delta.y = h * (0.85 + 0.05 * crownRand()) - base.y
     delta.x += p.lean * delta.y
     const radius = Math.min(0.47, boleRadius(form, p.start, t) * 0.73)
     const endRatio = 0.044
@@ -483,23 +507,31 @@ function gumScaffold(p, form, trunk, { at, limb, radial, gumRadius, crownRand })
   return (i) => {
     const { slot, order } = slots[i]
     const { path, angle, weight, radius, endRatio } = leaders[slot]
-    const u = (order + 0.56 + 0.26 * r()) / counts[slot]
-    const start = slot ? (form.fill ? 0.29 : 0.43) : split + 0.31 * (1 - split)
+    // The highest lateral takes over where its leader tapers out, so no limb
+    // ends above its own foliage as a bare spike.
+    const last = order === counts[slot] - 1
+    const u = last ? 0.97 : (order + 0.5 + 0.26 * r()) / (counts[slot] - 0.3)
+    const start = slot ? (form.fill ? 0.24 : 0.32) : split + 0.22 * (1 - split)
     const t = start + (1 - start) * u
     const base = at(path, t)
     const sign = (order + slot) % 2 ? 1 : -1
-    const heading = angle + sign * (0.86 + 0.51 * (1 - u) + r() * 0.42)
+    const heading = angle + sign * (last ? 0.3 : 0.86 + 0.51 * (1 - u)) + r() * 0.42 * sign
     const direction =
       path === trunk
         ? heading
         : Math.max(phase + gap * 0.28, Math.min(phase + 2 * Math.PI - gap * 0.28, heading))
-    const reach = span * (slot ? 0.43 : 0.29) * (1.11 - 0.44 * u + 0.25 * r()) * (0.72 + 0.28 * weight)
+    const reach = span * (slot ? 0.43 : 0.29) * (last ? 0.58 : 1) * (1.11 - 0.44 * u + 0.25 * r()) * (0.72 + 0.28 * weight)
     const edge = Math.min(1, Math.hypot(base.x - p.lean * base.y, base.z) / span)
-    const available = Math.max(h * 0.026, h * (0.96 - 0.22 * edge) - base.y)
+    // Limit each lateral by where it ends, so none shoots out past the dome.
+    const end = Math.min(1, Math.hypot(
+      base.x - p.lean * base.y + 0.9 * reach * Math.cos(direction),
+      base.z + 0.9 * reach * Math.sin(direction),
+    ) / span)
+    const available = Math.max(h * 0.026, h * (0.95 - 0.36 * end ** 1.5) - base.y)
     const rise = Math.min(available, reach * (0.36 + 0.68 * p.lift + 0.33 * r()))
     const parent = slot ? gumRadius(radius, t, 1, endRatio) : boleRadius(form, p.start, t)
     const collar = (parent * (0.38 + 0.1 * weight)) / 1.28
-    return { base, direction, reach, rise, edge, radius: collar, gum: true }
+    return { base, direction, reach, rise, edge, radius: collar, gum: true, last }
   }
 }
 

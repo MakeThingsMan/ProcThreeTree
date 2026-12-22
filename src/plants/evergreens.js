@@ -98,12 +98,12 @@ export const evergreenPresets = {
   ),
   'Bismarck Palm': plant(
     skin('ringed', '#9d9183', 1.23, 0.85, 0.06),
-    colour('#607f81', '#b1c5bf', '#d2d9d4', 0.54),
+    colour('#7fb0c2', '#c9dedd', '#a4d2ee', 0.6),
     {
       radius: 0.394,
-      branches: 47,
-      leafSize: 0.346,
-      spread: 0.265,
+      branches: 27,
+      leafSize: 0.315,
+      spread: 0.37,
       twist: 0.16,
       droop: 0.16,
       leafRoughness: 0.62,
@@ -261,13 +261,13 @@ export const evergreenPresets = {
   ),
   'Italian Cypress': plant(
     skin('fibrous', '#7d7061', 1.14, 1.2, 0.084, 0.2),
-    colour('#1d412d', '#486939', '#78906c', 0.13),
+    colour('#31573a', '#6d8d52', '#78906c', 0.13),
     {
       branches: 56,
       spread: 0.11,
-      start: 0.047,
+      start: 0.02,
       density: 1.52,
-      irregularity: 0.31,
+      irregularity: 0.04,
       twist: 0.37,
       leafFold: 0.12,
       spots: 0.058,
@@ -297,7 +297,7 @@ export const evergreenPresets = {
   ),
   'Siberian Fir': plant(
     skin('fine', '#878378', 1.024, 0.98, 0.166, 0.19),
-    colour('#18412d', '#578153', '#9ea997', 0.51),
+    colour('#33633f', '#7ba767', '#9ea997', 0.51),
     {
       branches: 55,
       spread: 0.16,

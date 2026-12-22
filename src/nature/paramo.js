@@ -7,7 +7,7 @@ const { cos, sin, sqrt } = Math
 export function frailejon(b) {
   const { base, accent, m, phase, rng, random, varied, blade, stem, sweep, bloom, bead, close } = b
   const stalk = colour('#aaa589'),
-    dry = colour('#392e2b'),
+    dry = colour('#5a493d'),
     heart = colour('#593414')
   const center = v(
     0.035 * random(),
@@ -95,7 +95,7 @@ export function paramoBamboo(b) {
     const a = phase + i * turn
     const foot = polar(a, 0.191 * edge)
     const h = 0.96 + random() * 0.14 - edge * 0.317
-    const reach = (0.17 + rng() * 0.16) * edge
+    const reach = (0.07 + rng() * 0.12) * edge
     const path = (t) =>
       shift(foot, up, h * t)
         .add(polar(a, reach * t ** 1.32))
@@ -118,20 +118,20 @@ export function paramoBamboo(b) {
         })
       if (j < 2 || (j < 5 && rng() < 0.18)) continue
       const dir = a + j * turn + 0.26 * random()
-      const end = shift(start, up, 0.063 + 0.088 * rng()).add(polar(dir, 0.038 + 0.08 * rng()))
+      const end = shift(start, up, 0.063 + 0.088 * rng()).add(polar(dir, 0.022 + 0.04 * rng()))
       stem(start, end, width * 0.65, 0.0016, tint, { cols: 4 })
-      const leaf = varied(mix(base, accent, 0.13 + 0.66 * rng()))
+      const leaf = varied(mix(mix(base, colour('#5f8a3a'), 0.55), accent, 0.4 * rng()))
       for (let k = 0; k < 8; k++) {
         const loc = mix(start, end, 0.16 + 0.114 * k)
-        const side = dir + (k % 2 ? 1 : -1) * (0.36 + rng() * 1.14)
-        const reach = 0.028 + 0.052 * rng()
-        const old = rng() < (k < 2 ? 0.53 : 0.12)
+        const side = dir + (k % 2 ? 1 : -1) * (0.3 + rng() * 0.8)
+        const reach = 0.016 + 0.026 * rng()
+        const old = rng() < (k < 2 ? 0.45 : 0.06)
         blade(
           loc,
           side,
           reach,
-          (old ? 0.024 : 0.102) + 0.048 * rng(),
-          0.0042 + rng() * 0.0048,
+          (old ? 0.03 : 0.112) + 0.05 * rng(),
+          0.0036 + rng() * 0.0028,
           old ? straw : leaf,
           {
             flutter: !old,

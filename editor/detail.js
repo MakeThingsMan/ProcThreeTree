@@ -2,6 +2,7 @@ import { customOrgan, organShape } from '../src/designer.js'
 import { foliageProfile } from '../src/foliage.js'
 import { plantKind } from '../src/catalog.js'
 import { presets } from '../src/rules.js'
+import { treeFlower } from '../src/tree-flowers.js'
 import { floweringShape, fruitShape, hasPatchMesh } from '../src/plants/catalog.js'
 
 export function hasFruit(recipe) {
@@ -20,7 +21,7 @@ export function specimenDetail(name, profile = 'full') {
     ['Common Ninebark', 'American Elderberry', 'Black Chokeberry'].includes(name) ||
     hasPatchMesh(name) ||
     (plantKind[name] === 'tree' &&
-      (floweringShape(shape) || fruitShape(shape) || customOrgan(presets[name])))
+      (floweringShape(shape) || fruitShape(shape) || customOrgan(presets[name]) || !!treeFlower({ ...presets[name], species: name })))
   )
     return 'closeup'
   return 'balanced'

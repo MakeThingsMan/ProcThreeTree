@@ -18,7 +18,9 @@ export function branchTiers(p) {
       const f = (i + 0.5) / count
       tiers.push({
         t: (start + count * (0.38 + 0.19 * f + 0.09 * rand())) / p.branches,
-        angle: phase + (i * 2 * PI) / count,
+        // Climb to the far side each time. Walking round in order would wind
+        // a spiral staircase of boughs up a narrow crown.
+        angle: phase + (((i % 2) * Math.ceil(count / 2) + (i >> 1)) * 2 * PI) / count,
       })
     }
   }
@@ -49,7 +51,33 @@ export function shootLayout(p, profile, dir, side, j) {
     const span = line[0].distanceTo(line.at(-1))
     size = min(length * (pine ? 1.12 : 1.24), length * 0.86 + span * 0.72) * (0.96 + 0.12 * cos(phase))
   }
+  // Pines carry their needles in brushes at the ends of the twigs. Turn the
+  // sprays right round the tip, so that a brush looks full from every side.
+  function burst(k, i, t) {
+    tangent
+      .subVectors(line[k + 1], line[k])
+      .normalize()
+      .lerp(chord, 0.36)
+      .normalize()
+    const turn = phase + i * 2.39996 + 0.3 * j()
+    const open = t === 1 ? 0.08 * j() : 1.42 - 0.72 * t + 0.42 * j()
+    dir
+      .copy(tangent)
+      .multiplyScalar(cos(open))
+      .addScaledVector(flank, sin(open) * cos(turn))
+      .addScaledVector(normal, sin(open) * sin(turn))
+    // The current year's shoots turn towards the light.
+    // Long lax needles hang below the twig instead.
+    dir.y += 0.3 - 0.75 * p.droop - 1.25 * (kind.weep ?? 0)
+    dir.normalize()
+    side.crossVectors(dir, Math.abs(dir.dot(normal)) < 0.9 ? normal : flank).normalize()
+    side.applyAxisAngle(dir, 1.1 * i + 0.4 * j())
+    // Keep the lit face of the card uppermost.
+    if (side.z * dir.x < side.x * dir.z) side.negate()
+    return size * (0.8 + 0.12 * t) * (1 + 0.21 * j())
+  }
   function place(k, i, t) {
+    if (kind.burst) return burst(k, i, t)
     const leader = t === 1
     const jitter = j()
     const sign = (i % 2 ? -1 : 1) * (cos(phase) < 0 ? -1 : 1)

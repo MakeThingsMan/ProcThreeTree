@@ -124,8 +124,8 @@ export const floraRows = [
 
 // prettier-ignore
 export const floraTrees = {
-  'Longleaf Pine': tree(85112,[26,0.52,0.49,0.395,0.37,13,6,0.21,0.37,0.48],['pine',0.306,0.94,'#48682e','#afbe51'],['plate','#9d643e',1.86,1.52,0.11]),
-  'Water Oak': tree(85185,[19,0.54,0.28,0.514,0.64,21,8,0.31,0.46,0.34],['oval',0.164,1.32,'#315436','#96b14a'],['furrowed','#595048',1.45,0.76,0.31]),
+  'Longleaf Pine': tree(85112,[26,0.52,0.4,0.27,0.3,21,5,0.21,0.37,0.12],['pine',0.306,1.1,'#3d5830','#7f984d'],['plate','#9d643e',1.86,1.52,0.11]),
+  'Water Oak': tree(85185,[19,0.54,0.28,0.514,0.64,21,8,0.31,0.46,0.34],['oval',0.125,1.6,'#315436','#96b14a'],['furrowed','#595048',1.45,0.76,0.31]),
   'Flowering Dogwood': tree(85258,[6.7,0.196,0.22,0.646,0.56,15,7,0.4,0.69,0.14],['bloom',0.283,1.09,'#4a7335','#fffbed'],['plate','#625248',1.81,0.63,0.39]),
   'Sweetbay Magnolia': tree(85331,[10.2,0.255,0.18,0.372,0.82,18,7,0.26,0.37,0.24],['magnolia',0.342,1.21,'#29482f','#fff7db'],['fine','#948b79',0.57,0.77,0.2]),
   'Eastern Hemlock': tree(85404,[23,0.59,0.084,0.276,0.24,43,8,0.17,0.24,0.51],['needle',0.171,1.3,'#1e4231','#739b55'],['furrowed','#6f4838',1.84,1.16,0.32]),
@@ -141,7 +141,7 @@ export const floraTrees = {
   'Common Hawthorn': tree(86134,[6.25,0.251,0.15,0.61,0.64,17,10,0.64,0.83,0.24],['bloom',0.224,1.53,'#45631f','#fffaf5'],['plate','#605246',1.74,0.64,0.56]),
   'White Willow': tree(86207,[18,0.77,0.168,0.539,0.77,14,9,0.39,0.62,0.68],['lance',0.242,1.36,'#6a8255','#cad08b'],['furrowed','#615344',1.97,1.73,0.42]),
   'Oriental Plane': tree(86280,[23,0.87,0.215,0.578,0.68,15,9,0.393,0.745,0.226],['maple',0.259,1.25,'#4b6a25','#a7c04f'],['mottled','#a49f91',1.07,1.51,0.28]),
-  'Carob': tree(86353,[8.2,0.458,0.138,0.705,0.54,16,8,0.472,0.73,0.217],['compound',0.297,1.41,'#244327','#84a843'],['furrowed','#675040',1.62,0.92,0.18]),
+  'Carob': tree(86353,[8.2,0.458,0.138,0.705,0.54,16,8,0.472,0.73,0.217],['compound',0.19,1.41,'#2f5430','#84a843'],['furrowed','#675040',1.62,0.92,0.18]),
   'European Nettle Tree': tree(86426,[14.6,0.474,0.28,0.512,0.715,19,7,0.244,0.411,0.415],['oval',0.184,1.318,'#43622e','#a4ba50'],['fine','#999181',0.57,0.94,0.25]),
   'Strawberry Tree': tree(86499,[5.9,0.222,0.121,0.588,0.71,14,9,0.499,0.69,0.153],['oval',0.211,1.433,'#244628','#90aa45'],['mottled','#994f2e',1.23,0.61,0.099]),
   'Katsura': tree(86572,[17.7,0.406,0.152,0.344,0.86,24,7,0.185,0.37,0.28],['round',0.164,1.42,'#47723f','#b6c072'],['furrowed','#736050',1.64,0.93,0.22]),
@@ -159,8 +159,8 @@ export const floraTrees = {
   'Cape Chestnut': tree(87448,[14.1,0.473,0.266,0.539,0.698,17,8,0.258,0.408,0.19],['bloom',0.29,1.342,'#305328','#f7acce'],['fine','#838077',0.72,0.89,0.31]),
   'Real Yellowwood': tree(87521,[21.2,0.72,0.349,0.378,0.588,22,8,0.29,0.44,0.185],['lance',0.194,1.51,'#214832','#749747'],['furrowed','#755442',1.64,0.96,0.37]),
   'Wild Plum': tree(87594,[13.7,0.487,0.219,0.541,0.716,18,9,0.36,0.556,0.388],['compound',0.334,1.43,'#24462d','#86aa50'],['plate','#6d6053',1.21,1.04,0.33]),
-  'Camel Thorn': tree(87667,[8.9,0.443,0.296,0.751,0.74,11,9,0.557,0.741,0.094],['compound',0.215,1.053,'#546622','#a2b346'],['furrowed','#514438',1.96,0.68,0.08]),
-  'Coihue': tree(87740,[26.4,0.746,0.33,0.347,0.49,25,8,0.228,0.34,0.157],['oval',0.131,1.49,'#274b30','#88ac56'],['furrowed','#625445',1.63,1.38,0.49]),
+  'Camel Thorn': tree(87667,[8.9,0.443,0.296,0.751,0.74,11,9,0.557,0.741,0.094],['compound',0.12,1.3,'#546622','#a2b346'],['furrowed','#514438',1.96,0.68,0.08]),
+  'Coihue': tree(87740,[26.4,0.746,0.42,0.36,0.49,25,8,0.228,0.34,0.157],['oval',0.045,1.49,'#274b30','#88ac56'],['furrowed','#625445',1.63,1.38,0.49]),
   'Patagonian Cypress': tree(87813,[28.5,0.839,0.327,0.164,0.341,37,9,0.086,0.407,0.482],['scale',0.197,1.73,'#35574b','#93b97e'],['fibrous','#7e4934',1.93,1.63,0.31]),
   'Chilean Cedar': tree(87886,[16.4,0.414,0.123,0.218,0.61,31,7,0.237,0.262,0.192],['scale',0.178,1.39,'#34523c','#89a05e'],['plate','#795d4b',1.79,1.084,0.33]),
   'Winter’s Bark': tree(87959,[11.6,0.312,0.179,0.36,0.791,21,7,0.256,0.394,0.196],['oval',0.314,1.39,'#274f37','#85ac63'],['fine','#998f78',0.64,0.96,0.41]),
@@ -168,7 +168,7 @@ export const floraTrees = {
 
 // prettier-ignore
 export const floraCrowns = {
-  'Longleaf Pine': crown(0.88,[1,0.78,0.91,0.61,0.26],-0.15,0.96,false,4),
+  'Longleaf Pine': crown(0.96,[0.66,0.92,1,0.8,0.42],0.02,0.5,false,7),
   'Water Oak': crown(0.76,[0.68,0.94,1,0.81,0.37],0.12,0.78,false,0),
   'Flowering Dogwood': crown(0.72,[0.73,1,0.93,0.75,0.39],0.085,0.55,false,5),
   'Sweetbay Magnolia': crown(0.84,[0.61,0.96,0.97,0.66,0.28],0.03,1.09,false,0),
@@ -185,7 +185,7 @@ export const floraCrowns = {
   'Common Hawthorn': crown(0.62,[0.82,0.97,0.88,0.73,0.37],0.116,0.74,false,0),
   'White Willow': crown(0.68,[0.87,0.94,1,0.79,0.41],0.26,0.66,false,0),
   'Oriental Plane': crown(0.74,[0.976,0.84,1,0.71,0.38],0.157,0.82,false,0),
-  'Carob': crown(0.56,[0.91,1,0.93,0.81,0.49],0.19,0.42,false,0),
+  'Carob': {...crown(0.74,[0.91,1,0.93,0.81,0.49],0.1,0.42),dome:1},
   'European Nettle Tree': crown(0.74,[0.74,0.986,1,0.776,0.313],0.19,0.764,false,0),
   'Strawberry Tree': crown(0.646,[0.93,0.91,0.98,0.716,0.396],0.089,0.84,false,0),
   'Katsura': crown(0.9,[0.71,0.94,0.93,0.61,0.15],0.05,1.26,false,0),
@@ -203,17 +203,17 @@ export const floraCrowns = {
   'Cape Chestnut': crown(0.722,[0.743,0.99,0.94,0.81,0.398],0.136,0.77,false,0),
   'Real Yellowwood': crown(0.798,[0.81,0.893,1,0.699,0.381],0.084,0.724,false,0),
   'Wild Plum': crown(0.704,[0.89,0.945,0.98,0.728,0.46],0.119,0.63,false,0),
-  'Camel Thorn': crown(0.517,[1,0.95,0.83,0.77,0.51],0.247,0.31,false,0),
-  'Coihue': crown(0.91,[1,0.91,0.732,0.65,0.24],0.041,0.605,false,7),
+  'Camel Thorn': {...crown(0.517,[1,0.95,0.83,0.77,0.51],0.247,0.31),dome:.6},
+  'Coihue': {...crown(0.91,[1,0.91,0.732,0.65,0.24],0.041,0.5,false,5),dome:0.9},
   'Patagonian Cypress': crown(0.991,[0.814,0.971,0.786,0.522,0.123],-0.105,0.614,true),
   'Chilean Cedar': crown(0.979,[0.825,0.946,0.745,0.489,0.114],-0.052,1.272,true,0),
-  'Winter’s Bark': crown(0.863,[0.67,0.98,0.89,0.661,0.214],0.095,1.07,false,0),
+  'Winter’s Bark': {...crown(0.93,[0.95,1,0.8,0.5,0.16],0.05,0.8),dome:0.9},
 }
 
 // prettier-ignore
 export const floraLeaves = {
   'Longleaf Pine': {...spray(.32,6,.59,3),tipSpray:true},
-  'Water Oak': simple(.314,'spoon',7),
+  'Water Oak': {...simple(.25,'spoon',7),twigs:2.6},
   'Flowering Dogwood': {...simple(.34,'pointed',5),bloom:.39,bracts:4,arcuate:true},
   'Sweetbay Magnolia': simple(.224,'oblong',12),
   'American Beautyberry': simple(.316,'pointed',9,24),
@@ -237,7 +237,7 @@ export const floraLeaves = {
   'Blackthorn': simple(.268,'obovate',9,19),
   'Dog Rose': pinnate(.428,3),
   'Oriental Plane': {width:.532,lobes:5,depth:.535,tooth:.032,palm:'broad',petiole:.201},
-  'Carob': {...pinnate(.465,4,0,false),leafletWidth:.475},
+  'Carob': {...pinnate(.465,4,0,false),slender:.4,lastPair:.8,petiolule:.05,twigs:2},
   'European Nettle Tree': simple(.237,'pointed',4,25,.055),
   'Strawberry Tree': simple(.191,'obovate',10,24),
   'Spanish Broom': simple(.093,'lance',4),
@@ -263,13 +263,13 @@ export const floraLeaves = {
   'Cape Chestnut': {...simple(.314,'oblong',9),bloom:.45},
   'Real Yellowwood': simple(.106,'strap',6,0,.047),
   'Wild Plum': {...pinnate(.374,5),slender:.336,curve:.5},
-  'Camel Thorn': {...pinnate(.399,2,8,false),divided:true},
+  'Camel Thorn': {...pinnate(.38,4,11,false),divided:true,twigs:3.2},
   'Golden Conebush': simple(.161,'obovate',6),
   'Wild Dagga': simple(.116,'pointed',12,11),
-  'Coihue': simple(.288,'ovate',8,16),
+  'Coihue': {...simple(.288,'ovate',8,16),twigs:5.5},
   'Patagonian Cypress': {width:.278,scales:true,rows:12,rise:.51},
   'Chilean Cedar': {width:.37,scales:true,rows:8,rise:.36},
-  'Winter’s Bark': simple(.209,'obovate',11),
+  'Winter’s Bark': simple(.17,'oblong',11),
   'Darwin’s Barberry': simple(.302,'obovate',5,5),
   'Chilean Guava': simple(.268,'ellipse',7),
 }

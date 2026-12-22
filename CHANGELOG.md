@@ -1,3 +1,27 @@
+# TreeGen Studio 2.22.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.22.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.22.0/TreeGen-Engines.zip) · [Before and after](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.22.0/docs/images/quality-2-22.webp)
+
+## A quality pass over the whole library
+
+Every model was rendered and reviewed, and the flagged ones were checked against reference photos. 1,709 of the 2,037 models now look visibly different.
+
+- **Trees:** crowns follow the habit of the species more closely, conifers taper to a leader, and eucalypt leaves are separate blades. Many shrubby species now grow from several stems.
+- **Bark and trunks:** corrected colours and patterns, new peeling and sheet bark, and smoother root flares and buttresses.
+- **Flowers and fruit:** trees have blossoms built for their species in place of a shared star shape. Sausage Tree, Hanging Pod Tree, Starfruit and others carry their fruit.
+- **Shrubs, grasses and wildflowers:** new flower heads, seed heads, leaf shapes and growth forms.
+- **Garden, desert and tropical plants:** reworked cacti, succulents, orchids, lavender, peony, dahlia, tulip and more.
+- **Scenery and crops:** reworked mushrooms, shells, corals, rocks, topiary and crops.
+
+The library uses slightly fewer triangles in total than 2.21.0. Some individual models use more.
+
+## Good to know
+
+- Saved projects still open, but their plants are rebuilt with the new shapes, bark and flowers. Keep the 2.21.0 offline edition or your exported files if you need the earlier look.
+- Library thumbnails, triangle counts and plant descriptions match the new models.
+
+[Changes since 2.21.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.21.0...v2.22.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.22.0/SHA256SUMS)
+
 # TreeGen Studio 2.21.0
 
 [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.21.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.21.0/TreeGen-Engines.zip) · [Compare all 200 trees](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.21.0/docs/library/south-africa.md)

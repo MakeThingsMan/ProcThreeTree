@@ -5,7 +5,7 @@ const families = {
     'European Beech|Japanese Beech|European Hornbeam|African Baobab|Grandidier’s Baobab|Australian Boab|Kapok|Silk Floss Tree|Indian Banyan|Moreton Bay Fig|Rubber Tree|Fever Tree|Blue Palo Verde|Quiver Tree|Winter’s Bark|English Holly',
   lenticel:
     'Quaking Aspen|European Aspen|White Poplar|Katsura|Red Maple|Japanese Maple|Japanese Zelkova|Southern Magnolia|Sweetbay Magnolia',
-  satin: 'Cherry Bloom|Sweet Cherry Tree|Apricot Tree|Peach Tree|Wild Plum|Almond Tree',
+  satin: 'Cherry Bloom|Sweet Cherry Tree',
   spotted: 'River Red Gum|Snow Gum|Sydney Red Gum|Blakely’s Red Gum|Pōhutukawa|Ghost Gum|Red Mallee',
   lace: 'American Sycamore|Oriental Plane|Sycamore Maple|Kauri|Coihue',
   ribbon: 'Tasmanian Blue Gum|Mountain Ash Eucalypt',
@@ -34,17 +34,17 @@ const shrubGroups = [
   [
     'lenticel',
     '#81604b',
-    'Common Hazel|Dwarf Birch|Blackthorn|Japanese Quince|Japanese Kerria|American Beautyberry|Japanese Beautyberry|Highbush Blueberry|Japanese Spirea|Buttonbush',
+    'Common Hazel|Dwarf Birch|Blackthorn|Japanese Quince|American Beautyberry|Japanese Beautyberry|Highbush Blueberry|Japanese Spirea|Buttonbush',
   ],
   [
     'smooth',
     '#728042',
-    'Creosote Bush|Spanish Broom|Western Gorse|Red Sesbania|Dog Rose|Sweet Bursaria',
+    'Japanese Kerria|Spanish Broom|Western Gorse|Red Sesbania|Dog Rose|Sweet Bursaria',
   ],
   [
     'smooth',
     '#867869',
-    'Oleander|Mountain Snowberry|Himalayan Honeysuckle|Chilean Guava|Myrtle|Common Box|Jungle Geranium|Princess Flower|Magellan Fuchsia',
+    'Creosote Bush|Oleander|Mountain Snowberry|Himalayan Honeysuckle|Chilean Guava|Myrtle|Common Box|Jungle Geranium|Princess Flower|Magellan Fuchsia',
   ],
   [
     'fibrous',
@@ -147,8 +147,9 @@ const local = {
     lichen: 0.045,
   },
   'Silver Maple': { underside: '#e3eedf', undersideMix: 0.81 },
-  'White Poplar': { underside: '#eff1e9', undersideMix: 0.74 },
+  'White Poplar': { underside: '#e8f6e6', undersideMix: 0.72 },
   'Mediterranean Olive': { underside: '#cbd0b0', undersideMix: 0.59 },
+  'Southern Raffia Palm': { youngBark: '#cf6a35', twigSmooth: 1 },
   'English Holly': { margin: 'spiny', toothDepth: 0.16, leafRoughness: 0.29 },
   'Silver Birch': {
     branches: 26,
@@ -204,7 +205,11 @@ const local = {
   'Indian Rosewood': { bark: '#81755c', grooveDepth: 0.79 },
   'Wild Plum': { bark: '#594d42', barkType: 'furrowed' },
   Coihue: { bark: '#77726a', barkType: 'plate' },
-  'Peach Tree': { bark: '#5f5651', barkType: 'satin' },
+  'Peach Tree': { bark: '#6b625b', barkType: 'furrowed', grooveScale: 0.77, grooveDepth: 0.56, lichen: 0.12 },
+  'Almond Tree': { bark: '#5f574f', barkType: 'plate', grooveScale: 0.9, grooveDepth: 0.72, lichen: 0.12 },
+  'Apricot Tree': { bark: '#75695f', barkType: 'furrowed', grooveScale: 0.9, grooveDepth: 0.71, lichen: 0.13 },
+  'Shagbark Hickory': { bark: '#988e80', lichen: 0.08, weathering: 0.34, peelLift: 1 },
+  'Sweet Cherry Tree': { bark: '#79645a', lichen: 0.07 },
   'Wollemi Pine': { bark: '#654334', grooveScale: 0.89, lichen: 0.092 },
   'Bunya Pine': { bark: '#504438', grooveScale: 0.8, grooveDepth: 0.77 },
   'Horse Chestnut': { bark: '#766e63', barkType: 'plate' },

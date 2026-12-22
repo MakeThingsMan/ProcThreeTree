@@ -95,7 +95,7 @@ export function herb(p, s, batch, rng) {
   }
   const showing = !season || season.stage === 'bud' || season.flowerOpen || season.seedFrac
   const spent = season && !season.flowerOpen && season.seedFrac > 0
-  const { tube, blade, bead, compassLeaf, fanLeaf } = surfaces(batch, { ...p, height: p.height / s.height })
+  const { tube, blade, bead, strip, compassLeaf, fanLeaf } = surfaces(batch, { ...p, height: p.height / s.height })
   const H = s.height,
     phase = rng() * 6.28
   const leaf = new Color(p.leaf),
@@ -129,6 +129,13 @@ export function herb(p, s, batch, rng) {
   if (['dry', 'faded'].includes(p.variant)) {
     leaf.lerp(new Color('#b99452'), 0.75)
     tips.lerp(new Color('#dec194'), 0.6)
+  }
+  // A pointed spikelet as a flat scale turned at random about its stem.
+  const thread = batch.geometry ? 0 : 1.1 * H * p.spread / p.resolution
+  const glumeScale = (from, dir, length, width, colour) => {
+    const half = Math.max(width, thread)
+    strip([from, off(from, dir, length * .42), off(from, dir, length)], [half * .3, half, half * .12],
+      ray(rng() * 6.28).cross(dir).normalize(), colour)
   }
   const number = Math.round(
     (s.stems ?? s.count) * p.density * (p.variant === 'sparse' ? 0.55 : p.variant === 'peak' ? 1.3 : 1),
@@ -1425,13 +1432,23 @@ export function herb(p, s, batch, rng) {
         head(q, s.radius)
       }
   }
+  // Short branches hold shining scales in loose lobes that narrow to the tip.
+  const juneHead = (base, end, from, colour) => {
+    for (let j = 0; j < 130; j++) {
+      const t = j / 130, dir = ray(j * turn)
+      const lobe = (.0026 + .0062 * Math.sin(Math.PI * (.1 + .84 * t)) ** .8) * (.82 + .3 * Math.sin(t * 38 + j * turn))
+      const q = base.clone().lerp(end, from + (.99 - from) * t)
+      const out = off(up, dir, .62).normalize()
+      glumeScale(off(q, dir, lobe * (.2 + .6 * rng())), out, .0088, .0017, shade(colour, 1 + .5 * rng()))
+    }
+  }
   for (let i = 0; i < number; i++) {
     const a = i * turn + phase + 0.24 * rng(),
       d = ray(a),
       f = Math.sqrt(i / number)
     const carpet = ['ginger', 'strawberry', 'anemone'].includes(s.head)
     const spread = H * p.spread * f,
-      base = d.clone().multiplyScalar(spread * (s.head === 'strawberry' ? 1.39 : carpet ? .79 : habit?.root ?? (s.tuft ? 0.22 : 0.13)))
+      base = d.clone().multiplyScalar(spread * (s.head === 'strawberry' ? 1.39 : carpet ? .79 : habit?.root ?? (s.tuft === 'low' ? 0.5 : s.tuft ? 0.22 : 0.13)))
     const end = off(base, d, spread * (habit?.splay ?? (s.spots ? 0.34 : 0.22))).addScaledVector(
       up,
       H * (0.96 - f * (habit?.variation ?? 0.16) * rng()),
@@ -1492,12 +1509,7 @@ export function herb(p, s, batch, rng) {
       blade(base, up, d, spread * .26, .0018, H * (.31 - .17 * f), H * .055, glaucous, { rows: 12, cols: 2 })
       if (!showing || i % 10) continue
       twig(base, end, .0012)
-      for (let j = 0; j < 40; j++) {
-        const t = j / 40, dir = ray(j * turn), width = .0013 + .001 * Math.sin(Math.PI * t)
-        const q = base.clone().lerp(end, .827 + .173 * t)
-        const glume = tips.clone().lerp(glaucous, spent ? .13 : .24)
-        bead(off(q, dir, width * .64), up, width * .88, .006, shade(glume, .94 + .18 * rng()), 5, 3)
-      }
+      juneHead(base, end, .827, tips.clone().lerp(glaucous, spent ? .13 : .24))
       continue
     }
     if (s.tuft === 'june') {
@@ -1506,25 +1518,29 @@ export function herb(p, s, batch, rng) {
         H * (.45 - .28 * f + .12 * rng()), H * .08, shade(leaf, .7 + rng() * .68), {rows: 13, cols: 2, flare: -.7})
       if (showing && i % 9 === 0) {
         twig(base, end, .001)
-        for (let j = 0; j < 31; j++) {
-          const q = base.clone().lerp(end, .77 + .23 * j / 31)
-          bead(off(q, ray(j * turn), .003), up, .0034, .009, shade(tips, .76 + rng() * .45), 5, 3)
-        }
+        juneHead(base, end, .77, tips)
       }
       continue
     }
     if (s.tuft === 'panicle') {
-      blade(base, up, d, .085 + .25 * f, s.width / 2, .56 + .51 * rng(), .12,
-        shade(leaf, .76 + rng() * .56), { shape: .32, flare: -1, cols: 2, rows: 11 })
-      if (showing && i % (season ? 8 : 13) === 0) {
+      const long = .5 + .5 * rng()
+      blade(base, up, d, (.12 + .42 * f) * long, s.width * .36, .98 * long * (1 - .62 * f * f), .1 + .24 * f * long,
+        shade(leaf, .76 + rng() * .56), { shape: .32, flare: -1, cols: 2, rows: 11, torsion: rng() - .5 })
+      if (showing && i % (season ? 8 : 9) === 0) {
         twig(base, end, .003)
         for (let k = 1; k <= 3; k++)
           blade(base.clone().lerp(end, .18 * k), up, ray(a + k * turn), .24, .008, .31, .08, leaf)
-        for (let j = 0; j < 31; j++) {
-          const u = j / 31, q = base.clone().lerp(end, .84 + .16 * u)
-          const v = off(q, ray(j * turn), (.023 + .058 * rng()) * Math.sqrt(1 - u)).addScaledVector(up, .08 * (1 - u))
-          twig(q, v, .0008, tips)
-          for (let k = 0; k < 4; k++) bead(v.clone().lerp(q, k / 6), up, .0027, .008, tips, 5, 3)
+        // A dense, narrow, bronze plume, open only while it is in flower.
+        for (let j = 0; j < 44; j++) {
+          const u = j / 44, q = base.clone().lerp(end, .82 + .18 * u)
+          const dir = off(up, ray(j * turn), .34 + .2 * rng()).normalize()
+          const reach = (.085 + .035 * rng()) * (1 - .72 * u)
+          const v = off(q, dir, reach)
+          strip([q, v], [Math.max(.0006, thread), Math.max(.0004, thread * .6)], ray(j * turn + 1.57), tips)
+          for (let k = 0; k < 6; k++) {
+            const out = off(dir, ray(k * turn + j), .3).normalize()
+            glumeScale(q.clone().lerp(v, .2 + .16 * k), out, .0155, .0022, shade(tips, .8 + .5 * rng()))
+          }
         }
       }
       continue
@@ -1538,10 +1554,10 @@ export function herb(p, s, batch, rng) {
         base,
         up,
         d,
-        spread * (0.41 + 0.31 * rng()),
+        H * p.spread * (0.12 + 0.4 * rng()),
         s.width / 2,
-        H * (0.86 - 0.85 * f + 0.1 * rng()),
-        H * (0.11 + 0.29 * f),
+        H * (0.2 + 0.42 * rng() - 0.3 * f),
+        H * (0.2 + 0.3 * rng()),
         shade(i % (season ? 5 : 19) ? leaf : tips, 0.62 + 0.89 * rng()),
         { rows: 10, cols: 1, flare: -1, shape: 0.31 },
       )

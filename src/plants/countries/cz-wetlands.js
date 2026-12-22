@@ -33,7 +33,7 @@ export const plants = [
   plant(1783, 'Compact Rush', 'Juncus conglomeratus', region,
     'wetland damp meadow pasture bog ditch', 'grass rush perennial tufted upright brown',
     'A tight chestnut cluster sits to one side of each flowering stem where a pointed green bract continues upwards.',
-    grass(.816,.352,'#627c46','#864221','matRush',107,.0032,.805,.087,18,.193)),
+    grass(.816,.47,'#86a14b','#864221','matRush',107,.0021,.805,.087,21,.193)),
   plant(1784, 'Reed Canary-Grass', 'Phalaris arundinacea', region,
     'wetland riverbank marsh floodplain ditch', 'grass perennial tall broad upright purple',
     'Broad ribbons alternate up stiff canes beneath a narrow panicle of crowded pinkish green branches.',
@@ -72,7 +72,7 @@ function draw(p, s, batch, rng) {
   const leaf = new Color(p.leaf).lerp(straw, fade)
   const stalk = leaf.clone().lerp(new Color('#c6bb74'), rush ? .09 : .28)
   const tips = closed ? stalk : new Color(p.tips).lerp(new Color('#dcbc8a'), fade)
-  const husk = new Color('#794629').lerp(straw, fade * .58)
+  const husk = new Color(rush ? '#75664a' : tussock ? '#66563f' : '#794629').lerp(straw, fade * .58)
   const pale = new Color('#ffe1a0').lerp(stalk, closed ? .83 : .18)
   const vary = (scale = 1) => 1 + (rng() - .5) * scale * p.variation
   const phase = rng() * Math.PI * 2
@@ -81,9 +81,9 @@ function draw(p, s, batch, rng) {
   // The four projected tiles each have half the atlas resolution. Keep a
   // continuous hairline on the card without inflating the close-up mesh.
   const line = batch.geometry ? 0 : 2.24 * s.spread / p.resolution
-  const { blade, tube, bead } = surfaces(batch, { ...p, height })
-  const stem = (from, to, radius, tip, colour = stalk, sides = 4) =>
-    tube(from, to, Math.max(line, radius), Math.max(line, tip), colour, sides)
+  const { blade, tube, bead, strip } = surfaces(batch, { ...p, height })
+  const stem = (from, to, radius, tip, colour = stalk, sides = 4, even = false) =>
+    tube(from, to, Math.max(line, radius), Math.max(line, tip), colour, sides, even)
 
   function ribbon(base, a, reach, rise, arch, width, colour) {
     const dir = ray(a).multiplyScalar(reach)
@@ -121,7 +121,7 @@ function draw(p, s, batch, rng) {
     stem(root, prev, girth * 1.37, girth * 1.07, tint(husk, .53 + .79 * sheath), 5)
     for (let k = 1; k <= 5; k++) {
       const next = at(sheath + k / 5 * (1 - sheath))
-      stem(prev, next, radius(k - 1), radius(k), colour, 6)
+      stem(prev, next, radius(k - 1), radius(k), colour, 6, true)
       prev = next
     }
   }
@@ -147,11 +147,21 @@ function draw(p, s, batch, rng) {
       // Old folded blades form a straw skirt below the living fountain.
       if (age > .52 + .16 * rng()) colour.lerp(husk, .27 + age * .54)
       else if (tussock) {
-        const foot = root.clone()
-        root.y = .112 * (1 - age)
+        // Dead roots and leaf bases build a broad fibrous trunk under the crown.
+        const foot = root.clone().multiplyScalar(1.15 + .75 * rng())
+        root.multiplyScalar(1.45)
+        root.y = .19 * (1 - .9 * age) * (.8 + .4 * rng())
         root.x += wind * root.y
-        tube(foot, root, .007, .004, tint(husk, vary()), 3)
+        const fibre = husk.clone().lerp(straw, .35 * rng()).multiplyScalar(vary(2.2))
+        tube(foot, root, .0085, .006, fibre, 3, true)
+        if (i % 2) {
+          const out = ray(a + rng() - .5)
+          const from = offset(root, out, .012, -.02)
+          strip([from, offset(from, out, .035, -.35 * from.y), offset(from, out, .045 + .03 * rng(), -from.y * (.75 + .23 * rng()))],
+            [.002, .0045, .0008], out.clone().cross(up), tint(fibre, 1.2))
+        }
       }
+      if (tussock && age > .52) root.multiplyScalar(1.3).setY(.1 + .07 * rng())
     }
     if (bent && i % 12 === 0) {
       const end = ray(a).multiplyScalar((mat ? .39 : .83) * p.spread)
@@ -159,45 +169,50 @@ function draw(p, s, batch, rng) {
       for (let j = 1; j <= 4; j++)
         ribbon(end.clone().multiplyScalar(j / 4), a + j * turn, .071, .068, .024, s.size, colour)
     }
-    ribbon(root, a + .94 * (rng() - .5), reach, rise, s.arch * outer * vary(1.39),
+    // Spent leaves lie down over the trunk and trail to the mud.
+    const spent = tussock && age > .46 && i % 6 > 0
+    ribbon(root, a + .94 * (rng() - .5), spent ? reach * .5 : reach, spent ? .012 - root.y : tussock ? rise - root.y : rise, s.arch * outer * vary(1.39) * (spent ? .1 + .3 * rng() : 1),
       s.size * vary(.72), colour)
   }
 
   // A rounded group of outward-facing scales, from the long beaks of
   // C. bohemica to the tight rusty flower heads of J. conglomeratus.
   function globe(base, radius, colour) {
-    const n = bohemian ? 94 : 43
+    const n = bohemian ? 94 : 60
     bead(base, up, radius * .63, radius * .69, tint(colour, .66), 7, 4)
     for (let j = 0; j < n; j++) {
       const y = 2 * (j + .5) / n - 1
       const dir = ray(j * turn).multiplyScalar(Math.sqrt(1 - y * y))
       dir.y = y
-      const lobes = bohemian ? 1 : 1 + .14 * Math.cos(j * turn * 3) + .19 * y ** 2
-      const tip = offset(base, dir, radius * lobes * vary(.61))
-      tube(offset(base, dir, radius * .48), tip, radius * (bohemian ? .13 : .24),
-        radius * .023, tint(colour, vary()), 3)
+      const lobes = bohemian ? 1 : .96 + .1 * Math.cos(j * turn * 3) + .12 * y ** 2
+      const tip = offset(base, dir, radius * lobes * vary(bohemian ? .61 : .35))
+      tube(offset(base, dir, radius * .48), tip, radius * (bohemian ? .13 : .2),
+        radius * (bohemian ? .023 : .08), tint(colour, vary()), 3)
     }
   }
 
+  // A loose ball of long silky hairs around a small dark flower head.
   function cottonHead(base, length, axis) {
-    if (closed) length *= .69
-    const center = offset(base, axis, length * .45)
-    bead(center, axis, length * (closed ? .15 : .253), length * .411,
-      closed ? stalk : tint(tips, .81), 9, 6, 'cone')
     const around = frame(axis)
-    for (let j = 0; j < 65; j++) {
-      const t = j / 65
+    const center = offset(base, axis, length * .38)
+    const white = tint(tips, closed || line ? 1 : 1.5)
+    bead(center, axis, length * (closed ? .15 : .33), length * (closed ? .3 : .34), closed ? stalk : tint(white, .86), 8, 5)
+    const strands = closed ? 40 : 270
+    for (let j = 0; j < strands; j++) {
+      const z = 1 - 1.72 * (j + .5) / strands
+      const dir = around(j * turn).multiplyScalar(Math.sqrt(1 - z * z)).addScaledVector(axis, z)
+      const reach = length * (closed ? .3 : .28 + .27 * rng())
+      const root = offset(center, dir, length * .15)
+      // Hairs droop a little and spread at the tips, like wet wool drying.
+      const middle = offset(root, dir, reach * .55)
+      const tip = offset(root, dir, reach, -.1 * reach)
+      strip([root, middle, tip], [length * .016, length * .017, length * .002],
+        frame(dir)(6.28 * rng()), closed ? stalk : tint(white, vary(.5)))
+    }
+    for (let j = 0; j < 7; j++) {
       const dir = around(j * turn)
-      const root = offset(base, axis, t * length * .59)
-      const reach = length * (.429 - .31 * t ** 2) * vary(.67) * (closed ? .42 : 1)
-      const shade = j < 8 ? husk : tint(tips, vary(.65))
-      blade(root, axis, dir, j < 8 ? .41 * reach : reach, length * (closed ? .047 : .076),
-        length * (.18 + t * .28) * vary(.63), length * .024, shade,
-        { rows: 4, cols: 1, panel: 1, torsion: 1.17 * Math.sin(j), shape: .44 })
-      if (!closed && j >= 8) {
-        const hair = offset(root, dir, reach * 1.15).addScaledVector(axis, length * (.29 + .18 * t))
-        tube(root, hair, length * .019, length * .002, shade, 3)
-      }
+      strip([base, offset(base, dir, length * .13), offset(offset(base, dir, length * .17), axis, length * .16)],
+        [length * .02, length * .045, length * .004], around(j * turn + 1.57), husk)
     }
   }
 
@@ -347,8 +362,8 @@ function draw(p, s, batch, rng) {
     if (rush) {
       const colour = tint(leaf, vary())
       rushStem(root, base, colour, true)
-      stem(base, offset(base, axis, length), .0044, .00019, colour, 6)
-      globe(offset(base, dir, .009), .012 * vary(), tips)
+      stem(base, offset(base, axis, length), .0026, .00019, colour, 6)
+      globe(offset(base, dir, .009), .0125 * vary(), tips.clone().lerp(new Color('#85704a'), .72))
       continue
     }
     const width = bent || marsh ? .0016 : reed || club ? .0041 : .003

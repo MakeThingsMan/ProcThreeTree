@@ -1,5 +1,6 @@
 import { evergreenBark } from './plants/evergreen-bark.js'
 import { gumSkin, shedBark } from './plants/gum-bark.js'
+import { caneBark, flakeBark, relatedBark, sheetBark, sheetSkin } from './plants/sheet-bark.js'
 import { structure } from './bark-patterns.js'
 import { random } from './rules.js'
 
@@ -32,7 +33,7 @@ function sockets(noise, amount) {
 // Several surfaces have species-specific grain, scars and colour patterns.
 // Keep their identity local to bark generation, independent of the host crown.
 export function barkSettings(p) {
-  return p.barkSource && p.barkSource !== 'native' ? { ...p, species: p.barkSource } : p
+  return p.barkSource && p.barkSource !== 'native' ? { ...p, species: p.barkSource } : relatedBark(p)
 }
 
 // Evaluate the same periodic ridge field in trunk space and texture space.
@@ -42,10 +43,14 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
   const period = (n) => max(2, Math.round(n / scale))
   const skin = gumSkin(type, settings.species)
   const special = shedBark(skin, { noise }, settings) ?? evergreenBark(type, settings, { noise, cells })
-  const sculpt = special ?? structure(type, { noise, cells }, settings)
+  const shedding =
+    special ?? sheetBark(type, { noise }, settings) ?? flakeBark(type, { noise, cells }, settings) ??
+    caneBark(type, { noise }, settings)
+  const sculpt = shedding ?? structure(type, { noise, cells }, settings)
   // Persistent thorn bases stand proud of the surrounding cork. Jitter each
   // centre inside its cell so even the raised outer collar tiles seamlessly.
-  const knobs = type === 'cork' && {
+  const spines = type === 'fine' && settings.species === 'Sandbox Tree'
+  const knobs = spines ? 13 : type === 'cork' && {
     'Knob Thorn': 5,
     'Small Knobwood': 7,
     'Sacred Coral Tree': 9,
@@ -118,6 +123,7 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
     sample.scar = 0.41 * rim - 0.39 * wound - 0.32 * core
     sample.groove = 0
     sample.relief = sample.scar
+    sample.tint = null
     sculpt(sample, u, v)
     if (knobs) {
       const a = (u + drift * 0.084 + chip * 0.006) * knobs
@@ -133,7 +139,7 @@ export function barkField(type, { noise, cells }, scars, settings = {}) {
         const cover = smooth(boss * 4)
         sample.relief = sample.relief * (1 - cover) + 0.91 * boss + 0.17 * collar
         sample.groove = max(sample.groove * (1 - cover), 0.86 * rim)
-        sample.stain += 0.21 * collar - 0.36 * smooth((boss - 0.66) * 4)
+        sample.stain += 0.21 * collar - (spines ? 0.62 : 0.36) * smooth((boss - (spines ? 0.05 : 0.66)) * 4)
       }
     }
     return sample
@@ -146,6 +152,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const type = p.barkType
   const sample = barkField(type, field, p.scars, p)
   const skin = gumSkin(type, p.species)
+  const sheet = sheetSkin(type, p.species)
   const snakebark = type === 'fibrous' && p.species === 'Red Snakebark Maple'
   const cherry = type === 'plate' && p.species === 'Black Cherry'
   const aleppo = type === 'plate' && p.species === 'Aleppo Pine'
@@ -158,6 +165,8 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const ninebark = type === 'paper' && p.species === 'Common Ninebark'
   const fineSkin =
     snakebark ||
+    sheet ||
+    type === 'mottled' ||
     ['smooth', 'satin', 'lenticel', 'lace', 'spotted', 'scribbly'].includes(type) ||
     (type === 'paper' &&
       ['Silver Birch', 'Paper Birch', 'Mountain Birch', 'River Birch'].includes(p.species)) ||
@@ -166,13 +175,14 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
   const weather = p.weathering
   const juvenile = 1 - smooth(p.barkDevelopment ?? 1)
   // Channel multipliers keep the chosen bark tint editable across peel stages.
+  // Fresh green skin turns blue, purple, orange and maroon as it ages.
   const layers = [
-    [0.61, 0.56, 0.77],
-    [0.88, 0.53, 0.36],
-    [1.09, 0.84, 0.49],
-    [0.81, 1.04, 0.57],
-    [0.43, 0.86, 0.69],
-    [0.68, 0.81, 0.82],
+    [0.79, 1.03, 0.66],
+    [0.55, 0.82, 0.6],
+    [0.55, 0.74, 1.13],
+    [0.78, 0.63, 0.98],
+    [1.36, 0.77, 0.47],
+    [0.82, 0.48, 0.56],
   ]
   for (let j = 0, i = 0; j < n; j++)
     for (let k = 0; k < n; k++, i++) {
@@ -195,6 +205,8 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         collar,
         rings,
         wound,
+        tint: tones,
+        ink = 0,
         peelRoughness = 0,
       } = sample(u, v)
       const dust = randomGrain() - 0.5
@@ -215,6 +227,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         const warm = skin.warm * (1 - underLayer)
         const cool = skin.cool * smooth(underLayer)
         layerTint = [1 + warm - cool * 0.54, 1 - 0.4 * warm, 1 - warm + cool]
+        if (ink) layerTint = [layerTint[0] * (1 - 0.1 * ink), layerTint[1] * (1 - 0.38 * ink), layerTint[2] * (1 - 0.56 * ink)]
         h = 0.48 + relief - socket + 0.016 * fibre + 0.019 * streak + 0.017 * pore
         cavity = groove * 0.57
         exposed = 0.09 + 0.24 * groove
@@ -234,7 +247,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         cavity = clamp(0.51 * groove + 0.39 * fissure + 0.1 * roughness * flake)
         exposed = clamp(0.48 * groove + 0.72 * underLayer + 0.11 * grain)
         ash =
-          clamp(0.21 + 0.29 * grain + 0.27 * drift - 0.51 * cavity) * (type === 'ironbark' ? 0.2 : 0.74)
+          clamp(0.21 + 0.29 * grain + 0.27 * drift - 0.51 * cavity) * (type === 'ironbark' ? 0.2 : tones ? 0.22 : fineSkin ? 0.45 : 0.74)
         value =
           0.94 +
           stain +
@@ -244,6 +257,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
           0.11 * flake +
           0.12 * chip +
           0.32 * relief
+        if (tones) layerTint = tones
         if (type === 'smooth' && p.species === 'Quiver Tree')
           layerTint = [1.02, 0.88 + 0.21 * underLayer, 0.74 + 0.52 * underLayer]
         if (type === 'fibrous' && p.species === 'English Yew')
@@ -251,11 +265,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         if (type === 'paper' && p.species === 'River Birch')
           layerTint = [0.95 - 0.09 * underLayer, 1.18 - 0.38 * underLayer, 1.43 - 0.61 * underLayer]
         if (type === 'lace' || type === 'spotted')
-          layerTint = [0.98 + 0.13 * underLayer, 1, 0.98 - 0.22 * underLayer]
-        if (type === 'lace' && p.species === 'Kauri')
-          layerTint = [0.975 + 0.041 * underLayer, 1, 0.982 + 0.041 * underLayer]
-        if (type === 'lace' && (p.species === 'American Sycamore' || p.species === 'Oriental Plane'))
-          layerTint = [1, 0.96 + 0.071 * underLayer, 0.86 + 0.29 * underLayer]
+          layerTint = tones ?? [0.98 + 0.13 * underLayer, 1, 0.98 - 0.22 * underLayer]
         if (type === 'satin' && p.species === 'Tibetan Cherry')
           layerTint = [1, 0.92 + 0.75 * underLayer, 0.89 + 0.93 * underLayer]
         if (type === 'satin' && p.species === 'Striped Maple')
@@ -263,13 +273,11 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         if (snakebark) {
           const rust = smooth((chip + 0.32 * grit - 0.36) * 8)
           layerTint = [
-            1 + 0.42 * rust,
-            1 - 0.09 * underLayer - 0.07 * rust,
-            1 + 0.65 * underLayer - 0.2 * rust,
+            1 + 0.09 * rust,
+            1,
+            1 + 0.55 * underLayer - 0.07 * rust,
           ]
         }
-        if (type === 'scroll' && ['Paperbark Maple', 'Andean Polylepis'].includes(p.species))
-          layerTint = [0.94 + 0.092 * underLayer, 0.81 + 0.36 * underLayer, 0.78 + 0.48 * underLayer]
       } else if (type === 'paper') {
         // Dark horizontal lenticels and torn edges in overlapping pale sheets.
         const yy = v + 0.022 * drift + 0.008 * grain + 0.002 * grit
@@ -295,28 +303,23 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
         exposed = 0.52 * scar + 0.24 * slit + 0.18 * strip
         value = 1.01 + 0.26 * drift + 0.13 * chip + 0.17 * lip - 0.19 * scar + 0.19 * curl
       } else if (type === 'rainbow') {
-        const age =
-          0.64 * noise(x, y, 14, 3) +
-          0.36 * noise(x, y, 41, 5) +
-          0.18 * streak +
-          0.09 * fibre +
-          0.062 * flake
-        const layer = clamp(1.2 * age - 0.1) * 5.999
-        layerTint = layers[floor(layer)]
-        const edge = 1 - smooth(abs(layer - Math.round(layer)) * 5.5)
-        h = 0.57 - 0.035 * floor(layer) + 0.12 * edge + 0.084 * fibre + 0.047 * thread
-        cavity = 0.18 * edge
-        exposed = (0.24 * layer) / 6
-        value = 0.94 + 0.16 * drift + 0.14 * grain + 0.19 * streak + 0.18 * edge
-      } else if (type === 'mottled') {
-        const patch = 0.61 * noise(x, y, 7, 5) + 0.29 * grain + 0.097 * chip + 0.037 * grit + 0.02 * pore
-        const layer = patch * 8
-        const rim = 1 - smooth(abs(layer - Math.round(layer)) * 7)
-        h = 0.41 + 0.062 * floor(layer) - 0.105 * rim + 0.062 * fibre
-        exposed = 0.81 * smooth(1.5 - layer * 0.52)
-        ash = 0.49 * smooth(layer - 1.8)
-        value = 0.61 + 0.15 * floor(layer) + 0.11 * rim + 0.1 * drift + 0.12 * flake
-        cavity = 0.21 * rim
+        // Strips peel one after another, each from its own part of the stem.
+        // Every strip is long, tapers at both ends and covers the ones before.
+        let top = 0, near = 1
+        for (let s = 1; s < 6; s++) {
+          const strip =
+            0.46 * noise(x + 0.171 * s, y + 0.37 * s, 9, 2) +
+            0.54 * noise(x + 0.31 * s, y + 0.23 * s, 27, 2) +
+            0.13 * streak + 0.09 * fibre + 0.02 * flake
+          const past = strip - 0.585 - 0.012 * s
+          if (past > 0) { top = s; near = past } else near = min(near, -past)
+        }
+        layerTint = layers[top]
+        const edge = 1 - smooth(near * 34)
+        h = 0.57 - 0.021 * top + 0.08 * edge + 0.05 * fibre + 0.03 * thread
+        cavity = 0.13 * edge
+        exposed = 0
+        value = 0.99 + 0.2 * drift + 0.16 * grain + 0.42 * streak + 0.2 * fibre
       } else if (type === 'ringed') {
         const ring =
           v * 13 +
@@ -354,7 +357,7 @@ export function paintBark(p, field, tint, { albedo, orm, height, n }) {
       const scuff = smooth((flake + 0.6 * pore + 0.62 * grit + fine * 0.62 - 0.31) * 10) * worn
       const splinters =
         0.36 * hair + 0.28 * fleck + 0.18 * dust - 0.27 * crack - 0.39 * pit + 0.28 * scuff
-      const mask = ['smooth', 'lenticel', 'satin', 'spotted', 'scribbly'].includes(type)
+      const mask = ['smooth', 'lenticel', 'satin', 'spotted', 'scribbly', 'mottled'].includes(type) || sheet
         ? 0.25
         : type === 'paper'
           ? 0.45

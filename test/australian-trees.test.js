@@ -132,6 +132,54 @@ test('tall gums keep leafy sprays at distance and a single blade in the inspecto
   }
 })
 
+test('every gum leader carries foliage to its end instead of a bare spike', () => {
+  for (const species of ['Brown Stringybark', 'Rose Gum', 'Mountain Gum', 'River Red Gum']) {
+    const { wood, foliage } = grow({ species })
+    try {
+      const { lodGrids: grids, rigLinks: links } = wood
+      const highest = new Map()
+      for (let i = 3; i < grids.length; i += 3) {
+        const parent = links[i]
+        if (parent < 0 || grids[i + 2] !== 1) continue
+        const leader = parent === 0 || grids[parent * 3 + 2] === 1
+        if (leader) highest.set(parent, Math.max(highest.get(parent) ?? 0, links[i + 1]))
+      }
+      assert.ok(highest.size > 2, species)
+      for (const [id, t] of highest) assert.ok(t > 0.95, `${species} leader ${id} is bare above ${t}`)
+    } finally {
+      wood.dispose()
+      foliage.dispose()
+    }
+  }
+})
+
+test('gum sprays hang separate blades in an uneven branchlet, on both kinds of card', () => {
+  for (const [settings, tile] of [[{}, 1], [{ branchCards: 'single' }, 2]]) {
+    const p = rules({ species: 'River Red Gum', resolution: 256, ...settings })
+    const maps = generateMaps(p, 'leaf')
+    try {
+      const { data, width } = maps.albedo.image
+      const side = width / 2
+      const x0 = (tile % 2) * side, y0 = (tile >> 1) * side
+      // Count the opaque runs across the card. Fused blades give one wide run.
+      let runs = 0, solid = 0
+      for (let y = 0; y < side; y++) {
+        let inside = false
+        for (let x = 0; x < side; x++) {
+          const opaque = data[4 * ((y + y0) * width + x + x0) + 3] > 128
+          if (opaque) solid++
+          if (opaque && !inside) runs++
+          inside = opaque
+        }
+      }
+      assert.ok(runs / side > 4, 'separate blades')
+      assert.ok(solid / runs < side * 0.08, 'narrow blades')
+    } finally {
+      for (const texture of Object.values(maps)) texture.dispose()
+    }
+  }
+})
+
 test('gum seeds vary the scaffold and remain below the original triangle budget', () => {
   const species = 'River Red Gum'
   const baselines = [
@@ -285,10 +333,38 @@ test('shedding bark is periodic, follows the bark source and yields to a manual 
   assert.ok(gumSkin(donor.barkType, donor.species))
   for (const [species, style] of [
     ['Ghost Gum', 'powder'],
-    ['Spotted Gum', 'dimple'],
+    ['Spotted Gum', 'spots'],
     ['Scribbly Gum', 'gallery'],
   ])
     assert.equal(gumSkin(rules({ species }).barkType, species).style, style)
+})
+
+test('scribbles are thin, connected lines that cover a small part of the bark', () => {
+  const p = rules({ species: 'Scribbly Gum' })
+  const field = barkField(p.barkType, noiseSource(p.seed), 0, p)
+  const n = 512
+  const inked = new Set()
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) if (field((x + 0.5) / n, (y + 0.5) / n).ink > 0.4) inked.add(y * n + x)
+  assert.ok(inked.size > 0.01 * n * n && inked.size < 0.12 * n * n)
+  // Follow the largest line across the tile: it must be one long stroke.
+  let longest = 0
+  while (inked.size) {
+    const stack = [inked.values().next().value]
+    inked.delete(stack[0])
+    let size = 0
+    while (stack.length) {
+      const i = stack.pop()
+      size++
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const j = (((i / n) | 0) + dy) * n + (i % n) + dx
+          if (inked.delete(j)) stack.push(j)
+        }
+    }
+    longest = Math.max(longest, size)
+  }
+  assert.ok(longest > 200)
 })
 
 test('younger mallee and snow gum leaves are wider and bake a different alpha-cut atlas', () => {

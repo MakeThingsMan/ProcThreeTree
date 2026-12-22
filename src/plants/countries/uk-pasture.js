@@ -89,7 +89,7 @@ function draw(p, s, batch, rng) {
   const mesh = !!batch.geometry
   const height = p.height * (mesh && p.variant === 'short' ? 0.58 : 1)
   const line = mesh ? 0 : (2.22 * s.spread) / p.resolution
-  const { blade, tube } = surfaces(batch, { ...p, height })
+  const { blade, tube, strip } = surfaces(batch, { ...p, height })
   const stem = (a, b, r, end, colour = stalk) =>
     tube(a, b, Math.max(line, r), Math.max(line, end), colour, 5)
   function leafBlade(base, a, length, rise, arch, colour) {
@@ -129,19 +129,58 @@ function draw(p, s, batch, rng) {
     const at = (t) => offset(base, axis, t * length)
     const colour = tips.clone().multiplyScalar(vary())
     if (form === 'foxtail') {
-      const glume = stalk.clone().lerp(straw, 0.26)
-      const core = glume.clone().lerp(colour, closed ? 0 : 0.45)
-      const radius = Math.max(0.0044, 1.54 * line)
-      tube(base, at(1), radius, radius * 0.92, core, 6)
-      for (let i = 0; i < 94; i++) {
-        const t = i / 94,
-          ray = around(turn * i)
-        const node = at(t)
-        const end = offset(node, ray, 0.006 * vary()).addScaledVector(axis, 0.008)
-        tube(node, end, 0.0026, 0.0008, i % 3 ? glume : core, 4)
-        tube(end, offset(end, axis, 0.006), 0.00051, 0.00009, glume, 3)
-        if (!closed && !fade && i % 3 === 0)
-          tube(end, offset(end, ray, 0.0045).addScaledVector(axis, -0.002), 0.0012, 0.00067, colour, 4)
+      // Silky glumes lie along a soft, blunt cylinder. A few anthers hang out.
+      const glume = stalk.clone().lerp(new Color('#b9bfa6'), closed ? 0.2 : 0.5).lerp(colour, closed ? 0 : 0.14)
+      const silk = glume.clone().lerp(new Color('#fffdf2'), 0.5)
+      const radius = Math.max(0.0052, 1.54 * line)
+      const girth = (t) => radius * Math.min(1, 0.62 + 5 * t, 0.42 + 4 * (1 - t))
+      for (let j = 0; j < 6; j++)
+        tube(at(j / 6), at((j + 1) / 6), girth(j / 6), girth((j + 1) / 6), glume.clone().multiplyScalar(0.72), 7, true)
+      for (let i = 0; i < 170; i++) {
+        const t = i / 170
+        const ray = around(turn * i)
+        const across = around(turn * i + Math.PI / 2)
+        const node = offset(at(t * 0.97), ray, girth(t) * 0.82)
+        const dir = offset(axis, ray, 0.42)
+        const tint = glume.clone().multiplyScalar(vary())
+        strip([node, offset(node, dir, 0.0034), offset(node, dir, 0.0078)], [0.0007, 0.0018, 0.0003], across, tint)
+        strip([offset(node, dir, 0.004), offset(node, offset(axis, ray, 0.55), 0.0145)], [0.00042, 0.0001], across, silk)
+        if (!closed && !fade && i % 9 === 0)
+          strip([offset(node, ray, 0.002), offset(node, ray, 0.0052).addScaledVector(axis, -0.002)], [0.0003, 0.001], axis, colour)
+      }
+      return
+    }
+    if (cocksfoot) {
+      // Dense, one-sided knots of flat spikelets. The lowest stands apart on
+      // its own long branch; the rest crowd together towards the tip.
+      const glume = stalk.clone().lerp(new Color('#cfd3a0'), 0.35).lerp(colour, closed ? 0 : 0.3)
+      const side = around(a)
+      stem(base, at(0.96), 0.0014, 0.0007, stalk)
+      const knots = [
+        [0, 0.36, 0.95, 0.25],
+        [0.3, 0.17, 0.8, 0.24],
+        [0.5, 0.07, 0.6, 0.23],
+        [0.62, 0.05, -0.5, 0.2],
+        [0.74, 0.04, 0.45, 0.2],
+        [0.86, 0.02, 0.1, 0.17],
+      ]
+      for (const [t, reach, slope, size] of knots) {
+        const open = closed ? 0.4 : fade ? 0.7 : 1
+        const way = offset(axis, side, slope * open).normalize()
+        const root = at(t)
+        const hub = offset(root, way, length * reach * vary())
+        if (reach > 0.05) stem(root, hub, 0.0011, 0.0008, stalk)
+        const fan = frame(way)
+        for (let m = 0; m < 26; m++) {
+          const u = m / 26
+          const ray = fan(m * turn).addScaledVector(side, 0.45)
+          const start = offset(hub, way, length * size * 0.62 * u).addScaledVector(ray, length * size * 0.16 * Math.sin(Math.PI * (0.2 + 0.7 * u)))
+          const dir = offset(way, ray, 0.55 * open * (1 - 0.6 * u)).normalize()
+          const l = length * size * 0.46 * vary()
+          const w = Math.max(line * 0.84, l * 0.16)
+          const tint = glume.clone().multiplyScalar(0.74 + 0.5 * rng())
+          tube(start, offset(start, dir, l), w, w * 0.12, tint, 3)
+        }
       }
       return
     }

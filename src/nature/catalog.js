@@ -187,7 +187,7 @@ group('mosses','Moss carpets','moss','europe north-america','woodland wetland',[
 group('outbackTrees','Outback trees','tree','australia oceania','outback desert dry',[
  ['Mulga','Acacia aneura','lance',6.7,'667e55','b6ba69',19,.49,undefined,'evergreen silver'],
  ['Ghost Gum','Corymbia aparrerinja','lance',15,'557446','a7be65',14,.57,undefined,'evergreen white-bark'],
- ['Desert Oak','Allocasuarina decaisneana','needle',12,'566439','9eaa5e',23,.36,undefined,'drooping'],
+ ['Desert Oak','Allocasuarina decaisneana','needle',12,'8c9864','c0c78c',20,.36,undefined,'drooping'],
  ['Red Mallee','Eucalyptus socialis','lance',4.8,'627c65','b5bf80',13,.71,undefined,'multi-stem'],
 ])
 // prettier-ignore
@@ -298,7 +298,7 @@ for (const item of [thor, ...colombiaNature, ...countryNature]) {
 // prettier-ignore
 const habits = {
  'Wollemi Pine':[.22,.15,.13,.52,7,.52,.341,'plate','6c4430',1.34,1.68],
- 'Bunya Pine':[.39,.26,.11,.22,8,.66,.316,'plate','684f41',1.49,1.28],
+ 'Bunya Pine':[.25,.26,.11,.22,8,.66,.316,'plate','684f41',1.49,1.28],
  'Cedar of Lebanon':[.19,.24,.28,.136,8,.74,.281,'furrowed','5c4d41',1.21,1.76],
  'Australian Boab':[.51,.654,.54,.38,9,.791,.343,'fine','9b8267',1.31,.51],
  'Tasmanian Blue Gum':[.43,.68,.43,.63,8,.65,.237,'mottled','c9bba0',1.15,.67],
@@ -307,7 +307,7 @@ const habits = {
  'White Poplar':[.28,.78,.35,.26,8,.524,.196,'paper','d8d2bd',1.37,.82],
  'Mulga':[.115,.75,.5,.12,6,.19,.19,'furrowed','645042'],
  'Ghost Gum':[.36,.49,.68,.43,6,.47,.245,'mottled','e2ddcb'],
- 'Desert Oak':[.28,.41,.29,.76,7,.31,.243,'furrowed','564339'],
+ 'Desert Oak':[.28,.41,.29,.76,7,.31,.243,'furrowed','564339',1.02],
  'Red Mallee':[.051,.77,.88,.31,7,.122,.2,'plate','897365'],
  'Lemon Tree':[.22,.44,.58,.24,8,.146,.211,'fine','796850'],
  'Peach Tree':[.19,.49,.71,.31,8,.163,.202,'plate','704c37'],

@@ -3,6 +3,7 @@ import { assetCatalog } from './catalog.js'
 import { woodlandCrowns } from './plants/woodlands.js'
 import { random } from './rules.js'
 import { surface } from './junction.js'
+import { finAngle } from './trunk-base.js'
 
 const { clamp, smoothstep } = MathUtils
 const { sin, cos, PI, abs, min, max } = Math
@@ -300,6 +301,8 @@ export function growSiteRoots(p, site, trunk, grids, links, joints, caps, bearin
           .sort((a, b) => b.lengthSq() - a.lengthSq())
           .slice(0, count)
       : []
+  // Buttressed trunks crowd their columns onto the fins.
+  const azimuth = (a) => (trunk.plank ? finAngle(a, 0) : a)
   const phase = bearings[0].angle
   // Apportion the circumference unequally. Larger sectors support thicker
   // roots, alongside small roots that emerge in clusters.
@@ -400,11 +403,13 @@ export function growSiteRoots(p, site, trunk, grids, links, joints, caps, bearin
           // Interpolate the UV seam into the trunk grain at the actual azimuth.
           const col =
             (columns *
-              (-angle +
-                Math.atan2(
-                  sin(angle - Math.atan2(pos.z, pos.x)),
-                  cos(angle - Math.atan2(pos.z, pos.x)),
-                ))) /
+              azimuth(
+                -angle +
+                  Math.atan2(
+                    sin(angle - Math.atan2(pos.z, pos.x)),
+                    cos(angle - Math.atan2(pos.z, pos.x)),
+                  ),
+              )) /
             (2 * PI)
           let row = 0
           const heightAt = (k) => surface(trunk, k, col).pos.y
