@@ -339,7 +339,7 @@ export function foliageProfile(p) {
     profile.bloomScale = host?.bloomScale
   }
   const native = donor === species || p.leafSource === donor
-  const gum = native && shape === 'lance' ? eucalypts[donor] : null
+  const gum = native && (shape === 'lance' || donor === 'Dwarf Apple') ? eucalypts[donor] : null
   if (gum) profile.adultLength = gum.adultLength
   if (native && broadleaves[donor] && (!p.leafForm || p.leafForm === 'native')) {
     Object.assign(profile, broadleaves[donor].blade)
@@ -362,10 +362,12 @@ export function foliageProfile(p) {
     profile.bend = Math.max(0.15, profile.bend ?? 0)
     if (donor !== 'River Red Gum') {
       profile.gumBlade = true
-      profile.gumWax = ['Ghost Gum', 'Mugga Ironbark', 'Swamp Gum', 'Tasmanian Blue Gum'].includes(donor)
+      profile.gumWax = ['Ghost Gum', 'Mugga Ironbark', 'Tasmanian Blue Gum'].includes(donor)
         ? 0.23
         : 0.045
     }
+    // This shrub keeps its broad, stem-clasping pairs for life.
+    if (donor === 'Dwarf Apple') Object.assign(profile, { gumJuvenile: 0.95, petiole: 0.03, bend: 0.03, width: 0.3 })
     if (['Red Mallee', 'Snow Gum', 'Tasmanian Blue Gum'].includes(donor)) {
       const maturity = (p.leafAge ?? 1) * (p.development ?? (p.habit === 'sapling' ? 0.19 : 1))
       profile.gumJuvenile = Math.max(0, 1 - maturity * 1.58)

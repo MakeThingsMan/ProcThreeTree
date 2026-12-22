@@ -15,14 +15,14 @@ const blue = shed('spotted', 6, 3, 0.42, 0.077, 0.136)
 const skins = {
   'River Red Gum': shed('spotted', 6, 3, 0.41, 0.132, 0.132),
   'Blakely’s Red Gum': blue,
-  'Snow Gum': shed('spotted', 7, 2, 0.57, 0.224, 0.22),
-  'Sydney Red Gum': shed('spotted', 5, 4, 0.38, 0.143, 0.081),
+  'Snow Gum': shed('spotted', 7, 2, 0.44, 0.015, 0.09),
+  'Sydney Red Gum': shed('spotted', 5, 4, 0.4, 0.07, 0.12),
   'Spotted Gum': shed('spotted', 13, 10, 0.49, 0.061, 0.135, 'dimple'),
   'Ghost Gum': shed('spotted', 5, 2, 0.06, 0.017, 0.028, 'powder'),
-  'Scribbly Gum': shed('scribbly', 6, 4, 0.18, 0.072, 0.071, 'gallery'),
+  'Scribbly Gum': shed('scribbly', 6, 4, 0.16, 0.025, 0.06, 'gallery'),
   'Mountain Grey Gum': blue,
   Karri: shed('spotted', 4, 2, 0.42, 0.164, 0.14),
-  'Salmon Gum': shed('satin', 5, 2, 0.26, 0.147, 0.065),
+  'Salmon Gum': shed('satin', 5, 2, 0.24, 0.05, 0.075),
   'Lemon-scented Gum': pale,
   'Mountain Gum': pale,
   'Yellow Gum': pale,
@@ -70,13 +70,13 @@ export function shedBark(skin, { noise }, settings) {
     let gallery = 0
     if (style === 'gallery') {
       const trail =
-        3 * u +
-        0.28 * Math.sin(4 * Math.PI * v) +
-        0.131 * Math.sin(14 * Math.PI * v) +
-        0.057 * Math.sin(46 * Math.PI * v + 2 * Math.PI * u) +
+        4 * u +
+        0.36 * Math.sin(4 * Math.PI * v) +
+        0.29 * Math.sin(14 * Math.PI * v + 2 * Math.PI * u) +
+        0.15 * Math.sin(46 * Math.PI * v + 2 * Math.PI * u) +
         0.048 * chip
       gallery =
-        smooth(1 - 70 * Math.abs(trail - Math.round(trail))) * smooth((noise(x, y, 5, 6) - 0.44) * 5)
+        smooth(1.35 - 26 * Math.abs(trail - Math.round(trail))) * smooth((noise(x, y, 5, 6) - 0.36) * 6)
     }
     sample.groove = contrast * (edge * 0.26 + 0.33 * dimple + 0.21 * ribbon) + 0.16 * gallery
     sample.relief =
@@ -89,7 +89,7 @@ export function shedBark(skin, { noise }, settings) {
           0.021 * powder)
     sample.stain =
       contrast * (band - 0.5 - 0.1 * edge - 0.17 * dimple - 0.12 * ribbon) -
-      0.23 * gallery +
+      0.6 * gallery +
       0.043 * powder
     sample.fleck = band
     sample.peelRoughness = 0.13 * band + 0.12 * powder - 0.11 * dimple + 0.046 * ribbon

@@ -40,7 +40,7 @@ export const eucalypts = {
   'Manna Gum': g(forest, 0.17),
   'Alpine Ash': g(tall, 0.17),
   Karri: g(tall, 0.13),
-  Messmate: g(woodland, 0.16),
+  Messmate: g(forest, 0.16),
   Blackbutt: g(tall, 0.15),
   Tallowwood: g(forest, 0.12),
   'Sydney Blue Gum': g(tall, 0.16),
@@ -131,10 +131,10 @@ export const australianDefaults = {
     start: 0.215,
     density: 1.62,
     branches: 20,
-    leaf: '#374f3c',
-    tips: '#83985c',
-    bark: '#d3c7ae',
-    youngBark: '#d5c9b8',
+    leaf: '#526b4c',
+    tips: '#93a76a',
+    bark: '#d6d6c6',
+    youngBark: '#dedccf',
     barkScale: 1.44,
     twigSmooth: 0.35,
     weathering: 0.097,
@@ -168,12 +168,12 @@ export const australianDefaults = {
     barkTransition: 0.26,
     youngBark: '#c2ae97',
     bark: '#766150',
-    leaf: '#566853',
-    tips: '#95a57c',
+    leaf: '#71876c',
+    tips: '#a3b388',
   },
   'Sydney Red Gum': {
-    bark: '#c48365',
-    youngBark: '#ce997d',
+    bark: '#cba08b',
+    youngBark: '#d6b09c',
     barkScale: 2.14,
     density: 1.49,
     branches: 17,
@@ -190,12 +190,12 @@ export const australianDefaults = {
   'Mountain Ash Eucalypt': {
     height: 66,
     start: 0.568,
-    spread: 0.168,
+    spread: 0.19,
     radius: 1.13,
     leafSize: 0.215,
     barkTransition: 0.185,
     density: 1.31,
-    branches: 16,
+    branches: 19,
   },
   'Spotted Gum': {
     height: 38,
@@ -210,8 +210,8 @@ export const australianDefaults = {
     start: 0.48,
     spread: 0.27,
     radius: 0.84,
-    leaf: '#3d6052',
-    tips: '#83a68e',
+    leaf: '#4b6d5e',
+    tips: '#8dae98',
     youngBark: '#c9cebf',
     barkScale: 1.51,
   },
@@ -236,8 +236,8 @@ export const australianDefaults = {
     spread: 0.43,
   },
   'Salmon Gum': {
-    bark: '#c58260',
-    youngBark: '#d39773',
+    bark: '#d0ae9b',
+    youngBark: '#dbb9a6',
     barkScale: 2.11,
     start: 0.406,
     spread: 0.47,
@@ -276,12 +276,15 @@ export const australianDefaults = {
   },
   'Yellow Tingle': {
     height: 37,
-    spread: 0.25,
+    spread: 0.29,
     flare: 0.92,
     barkScale: 1.76,
     bark: '#786758',
     radius: 0.845,
     leafSize: 0.24,
+    start: 0.47,
+    branches: 19,
+    density: 1.25,
   },
   'Rose Gum': {
     height: 45,
@@ -326,11 +329,27 @@ export const australianDefaults = {
     leafSize: 0.256,
   },
   'Alpine Ash': { height: 48, start: 0.52, spread: 0.215, radius: 0.86 },
-  Messmate: { height: 42, start: 0.44, spread: 0.32, radius: 0.93 },
+  Messmate: { height: 42, start: 0.44, spread: 0.32, radius: 0.93, bend: 0.2, density: 1.2, branches: 19 },
+  'Red Bloodwood': { density: 1.2, branches: 20, bend: 0.44 },
+  'Brown Stringybark': { density: 1.24, branches: 17 },
+  Marri: { branches: 22, bend: 0.4 },
+  'White Box': { density: 1.25, branches: 19 },
+  'Broad-leaved Ironbark': { density: 1.22, branches: 17 },
+  'Rough-barked Apple': { branches: 19, density: 1.42 },
+  'Dwarf Apple': {
+    density: 1.62,
+    branches: 14,
+    bend: 0.5,
+    radius: 0.14,
+    leaf: '#7b9a68',
+    tips: '#b0b07c',
+    barkType: 'fibrous',
+  },
+  Candlebark: { barkTransition: 0.13, youngBark: '#e9e2d3', bark: '#a8937f' },
   Tallowwood: { height: 38, start: 0.45, spread: 0.29, radius: 0.82 },
-  'Grey Ironbark': { height: 30, start: 0.4, spread: 0.35 },
+  'Grey Ironbark': { height: 30, start: 0.4, spread: 0.35, bend: 0.3, density: 1.15 },
   'Narrow-leaved Peppermint': { spread: 0.438, droop: 0.56, density: 1.3, forks: 8 },
-  'Scribbly Gum': { barkScale: 1.72, radius: 0.406, spread: 0.532, droop: 0.52 },
+  'Scribbly Gum': { bark: '#e0dace', youngBark: '#dcd4c4', barkScale: 1.72, radius: 0.406, spread: 0.532, droop: 0.52 },
   Karri: {
     height: 58,
     barkScale: 2.28,
@@ -483,12 +502,15 @@ function gumScaffold(p, form, trunk, { at, limb, radial, gumRadius, crownRand })
   return (i) => {
     const { slot, order } = slots[i]
     const { path, angle, weight, radius, endRatio } = leaders[slot]
-    const u = (order + 0.56 + 0.26 * r()) / counts[slot]
-    const start = slot ? (form.fill ? 0.29 : 0.43) : split + 0.31 * (1 - split)
+    // The highest lateral takes over where its leader tapers out, so no limb
+    // ends above its own foliage as a bare spike.
+    const last = order === counts[slot] - 1
+    const u = last ? 0.95 : (order + 0.5 + 0.26 * r()) / counts[slot]
+    const start = slot ? (form.fill ? 0.24 : 0.32) : split + 0.22 * (1 - split)
     const t = start + (1 - start) * u
     const base = at(path, t)
     const sign = (order + slot) % 2 ? 1 : -1
-    const heading = angle + sign * (0.86 + 0.51 * (1 - u) + r() * 0.42)
+    const heading = angle + sign * (last ? 0.3 : 0.86 + 0.51 * (1 - u)) + r() * 0.42 * sign
     const direction =
       path === trunk
         ? heading

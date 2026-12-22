@@ -132,6 +132,54 @@ test('tall gums keep leafy sprays at distance and a single blade in the inspecto
   }
 })
 
+test('every gum leader carries foliage to its end instead of a bare spike', () => {
+  for (const species of ['Brown Stringybark', 'Rose Gum', 'Mountain Gum', 'River Red Gum']) {
+    const { wood, foliage } = grow({ species })
+    try {
+      const { lodGrids: grids, rigLinks: links } = wood
+      const highest = new Map()
+      for (let i = 3; i < grids.length; i += 3) {
+        const parent = links[i]
+        if (parent < 0 || grids[i + 2] !== 1) continue
+        const leader = parent === 0 || grids[parent * 3 + 2] === 1
+        if (leader) highest.set(parent, Math.max(highest.get(parent) ?? 0, links[i + 1]))
+      }
+      assert.ok(highest.size > 2, species)
+      for (const [id, t] of highest) assert.ok(t > 0.95, `${species} leader ${id} is bare above ${t}`)
+    } finally {
+      wood.dispose()
+      foliage.dispose()
+    }
+  }
+})
+
+test('gum sprays hang separate blades in an uneven branchlet, on both kinds of card', () => {
+  for (const [settings, tile] of [[{}, 1], [{ branchCards: 'single' }, 2]]) {
+    const p = rules({ species: 'River Red Gum', resolution: 256, ...settings })
+    const maps = generateMaps(p, 'leaf')
+    try {
+      const { data, width } = maps.albedo.image
+      const side = width / 2
+      const x0 = (tile % 2) * side, y0 = (tile >> 1) * side
+      // Count the opaque runs across the card. Fused blades give one wide run.
+      let runs = 0, solid = 0
+      for (let y = 0; y < side; y++) {
+        let inside = false
+        for (let x = 0; x < side; x++) {
+          const opaque = data[4 * ((y + y0) * width + x + x0) + 3] > 128
+          if (opaque) solid++
+          if (opaque && !inside) runs++
+          inside = opaque
+        }
+      }
+      assert.ok(runs / side > 4, 'separate blades')
+      assert.ok(solid / runs < side * 0.08, 'narrow blades')
+    } finally {
+      for (const texture of Object.values(maps)) texture.dispose()
+    }
+  }
+})
+
 test('gum seeds vary the scaffold and remain below the original triangle budget', () => {
   const species = 'River Red Gum'
   const baselines = [

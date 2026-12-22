@@ -212,6 +212,7 @@ function growBase(recipe) {
   const cards = usesBranchCards(p) && p.density > 0 && p.season?.leafFrac !== 0
   const form = cut || p.habit === 'pollarded' ? null : australianCrowns[p.species]
   const gumCrown = !drawnTrunk && !!form?.adultLength
+  const shedding = ['ribbon', 'spotted', 'smooth', 'satin', 'mottled', 'lace', 'scribbly'].includes(p.barkType)
   const gumRadius = (radius, t, level, endRatio = 0) => {
     const collar = level < 3 ? 1 + 0.28 * Math.exp(-t * 15) : 1
     const floor = max(0.01, min(0.5, p.tipRadius ?? 0.027))
@@ -447,7 +448,7 @@ function growBase(recipe) {
     const tileHeight =
       p.barkType === 'ringed'
         ? 2.8 * p.barkScale
-        : min(1.14 * p.barkScale, max(0.15, circumference * 1.6))
+        : min(1.14 * p.barkScale, max(0.15, circumference * 1.6)) * (gumCrown && shedding && !level && p.barkType !== 'scribbly' ? 1.8 : 1)
     if (!level) parent = { path: points, axisPoints, sides, wood, loops }
     const attachment = level === 1 && !palm && !(site && landing) && attachments.get(origin)
     const join = attachment && junction(parent, attachment, points, radius)
@@ -587,6 +588,9 @@ function growBase(recipe) {
           // Drift the grain over successive tiles without opening the UV seam.
           const drift = surfaceNoise.noise(s / sides, t, 5, 11) - 0.5
           u += 0.12 * drift + 0.14 * sin(9 * t + phase)
+          // Turn smooth gum bark a little with height, so that its patches do
+          // not stack above each other as regular rings.
+          if (gumCrown && shedding) u += (0.27 * distance) / tileHeight + 0.11 * sin(23 * t + 2 * phase)
           v += (bands ? 0.055 : 0.78) * (0.16 * drift + 0.073 * cos(3 * a + 4 * t))
           if (relief) {
             const sample = relief(u, v)
@@ -1096,7 +1100,7 @@ function growBase(recipe) {
   const adultGumLength =
     profile.adultLength && (profile.adultLength * shootSettings.leafSize) / presets[p.species].leafSize
   const leafHost = p.leafSource === 'native' ? p.species : p.leafSource
-  const gumLeaves = p.shape === 'lance' && eucalypts[leafHost] && p.leafForm === 'native'
+  const gumLeaves = eucalypts[leafHost] && !!profile.gumWax && p.leafForm === 'native'
   const conifer = profile.spruce ?? profile.pine ?? profile.branchlet
   const pineShoots = !!profile.pine
   const nativeBoughs = conifer && (p.leafSource === 'native' || p.leafSource === p.species)
@@ -1580,7 +1584,7 @@ function growBase(recipe) {
       if (gumLeaves) {
         // Adult gum leaves hang on angled petioles, with the blade often
         // close to vertical. Keep some outward lift on the youngest pair.
-        axis.y -= (0.64 + 0.24 * p.droop - 0.34 * t) * (1 - 0.73 * (profile.gumJuvenile ?? 0))
+        axis.y -= (0.94 + 0.3 * p.droop - 0.34 * t) * (1 - 0.73 * (profile.gumJuvenile ?? 0))
         axis.normalize()
         across
           .crossVectors(axis, up)
@@ -2387,7 +2391,7 @@ function growBase(recipe) {
             : oak || gum || olive || banyan
               ? 0.35
               : 0.17
-      const forkStart = fork?.gum ? (form.fill ? 0.42 : 0.56) : fork ? (form.fill ? 0.19 : 0.43)
+      const forkStart = fork?.gum ? (form.fill ? 0.3 : 0.36) : fork ? (form.fill ? 0.19 : 0.43)
         : p.species === 'Black Cherry' ? 0.66 : p.species === 'Sassafras' ? 0.57
           : crownForm?.forkStart ?? begin
       const tAttach = forkStart + (1 - forkStart) * v
@@ -2448,7 +2452,9 @@ function growBase(recipe) {
       if (baobab) forkDir.y *= 1.37
       if (umbrella) forkDir.y = h * (0.93 + 0.026 * r()) - anchor.y
       if (willow) forkDir.y = extension * (0.33 + r() * 0.54)
-      if (fork?.gum) forkDir.y = extension * (0.38 + 0.67 * p.lift + 0.4 * r())
+      // Alternate forks arch over or sag below the limb, giving each leafy
+      // cluster depth instead of a flat pad.
+      if (fork?.gum) forkDir.y = extension * (0.3 + 0.6 * p.lift + 0.42 * r() + (f === forks - 1 ? 0.1 : f % 2 ? 0.42 : -0.5))
       else if (fork)
         forkDir.y = extension * (0.68 + 0.63 * p.lift + 0.65 * r() - fork.edge * (0.47 + 0.41 * v))
       if (swept) forkDir.x += extension * 0.64
@@ -2518,7 +2524,7 @@ function growBase(recipe) {
                 : 0.62 + 0.46 * (1 - q) + r() * 0.25
               : 1.2 + r() * 0.95)
         const len = fork?.gum
-          ? Math.min(0.94, 0.16 + 0.29 * extension) * (0.82 + 0.33 * r())
+          ? Math.min(0.3 + 0.032 * h, 0.16 + 0.42 * extension) * (0.82 + 0.33 * r())
           : (0.029 * lateralHeight + 0.28 * extension) *
             (1 + 0.42 * r()) *
             (spruce
@@ -2582,7 +2588,7 @@ function growBase(recipe) {
         // Leave a woody tip instead of tapering this support to a point.
         const shootWant = max(conifer ? 0.009 * min(1, h / 13) : 0.0011 * scale, radius * 0.061)
         const shootRad = fork?.gum
-          ? min(0.002 + 0.005 * len, gumRadius(forkRad, q, 2) * (added ? 0.24 : 0.36))
+          ? min(0.002 + 0.005 * min(1, len), gumRadius(forkRad, q, 2) * (added ? 0.24 : 0.36))
           : min(shootWant, childOriginCap(taperRadius(forkRad, q, 2, p.tipRadius ?? 0.027)))
         const shoot = limb(
           origin,
