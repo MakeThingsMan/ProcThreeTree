@@ -1,6 +1,6 @@
 {
   "name": "threejs-tree-gen",
-  "version": "2.21.0",
+  "version": "2.22.0",
   "license": "MIT",
   "type": "module",
   "exports": {
