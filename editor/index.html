@@ -510,6 +510,7 @@
           <button data-mode="ground" aria-label="Paint the ground" title="Paint the ground (2)">@Paintbrush</button>
           <button data-mode="grass" aria-label="Paint grass" title="Paint grass (3)">@Sprout</button>
           <button data-mode="trees" aria-label="Plant trees" title="Plant trees (4)">@Trees</button>
+          <button data-mode="hanging" aria-label="Hanging plants" title="Hanging plants (5)">@Leaf</button>
         </div>
         <div id="sceneCompass" class="scenePanel">
           <span aria-hidden="true"></span>
@@ -564,6 +565,10 @@
               </details>
               <div class="dockActions"><button id="saveBrush">@Save Save</button><button id="deleteBrush" title="Delete brush">@Trash2</button></div>
             </div>
+          </div>
+          <div data-section="hanging">
+            <div class="brushTools"><button data-brush="hang">@Leaf Paint</button><button data-brush="trim">@Eraser Erase</button></div>
+            <div id="hangingPanel"></div>
           </div>
           <div id="brushCommon">
             <label>Size<input id="terrainRadius" type="range" min="1" max="128" step="any" value="8"/></label>

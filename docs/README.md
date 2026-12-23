@@ -50,6 +50,7 @@ Build, light, script and play whole scenes.
 - [Scene Designer overview](scenes/overview.md): Panels, keys and tools for building a scene of trees, terrain, props and lights in the browser.
 - [Terrain and grass](scenes/terrain.md): Sculpt, erode and paint terrain, join chunks and paint layered grass.
 - [Planting brushes](scenes/planting.md): Paint weighted mixes of trees and scatter rocks with slope, height and spacing rules.
+- [Hanging plants](scenes/hanging-plants.md): Paint ivy, climbers and trailing flowers over walls, railings, ledges and tree trunks.
 - [Cameras, lights and wind](scenes/cameras-lights-wind.md): Set up cameras, lights, baked terrain lighting, fog, wind zones and scene materials.
 - [Blueprints](scenes/blueprints.md): Reference for every visual scripting node: events, timers, states, variables and random values.
 - [Wood workshop](scenes/wood.md): Cut trees into logs and sticks, bake physics, weather the timber and reopen it later.

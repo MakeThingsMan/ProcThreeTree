@@ -19,6 +19,7 @@ const editorFixtures = [
   ['--impostors', 'impostor'],
   ['--mobile', 'mobile'],
   ['--scene-designer', 'scene-designer'],
+  ['--hanging', 'hanging'],
   ['--forest', 'forest'],
   ['--growth', 'growth'],
   ['--preview', 'path'],

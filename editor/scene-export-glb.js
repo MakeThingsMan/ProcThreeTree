@@ -156,6 +156,7 @@ function leafWindChannels(geometry) {
   geometry.setAttribute('uv1', new T.BufferAttribute(blade, 2))
   geometry.setAttribute('uv2', new T.BufferAttribute(build, 2))
   geometry.deleteAttribute(name)
+  geometry.deleteAttribute('_hang')
 }
 
 function addLevel(root, tree, entities, tints, materials, policy, index) {
@@ -257,7 +258,15 @@ function addProp(root, part, local, entities) {
   }
   geometry.userData = {}
   material.userData = {}
-  const mesh = instances(root, { geometry, material, name: part.name || 'Prop' }, entities)
+  // Hanging plants use the leaf shader and wind that every export has for trees.
+  const hanging = !!geometry.attributes._hang
+  if (hanging && root.userData.leafWind) leafWindChannels(geometry)
+  const mesh = instances(
+    root,
+    { geometry, material, name: hanging ? 'Hanging plants leaf' : part.name || 'Prop' },
+    entities,
+  )
+  if (hanging) mesh.userData.treeHeight = 1
   if (part.instanceColor) mesh.instanceColor = part.instanceColor.clone()
 }
 

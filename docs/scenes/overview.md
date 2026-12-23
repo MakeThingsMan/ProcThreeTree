@@ -21,7 +21,7 @@ Drag a panel’s edge to resize it. **Shift + Space** gives the viewport the who
 | Q | Pan |
 | W / E / R | Move / rotate / scale |
 | F | Frame the selection |
-| 1 / 2 / 3 / 4 | Shape the land / paint the ground / grass / plant trees |
+| 1 / 2 / 3 / 4 / 5 | Shape the land / paint the ground / grass / plant trees / hanging plants |
 | [ and ] | Smaller or larger brush |
 | Right-drag, Alt + drag | Look around |
 | Hold right mouse + W A S D | Fly. Q and E go down and up, Shift goes faster |
@@ -50,6 +50,7 @@ Double-click a tree to open its recipe. Choose whether the edit applies to **Thi
 
 - [Terrain and grass](terrain.md)
 - [Planting brushes](planting.md)
+- [Hanging plants](hanging-plants.md)
 - [Cameras, lights and wind](cameras-lights-wind.md)
 - [Blueprints](blueprints.md)
 - [Wood workshop](wood.md)

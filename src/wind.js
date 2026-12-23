@@ -95,6 +95,7 @@ export function windShader(material, state, height, attribute = '', sway = true,
         return fract(tgTime/tgPeriod)*6.28318530718*cycles;
       }
       ${attribute ? 'attribute vec4 ' + attribute + ';' : ''}
+      ${sway === 'hang' ? 'attribute vec4 _hang;' : ''}
     ` +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
@@ -141,7 +142,16 @@ export function windShader(material, state, height, attribute = '', sway = true,
         }
         float tgGust=sin(tgAngle(1.72)+tgOffset+dot(tgRest.xz,vec2(.35,.22)));
         ${
-          sway
+          sway === 'hang'
+            ? `
+          // Hanging strands swing from the top. _HANG holds the free length / 4 m and a phase.
+          float tgFree=_hang.x*4.;
+          float tgSwing=tgFree*min(1.,.35+.4*tgFree)*min(2.,tgForce);
+          float tgBeat=6.283185*_hang.y+tgOffset;
+          transformed.xz+=tgWind*tgSwing*(.035+.05*tgGust+.028*sin(tgAngle(2.3)+tgBeat));
+          transformed.xz+=vec2(-tgWind.y,tgWind.x)*tgSwing*.022*sin(tgAngle(1.37)+tgBeat*1.7);
+        `
+            : sway
             ? `
           float tgWeight=clamp(tgRest.y/max(.001,tgHeight),0.,1.);
           ${pin() ? 'tgWeight *= 1. - ' + pin() + ';' : ''}
@@ -203,7 +213,7 @@ export function attachTreeWind(
       distance = mesh.customDistanceMaterial
     const material = (mesh.material = original.clone())
     const install = (m) =>
-      windShader(m, state, { value: height }, attribute, !mesh.isSkinnedMesh, () =>
+      windShader(m, state, { value: height }, attribute, attributes._hang ? 'hang' : !mesh.isSkinnedMesh, () =>
         attributes._rootpin ? '_rootpin' : attributes.rootPin ? 'rootPin' : '',
       )
     install(material)

@@ -56,6 +56,7 @@ export function brushes({
   activate,
   boxes,
   previewGrass,
+  hanging,
 }) {
   let tool, stroke, stamp, chosen, displayed
   const list = $('brushList')
@@ -269,11 +270,12 @@ export function brushes({
   const buttons = document.querySelectorAll('#brushPanel [data-brush]')
   const panel = $('brushPanel')
   const modes = document.querySelectorAll('#sceneTools [data-mode]')
-  const titles = { shape: 'Shape the land', ground: 'Paint the ground', grass: 'Grass', trees: 'Plant trees' }
-  const starts = { shape: 'raise', ground: 'paint', grass: 'grass', trees: 'plant' }
+  const titles = { shape: 'Shape the land', ground: 'Paint the ground', grass: 'Grass', trees: 'Plant trees', hanging: 'Hanging plants' }
+  const starts = { shape: 'raise', ground: 'paint', grass: 'grass', trees: 'plant', hanging: 'hang' }
   const modeOf = (brush) =>
-    ({ paint: 'ground', grass: 'grass', mow: 'grass', plant: 'trees', erase: 'trees' })[brush] ?? 'shape'
+    ({ paint: 'ground', grass: 'grass', mow: 'grass', plant: 'trees', erase: 'trees', hang: 'hanging', trim: 'hanging' })[brush] ?? 'shape'
   let mode
+  const onSurface = () => tool === 'hang' || tool === 'trim'
   function show(next) {
     mode = next
     panel.hidden = !mode
@@ -281,7 +283,7 @@ export function brushes({
     if (!mode) return
     $('brushTitle').textContent = titles[mode]
     for (const part of panel.querySelectorAll('[data-section]')) part.hidden = part.dataset.section !== mode
-    $('brushCommon').hidden = mode === 'trees'
+    $('brushCommon').hidden = mode === 'trees' || mode === 'hanging'
     $('grassCount').hidden = mode !== 'grass'
   }
   for (const button of modes)
@@ -301,13 +303,15 @@ export function brushes({
   $('brushClose').onclick = close
   function choose(next) {
     finish(false)
+    if (onSurface()) hanging().hide()
     tool = next
     if (tool) show(modeOf(tool))
+    if (onSurface()) hanging().open()
     $('grassTools').hidden = tool === 'mow'
     $('terrainStrength').parentElement.hidden = tool === 'grass' || tool === 'mow'
     $('terrainFalloff').parentElement.hidden = tool === 'mow'
     $('terrainHint').textContent = !tool ? 'Choose a brush, then drag on the ground.' :
-      `Drag to ${{raise:'raise the ground',lower:'lower the ground',smooth:'smooth',flatten:'flatten',noise:'add bumps',stamp:'stamp',thermal:'crumble slopes',hydraulic:'wear with rain',paint:'paint the ground',grass:'paint grass',mow:'erase grass',plant:'plant trees',erase:'remove trees'}[tool]} · [ and ] change the size · Right-drag to look around · Esc to finish`
+      `Drag to ${{raise:'raise the ground',lower:'lower the ground',smooth:'smooth',flatten:'flatten',noise:'add bumps',stamp:'stamp',thermal:'crumble slopes',hydraulic:'wear with rain',paint:'paint the ground',grass:'paint grass',mow:'erase grass',plant:'plant trees',erase:'remove trees',hang:'grow plants on any surface',trim:'remove hanging plants'}[tool]} · [ and ] change the size · Right-drag to look around · Esc to finish`
     for (const btn of buttons) btn.ariaPressed = String(btn.dataset.brush === tool)
     for (const [control, mode] of [
       ['terrainHeight', 'flatten'],
@@ -355,6 +359,7 @@ export function brushes({
   }
   function start(p) {
     if (!p) return
+    if (onSurface()) return hanging().start(tool, p)
     if (tool === 'stamp' && !stamp) return notify('Choose a height stamp first.')
     const t = current().terrain
     const planting = tool === 'plant' || tool === 'erase'
@@ -385,6 +390,7 @@ export function brushes({
     move(p)
   }
   function move(p) {
+    if (onSurface()) return hanging().move(p, tool)
     land().cursor.value.set(p?.x ?? 0, p?.z ?? 0, p ? radius() : -1)
     invalidate()
     if (!stroke) return
@@ -434,6 +440,7 @@ export function brushes({
     land().update(t, dirty)
   }
   function finish(commit) {
+    if (onSurface()) hanging().finish(commit)
     if (!stroke) return
     const { terrain: t, changes, points, radius: r, brush: b, grass } = stroke
     stroke = null
@@ -484,11 +491,16 @@ export function brushes({
   return {
     refresh,
     show,
+    choose,
     close,
+    get onSurface() {
+      return onSurface()
+    },
     get mode() {
       return mode
     },
     resize(factor) {
+      if (onSurface()) return hanging().resize(factor)
       const planting = tool === 'plant' || tool === 'erase'
       const input = planting && displayed ? inputs.radius : $('terrainRadius')
       input.value = clamp(+input.value * factor, +input.min, +input.max)

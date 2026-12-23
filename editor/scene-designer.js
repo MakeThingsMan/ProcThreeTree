@@ -109,7 +109,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
   const commands = sceneHistory((update, command) => {
     stopPlacing()
     const previous = scene.environment
-    painter.finish(false)
+    // Hanging plants finish growing while the next stroke is already under way.
+    if (!painter.onSurface) painter.finish(false)
     scene = update(scene)
     if (command.settings?.terrain) terrain()
     if (command.terrain) land.update(scene.terrain,command.terrain[0].keys())
@@ -175,7 +176,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     selection: () => entities().filter(e=>e.prefab),
   })
   function boxes() {
-    const props = new Set(scene.prefabs.filter(p => p.model).map(p => p.id))
+    // Roots stop at walls and rocks, not at a curtain of leaves.
+    const props = new Set(scene.prefabs.filter(p => p.model && !p.hanging).map(p => p.id))
     return scene.entities.filter(e => !e.hidden && props.has(e.prefab)).map(bounds)
   }
   const painter = brushes({current:()=>scene, selected:entities, project, id, run:history.run, notify,
@@ -183,6 +185,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       cover.update({...scene,grass})
       invalidate()
     },
+    hanging: () => components.vines,
     land:()=>land, invalidate, boxes, activate(tool) {
       stopPlacing()
       if (!tool) return transformMode('translate')
@@ -230,6 +233,12 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       return bakeTreeLevels(plan(true).models, scene.quality, progress, signal)
     },
     props: () => models.group,
+    propWind: (...args) => models.updateWind(...args),
+    landHit: (line) => {
+      ray.ray.copy(line)
+      return land.hit(ray)
+    },
+    paint: (tool) => painter.choose(tool),
     modelFor: prefab => models.forPrefab(scene, prefab),
     start,
     stop,
@@ -677,6 +686,8 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     ray.setFromCamera(pointer, camera)
   }
   const hitGround = () => land.hit(ray)
+  // Hanging plants are painted on props and trunks as well as on the ground.
+  const aim = () => (painter.onSurface ? ray.ray.clone() : hitGround())
   // A tree fills little of its box. Test a rounded crown and the trunk instead of the corners.
   function hitsTree(box, at) {
     const centre = box.getCenter(new T.Vector3()),
@@ -698,9 +709,11 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     let hit, distance = Infinity
     // Hover only needs the first hit. Reuse the transform and bounds across the whole planting.
     const at = new T.Vector3(), box = new T.Box3(), object = new T.Object3D()
+    const hanging = new Set(scene.prefabs.filter((p) => p.hanging).map((p) => p.id))
     for (const e of allItems()) {
       if (e.hidden || !ray.ray.intersectBox(writeBounds(e, box, object), at)) continue
       if (e.prefab && modelByEntity.get(e.id)?.recipe && !hitsTree(box, at)) continue
+      if (e.prefab && hanging.has(e.prefab) && !components.vines.touches(e, ray.ray)) continue
       if (any) return e
       const d = ray.ray.origin.distanceToSquared(at)
       if (d < distance) { hit = e; distance = d }
@@ -783,7 +796,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (painter.tool && !e.altKey) {
       e.stopImmediatePropagation()
       point(e)
-      painter.start(hitGround())
+      painter.start(aim())
       if (e.isTrusted) canvas.setPointerCapture(e.pointerId)
       return
     }
@@ -807,7 +820,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
     if (dragChoice) return
     if (active && painter.tool && !e.altKey) {
       point(e)
-      painter.move(Math.max(Math.abs(pointer.x), Math.abs(pointer.y)) > 1 ? null : hitGround())
+      painter.move(Math.max(Math.abs(pointer.x), Math.abs(pointer.y)) > 1 ? null : aim())
       return
     }
     if (editable() && !gesture && !e.buttons && !hand && armed().length) {
@@ -1100,7 +1113,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
           camera.lookAt(controls.target)
         }
       }
-      markers.visible = editing && !preview
+      markers.visible = editing && !preview && !painter.onSurface
       gizmo.enabled = editing && !painter.tool && !hand
       gizmo.getHelper().visible = editing && !!gizmo.object
       land.grid.value = editing && $('sceneGrid').ariaPressed==='true' ? +$('sceneSpacing').value : 0
@@ -1150,7 +1163,7 @@ export function sceneDesigner({ renderer, camera, controls, invalidate, notify, 
       else if (historyKey) event.shiftKey || key === 'y' ? history.redo() : history.undo()
       else if (!mod && (key === 'delete' || key === 'backspace')) remove()
       else if (!mod && (key === '[' || key === ']') && painter.tool) painter.resize(key === ']' ? 1.2 : 1 / 1.2)
-      else if (!mod && '1234'.includes(key)) $('sceneTools').querySelectorAll('[data-mode]')[key - 1].click()
+      else if (!mod && '12345'.includes(key)) $('sceneTools').querySelectorAll('[data-mode]')[key - 1].click()
       else if (!mod && key === 'f') frame()
       else if (!mod && ['w', 'e', 'r'].includes(key)) transformMode({ w: 'translate', e: 'rotate', r: 'scale' }[key])
       else if (key === 'escape') { release({}, false); if (painter.tool || painter.mode) painter.cancel(); land.cursor.value.z = -1; select([]) }

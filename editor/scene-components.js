@@ -9,6 +9,7 @@ import { install as publish } from './scene-export.js'
 import { install as roots } from './scene-root-network.js'
 import { install as rocks } from './scene-rocks.js'
 import { install as wood } from './scene-wood.js'
+import { install as hanging } from './scene-hanging.js'
 import runtime from './scene-blueprints-runtime.js?raw'
 import windSource from '../src/wind.js?raw'
 import zoneSource from './scene-wind.js?raw'
@@ -113,6 +114,7 @@ export function sceneComponents(ctx) {
   ctx.bakeMaterial = bakeMaterial
   ctx.runtimeSource = `(() => {\n${runtime.replace(/^export /gm, '')}\nreturn createRuntime\n})()`
   const exporter = mount('export', publish, 'sceneDownloads')
+  const vines = mount('hanging', hanging)
   const modules = [
     play,
     lights,
@@ -124,11 +126,13 @@ export function sceneComponents(ctx) {
     mount('roots', roots),
     mount('rocks', (options) => rocks({ ...options, placeRocks: ctx.placeProp })),
     mount('wood', wood),
+    vines,
   ]
   return {
     play,
     lights,
     surfaces,
+    vines,
     refresh() {
       for (const mod of modules) mod.refresh()
     },

@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js'
+import { unpackGLB } from './scene-pack.js'
 import { sceneAnimations } from './scene-component-data.js'
+import { windShader, windShadows, windUniforms } from '../src/wind.js'
 
 export function encodeModel(bytes) {
   let binary = ''
@@ -15,7 +17,7 @@ function dispose(root) {
   root.traverse((part) => {
     part.geometry?.dispose()
     part.skeleton?.dispose()
-    for (const material of [part.material].flat()) {
+    for (const material of [part.material, part.customDepthMaterial, part.customDistanceMaterial].flat()) {
       if (!material) continue
       for (const value of Object.values(material)) if (value?.isTexture) textures.add(value)
       material.dispose()
@@ -189,7 +191,7 @@ function separateSkins({ nodes = [], meshes }) {
 }
 
 export async function loadModel(data) {
-  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+  let bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
   const header = new DataView(bytes.buffer)
   if (
     bytes.length < 20 ||
@@ -198,7 +200,8 @@ export async function loadModel(data) {
     header.getUint32(8, true) !== bytes.length
   )
     throw Error('Expected a binary glTF 2.0 model.')
-  const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + header.getUint32(12, true))))
+  bytes = await unpackGLB(bytes)
+  const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + new DataView(bytes.buffer).getUint32(12, true))))
   if (json.nodes?.some((n) => n.extensions?.EXT_mesh_gpu_instancing))
     throw Error('Export a GLB without nested instances.')
   if ([...(json.buffers ?? []), ...(json.images ?? [])].some((v) => v.uri !== undefined))
@@ -300,7 +303,16 @@ export async function loadModel(data) {
 }
 
 export function modelInstances(world) {
-  const updates = []
+  const updates = [],
+    breeze = windUniforms()
+  // Hanging plants sway in Play. Their strands move from the top down.
+  function hang(part) {
+    if (!part.geometry.attributes._hang) return
+    const install = (material) =>
+      windShader(material, breeze, { value: 1 }, part.geometry.attributes._wind ? '_wind' : '', 'hang')
+    install(part.material)
+    windShadows(part, install)
+  }
   const cache = new Map(),
     group = new T.Group()
   world.add(group)
@@ -321,7 +333,10 @@ export function modelInstances(world) {
     if (!cache.has(data)) {
       const model = await loadModel(data)
       if (cache.has(data)) model.dispose()
-      else cache.set(data, model)
+      else {
+        model.children.forEach(hang)
+        cache.set(data, model)
+      }
     }
     return cache.get(data)
   }
@@ -439,6 +454,7 @@ export function modelInstances(world) {
     load,
     group,
     forPrefab,
+    updateWind: breeze.update,
     sync: (delta) => updates.forEach((update) => update(delta)),
   }
 }

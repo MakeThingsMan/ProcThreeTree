@@ -192,6 +192,33 @@ The editor batches impostor captures across frames. Use `await bakeImpostorAsync
 
 Recipes from 0.1 still load, but the updated rules produce different trees for old seeds. Keep original GLBs or atlases if an exact silhouette matters.
 
+## Hanging plants
+
+`createHangingPlants` grows ivy and trailing flowers over any triangles. Pass world-space triangles, or a surface from `createSurface` to reuse it.
+
+```js
+import { attachTreeWind, createHangingPlants, createSurface } from 'threejs-tree-gen'
+
+const geometry = wall.geometry.toNonIndexed().applyMatrix4(wall.matrixWorld)
+const surface = createSurface(geometry.attributes.position.array)
+const plants = createHangingPlants(
+  {
+    plants: [{ name: 'English Ivy' }, { name: 'Bougainvillea', amount: 0.4, colour: '#d61f7f' }],
+    // One disc per dab: centre, normal and radius in metres.
+    area: [[0, 3, 0.2, 0, 1, 0, 0.3], [0.4, 3, 0.2, 0, 1, 0, 0.3]],
+    length: 1.5,
+    seed: 7,
+  },
+  surface,
+)
+scene.add(plants)
+const wind = attachTreeWind(plants)
+// In your animation loop
+wind.update(elapsedSeconds, 0.5)
+```
+
+The function returns one mesh, or `null` when nothing fits in the area. `plants.stats` holds the leaf, flower and triangle counts. Other options are `density`, `size`, `flowers`, `uneven` and `style`. `hangingPlants`, `hangingStyles`, `hangingDefaults` and `hangingLimits` list the choices and ranges. Call `plants.dispose()` when you remove the mesh.
+
 ## Rendering many trees
 
 Bake on a loading screen or export in the editor. To skip mesh generation at runtime, extract the impostor ZIP into a served directory. Cache the result by recipe and bake settings. Each instance needs a 64-byte transform on the GPU in addition to shared geometry, textures and driver overhead.

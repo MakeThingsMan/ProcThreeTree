@@ -13,6 +13,16 @@
 
 Exports, lower mesh levels and distant pictures include the wood. Only **BlenderCLI** files still show bark on the cuts. [Cutting guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.24.0/docs/guides/shape.md#cut-the-trunk)
 
+## Hanging plants
+
+Scene Designer has a new tool, **Hanging plants** (key **5**). Pick up to six plants and drag over a wall, railing, ledge, tree trunk or the ground. The plants grow over that area, fall over edges in strands of different lengths and swing in the wind.
+
+- Ten plants: English, variegated and Boston ivy, Virginia creeper, creeping jenny, golden pothos, star jasmine, bougainvillea, trailing petunia and ivy geranium.
+- Set the length, thickness, flowers, leaf size and flower colour. Paint more, erase a part or come back later to change them.
+- They export with the scene to Unity, Unreal, Godot, Blender and the web.
+
+Three.js projects can use `createHangingPlants`. [Hanging plants guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.24.0/docs/scenes/hanging-plants.md)
+
 ## Branch cards for shrubs
 
 **Shape → Foliage → Branch cards** now works on 228 shrubs. The cards take the leaf size, shape and colour of the shrub, and flowers and fruit stay separate models. Common Lilac goes from 68,536 to 22,016 triangles with crossed cards.

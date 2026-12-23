@@ -15,6 +15,7 @@ import { treeGroups } from '../src/plants/tree-records.js'
 import { palettes } from '../src/plants/field.js'
 import { regions } from '../src/plants/regions.js'
 import { studyReference } from '../src/studies/index.js'
+import { hangingPlants, hangingStyles } from '../src/hanging/plants.js'
 import { options } from '../src/rules.js'
 import { countryPalettes, natureCollections } from '../editor/catalog.js'
 import { blueprintNodes } from '../editor/scene-blueprints-runtime.js'
@@ -53,7 +54,7 @@ function add(text, group = 'ui') {
   )
     return
   if (
-    /^(?:bp-|TreeGen-|LOD\{0\}|Morph_|Node_|species seed |bark barkType |leaf leafSize |[a-z]+ [a-z]+[A-Z][a-z]+$|mtllib |noopener noreferrer|export default factory|WEBGL_|null$|nil$)/.test(
+    /^(?:bp-|TreeGen-|TREEGEN_|Hanging plants leaf$|LOD\{0\}|Morph_|Node_|species seed |bark barkType |leaf leafSize |[a-z]+ [a-z]+[A-Z][a-z]+$|mtllib |noopener noreferrer|export default factory|WEBGL_|null$|nil$)/.test(
       text,
     )
   )
@@ -290,6 +291,8 @@ for (const asset of assetCatalog) {
   add(studyReference(asset.name).note, key ? `${key}.note` : 'reference')
   for (const variant of asset.variants) add(title(variant), 'library')
 }
+for (const { name } of hangingPlants) add(name, 'library')
+for (const style of hangingStyles) add(style, 'option')
 for (const tag of assetTags) add(title(tag), 'tag')
 for (const [key, values] of Object.entries(options)) {
   if (['leafSource', 'barkSource', 'species'].includes(key)) continue

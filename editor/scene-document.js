@@ -5,6 +5,7 @@ import { rootSiteSettings } from '../src/root-site.js'
 import { readQuality, readCamera } from './scene-play-settings.js'
 import { readRootNetwork } from './scene-root-network-bake.js'
 import { readWood } from './wood-session.js'
+import { readHanging } from '../src/hanging/plants.js'
 import { readLight, readLighting } from './scene-lighting.js'
 import { readMaterials } from './scene-materials.js'
 import { readWind } from './scene-wind.js'
@@ -100,12 +101,14 @@ export function readScene(input) {
     return { id, data }
   })
   const modelIds = new Map(models.map(m => [m.id, modelMetadata(m)]))
-  const p = clean(prefabs, ({ id, recipe: value, model, name, imported, components, wood }) => {
+  const p = clean(prefabs, ({ id, recipe: value, model, name, imported, components, wood, hanging }) => {
     const info = { id, ...readComponents({ components }, modelIds.get(model)), ...(name !== undefined && { name: nameOf(name) }), ...(imported === true && { imported }) }
     if (wood !== undefined && (model === undefined || imported)) throw Error('Invalid wood prefab.')
+    if (hanging !== undefined && (model === undefined || imported || wood !== undefined)) throw Error('Invalid hanging plants.')
     if (model === undefined) return { ...info, recipe: recipe(value) }
     if (!modelIds.has(model) || !info.name || value !== undefined) throw Error('Invalid model reference.')
-    return { ...info, model, ...(wood !== undefined && { wood: readWood(wood, recipe) }) }
+    return { ...info, model, ...(wood !== undefined && { wood: readWood(wood, recipe) }),
+      ...(hanging !== undefined && { hanging: readHanging(hanging) }) }
   })
   const overrides = input.overrides ?? []
   if (!Array.isArray(overrides) || overrides.length > entities.length) throw Error('Invalid scene overrides.')

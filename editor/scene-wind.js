@@ -108,6 +108,7 @@ export function install(ctx) {
     tick(time) {
       const fields = ctx.playing() ? windFields(ctx.current().objects) : []
       ctx.forest()?.updateWind(time, fields.length ? 1 : 0, { fields })
+      ctx.propWind(time, fields.length ? 1 : 0, { fields })
     },
   }
 }

@@ -330,6 +330,14 @@
      ]
     },
     {
+     "path": "hanging-plants",
+     "title": "Hanging plants",
+     "description": "Paint ivy, climbers and trailing flowers over walls, railings, ledges and tree trunks.",
+     "tags": [
+      "scenes"
+     ]
+    },
+    {
      "path": "cameras-lights-wind",
      "title": "Cameras, lights and wind",
      "description": "Set up cameras, lights, baked terrain lighting, fog, wind zones and scene materials.",

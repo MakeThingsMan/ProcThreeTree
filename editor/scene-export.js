@@ -85,10 +85,13 @@ const engines = { Godot: godot, Unity: unity, Unreal: unreal, Blender: blender }
 
 function componentFiles(scene, platform, modelFor) {
   const files = {}
-  if (!scene.models.length) return { files, note: '' }
-  const prefabs = scene.prefabs.filter((p) => p.model)
+  // Hanging plants are generated and packed. The exported model holds all of them.
+  const prefabs = scene.prefabs.filter((p) => p.model && !p.hanging)
+  const grown = new Set(scene.prefabs.filter((p) => p.hanging).map((p) => p.model))
+  const models = scene.models.filter((m) => !grown.has(m.id))
+  if (!models.length) return { files, note: '' }
   const ids = new Set(prefabs.map((p) => p.id))
-  const sources = scene.models.map(({ id, data }, i) => {
+  const sources = models.map(({ id, data }, i) => {
     const path = `sources/Model${i}.glb`
     files[path] = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
     const prefab = prefabs.find((p) => p.model === id)

@@ -24,7 +24,7 @@ Every tree comes from a recipe, so you can change its height, age, branches, bar
 | **[Shape and draw trees](docs/tutorials/draw-a-tree.md)** | Draw branches, grow a tree over time, or [describe it in English](docs/tutorials/describe-a-tree.md). |
 | **[Paint bark and leaves](docs/guides/materials.md)** | Project strokes onto a tree or edit shared textures in 2D with automatic material maps. |
 | **[Style materials](docs/tutorials/cel-shaded-tree.md)** | Procedural bark and leaves, with a shader graph for anything from PBR to anime. |
-| **[Build scenes](docs/tutorials/first-scene.md)** | Sculpt terrain, paint grass, plant forests, cut logs and light it all. |
+| **[Build scenes](docs/tutorials/first-scene.md)** | Sculpt terrain, paint grass, plant forests, [hang ivy from walls](docs/scenes/hanging-plants.md), cut logs and light it all. |
 | **[Add behaviour](docs/tutorials/first-blueprint.md)** | Visual scripting that also runs in Unity, Unreal and Godot. |
 | **[Export anywhere](docs/engines/formats.md)** | LODs, wind, collision, Nanite, rigs, sprites, GLB, FBX, OBJ, USDZ and Roblox. |
 
@@ -95,4 +95,6 @@ Run `npm test` for the unit tests and `npm run docs` to build the docs into `dis
 
 ## Licence
 
-TreeGen Studio and ThreeJSTreeGen code is available under the [MIT License](LICENSE). The embedded English model is a fine-tuned version of [Google's BERT-Tiny](https://huggingface.co/google/bert_uncased_L-2_H-128_A-2) distributed under [Apache 2.0](editor/tree-prompt/LICENSE-2.0.txt). See the [model modification notice](editor/tree-prompt/NOTICE.md). Bundled dependencies retain their own licences and notices. See the [data credits and licences](src/studies/NOTICE.md) for the field reference tables.
+**Plants you make:** the [MIT License](LICENSE) covers the whole project, so you can use the trees, plants, textures and scenes you make in free and commercial projects. Include the MIT licence with the files. Credit is optional, but a mention of TreeGen or a link to what you made is always welcome. Images, models and fonts that you import keep their own licences.
+
+**Code:** TreeGen Studio and ThreeJSTreeGen code is available under the [MIT License](LICENSE). The embedded English model is a fine-tuned version of [Google's BERT-Tiny](https://huggingface.co/google/bert_uncased_L-2_H-128_A-2) distributed under [Apache 2.0](editor/tree-prompt/LICENSE-2.0.txt). See the [model modification notice](editor/tree-prompt/NOTICE.md). Bundled dependencies retain their own licences and notices. See the [data credits and licences](src/studies/NOTICE.md) for the field reference tables.
