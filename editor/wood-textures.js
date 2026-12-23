@@ -137,10 +137,22 @@ export async function woodTextures() {
       treated.delete(key)
     }
   }
+  // Stubs and earlier cuts bring their own end grain, which greys like the rest.
+  function weathered(source, age, key) {
+    if (!treated.has(key)) {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = source.image.width
+      const ctx = canvas.getContext('2d')
+      ctx.filter = `saturate(${1 - age * 0.7}) brightness(${1 - age * 0.2})`
+      ctx.drawImage(source.image, 0, 0)
+      treated.set(key, { map: map(canvas) })
+    }
+    return treated.get(key).map
+  }
   return {
     apply(stage, years, seed) {
+      const age = 1 - Math.exp(-years / 9)
       if (years !== lastAge) {
-        const age = 1 - Math.exp(-years / 9)
         ctx.filter = `saturate(${0.8 - age * 0.69}) brightness(${1.13 - age * 0.09})`
         ctx.drawImage(end, 0, 0)
         cut.needsUpdate = true
@@ -160,7 +172,16 @@ export async function woodTextures() {
           const tint = geometry.attributes.color.array
           for (let i = 0; i < tint.length; i++) tint[i] = Math.min(1, tint[i] * 2.25)
         }
-        const damage = parent?.userData.damage
+        let damage = parent?.userData.damage
+        if (userData.woodKind === 'cut') {
+          if (years) {
+            const key = JSON.stringify([material.map.uuid, years])
+            used.add(key)
+            material.map = weathered(material.map, age, key)
+          }
+          // Lightning runs down the bark, not across a stub.
+          if (damage?.lightning) damage = { ...damage, lightning: 0 }
+        }
         if (!damage || !material?.map || userData.woodKind === 'leaves') return
         const end = userData.woodKind === 'end'
         const key = JSON.stringify([material.map.uuid, end && years, seed, damage])

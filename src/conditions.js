@@ -95,8 +95,10 @@ export function conditionMaterial(p) {
 // receive snow, while sheltered, low branches retain the most moss.
 export function deposit(p, g, foliage) {
   if (p.habit !== 'snow' && (foliage || p.habit !== 'moss')) return
-  const { position: pos, color, normal } = g.attributes
+  const { position: pos, color, normal, joint } = g.attributes
   const h = p.height
+  const tips = pos.count - (g.tipSources?.length ?? 0)
+  const still = pos.array.slice(3 * tips)
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) / h,
       y = pos.getY(i) / h,
@@ -104,6 +106,9 @@ export function deposit(p, g, foliage) {
     const grain = sin(67 * x + 19 * z + sin(47 * y)) * cos(36 * z + 8 * y) + 0.38 * sin(145 * z + 39 * x)
     const ny = normal.getY(i)
     const frost = p.habit === 'snow'
+    // Cut wood has its snow and moss in the texture. Snow only piles up on it.
+    const cut = joint?.getZ(i) < 0
+    if (cut && !(frost && ny > 0.35)) continue
     const mask = frost
       ? clamp((ny + (foliage ? 0.09 : -0.24) + 0.26 * grain) * 2.6)
       : clamp(0.68 - y * 1.23 + 0.57 * ny + 0.72 * grain + 0.24 * normal.getZ(i))
@@ -115,6 +120,7 @@ export function deposit(p, g, foliage) {
         pos.getY(i) + thickness * max(0, ny),
         pos.getZ(i) + thickness * normal.getZ(i),
       )
+    if (cut) continue
     const fade = 1 - mask
     const light = clamp(0.84 + grain * 0.13 + 0.22 * y)
     if (frost) {
@@ -134,10 +140,25 @@ export function deposit(p, g, foliage) {
       )
   }
   // The planar face has its own shading normal but shares the displaced rim.
-  if (g.tipSources) {
-    const start = pos.count - g.tipSources.length
-    g.tipSources.forEach((src, i) => pos.copyAt(start + i, pos, src))
-  }
+  // Behind the rim of cut wood follows its centre, which names the first source
+  // once more. It moves with the rim, below any snow of its own.
+  let rim = 0
+  g.tipSources?.forEach((src, i, sources) => {
+    if (i > rim && src !== sources[i - 1] + 1) {
+      if (src === sources[rim]) {
+        const array = pos.array
+        for (let k = 0; k < 3; k++) {
+          let shift = 0
+          for (let s = rim; s < i; s++) shift += array[3 * sources[s] + k] - still[3 * s + k]
+          array[3 * (tips + i) + k] += shift / (i - rim)
+        }
+        rim = i + 1
+        return
+      }
+      rim = i
+    }
+    pos.copyAt(tips + i, pos, src)
+  })
   g.computeBoundingSphere()
 }
 
@@ -168,7 +189,7 @@ export function topple(p, wood, foliage) {
         y = normal.getY(i)
       normal.setXY(i, x * c - y * s, x * s + y * c)
     }
-    for (const key of ['barkFocus', 'forkFocus', 'leafFocus', 'organFocus']) {
+    for (const key of ['barkFocus', 'forkFocus', 'cutFocus', 'leafFocus', 'organFocus']) {
       const focus = g.userData[key]
       if (!focus) continue
       focus.splice(0, 3, ...place(...focus))

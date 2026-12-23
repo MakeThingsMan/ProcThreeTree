@@ -80,8 +80,9 @@ function workshop(ctx, entity, textures) {
     throw Error('This tree has no cuttable trunk.')
   }
   for (const mesh of source.children) {
-    mesh.userData.woodKind = mesh === bark ? 'bark' : 'leaves'
-    if (mesh !== bark && tint) mesh.material.color.multiply(new T.Color(...tint))
+    // Stubs and earlier cuts belong to the wood but keep their own end grain.
+    mesh.userData.woodKind = { bark: 'bark', cut: 'cut' }[mesh.name] ?? 'leaves'
+    if (mesh.userData.woodKind === 'leaves' && tint) mesh.material.color.multiply(new T.Color(...tint))
     for (const name of Object.keys(mesh.geometry.attributes))
       if (!['position', 'normal', 'uv', 'color'].includes(name)) mesh.geometry.deleteAttribute(name)
     mesh.geometry.scale(...size)

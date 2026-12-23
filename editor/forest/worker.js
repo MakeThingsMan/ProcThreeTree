@@ -27,6 +27,7 @@ self.onmessage = ({ data: { input, options } }) => {
         orbitErrors: tree.orbitErrors,
         bark: packMaps(tree.maps.bark, transfer),
         leaf: packMaps(tree.maps.leaf, transfer),
+        cut: tree.maps.cut && packMaps(tree.maps.cut, transfer),
       },
       [...new Set(buffers)],
     )

@@ -66,7 +66,7 @@ func read_tree(path: String) -> Node3D:
 	if size>1048576 or size<2: return null
 	var h = JSON.parse_string(f.get_buffer(size).get_string_from_utf8())
 	if not h is Dictionary or not h.has_all(["levels","wind","materials","capsules","height","recipe"]): return null
-	if h.levels.is_empty() or h.levels.size()>6 or h.materials.size()>2 or h.capsules.size()>64: return null
+	if h.levels.is_empty() or h.levels.size()>6 or h.materials.size()>3 or h.capsules.size()>64: return null
 	var w: Dictionary = h.wind
 	var mats := {}
 	for m in h.materials:

@@ -25,6 +25,7 @@ export function snapshot(tree) {
     },
     bark: maps('bark'),
     leaf: maps('leaf'),
+    cut: tree.maps.cut && maps('cut'),
   })
   // The cloned maps already include 2D paint. Projected layers need their
   // own GPU arrays so replacing the live model cannot invalidate the pin.

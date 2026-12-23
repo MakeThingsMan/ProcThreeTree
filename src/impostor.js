@@ -67,13 +67,14 @@ export function atlasInfo(options = {}) {
     peakBytes: bytes + scratchBytes,
   }
 }
-function captureMaterial(mesh, settings, unlit, leafMask, projection) {
+function captureMaterial(mesh, settings, unlit, leafMask, projection, ends) {
   const m = mesh.material
   return new T.ShaderMaterial({
     glslVersion: T.GLSL3,
     defines: {
       ...(leafMask && { TG_LEAF_MASK: 1 }),
       ...(projection && { TG_PAINT: 1 }),
+      ...(ends && { CUT_WOOD: 1 }),
     },
     side: T.DoubleSide,
     vertexColors: true,
@@ -87,6 +88,11 @@ function captureMaterial(mesh, settings, unlit, leafMask, projection) {
       captureCutoff: { value: settings.captureCutoff },
       normalStrength: { value: settings.normalStrength },
       occlusion: { value: unlit ? 0 : settings.occlusion },
+      ...(ends && {
+        cutAlbedo: { value: ends.albedo },
+        cutNormals: { value: ends.normal },
+        cutOrm: { value: ends.orm },
+      }),
     },
     vertexShader: captureVertex,
     fragmentShader: (projection?.fragment ?? '') + captureFragment,
@@ -126,6 +132,7 @@ function beginBake(renderer, tree, options) {
           tree.recipe?.shader?.output?.unlit,
           options.leafMask,
           tree.paintSurface?.projectionFor(mesh.name),
+          mesh.name === 'bark' && mesh.geometry.attributes.joint && tree.maps?.cut,
         ),
       ),
     )

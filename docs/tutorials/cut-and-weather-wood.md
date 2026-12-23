@@ -16,4 +16,5 @@ Select the logs later and choose **Edit wood…** to keep cutting. Editing a pre
 ## Next
 
 - [Wood settings and limits](../scenes/wood.md)
+- [Cut a single tree to a stump](../guides/shape.md#cut-the-trunk)
 - [Save and reuse prefabs](../scenes/prefabs.md)

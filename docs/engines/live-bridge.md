@@ -4,7 +4,7 @@ The bridge opens Studio in a browser tab and imports a snapshot when your editor
 
 ## Start it
 
-1. Extract the [complete kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.23.0/TreeGen-Engines.zip). With Node.js 20 or newer, open a terminal in the folder that contains `scripts` and `dist`.
+1. Extract the [complete kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.24.0/TreeGen-Engines.zip). With Node.js 20 or newer, open a terminal in the folder that contains `scripts` and `dist`.
 
    ```sh
    node scripts/bridge.js

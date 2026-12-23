@@ -9,7 +9,7 @@ using UnityEditor.AssetImporters;
 
 namespace TreeGen
 {
-    [ScriptedImporter(6, "treegen")]
+    [ScriptedImporter(7, "treegen")]
     public sealed class TreeGenImporter : ScriptedImporter
     {
 #pragma warning disable 0649
@@ -85,7 +85,7 @@ namespace TreeGen
             Check(size>0 && size<=1048576);
             string json = Encoding.UTF8.GetString(r.ReadBytes(size));
             var h=JsonUtility.FromJson<Header>(json);
-            Check(h.height>0 && h.materials.Length>=1 && h.materials.Length<=2 &&
+            Check(h.height>0 && h.materials.Length>=1 && h.materials.Length<=3 &&
                 h.levels.Length>=1 && h.levels.Length<=6 && h.capsules.Length<=64);
             var root=new GameObject(Path.GetFileNameWithoutExtension(ctx.assetPath));
             ctx.AddObjectToAsset("root",root);
@@ -96,7 +96,7 @@ namespace TreeGen
             if (!shader) throw new InvalidOperationException("Missing TreeGen/Foliage shader at "+ShaderPath);
             foreach (var s in h.materials)
             {
-                Check((s.name=="leaf" || s.name=="bark") && s.maps.Length==3);
+                Check((s.name=="leaf" || s.name=="bark" || s.name=="cut") && s.maps.Length==3);
                 var mat=new Material(shader){name=s.name,enableInstancing=true,doubleSidedGI=true};
                 int channel=0;
                 foreach (string slot in new[]{"_MainTex","_NormalMap","_ORM"})
@@ -131,7 +131,7 @@ namespace TreeGen
             for(int k=0;k<lods.Length;k++)
             {
                 var parts=h.levels[k].parts;
-                Check(parts.Length>=1 && parts.Length<=2);
+                Check(parts.Length>=1 && parts.Length<=3);
                 var renderers=new Renderer[parts.Length];
                 for(int j=0;j<parts.Length;j++)
                 {

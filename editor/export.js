@@ -7,6 +7,7 @@ import { plantProject } from './projects.js'
 import { exportCutout } from './preferences.js'
 import { setLeafOpacity } from '../src/leaf-opacity.js'
 import { createTreeColliders, createMeshLOD, planTreeLODs } from '../src/index.js'
+import { woodParts } from '../src/wood-parts.js'
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { FBXExporter } from '@comfyorg/fbx-exporter-three'
@@ -103,7 +104,7 @@ export function exportGroup(
     converted.set(material, mat)
     return mat
   }
-  for (const mesh of tree.children) {
+  for (const mesh of woodParts(tree)) {
     if (!mesh.isMesh || !mesh.geometry.index.count) continue
     const mat = convert(mesh.material)
     const geometry = mesh.isSkinnedMesh ? skinGeometry(mesh.geometry) : gltfGeometry(mesh.geometry)
@@ -183,6 +184,7 @@ export async function customLeafGLB(source, leaves) {
   const group = standaloneGroup({
     name: source.name,
     recipe: source.recipe,
+    maps: source.maps,
     children: [source.children[0]],
   })
   const copy = leaves.clone()
@@ -334,7 +336,7 @@ async function objMaterials(tree) {
       ? ['stone']
       : tree.recipe.planes || tree.recipe.asset === 'nature'
         ? ['leaf']
-        : ['bark', 'leaf']
+        : ['bark', ...(tree.maps.cut ? ['cut'] : []), 'leaf']
     )
       .map(
         (part) =>
@@ -351,7 +353,7 @@ ${files[part + '-roughness.png'] ? 'map_Pr ' + part + '-roughness.png\nmap_Pm ' 
 }
 export function objMesh(tree, materials = false) {
   const group = new T.Group()
-  for (const mesh of tree.children) {
+  for (const mesh of woodParts(tree)) {
     if (!mesh.geometry.index.count) continue
     // Preserve vertex tints in the single file. Only the archive bakes tint islands.
     const copy = new T.Mesh(visibleGeometry(mesh.geometry), materials ? mesh.material : null)
@@ -374,7 +376,7 @@ export async function obj(model, collision = null) {
 // the remaining faces keep their tiled maps and the snapshot's tint islands.
 async function objLevel(tree, source, files, prefix = '') {
   if (!tree.recipe.paint) return objMesh(tree, true)
-  const children = tree.children.slice()
+  const children = woodParts(tree)
   let mtl = strFromU8(files['tree.mtl'])
   for (const { target, original, painted, collars, albedo } of flatten(source)) {
     const i = children.findIndex((m) => m.name === target)

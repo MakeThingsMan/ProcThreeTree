@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Matrix4 } from 'three'
-import { composite } from '../editor/paint/wrap.js'
+import { Matrix4, Vector3 } from 'three'
+import { composite, flatten } from '../editor/paint/wrap.js'
 import { sheet, savePaint, loadPaint, pixels, size, limit } from '../editor/paint/sheets.js'
 import { stroke } from '../editor/paint/brush.js'
 import { readProject } from '../editor/projects.js'
@@ -100,6 +100,47 @@ test('wet brushes soften and drag ink without losing colour to transparent black
   drag(center + 12, center)
   assert.equal(layer.ink[pixel + 48], 255)
   assert(layer.ink[pixel + 51] > 0)
+})
+test('paint on a sawn trunk is baked into patches with the proportions of their faces', () => {
+  const tree = createTree({ species: 'English Oak', cutHeight: 1.2, regrowthYears: 0, resolution: 128 })
+  const [x, , z, radius] = tree.children[0].geometry.userData.cutFocus
+  // Look straight down on the cut.
+  const layer = sheet('bark', 'Rings')
+  const zoom = 1 / (1.3 * radius)
+  layer.bias = 3
+  layer.matrix = new Matrix4().set(zoom, 0, 0, -zoom * x, 0, 0, -zoom, zoom * z, 0, -0.1, 0, 0, 0, 0, 0, 1).toArray()
+  layer.depth = new Uint8Array(2 * pixels)
+  for (let i = 0; i < layer.depth.length; i += 2) layer.depth[i] = 128
+  tip(layer, 'Brush', red, 60)(center, center)
+  const cut = flatten(tree, [layer]).find(({ target }) => target === 'cut')
+  const { position, uv1 } = cut.painted.attributes
+  const at = (i) => new Vector3().fromBufferAttribute(position, i)
+  let wedges = 0
+  for (let i = 0; i < position.count; i += 3) {
+    // Each patch is a right triangle.
+    const corner = [0, 1, 2].find((k) => {
+      const [a, b, c] = [k, k + 1, k + 2].map((n) => i + (n % 3))
+      return uv1.getY(a) === uv1.getY(b) && uv1.getX(a) === uv1.getX(c)
+    })
+    const [a, b, c] = [corner, corner + 1, corner + 2].map((n) => i + (n % 3))
+    const patch = (uv1.getX(b) - uv1.getX(a)) / (uv1.getY(c) - uv1.getY(a))
+    const face = at(a).distanceTo(at(b)) / at(a).distanceTo(at(c))
+    assert.ok(Math.abs(Math.log2(patch / face)) < 0.3, `${patch} for ${face}`)
+    if (Math.max(face, 1 / face) > 6) wedges++
+  }
+  assert.ok(wedges > 30, 'thin wedges meet in the middle of the cut')
+  // The pigment is there, on the middle only.
+  const { data, width } = cut.albedo
+  const tone = (i) => 4 * (Math.floor(uv1.getY(i) * width) * width + Math.floor(uv1.getX(i) * width))
+  let painted = 0, plain = 0
+  for (let i = 0; i < position.count; i++) {
+    const [r, g] = data.subarray(tone(i), tone(i) + 2)
+    const away = Math.hypot(position.getX(i) - x, position.getZ(i) - z)
+    if (away < 0.05 * radius) painted += r > 240 && g < 20
+    else if (away > 0.7 * radius) plain += g > 40
+  }
+  assert.ok(painted > 30 && plain > 30, `${painted} ${plain}`)
+  tree.dispose()
 })
 test('sheet order, blend mode and opacity determine flattened linear colour', () => {
   const layer = paper()

@@ -4,7 +4,7 @@ void main(){gl_Position=vec4(position.xy,0.,1.);}
 export const trace = /* glsl */ `
 precision highp float;
 precision highp int;
-uniform sampler2D boxes,faces,attributes,barkColor,barkNormal,barkORM,leafColor,leafNormal,leafORM,panorama;
+uniform sampler2D boxes,faces,attributes,barkColor,barkNormal,barkORM,leafColor,leafNormal,leafORM,cutColor,cutNormal,cutORM,panorama;
 uniform int nodeCount, bark, vertices, iteration, skyMode, floorMode, bounces;
 uniform float skyPower, sunPower, sunSize, skyRotation, groundPower, epsilon;
 uniform float transmission, indirect, leafOpacity;
@@ -154,6 +154,10 @@ Surface materialAt(Hit hit,vec3 d,vec3 p){
     albedo=textureLod(leafColor,uv,0.).rgb;
     normal=textureLod(leafNormal,uv,0.).rgb;
     orm=textureLod(leafORM,uv,0.).rgb;
+  }else if(tint.w<0.){
+    albedo=textureLod(cutColor,uv,0.).rgb;
+    normal=textureLod(cutNormal,uv,0.).rgb;
+    orm=textureLod(cutORM,uv,0.).rgb;
   }else{
     albedo=textureLod(barkColor,uv,0.).rgb;
     normal=textureLod(barkNormal,uv,0.).rgb;

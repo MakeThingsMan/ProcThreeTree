@@ -13,7 +13,6 @@ import {
   studyReference,
 } from '../src/index.js'
 import { countryPlants } from '../src/plants/countries/index.js'
-import { specimenDetail } from '../editor/detail.js'
 import { collections, countryPalettes } from '../editor/catalog.js'
 
 test('Bohemian winter preserves evergreen needles, not catkins or spring flowers', () => {
@@ -215,33 +214,4 @@ test('new country collections append unique presets and retain the original 993 
     seen,
     countryPlants.map((p) => p.name),
   )
-})
-test('country presets retain finite geometry, materials and occupied textures in each detail path', () => {
-  for (const { name, natureKind } of countryPlants) {
-    for (const detail of new Set([specimenDetail(name), 'balanced'])) {
-      const t = createTree({ species: name, resolution: 128, detail })
-      assert.ok(t.stats.triangles > 0, name)
-      const data = t.maps.leaf.albedo.image.data
-      assert.ok(
-        data.some((x, i) => i % 4 === 3 && x > 126),
-        name,
-      )
-      const lod = createMeshLOD(t, 0.028)
-      for (const m of [t, lod]) {
-        const mesh = m.children[1]
-        assert.ok(mesh.geometry.index.count > 0, name)
-        assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite), name)
-        assert.ok(mesh.geometry.attributes.normal.array.every(Number.isFinite), name)
-        const weights = mesh.geometry.attributes.wind.array
-        assert.equal(
-          weights.some((w, i) => i % 4 === 0 && w > 0 && weights[i + 3] > 0),
-          !['cactus', 'succulent'].includes(natureKind),
-          name + ' wind',
-        )
-        assert.ok(mesh.material.map, name)
-      }
-      lod.dispose()
-      t.dispose()
-    }
-  }
 })

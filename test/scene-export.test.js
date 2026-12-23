@@ -10,6 +10,7 @@ import { assembleForest } from '../src/forest/render.js'
 import { sceneArchive } from '../editor/scene-export.js'
 import { sceneGLB, scenePrototypes } from '../editor/scene-export-glb.js'
 import { bindPlayer, readTargets } from '../editor/scene-export-player.js'
+import { grow } from '../src/index.js'
 
 const player = readFileSync(new URL('../editor/scene-export-player.js', import.meta.url), 'utf8')
 
@@ -160,6 +161,39 @@ test('GLB exports every tree from the plan, including culled cells, and updates 
   const version = parts[0].instanceMatrix.version
   sync()
   assert.equal(parts[0].instanceMatrix.version, version)
+})
+
+test('sawn wood is a mesh of its own in scene files and moves with its tree', async () => {
+  const { wood, foliage } = grow({ species: 'English Oak', cutHeight: 1.2, regrowthYears: 1 })
+  const tree = new T.Group()
+  tree.recipe = { species: 'English Oak' }
+  tree.maps = { cut: { albedo: null, normal: null, orm: null } }
+  for (const [name, geometry] of [['bark', wood], ['leaf', foliage]])
+    tree.add(Object.assign(new T.Mesh(geometry, new T.MeshStandardMaterial()), { name }))
+  const entities = [placement('stump-1'), placement('stump-2', 4)]
+  const instances = entities.map(({ id }) => ({ id, model: 0 }))
+  const input = { ...assets(), forest: { models: [tree], plan: { instances } } }
+  const { files } = await scenePrototypes({ entities }, input)
+  const model = await load(files['models/Model0.glb'].buffer)
+  const triangles = {}
+  model.traverse((node) => {
+    if (node.isMesh) triangles[node.name.match(/bark|cut|leaf/)[0]] = node.geometry.index.count / 3
+  })
+  assert.deepEqual(Object.keys(triangles).sort(), ['bark', 'cut', 'leaf'])
+  assert.ok(triangles.cut >= 32)
+  assert.equal(triangles.bark + triangles.cut, wood.index.count / 3)
+
+  const scene = { entities }
+  const root = await load(await sceneGLB(scene, input))
+  const parts = root.children.filter((node) => node.isInstancedMesh)
+  assert.equal(parts.length, 3)
+  const player = bindPlayer(root, scene)
+  entities[1].position[0] = 9
+  player.sync()
+  for (const part of parts) {
+    assert.equal(part.count, 2)
+    assert.equal(matrixAt(part, 1).elements[12], 9)
+  }
 })
 
 test('prop part offsets are baked once and survive blueprint movement, hide and reveal', async () => {

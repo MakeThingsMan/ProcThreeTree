@@ -8,11 +8,21 @@ For example, `createTree({ species: 'English Oak', branchCards: 'single', cardLe
 
 The option applies to the entire recipe, including Close-up. Leave it **Off** for individual foliage or detailed flower geometry. Bare trees retain their twigs, and hand-drawn branches retain their support wood. Plants without branching shoots, such as palms, have no card control.
 
+Shrubs have cards too. Each one shows a leafy shoot with the shrub's own leaf size, shape and colour. Flowers and fruit stay separate, in front of the leaves. Shrub cards start at 32 leaves and take up to 60. With crossed cards, Common Lilac goes from 68,536 to 22,016 triangles. Winterberry, Golden Bell and Pussy Willow flower or fruit on bare wood and offer cards once they are in leaf.
+
+![Common Lilac without and with crossed cards, Bigleaf Hydrangea with crossed cards, and an English Oak with its lower or upper leaves removed](../images/shrub-cards.webp)
+
 **Branch splits** adds long forks to the painted shoot. **Fan width** sets their spread. **Stem thickness** and **Normal strength** control the wood and relief. The first row below uses 23 leaves and three splits with fan widths of 1 and 0.1.
 
 **Tip alignment** turns cards toward the parent branch direction. **Tip clustering** concentrates shoots near the end. **Scale variation** changes size within a seeded range. Use negative **Card droop** to lift tips. These settings apply to the mesh, including cards with imported textures.
 
 ![Wide and narrow fans, an English Oak crown and crossed cards on Black Bamboo](../images/cards-comparison.jpg)
+
+## Limit leaves by height
+
+Under **Shape → Foliage**, **Lowest leaves** and **Highest leaves** remove the leaves below or above a share of the plant's height. The branches stay. Flowers and fruit go with the leaves around them. The edge varies a little from branch to branch, so it does not look trimmed. To move the branches themselves, use **Crown start**.
+
+In code, use `createTree({ species: 'English Oak', leafLow: 0.45, leafHigh: 1 })`.
 
 ## Custom textures
 

@@ -23,7 +23,7 @@ export function pruneVolume(p, ...meshes) {
     const pos = g.attributes.position
     if (g.leafFrames) toppleLeaves(g.leafFrames, place, 0)
     for (const site of g.userData.epiphytes ?? []) site.root = place(...site.root).toArray()
-    for (const key of ['barkFocus', 'forkFocus', 'leafFocus', 'organFocus']) {
+    for (const key of ['barkFocus', 'forkFocus', 'cutFocus', 'leafFocus', 'organFocus']) {
       const focus = g.userData[key]
       if (focus) focus.splice(0, 3, ...place(...focus))
     }

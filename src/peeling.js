@@ -5,7 +5,8 @@ import { eucalypts } from './plants/australian-trees.js'
 
 // Each hanging sheet starts on an actual trunk grid edge. Append open strips
 // after the branch graph so their indices cannot change twig attachments.
-export function peelBark(p, wood, grids, links) {
+// `reach` is the share of its height that is left of a sawn trunk.
+export function peelBark(p, wood, grids, links, reach = 1) {
   if (!peeling.has(p.barkType) || !p.peelAmount || !p.peelLift || grids[0] < 10) return 0
   // Snakebark stays smooth and tight. Its stripes are colour, not loose bark.
   if (p.species === 'Red Snakebark Maple' || p.species === 'Ant Tree') return 0
@@ -28,7 +29,8 @@ export function peelBark(p, wood, grids, links) {
   const { sin, cos, PI } = Math
   for (let i = 0; i < amount; i++) {
     const t = p.barkTransition < 1 ? p.barkTransition * (gum ? 0.66 + 0.56 * rng() : 0.5 + 0.54 * rng()) : (hickory ? 0.03 : 0.12) + 0.6 * rng()
-    const row = Math.min(segments - 1, Math.max(2, Math.round(t * segments)))
+    const place = Math.max(2, Math.round((t / reach) * segments))
+    const row = Math.min(segments - 1, place)
     const cols = paper ? 4 : fibre ? 1 : 3
     const side = Math.floor(rng() * (sides - cols))
     const rows = paper ? 9 : hickory ? 5 : 7
@@ -52,6 +54,7 @@ export function peelBark(p, wood, grids, links) {
     const lift = p.peelLift * len * (gum && fibre ? 0.3 : 1)
     const shade = (gum && fibre ? new Color(1.12, 1.04, 0.95) : gum ? new Color(1.08, 0.96, 0.82) : new Color(1.16, 0.95, 0.73))
       .multiplyScalar((hickory ? 0.8 : 0.72) + rng() * 0.55)
+    if (reach < 1 && place > row) continue
     grids.push(rows, cols, 4)
     links.push(0, row / segments, 0)
     for (let j = 0; j <= rows; j++) {
@@ -122,7 +125,7 @@ const armour = {
   'Peach Palm': { count: 560, needles: 28, width: 0.0035, length: 0.062, top: 0.94, tone: [0.2, 0.18, 0.17] },
   'Bactris major': { count: 330, needles: 15, width: 0.0028, length: 0.05, top: 0.93, tone: [0.24, 0.2, 0.18] },
 }
-export function growThorns(p, wood, grids, links) {
+export function growThorns(p, wood, grids, links, reach = 1) {
   const form = armour[p.species]
   if (!form || p.asset || grids[0] < 10 || (p.barkDevelopment ?? 1) < 0.3) return 0
   const rng = random(p.seed + 50311)
@@ -134,11 +137,12 @@ export function growThorns(p, wood, grids, links) {
     const t = form.needles
       ? (Math.floor(i / form.needles) + 0.5 + 0.1 * rng()) / Math.ceil(amount / form.needles)
       : (i + rng()) / amount
-    const along = segments * form.top * (0.02 + 0.98 * t)
+    const along = (segments / reach) * form.top * (0.02 + 0.98 * t)
     const row = Math.min(segments - 1, Math.floor(along))
     const side = Math.floor(rng() * sides)
     const a = row * (sides + 1) + side
     const f = along - row, g = rng()
+    if (along > segments) continue
     const mix = (arr) => {
       const low = read(arr, a).lerp(read(arr, a + 1), g)
       return low.lerp(read(arr, a + sides + 1).lerp(read(arr, a + sides + 2), g), f)

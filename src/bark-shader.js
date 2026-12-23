@@ -9,6 +9,9 @@ vec2 barkDx = dFdx(barkUV), barkDy = dFdy(barkUV);
 float barkShadow = 1.0;
 float footprint = max(length(barkDx),length(barkDy));
 float detail = (1.0-vSkin) * (1.0 - smoothstep(0.0025, 0.009, footprint));
+#ifdef CUT_WOOD
+  if(vJoint.z < 0.0) detail = 0.0;
+#endif
 if (detail > 0.0 && barkDepth > 0.0 && gl_FrontFacing) {
   vec3 viewRay = (isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition)) * tbn;
   float depth = barkDepth * detail * smoothstep(0.08,0.38,viewRay.z);
@@ -61,6 +64,22 @@ if(vJoint.z > 0.0) {
   barkN.xyz = mix(barkN.xyz, mapped*0.5+0.5,blend);
   barkShadow = mix(barkShadow,1.0,blend);
 }
+#ifdef CUT_WOOD
+if(vJoint.z < 0.0) {
+  // Sawn and broken ends read an atlas of their own through the same chart.
+  albedo = textureGrad(cutMap,vJoint.xy,dx,dy);
+  barkPacked = textureGrad(cutPacked,vJoint.xy,dx,dy);
+  vec3 mapped = textureGrad(cutNormal,vJoint.xy,dx,dy).xyz * 2.0 - 1.0;
+  vec3 axis = cross(dpdy,normal)*dx.x + cross(normal,dpdx)*dy.x;
+  if(dot(axis,axis)>1e-20) {
+    vec3 x = normalize(axis);
+    vec3 y = cross(normal,x);
+    if(dot(cross(dpdy,normal)*dx.y + cross(normal,dpdx)*dy.y, y) < 0.0) y = -y;
+    mapped = (mat3(x,y,normal) * mapped) * tbn;
+  }
+  barkN.xyz = mapped*0.5+0.5;
+}
+#endif
 if(vSkin>0.0) {
  // Coarser mips suppress mature fissures on the softer, younger bark.
  vec4 soft = textureGrad(map,barkUV,barkDx*12.0,barkDy*12.0);
@@ -71,7 +90,16 @@ if(vSkin>0.0) {
 diffuseColor *= albedo;
 `
 
-export function applyBarkShader(shader, recipe) {
+// `cut` returns the maps of sawn and broken ends, if the tree has any.
+export function applyBarkShader(shader, recipe, cut) {
+  const ends = cut?.()
+  if (ends)
+    for (const [name, key] of [['cutMap', 'albedo'], ['cutNormal', 'normal'], ['cutPacked', 'orm']])
+      shader.uniforms[name] = {
+        get value() {
+          return (cut() ?? ends)[key]
+        },
+      }
   shader.uniforms.barkDepth = {
     get value() {
       const rough = coarse.has(recipe.barkType)
@@ -95,6 +123,7 @@ export function applyBarkShader(shader, recipe) {
       '#include <begin_vertex>\nvJoint = joint; vSkin=youngSkin;',
     )
   shader.fragmentShader =
+    (ends ? '#define CUT_WOOD\nuniform sampler2D cutMap, cutNormal, cutPacked;\n' : '') +
     'varying float vSkin; varying vec3 vJoint; uniform float barkDepth;\n' +
     shader.fragmentShader
       .replace('#include <normal_fragment_begin>', '')

@@ -128,8 +128,17 @@ test('worker transfers exactly match direct construction, including bare wood', 
 })
 test('each recipe field invalidates its generated parts or updates the material directly', () => {
   const spec = rules()
+  const stump = rules({ cutHeight: 1 })
+  assert.equal(partKey('cut', spec), '')
   for (const key of Object.keys(spec)) {
-    const changed = parts.filter((p) => partKey(p, spec) !== partKey(p, { ...spec, [key]: 'altered' }))
+    const altered = (base) =>
+      parts.filter((p) => partKey(p, base) !== partKey(p, { ...base, [key]: 'altered' }))
+    // The look of cut wood matters only once there is some.
+    if (key === 'cutColour' || key === 'cutWeathering') {
+      assert.deepEqual([altered(spec), altered(stump)], [[], ['cut']])
+      continue
+    }
+    const changed = altered(spec)
     if (key === 'leafOpacity') {
       // syncRecipe sets opacity directly on the material, including shared LODs.
       assert.deepEqual(changed, [])
@@ -139,7 +148,7 @@ test('each recipe field invalidates its generated parts or updates the material 
     if (key === 'height' || key === 'density') assert.deepEqual(changed, ['geometry'])
     if (key === 'ridges') assert.deepEqual(changed, ['bark'])
     if (key === 'resolution') assert.deepEqual(changed, ['bark', 'leaf'])
-    if (key === 'seed') assert.deepEqual(changed, parts)
+    if (key === 'seed') assert.deepEqual(changed, ['geometry', 'bark', 'leaf'])
   }
 })
 test('four leaf silhouettes stay inside their quadrants and vary with profile', () => {

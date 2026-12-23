@@ -10,10 +10,12 @@ const { hypot, max, min, round, PI } = Math
 // chart sideways. Give the foot a second chart measured on the real surface
 // and hand over through the same joint blend that carries grain over a fork.
 export function skirtTrunk(trunk, radius, tile, height, joints, soft = false) {
-  const { wood, sides, path } = trunk
+  const { wood, sides, path, reach } = trunk
   const { pos, nor, uv } = wood
   const stride = sides + 1
-  const rows = min(path.length - 2, Math.ceil(0.31 * (path.length - 1)))
+  // The foot may be higher than the rings of a sawn trunk.
+  const foot = Math.ceil((0.31 / reach) * (path.length - 1))
+  const rows = min(path.length - 2, foot)
   if (rows < 4 || sides < 8) return
   const at = (row, col) => 3 * (row * stride + col)
   const outline = (row) => {
@@ -22,7 +24,7 @@ export function skirtTrunk(trunk, radius, tile, height, joints, soft = false) {
       sum += hypot(pos[i + 3] - pos[i], pos[i + 4] - pos[i + 1], pos[i + 5] - pos[i + 2])
     return sum / (2 * PI * radius)
   }
-  facets(trunk, rows, soft && !trunk.plank)
+  facets(trunk, rows, foot, soft && !trunk.plank)
   // Knotty stems with a plain flare read better on the one chart.
   if (!trunk.plank || outline(1) < 2.3) return
   // Blend where the trunk chart is stretched to about twice its size.
@@ -30,7 +32,7 @@ export function skirtTrunk(trunk, radius, tile, height, joints, soft = false) {
     end = 0
   while (top < rows && outline(top) > 1.55) top++
   while (end < top && outline(end) > 2.35) end++
-  end = min(end, top - 2)
+  end = top === rows && rows < foot ? top : min(end, top - 2)
   if (end < 1) return
 
   // Columns keep one U, so the fibres run down each fin and out into its root.
@@ -66,7 +68,7 @@ export function skirtTrunk(trunk, radius, tile, height, joints, soft = false) {
 // The growth pass shades the trunk as a round pole. Take the normals of the
 // flutes and fins from their actual faces, fading back into the bole. Smooth
 // bark is stretched tight, so read it over a wider span and lose the ripples.
-function facets({ wood, sides }, rows, soft) {
+function facets({ wood, sides }, rows, foot, soft) {
   const { pos, nor } = wood
   const stride = sides + 1
   const span = soft ? max(1, round(sides / 26)) : 1
@@ -76,7 +78,7 @@ function facets({ wood, sides }, rows, soft) {
     n = new Vector3(),
     old = new Vector3()
   for (let row = 0; row <= rows; row++) {
-    const mix = (soft ? 0.7 : 1) * (1 - smoothstep(row / rows, 0.55, 1))
+    const mix = (soft ? 0.7 : 1) * (1 - smoothstep(row / foot, 0.55, 1))
     if (!mix) break
     for (let s = 0; s <= sides; s++) {
       read(a, row, s + span).sub(read(n, row, s - span))
@@ -122,7 +124,7 @@ export function spikeTrunk(p, trunk, grids, links) {
   const amount = Math.round((prickles[p.species] ?? 0) * (p.detail === 'closeup' ? 1 : 0.5))
   if (!amount || p.habit === 'sapling') return
   const rng = random(p.seed + 90127)
-  const { wood, sides, path } = trunk
+  const { wood, sides, path, reach } = trunk
   const rows = path.length - 1
   const shade = new Color(0.3, 0.27, 0.25)
   const out = new Vector3(),
@@ -131,12 +133,14 @@ export function spikeTrunk(p, trunk, grids, links) {
     point = new Vector3(),
     normal = new Vector3()
   for (let i = 0; i < amount; i++) {
-    const row = min(rows - 2, 1 + rows * 0.8 * rng() ** 1.2)
+    const place = 1 + (rows / reach) * 0.8 * rng() ** 1.2
+    const row = min(rows - 2, place)
     const { pos, normal: face } = surface(trunk, row, rng() * (sides - 0.01))
     out.copy(face).normalize()
     side.set(-out.z, 0, out.x).normalize()
     rise.crossVectors(out, side)
     const size = p.radius * (0.036 + 0.036 * rng())
+    if (reach < 1 && place > row) continue
     grids.push(1, 3, 4)
     links.push(0, row / rows, 0)
     for (let j = 0; j < 2; j++)

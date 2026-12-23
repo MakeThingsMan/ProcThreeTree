@@ -18,8 +18,10 @@ import {
   mix,
   modelWorldMatrix,
   normalLocal,
+  normalMap,
   positionLocal,
   sin,
+  step,
   pow,
   texture,
   uniform,
@@ -277,7 +279,7 @@ export function makeDoubleFacedGeometry(source) {
 
 export function createWebGPUTreeMaterial(
   source,
-  { kind = 'bark', recipe = {}, windNode = null, meshlet = false } = {},
+  { kind = 'bark', recipe = {}, windNode = null, meshlet = false, cut = null } = {},
 ) {
   const isLeaf = kind === 'leaf'
   const unlit = recipe.shader?.output?.unlit === true
@@ -306,8 +308,21 @@ export function createWebGPUTreeMaterial(
     vertexColors: false,
   })
 
+  // Sawn and broken ends carry a negative mix in `joint` and read an atlas of
+  // their own. Sample both maps everywhere to keep the derivatives valid.
+  const ends = cut && !isLeaf && source.map ? step(attribute('joint', 'vec3').z, -0.5) : null
+  const sample = (map, key) =>
+    ends ? mix(texture(map, uv()), texture(cut[key], uv()), ends) : texture(map, uv())
+  if (ends && !unlit) {
+    const orm = sample(source.roughnessMap, 'orm')
+    material.normalNode = normalMap(sample(source.normalMap, 'normal'))
+    material.roughnessNode = orm.g.mul(source.roughness ?? 1)
+    material.metalnessNode = orm.b.mul(source.metalness ?? 0)
+    material.aoNode = orm.r
+  }
+
   if (source.map) {
-    const tex = texture(source.map, uv())
+    const tex = sample(source.map, 'albedo')
     const vCol = attribute('color', 'vec3')
     if (isLeaf && !unlit && !meshlet && (recipe.undersideMix ?? 0) > 0) {
       const underCol = uniform(new T.Color(recipe.underside ?? '#ffffff'))
@@ -361,6 +376,7 @@ export function upgradeTreeToWebGPU(tree, { meshlet = false, wind = true } = {})
           recipe: p,
           windNode: node,
           meshlet: useClusters,
+          cut: tree.maps?.cut,
         })
       }
       const drawMaterial = material(clustered)

@@ -13,10 +13,27 @@ test('weather deposits keep planar dead-stub faces attached to their side rims',
   for (const habit of ['snow', 'moss']) {
     const { wood } = grow({ ...oak, habit, deadStubs: true })
     const p = wood.attributes.position
-    const start = p.count - wood.tipSources.length
-    wood.tipSources.forEach((src, i) => {
-      assert.deepEqual(new Vector3().fromBufferAttribute(p, start + i), new Vector3().fromBufferAttribute(p, src))
+    const at = (i) => new Vector3().fromBufferAttribute(p, i)
+    let face = p.count - wood.tipSources.length
+    wood.tipCaps.forEach((cap, id) => {
+      if (!cap) return
+      const ring = wood.lodGrids[3 * id + 1] + 1
+      const sources = wood.tipSources.subarray(face + wood.tipSources.length - p.count)
+      const middle = new Vector3()
+      for (let s = 0; s < ring; s++) {
+        assert.deepEqual(at(face + s), at(sources[s]))
+        if (s) middle.addScaledVector(at(sources[s]), 1 / (ring - 1))
+      }
+      // The centre stays in the middle of the rim, below any deposit of its own.
+      assert.equal(sources[ring], sources[0])
+      const centre = at(face + ring).sub(middle)
+      const out = new Vector3().fromBufferAttribute(wood.attributes.normal, face + ring)
+      const height = centre.dot(out)
+      assert.ok(height > -2e-3 && height < 0.04, 'cap ' + id)
+      assert.ok(centre.addScaledVector(out, -height).length() < 0.02, 'cap ' + id)
+      face += ring + 1
     })
+    assert.equal(face, p.count)
   }
 })
 
@@ -92,14 +109,15 @@ test('tip caps stay in their grids through worker transfer, mesh reduction and s
     const rows = grids[i],
       sides = grids[i + 1]
     vertices += (rows + 1) * (sides + 1)
+    // Every cut end is a fan of its own round a centre vertex.
     if (wood.tipCaps[i / 3]) {
-      tipVerts += sides + 1
-      triangles += 2 * rows * sides + (sides - 2)
+      tipVerts += sides + 2
+      triangles += 2 * rows * sides + sides
     } else triangles += 2 * rows * sides
   }
   assert.equal(vertices + tipVerts, wood.attributes.position.count)
   assert.equal(triangles * 3, wood.index.count)
-  // Broken-wood tips: duplicated rim after grids gets planar UVs / flat normals.
+  // Broken-wood tips: duplicated rim after grids gets end grain and flat normals.
   const tipSources = wood.tipSources
   assert.ok(tipSources?.length)
   assert.equal(tipSources.length, tipVerts)
@@ -133,15 +151,20 @@ test('tip caps stay in their grids through worker transfer, mesh reduction and s
       vMin = Math.min(vMin, v)
       vMax = Math.max(vMax, v)
       const color = new Vector3().fromBufferAttribute(wood.attributes.color, tipCursor + s)
-      assert.ok(color.x > color.z, 'tip tint stays warmer than cool bark')
-      assert.ok(color.x > 0.7, 'tip tint stays light like broken heartwood')
+      assert.ok(color.x > 0.5 && color.x <= 1, 'canopy shade does not crush the wood')
+      assert.ok(Math.abs(color.x - color.z) < 1e-6, 'tip tint leaves the wood its own colour')
+      const { joint } = wood.attributes
+      assert.equal(joint.getZ(tipCursor + s), -1, 'tips are marked as end grain')
+      assert.deepEqual([joint.getX(tipCursor + s), joint.getY(tipCursor + s)], [u, v])
+      assert.ok(joint.getZ(rim + s) >= 0, 'bark up to the rim is not')
     }
     // Side ring keeps radial normals / cylindrical UVs — no stretch band.
     const sideN = new Vector3().fromBufferAttribute(wood.attributes.normal, rim)
     assert.ok(Math.abs(tipN.dot(sideN)) < 0.9, 'side rim stays separate from the tip face')
-    assert.ok(uMax - uMin < 2.5, 'tip U stays planar, not a cylindrical unwrap sweep')
-    assert.ok(vMax - vMin < 2.5, 'tip V stays planar, not a cylindrical unwrap sweep')
-    tipCursor += ring
+    // The tree has no cut trunk, so each branch end fills a quarter of the atlas.
+    assert.ok(uMin >= 0 && uMax <= 1 && uMax - uMin < 0.5 && uMax - uMin > 0.3)
+    assert.ok(vMin >= 0 && vMax <= 1 && vMax - vMin < 0.5 && vMax - vMin > 0.3)
+    tipCursor += ring + 1
   }
   assert.ok(cappedTips > 0)
   const game = createMeshLOD(tree, 0.12)

@@ -1,5 +1,13 @@
 // A borrowed, zero-copy view. No scene graph objects, textures or materials
-// cross this boundary. Meshlet offsets are local to their part.
+// cross this boundary. Meshlet offsets are local to their part. Sawn and broken
+// ends of the bark, where `joint` has a negative z, read the `cut` textures.
+const textures = (maps) =>
+  Object.fromEntries(
+    Object.entries(maps).map(([key, { image }]) => [
+      key,
+      { data: image.data, width: image.width, height: image.height },
+    ]),
+  )
 export function getForestBuffers(forest) {
   const models = forest.models.map((tree) => ({
     recipe: { ...tree.recipe },
@@ -17,12 +25,8 @@ export function getForestBuffers(forest) {
         ),
         index: geometry.index.array,
         meshlets: geometry.meshlets,
-        textures: Object.fromEntries(
-          Object.entries(tree.maps[name]).map(([key, { image }]) => [
-            key,
-            { data: image.data, width: image.width, height: image.height },
-          ]),
-        ),
+        textures: textures(tree.maps[name]),
+        ...(name === 'bark' && tree.maps.cut && { cut: textures(tree.maps.cut) }),
       })),
   }))
   const batches = forest.batches.map(({ model, matrices, colours }) => ({ model, matrices, colours }))

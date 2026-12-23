@@ -98,13 +98,16 @@ export function createTracer(renderer, tree, data) {
     target.setSize(size.x, size.y)
     rows = Math.max(1, Math.min(rows, Math.ceil(12000 / size.x)))
     camera.updateMatrixWorld()
-    const { bark, leaf } = tree.maps
+    const { bark, leaf, cut = bark } = tree.maps
     set(gather, {
       camWorld: camera.matrixWorld,
       invProj: camera.projectionMatrixInverse,
       barkColor: bark.albedo,
       barkNormal: bark.normal,
       barkORM: bark.orm,
+      cutColor: cut.albedo,
+      cutNormal: cut.normal,
+      cutORM: cut.orm,
       leafColor: leaf.albedo,
       leafOpacity: tree.recipe.leafOpacity ?? 1,
       graphUnlit: !!tree.recipe.shader?.output?.unlit,

@@ -79,7 +79,7 @@ export const fruitingTrees = Object.freeze(Object.keys(specs))
 // organs replace it.
 export function treeFruit(p) {
   if (!Object.hasOwn(specs, p.species) || p.organ !== 'native' || p.season) return null
-  if (p.asset || !(p.density > 0.05) || p.cutHeight || (p.development ?? 1) < 0.45) return null
+  if (p.asset || !(p.density > 0.05) || (p.cutHeight && p.cutBranches === 'clear') || (p.development ?? 1) < 0.45) return null
   if (['sapling', 'winter', 'dead', 'charred', 'pollarded', 'uprooted'].includes(p.habit)) return null
   return specs[p.species]
 }

@@ -1,5 +1,6 @@
 import { Box3, BufferAttribute, BufferGeometry, Group, Mesh } from 'three'
 
+import { woodParts } from '../src/wood-parts.js'
 import { surfaceIndices, tangentSpace } from './model-export.js'
 
 // Studio's importer defaults to Studs. Bake the conversion into the vertices
@@ -10,7 +11,7 @@ export const triangleLimit = 20000
 export function robloxPartName(model, name) {
   if (model.recipe.asset === 'rock') return 'Stone'
   if (model.recipe.asset === 'nature') return model.name
-  return name === 'bark' ? 'Wood' : 'Foliage'
+  return { bark: 'Wood', cut: 'CutWood' }[name] ?? 'Foliage'
 }
 
 // Only referenced vertices belong in each primitive. This also drops unused
@@ -56,7 +57,7 @@ export function robloxMesh(model, scale = 1) {
     for (const texture of textures.values()) texture.dispose()
   }
   try {
-    for (const { geometry, material, name } of model.children) {
+    for (const { geometry, material, name } of woodParts(model)) {
       const faces = surfaceIndices(geometry)
       const total = faces.length
       if (!total) continue

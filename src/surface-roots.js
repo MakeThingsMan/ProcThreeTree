@@ -74,7 +74,7 @@ export function surfaceRoots(p, trunk, grids, links, joints) {
   // root may lean on that wall, but never stands up beside a leaning stem.
   function wall(direction) {
     const stride = trunk.sides + 1
-    const rows = Math.ceil(0.35 * (path.length - 1))
+    const rows = Math.min(path.length - 1, Math.ceil((0.35 / trunk.reach) * (path.length - 1)))
     const v = new Vector3()
     const profile = []
     for (let row = 0; row <= rows; row++) {
@@ -113,7 +113,7 @@ export function surfaceRoots(p, trunk, grids, links, joints) {
     const centre = path[i].clone().lerp(path[i + 1], t)
     const offset = Math.atan2(centre.z - pos.z, pos.x - centre.x) - startAngle
     let angle = startAngle + Math.atan2(sin(offset), cos(offset))
-    if (trunk.plank) angle = finAngle(angle, row / (path.length - 1))
+    if (trunk.plank) angle = finAngle(angle, (trunk.reach * row) / (path.length - 1))
     const col = (angle * trunk.sides) / (2 * PI)
     const base = surface(trunk, row, col)
     const mix = 1 - smoothstep(pos.distanceTo(base.pos) / r, 0.08, 0.94)

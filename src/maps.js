@@ -24,6 +24,7 @@ import { foliageProfile, leaflet, needles } from './foliage.js'
 import { paintConifer } from './conifer.js'
 import { autumnMix, parchment } from './autumn.js'
 import { paintBark } from './bark.js'
+import { cutEnds, cutSize, paintCutWood } from './cut-wood.js'
 import { random, rules } from './rules.js'
 import { treeFlower } from './tree-flowers.js'
 import { paintSprigs } from './plants/countries/new-zealand/forest-leaves.js'
@@ -35,6 +36,7 @@ const mix = (a, b, k) => a + (b - a) * k
 // Fruit across and down one cutout for species that fruit in groups.
 const fruitDots = { 'Brazilian Pepper Tree': [7, 8], 'Rio Grande Cherry': [3, 3], 'Sweet Cherry Tree': [3, 3] }
 export function generateMaps(input = {}, kind = 'bark') {
+  if (kind === 'cut') return cutMaps(input)
   const p = conditionMaterial(growthParameters(seasonalRecipe(rules(input)))),
     wood = kind === 'bark' || kind === 'stone',
     n = shaderSize(p, wood ? 'bark' : 'leaf'),
@@ -79,13 +81,19 @@ export function generateMaps(input = {}, kind = 'bark') {
   const tiles = cards && branchCardTiles(p, organShape(p))
   const material = { ...buffers, normal }
   if (cards && p.images?.leaf) applyImages(p, 'leaf', material, p.asset ? [1] : [0], true)
+  // Blades on a shrub's card each turn their own way.
+  if (cards && plantKind[p.species] === 'shrub') buffers.tilt = new Float32Array(2 * n * n)
   if (cards) paintBranchCards(p, p.asset ? { width: 0.12 } : foliageProfile(p), buffers, organShape(p))
   for (let j = 0, i = 0; j < n; j++)
     for (let x = 0; x < n; x++, i++) {
-      const dx =
+      let dx =
         (height[j * n + ((x + n - 1) % n)] - height[j * n + ((x + 1) % n)]) * n * (wood ? 0.008 : 0.009)
-      const dy =
+      let dy =
         (height[((j + n - 1) % n) * n + x] - height[((j + 1) % n) * n + x]) * n * (wood ? 0.008 : 0.009)
+      if (buffers.tilt) {
+        dx += buffers.tilt[2 * i]
+        dy += buffers.tilt[2 * i + 1]
+      }
       const strength = tiles && tiles.includes(+(x >= n / 2) + 2 * (j >= n / 2)) ? p.cardRelief : 1
       const f = 127 / Math.hypot(dx * strength, dy * strength, 1)
       normal[i * 4] = 128 + dx * strength * f
@@ -127,6 +135,29 @@ export function generateMaps(input = {}, kind = 'bark') {
   if (p.shader) shadeMaps(p.shader, wood ? 'bark' : 'leaf', { albedo, normal, orm, n })
   const tree = !wood && !p.asset && !plantKind[p.species]
   return createMaps({ albedo, normal, orm, tree }, n, p.asset === 'rock' ? 'stone' : kind)
+}
+// End grain for sawn trunks, stubs and lopped limbs. Null without any of them.
+function cutMaps(input) {
+  const p = conditionMaterial(growthParameters(rules(input)))
+  const ends = cutEnds(p)
+  if (!ends) return null
+  const n = cutSize(p, ends)
+  const height = new Float32Array(n * n)
+  const [albedo, normal, orm] = Array.from({ length: 3 }, () => new Uint8ClampedArray(n * n * 4))
+  paintCutWood(p, ends === 'trunk', { albedo, orm, height, n })
+  const at = (x, y) => height[(y & (n - 1)) * n + (x & (n - 1))]
+  for (let y = 0, i = 0; y < n; y++)
+    for (let x = 0; x < n; x++, i += 4) {
+      const dx = (at(x - 1, y) - at(x + 1, y)) * n * 0.007
+      const dy = (at(x, y - 1) - at(x, y + 1)) * n * 0.007
+      const f = 127 / Math.hypot(dx, dy, 1)
+      normal[i] = 128 + dx * f
+      normal[i + 1] = 128 + dy * f
+      normal[i + 2] = 128 + f
+      normal[i + 3] = 255
+    }
+  bakeCavities(height, orm, n)
+  return createMaps({ albedo, normal, orm }, n, 'cut')
 }
 // Compare the height with the surrounding surface at three physical scales.
 // The toroidal addressing matches texture wrapping, including the four corners.
@@ -1088,7 +1119,7 @@ function paintLeaves(p, { noise }, tint, { albedo, orm, height, n }) {
 }
 
 export function createMaps({ albedo, normal, orm, mips, tree }, n, kind) {
-  const wood = kind === 'bark' || kind === 'stone'
+  const wood = kind === 'bark' || kind === 'stone' || kind === 'cut'
   function texture(data, name) {
     const tex = new T.DataTexture(new Uint8Array(data.buffer), n, n)
     tex.name = kind + '-' + name

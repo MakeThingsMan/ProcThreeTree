@@ -1,4 +1,5 @@
 import { Box3, Color, RepeatWrapping, Vector3 } from 'three'
+import { woodParts } from '../src/wood-parts.js'
 import { robloxPartName, studsPerMetre } from './roblox-mesh.js'
 
 const linear = Float32Array.from({ length: 256 }, (_, i) => new Color(i * 0x010101).r)
@@ -140,7 +141,8 @@ export function robloxBlocks(model, n = 24, scale = 1) {
     throw Error('Increase the scale or choose a coarser grid.')
   const grid = { n, step, origin: bounds.min, cells: new Array(n ** 3) }
   // The outside of a crown should win over the twigs within it.
-  for (const mesh of [...model.children].reverse()) sample(mesh, robloxPartName(model, mesh.name), grid)
+  for (const mesh of woodParts(model).reverse())
+    sample(mesh, robloxPartName(model, mesh.name === 'cut' ? 'bark' : mesh.name), grid)
   const parts = merge(grid, scale)
   if (!parts.length) throw Error('No opaque surfaces found. Increase density and try again.')
   return parts

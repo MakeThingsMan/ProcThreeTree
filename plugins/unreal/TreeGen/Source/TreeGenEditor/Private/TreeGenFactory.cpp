@@ -65,10 +65,10 @@ struct FTree
         for (auto& Entry : Header->GetArrayField(TEXT("materials")))
         {
             const auto& M = Entry->AsObject();
-            if (!M || Materials.Num() >= 2) return false;
+            if (!M || Materials.Num() >= 3) return false;
             auto& Mat = Materials.AddDefaulted_GetRef();
             Mat.Name = M->GetStringField(TEXT("name"));
-            if (Mat.Name != TEXT("bark") && Mat.Name != TEXT("leaf")) return false;
+            if (Mat.Name != TEXT("bark") && Mat.Name != TEXT("cut") && Mat.Name != TEXT("leaf")) return false;
             Mat.Opacity = FMath::Clamp(M->GetNumberField(TEXT("opacity")), 0., 1.);
             const auto& Maps = M->GetArrayField(TEXT("maps"));
             if (Maps.Num() != 3) return false;
@@ -93,7 +93,7 @@ struct FTree
             for (auto& Part : L->GetArrayField(TEXT("parts")))
             {
                 const auto& P = Part->AsObject();
-                if (!P || Out.Parts.Num() >= 2) return false;
+                if (!P || Out.Parts.Num() >= 3) return false;
                 auto& T = Out.Parts.AddDefaulted_GetRef();
                 T.Slot = Materials.IndexOfByPredicate([&](const FMaps& M){return M.Name == P->GetStringField(TEXT("name"));});
                 if (T.Slot < 0 || !P->TryGetNumberField(TEXT("n"), T.N) || !P->TryGetNumberField(TEXT("i"), T.I) ||

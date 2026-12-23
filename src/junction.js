@@ -4,8 +4,9 @@ import { Vector3 as V, MathUtils } from 'three'
 // transported trunk frame so the attachment also follows a leaning tree.
 export function junction(parent, t, points, radius) {
   if (!(t > 0.05 && t < 0.97)) return
-  const { path, sides, wood } = parent
-  const row = t * (path.length - 1)
+  const { path, sides, wood, reach } = parent
+  const row = (t / reach) * (path.length - 1)
+  if (row > path.length - 1) return
   const i = Math.max(1, Math.min(path.length - 2, Math.round(row)))
   const tangent = path[i + 1].clone().sub(path[i - 1])
   if (tangent.lengthSq() < 1e-12) return

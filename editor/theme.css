@@ -847,7 +847,7 @@ input[type='color']::-webkit-color-swatch {
   gap: 10px;
   margin: 0 0 17px;
 }
-.tiles[data-kind='bark'] {
+.tiles:is([data-kind='bark'], [data-kind='cut']) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 7px;
 }

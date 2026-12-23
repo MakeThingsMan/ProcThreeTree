@@ -66,7 +66,7 @@ window.addEventListener('load', async () => {
   el('recents').querySelector('button').click()
   await idle()
   check(!el('projects').open && age() === 3 && stats() === siteMesh, 'Restore changed geometry')
-  const box = document.querySelector('#panel .growth')
+  const box = el('growth').closest('.growth')
   check(box.scrollWidth <= box.clientWidth + 1 && box.querySelector('svg[role=img]'), 'Growth layout')
   input('Years per step').value = '5'
   el('playGrowth').click()

@@ -2,15 +2,18 @@ import { nativeLeaf } from './plants/native-leaves.js'
 import { setLeafOpacity, sortLeafDraw, leafShadow } from './leaf-opacity.js'
 import { leafWind } from './leaf-wind.js'
 import { windUniforms, windShader, windShadows } from './wind.js'
-import { leafMapKeys, barkMapKeys } from './designer.js'
+import { leafMapKeys, barkMapKeys, cutMapKeys } from './designer.js'
 import { isRigid } from './nature/catalog.js'
 import { conditionMaterial } from './conditions.js'
 import { isRock } from './rocks/catalog.js'
 import { growthParameters } from './growth.js'
 import * as T from 'three'
-import { isTreeMesh, meshAtlas, usesBranchCards } from './plants/catalog.js'
+import { isTreeMesh, meshAtlas, plantKind, usesBranchCards } from './plants/catalog.js'
+import { branchCardTiles } from './plants/gum-spray.js'
+import { shootScale } from './plants/shrub-shoot.js'
 import { createSpeciesPicker } from './catalog.js'
 import { applyBarkShader } from './bark-shader.js'
+import { cutEnds } from './cut-wood.js'
 import { grow } from './grow.js'
 import { treeFlower } from './tree-flowers.js'
 import { foliageProfile } from './foliage.js'
@@ -29,10 +32,16 @@ const leafLight = T.ShaderChunk.lights_fragment_begin.replace(
 
 // A needle shoot is a tuft, not a blade with an underside. Light both faces of
 // its card from above, or half of a blue crown takes on the colour of the soil.
-const needleNormal = T.ShaderChunk.normal_fragment_begin.replace(
+const bothFaces = (where) => T.ShaderChunk.normal_fragment_begin.replace(
   'gl_FrontFacing ? 1.0 : - 1.0',
-  '1.0',
+  where === true ? '1.0' : `gl_FrontFacing || ${where} ? 1.0 : - 1.0`,
 )
+// So is the leafy shoot on a shrub's card. Its flowers have tiles of their own.
+function shootFaces(p) {
+  if (!usesBranchCards(p) || plantKind[p.species] !== 'shrub') return false
+  const tiles = branchCardTiles(p, organShape(p))
+  return tiles.includes(2) ? '(vMapUv.x > .5 || vMapUv.y > .5)' : tiles.includes(3) ? 'vMapUv.x > .5' : '(vMapUv.x > .5 && vMapUv.y < .5)'
+}
 
 const petalled = (p) => treeFlower(p) || (foliageProfile(p).axillary === 'ulmo' && organShape(p) === 'bloom')
 
@@ -120,6 +129,14 @@ export class ThreeJSTreeGen extends T.Group {
         options,
       )
     this.maps = {}
+    // Bark with sawn or broken ends reads one more set of maps. A tree without
+    // any keeps the plain program.
+    this.setCutWood = (maps) => {
+      const changed = !maps !== !this.maps.cut
+      if (maps) this.maps.cut = maps
+      else delete this.maps.cut
+      if (changed) this.children[0].material.needsUpdate = true
+    }
     this.rebuildGeometry = (next) => {
       const spec = rules({ ...this.recipe, ...next })
       const effective = growthParameters(spec)
@@ -166,7 +183,7 @@ export class ThreeJSTreeGen extends T.Group {
           'veins',
           'resolution',
           'barkResolution',
-        ].some((k) => effective[k] !== p[k])
+        ].some((k) => effective[k] !== p[k]) || shootScale(effective) !== shootScale(p)
       )
         throw Error('Material changes require a new tree')
       const result = grow(spec)
@@ -175,6 +192,12 @@ export class ThreeJSTreeGen extends T.Group {
         mesh.geometry.dispose()
         mesh.geometry = mesh.name === 'bark' ? result.wood : result.foliage
         mesh.visible = mesh.geometry.index.count > 0
+      }
+      const ends = cutEnds(effective)
+      if (ends !== cutEnds(p) || (ends && cutMapKeys.some((k) => effective[k] !== p[k]))) {
+        const old = this.maps.cut
+        this.setCutWood(ends && generateMaps(spec, 'cut'))
+        if (old) for (const map of Object.values(old)) map.dispose()
       }
       this.syncRecipe(spec)
       this.stats = {
@@ -189,7 +212,7 @@ export class ThreeJSTreeGen extends T.Group {
     ]) {
       const isLeaf = kind === 'leaf'
       const panel = isLeaf ? nativePanel(p) : ''
-      const needles = isLeaf && (!!foliage.userData.coniferShoots || ['kanuka', 'rangiora'].includes(foliageProfile(p).marks))
+      const needles = isLeaf && (!!foliage.userData.coniferShoots || ['kanuka', 'rangiora'].includes(foliageProfile(p).marks) || shootFaces(p))
       const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(this.recipe, kind))
       const material = new T.MeshStandardMaterial({
         name: kind,
@@ -226,19 +249,29 @@ export class ThreeJSTreeGen extends T.Group {
              if (!gl_FrontFacing && (${panel})) diffuseColor.rgb = diffuseColor.rgb * vec3(1.27,1.19,1.32) + vec3(.026,.029,.015);`)
         }
         if (!isLeaf) {
-          if (!p.asset) applyBarkShader(shader, p)
+          if (!p.asset) applyBarkShader(shader, p, () => this.maps.cut)
         } else {
           applyLeafLighting(shader, p)
           if (needles)
             shader.fragmentShader = shader.fragmentShader.replace(
               '#include <normal_fragment_begin>',
-              needleNormal,
+              bothFaces(needles),
+            )
+          // A normal that points past the viewer would mirror the sky. Reflect it.
+          if (needles && needles !== true)
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <normal_fragment_maps>',
+              `#include <normal_fragment_maps>
+              if (${needles}) {
+                vec3 toViewer = normalize(vViewPosition);
+                normal -= 2. * min(0., dot(normal, toViewer)) * toViewer;
+              }`,
             )
         }
       }
       material.customProgramCacheKey = () =>
-        p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel + (needles ? 'needles' : '') +
-        (isLeaf && petalled(p) ? 'flower' + isTreeMesh(p) : '')
+        p.asset === 'rock' ? 'stone' : (p.asset ?? '') + kind + panel + (needles ? 'needles' + (needles === true ? '' : needles) : '') +
+        (isLeaf && petalled(p) ? 'flower' + isTreeMesh(p) : '') + (!isLeaf && this.maps.cut ? 'cut' : '')
       if (p.asset === 'rock' && !isLeaf) material.name = 'stone'
       const mesh = new T.Mesh(geo, material)
       mesh.name = kind
@@ -261,6 +294,7 @@ export class ThreeJSTreeGen extends T.Group {
       }
       this.add(mesh)
     }
+    if (cutEnds(p)) this.setCutWood(prepared.cut ?? generateMaps(this.recipe, 'cut'))
     this.bounds = prepared.geometry?.bounds ?? new T.Box3().setFromObject(this, true)
   }
   syncRecipe(recipe) {

@@ -5,14 +5,16 @@ import { shaderKey } from '../../src/shader/schema.js'
 import { shaderGLSL } from '../../src/shader/compiler.js'
 import { shaderSpan, previewPositions } from '../../src/shader/bake.js'
 import { applyLeafLighting } from '../../src/tree.js'
+import { woodParts } from '../../src/wood-parts.js'
 import { frame, studioLights } from '../studio.js'
 
 // The graph editor previews the original buffers directly. Replacing a graph
 // cannot affect the scene's material programs, texture bytes, history or wind.
 function program(mat, kind, source, span, unlit, fields, parameters) {
-  const surface = kind === 'leaf' ? 'tgLeaf' : 'tgBark'
+  // Sawn ends keep their own wood under a graph for bark.
+  const surface = { bark: 'tgBark', leaf: 'tgLeaf' }[kind]
   mat.toneMapped = !unlit
-  mat.customProgramCacheKey = () => source.vertex + source[kind] + unlit + fields
+  mat.customProgramCacheKey = () => source.vertex + (source[kind] ?? kind) + unlit + fields
   mat.onBeforeCompile = (shader) => {
     if (kind === 'leaf' && !unlit) applyLeafLighting(shader, parameters)
     shader.uniforms.tgSpan = { value: span }
@@ -39,6 +41,7 @@ function program(mat, kind, source, span, unlit, fields, parameters) {
         '#include <opaque_fragment>',
         'outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>',
       )
+    if (!surface) return
     shader.fragmentShader =
       source.common +
       '\n' +
@@ -96,7 +99,7 @@ export function shaderPreview(canvas, tree, report) {
   }
   lighting('daylight')
   const span = shaderSpan(tree.children.map((m) => m.geometry))
-  const models = tree.children.map((m) => {
+  const models = woodParts(tree).map((m) => {
     const plain = m.material.clone(),
       active = plain.clone()
     if (m.name === 'leaf') {
@@ -174,8 +177,9 @@ export function shaderPreview(canvas, tree, report) {
       const key = shaderKey(graph, 'vertex')
       if (previousFields !== key) {
         const data = shaderAttributes(graph, tree.children[0].geometry, tree.children[1].geometry, span)
-        for (const [i, { position, field }] of data.entries()) {
-          const g = models[i].mesh.geometry
+        for (const { mesh, kind } of models) {
+          const { position, field } = data[+(kind === 'leaf')]
+          const g = mesh.geometry
           g.dispose()
           g.setAttribute('position', position.clone())
           if (field) g.setAttribute('tgField', field)

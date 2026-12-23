@@ -167,7 +167,7 @@
     {
      "path": "shape",
      "title": "Shape a tree",
-     "description": "Change height, trunk, stems, mesh resolution and collision on a procedural tree.",
+     "description": "Change height, trunk and stems, cut the trunk, prune the crown and set mesh resolution and collision.",
      "tags": []
     },
     {
@@ -199,7 +199,7 @@
     {
      "path": "foliage",
      "title": "Leaf shapes and references",
-     "description": "How procedural leaf shapes are built and which botanical references they follow.",
+     "description": "Branch cards, leaves by height, custom textures and the botanical references behind the leaf shapes.",
      "tags": [
       "materials"
      ]

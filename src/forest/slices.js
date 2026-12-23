@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { createMaps } from '../maps.js'
 import { ThreeJSTreeGen } from '../tree.js'
+import { woodParts } from '../wood-parts.js'
 
 // A worker-safe volume cutout. Rasterize each face on its strongest axis,
 // distributing it over three depth slices. No camera-facing shader or WebGL
@@ -108,7 +109,10 @@ function planes(min, extent) {
   return g
 }
 
-export function slicedModel(recipe) {
+export function slicedModel(input) {
+  // Painted from the whole plant. The atlas of branch cards is shaded for normals
+  // of its own, which the slices do without.
+  const recipe = { ...input, branchCards: 'off' }
   const source = new ThreeJSTreeGen({ ...recipe, detail: 'closeup' })
   try {
     const min = source.bounds.min.toArray()
@@ -118,7 +122,7 @@ export function slicedModel(recipe) {
       .map((n) => n || 1e-6)
     const albedo = new Uint8Array(size * size * 4),
       depth = new Float32Array(size * size)
-    for (const mesh of source.children) project(mesh, min, extent, albedo, depth)
+    for (const mesh of woodParts(source)) project(mesh, min, extent, albedo, depth)
     const normal = new Uint8Array(albedo.length),
       orm = new Uint8Array(albedo.length)
     for (let i = 0; i < normal.length; i += 4) {

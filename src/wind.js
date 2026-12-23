@@ -60,8 +60,11 @@ export function windUniforms() {
 
 export function windShader(material, state, height, attribute = '', sway = true, pin = () => '') {
   const original = material.onBeforeCompile
-  const key = material.customProgramCacheKey()
-  material.customProgramCacheKey = () => key + '-treewind-' + attribute + '-' + sway + pin()
+  // Bark changes its key once the tree is cut. The stock key is the text of
+  // onBeforeCompile, which is replaced here.
+  const stock = material.customProgramCacheKey()
+  const key = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey : () => stock
+  material.customProgramCacheKey = () => key.call(material) + '-treewind-' + attribute + '-' + sway + pin()
   material.onBeforeCompile = function (shader, renderer) {
     original.call(this, shader, renderer)
     Object.assign(shader.uniforms, {
@@ -167,7 +170,7 @@ export function windShader(material, state, height, attribute = '', sway = true,
   material.needsUpdate = true
   return () => {
     material.onBeforeCompile = original
-    material.customProgramCacheKey = () => key
+    material.customProgramCacheKey = key
     material.needsUpdate = true
   }
 }

@@ -2,9 +2,9 @@ import { shadeGeometry } from './shader/bake.js'
 import { mountPoint } from './attachments.js'
 import { sortLeafDraw } from './leaf-opacity.js'
 import { leafWind, wispGrid } from './leaf-wind.js'
-import { proceduralModel, reducedLeafWriter } from './leaf-transforms.js'
+import { isOrgan, proceduralModel, reducedLeafWriter } from './leaf-transforms.js'
 import * as T from 'three'
-import { isPatchMesh, cardLayouts } from './plants/catalog.js'
+import { isPatchMesh, cardLayouts, plantKind } from './plants/catalog.js'
 import { cardGeometry } from './grow.js'
 import { seasonalRecipe } from './phenology.js'
 import { createImpostor, impostorSystems } from './impostor.js'
@@ -24,7 +24,7 @@ function shootAnchors(wood, crown) {
     for (let k = 0; k < cols; k++) out.add(point.fromBufferAttribute(p, base + k))
     return out.divideScalar(cols)
   }
-  function at(i) {
+  function host(i) {
     let id = crown.rigLinks[2 * i],
       t = crown.rigLinks[2 * i + 1]
     // A side shoot of the leader hangs on another twig that is omitted too.
@@ -32,12 +32,26 @@ function shootAnchors(wood, crown) {
       t = wood.rigLinks[id * 3 + 1]
       id = wood.rigLinks[id * 3]
     }
-    const path = paths[id]
-    if (!path) return
+    return paths[id] && [paths[id], t]
+  }
+  function on(path, t) {
     const row = t * path.h
     return ring(a, path, Math.floor(row)).lerp(ring(b, path, Math.ceil(row)), row - Math.floor(row))
   }
-  return { paths, at }
+  const at = (i) => {
+    const site = host(i)
+    return site && on(...site)
+  }
+  // The flowers in front of a shrub's cards stand clear of the wood. Keep that
+  // distance, and move them and their card only as far as the branch moved.
+  const shift = (i) => {
+    const site = host(i)
+    if (!site) return
+    const [path, t] = site
+    const before = on({ ...path, h: path.rows }, t).clone()
+    return on(path, t).sub(before)
+  }
+  return { paths, at, shift }
 }
 
 // Simplify the actual root, including the flare and the taper. First lock
@@ -81,12 +95,13 @@ function grids(tree, factor, emit, emitLeaf) {
   let triangles = 0,
     vertices = 0,
     leaves = 0
-  function grid(start, rows, cols, h, w, scale = 1, support, translation, cap, stations, tipFace) {
-    emit?.(start, rows, cols, h, w, scale, support, translation, cap, stations, tipFace)
+  function grid(start, rows, cols, h, w, scale = 1, support, translation, cap, stations, tipFace, bloom) {
+    emit?.(start, rows, cols, h, w, scale, support, translation, cap, stations, tipFace, bloom)
     vertices += (h + 1) * (w + 1)
     // Planar tip faces are duplicated after the side grids; keep them at LOD too.
-    if (cap && tipFace != null) vertices += w + 1
-    triangles += 2 * h * w + (cap ? w - 2 : 0)
+    // Cut wood closes round a centre vertex.
+    if (cap && tipFace != null) vertices += w + cap
+    triangles += 2 * h * w + (cap ? (cap === 2 ? w : w - 2) : 0)
   }
   const woodGeometry = tree.children[0].geometry
   const { lodGrids: wood, rigLinks, userData, branchLayout, tipCaps, rootBuds, tipSources } = woodGeometry
@@ -130,7 +145,7 @@ function grids(tree, factor, emit, emitLeaf) {
     let tipFace
     if (tipSources?.[tipCursor] === start + rows * (cols + 1)) {
       tipFace = woodGeometry.attributes.position.count - tipSources.length + tipCursor
-      tipCursor += cols + 1
+      tipCursor += cols + tipCaps[i / 3]
     }
     if (keepBranch(i / 3)) {
       // The six rock charts share edges even where a row meets a column.
@@ -213,6 +228,8 @@ function grids(tree, factor, emit, emitLeaf) {
     // more pairs avoids compensating with oversized, isolated blades.
     const paired = crown.userData.pairedLeaflets
     const cards = crown.userData.branchCards
+    const loose = cards && plantKind[tree.recipe.species] === 'shrub'
+    const faces = crown.index?.array
     // The Traveller’s Tree has one broad paddle at the end of each
     // stalk. Dropping blades here leaves a fan of bare petioles.
     const rosette = crown.userData.rosettes
@@ -228,15 +245,19 @@ function grids(tree, factor, emit, emitLeaf) {
     // Compensate projected area as sprays are thinned. Limit enlargement
     // at the last two levels to keep individual cards inside the crown.
     const scale = Math.min(rosette ? 1.24 : 2.52, keep ** -0.43)
+    const level = Math.min(0.75, 1.1 * (1 - keep))
     for (let i = 0; i < total; i++) {
       // Nested subsets preserve both seed layout and atlas quadrant choices.
       const sample = paired || cards === 'crossed' ? Math.floor(i / 2) : i
       // Sampling at the same angle as the rosette spiral keeps just
       // one wedge of each tuft. Use an independent sequence instead.
       if ((sample * (rosette ? 0.754877666 : 0.61803398875)) % 1 >= keep) continue
-      const support = anchors?.at(i)
-      grid(i * stride, rows, cols, h, w, scale, support)
-      emitLeaf?.(i, scale, support)
+      const support = loose ? undefined : anchors?.at(i), shift = loose ? anchors?.shift(i) : undefined
+      // Most flowers are wound the other way round, to face the way their light points.
+      // In a thinned head the backs show too. Level their light, or they would go dark.
+      const bloom = emit && isOrgan(crown.leafFrames, i) && { flip: faces?.[i * 6 * rows * cols] === i * stride + 1, level }
+      grid(i * stride, rows, cols, h, w, scale, support, shift, 0, undefined, undefined, bloom)
+      emitLeaf?.(i, scale, support, shift)
       leaves++
     }
     // Dogwood cymes follow the blade grids: stalk, then five pedicel/drupes.
@@ -291,13 +312,14 @@ function writer(source, counts, stone = false) {
     return [a.array, out, a.itemSize]
   })
   const pos = g.attributes.position.array,
-    src = source.attributes.position.array
+    src = source.attributes.position.array,
+    normals = g.attributes.normal?.array
   const Index = counts.vertices < 65535 ? Uint16Array : Uint32Array
   const idx = new Index(counts.triangles * 3)
   g.setIndex(new T.BufferAttribute(idx, 1))
   let cursor = 0,
     vertex = 0
-  function write(start, rows, cols, h, w, scale, support, translation, cap, stations, tipFace) {
+  function write(start, rows, cols, h, w, scale, support, translation, cap, stations, tipFace, bloom) {
     // The petiole meets the midrib, including on multi-column paddle grids.
     const anchor = (start + (cols >> 1)) * 3
     const folded = cols === 2 && w === 1 && !source.userData.coniferShoots
@@ -311,7 +333,6 @@ function writer(source, counts, stone = false) {
           const [input, output, n] = attr[j]
           for (let k = 0; k < n; k++) output[id * n + k] = input[pick * n + k]
         }
-        if (translation) for (let k = 0; k < 3; k++) pos[id * 3 + k] += translation.getComponent(k)
         if (scale !== 1 || support)
           for (let k = 0; k < 3; k++) {
             const base = src[anchor + k]
@@ -321,22 +342,26 @@ function writer(source, counts, stone = false) {
             pos[id * 3 + k] = base + (pos[id * 3 + k] - pivot) * scale
             if (support) pos[id * 3 + k] += (support.getComponent(k) - base) * (1 - (0.35 * y) / h)
           }
+        if (translation) for (let k = 0; k < 3; k++) pos[id * 3 + k] += translation.getComponent(k)
+        if (bloom?.level) {
+          const n = id * 3, y = normals[n + 1] * (1 - bloom.level)
+          const size = Math.hypot(normals[n], y, normals[n + 2]) || 1
+          normals[n] /= size
+          normals[n + 1] = y / size
+          normals[n + 2] /= size
+        }
         if (x && y) {
           const a = id - w - 2
-          idx[cursor++] = a
-          idx[cursor++] = a + 1
-          idx[cursor++] = id
-          idx[cursor++] = a
-          idx[cursor++] = id
-          idx[cursor++] = id - 1
+          const corners = bloom?.flip ? [a + 1, a, id - 1, id] : [a, a + 1, id, id - 1]
+          for (const k of [0, 1, 2, 0, 2, 3]) idx[cursor++] = corners[k]
         }
       }
     }
     if (cap) {
       // Prefer duplicated planar tip faces when present; otherwise fan the side rim.
       if (tipFace != null) {
-        for (let x = 0; x <= w; x++) {
-          const pick = tipFace + Math.round((x * cols) / w)
+        for (let x = 0; x < w + cap; x++) {
+          const pick = tipFace + (x > w ? cols + 1 : Math.round((x * cols) / w))
           const id = vertex++
           for (let j = 0; j < attr.length; j++) {
             const [input, output, n] = attr[j]
@@ -344,9 +369,10 @@ function writer(source, counts, stone = false) {
           }
         }
       }
-      const rim = vertex - (w + 1)
-      for (let x = 1; x < w - 1; x++) {
-        idx[cursor++] = rim
+      const rim = vertex - (w + cap)
+      const [hub, from, to] = cap === 2 ? [vertex - 1, 0, w] : [rim, 1, w - 1]
+      for (let x = from; x < to; x++) {
+        idx[cursor++] = hub
         idx[cursor++] = rim + x
         idx[cursor++] = rim + x + 1
       }

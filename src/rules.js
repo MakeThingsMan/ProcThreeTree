@@ -22,6 +22,7 @@ import { countryNature } from './plants/countries/index.js'
 import { isRock, rockRules, rockLimits } from './rocks/catalog.js'
 import { epiphyteSettings } from './epiphyte-settings.js'
 import { deadStubSettings } from './dead-stub-settings.js'
+import { cutColour } from './cut-wood.js'
 import { rootSiteSettings } from './root-site.js'
 import { phenologyId, dateOptions } from './phenology.js'
 import { growthSettings } from './growth-settings.js'
@@ -2425,13 +2426,21 @@ function baseRecipe(input) {
   const species = Object.hasOwn(presets, name) ? name : 'English Oak'
   const woody = !presets[species].planes
   const r = { ...base, ...(woody ? designerDefaults : {}), ...presets[species], species }
-  // Palms, tree ferns and succulent rosettes don't have twig splits.
-  if (woody && !plantKind[species] &&
+  const shrub = plantKind[species] === 'shrub'
+  // Palms, tree ferns and succulent rosettes don't have twig splits. Kerda has
+  // no leaves to put on a card.
+  if (woody && (!plantKind[species] || shrub) && species !== 'Kerda' &&
     !['frond', 'pleated', 'sword', 'paddle', 'succulent', 'fern'].includes(r.shape)) {
     Object.assign(r, cardDefaults)
+    if (shrub) r.cardLeaves = 32
   }
-  if (r.branchCards || plantKind[species] === 'shrub')
-    Object.assign(r, { cutHeight: 0, regrowthYears: 3, heightCap: 0, widthCap: 0, depthCap: 0, vigour: 1 })
+  if (woody && (!plantKind[species] || shrub))
+    Object.assign(r, {
+      cutHeight: 0, cutAngle: 0, cutBranches: 'keep', cutColour: cutColour(species), cutWeathering: 0.25,
+      leafLow: 0, leafHigh: 1,
+    })
+  if (r.branchCards || shrub)
+    Object.assign(r, { regrowthYears: 3, heightCap: 0, widthCap: 0, depthCap: 0, vigour: 1 })
   // Depth-writing alpha cutout is the default. Explicit values below one
   // still select blended foliage in the viewer and glTF exports.
   if (woody && (!plantKind[species] || pinePreset(species))) r.leafOpacity = 1
@@ -2470,6 +2479,7 @@ function baseRecipe(input) {
   if (species === 'Mayapple' && input.sterile === true) r.sterile = true
   if (species === 'Little Bluestem' && input.arching === true) r.arching = true
   if (woody && r.leafSource !== 'native') r.shape = presets[r.leafSource].shape ?? 'oak'
+  if (r.leafHigh < r.leafLow) r.leafHigh = r.leafLow
   // Full recipes saved by v2.4 used a single surface roughness, with a
   // remapping for the foliage. Sparse inputs keep the new independent defaults.
   if (

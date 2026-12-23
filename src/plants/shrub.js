@@ -1,7 +1,9 @@
 import { Vector3 } from 'three'
+import { cutLevel } from '../cut-wood.js'
 import { shrubs } from './catalog.js'
 import { shrubHabits } from './shrub-styles.js'
 import { shrubBloom, shrubOrgans } from './shrub-blooms.js'
+import { shareStem, shootFill } from './shrub-shoot.js'
 
 const radial = (a) => new Vector3(Math.cos(a), 0, Math.sin(a))
 const up = new Vector3(0, 1, 0)
@@ -46,7 +48,7 @@ function floweringSpray(kind, tip, a, scale, light, blade, j, spike) {
 }
 // Several woody canes emerge from the same root collar. The outer canes
 // spread and arch, while the inner ones fill in the top of the mound.
-export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRand, bloomCard }) {
+export function shrubStem(p, trunk, i, a, { at, limb, spray: dress, blade, r, j, leafRand, bloomCard, cards, tufted }) {
   const h = p.height,
     profile = shrubs[p.species],
     kind = profile.bloom
@@ -58,12 +60,20 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
   // Mezereon flowers on bare wood, below one tuft of young leaves per shoot.
   const leafless = !!organs?.flower?.leafless
   const flowering = { at, card: bloomCard, rnd: leafRand, placed: [] }
+  function spray(line, cluster, light, amount, start = 0) {
+    const parts = cards ? shareStem(line, (box ? 0.09 : 0.17) * h, at, start) : []
+    // Cards with few leaves go on more of the twigs.
+    if (cards) amount /= shootFill(p.species)
+    if (parts.length < 2) return dress(line, cluster, light, amount, start)
+    for (const part of parts) dress(part, cluster, light, amount)
+  }
   const overlap = p.farmFruit && p.season.flowerOpen
   const pendant = kind === 'pendant'
   const u = (i + 0.45) / p.branches
   const habit = ['natural', 'sparse', 'compact', 'spreading'].includes(p.variant)
     ? profile.architecture
     : p.variant
+  const stool = cutLevel(p) > 0
   const low = habit === 'prostrate',
     arch = habit === 'fountain',
     upright = habit === 'columnar',
@@ -151,7 +161,8 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
     origin.copy(at(trunk, 0.98 - 0.38 * u))
     step.y = Math.max(0.13 * h, step.y - origin.y)
   } else if (u > 0.24)
-    limb(at(trunk, 0.16), origin.clone().sub(at(trunk, 0.16)), radius * 1.3, 4, 5, 1, 0.03, 0.6)
+    // A cut lays the foot of the stems open, so the wood that joins them swells to a stool.
+    limb(at(trunk, 0.16), origin.clone().sub(at(trunk, 0.16)), radius * (stool ? 1.5 : 1.3), 4, stool ? 7 : 5, 1, 0.03, stool ? 0.86 : 0.6)
   const archHeight = arch ? (pilu ? 0.36 : 0.48) : vase ? -0.22 : low ? 0.04 : -0.046
   const cane = limb(origin, step, radius, 10, 7, 1, archHeight)
   // Swollen joints ring the canes at every bend.
@@ -284,13 +295,16 @@ export function shrubStem(p, trunk, i, a, { at, limb, spray, blade, r, j, leafRa
         twig.multiplyScalar(1.28)
         twig.y = h * (0.097 + 0.11 * r() - 0.094 * u)
       }
+      // A card brings its own stem. Shoots keep theirs when it shows, below a
+      // tuft at the tip or without any leaves.
+      const leafy = !tufted && (kind === 'forsythia' ? !m : !leafless || m > 2)
       const shoot = limb(
         base,
         twig,
         Math.max(0.0004, radius * (gugal ? 0.19 : 0.14)) * (build.twigs ?? 1),
         pilu || kerda ? 6 : 3,
         3,
-        kerda || gugal || pilu ? 2 : 3,
+        kerda || gugal || pilu ? 2 : cards && leafy ? 'terminal' : 3,
         pilu ? 0.21 : 0.04,
         kerda ? 0.42 : 0,
       )

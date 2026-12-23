@@ -6,6 +6,8 @@ Cut a procedural tree into logs and sticks, settle the pile, weather it and save
 
 Select one procedural tree and choose **Cut into wood…**. Select a saved wood prefab and choose **Edit wood…** to reopen it.
 
+For a stump or a pollard you do not need the workshop. Use [**Shape → Cut trunk**](../guides/shape.md#cut-the-trunk) on a single model.
+
 ## Damage and falls
 
 Choose **Termites** and use **Wait 1 year** to advance decay or **Until it falls** to see the trunk give way. **How strong** sets the dose. A strong **Lightning strike** or **Bushfire** can break an intact tree immediately. The timing is an artistic estimate, not a prediction of real tree failure.
@@ -27,7 +29,7 @@ The saw only cuts the wood under the bar. Branches and leaves stay attached to w
 
 ## Weathering
 
-**Surface age** runs from 0 to 50 years, independently of damage. Leaves fall, bark peels and the timber greys. **Fresh**, **Dry** and **Deadwood** are shortcuts.
+**Surface age** runs from 0 to 50 years, independently of damage. Leaves fall, bark peels and the timber greys, including the ends of dead stubs. **Fresh**, **Dry** and **Deadwood** are shortcuts.
 
 Choose **Moisture** or **Borers** to treat the selected piece, or check **Apply to every piece** first.
 

@@ -31,6 +31,12 @@ Static model actions export the selected profile’s first mesh. **Mobile LOD0**
 
 **LODs → Collision** can add trunk or branch capsules to the engine file. With collision off there are no generated colliders. The engine file holds one to six mesh levels. Use the separate atlas exporter or the target renderer’s own bake for distant impostors. Engine wind uses the controls under **Scene → Shader wind** even when preview animation is paused. Set strength to zero to export a still model. Stone stays rigid.
 
+## Cut wood
+
+[Sawn trunks](../guides/shape.md#cut-the-trunk), dead stubs and broken branches export as a third mesh named `cut` with its own colour, normal and ORM maps. It moves with the wind like the bark around it. Trees without cut wood keep their two meshes.
+
+Update the Unity, Unreal or Godot plugin in your project before you import such a file. The plugins from 2.23.0 and earlier stop with an error. The Blender add-on reads it without an update. Roblox names the part `CutWood`. **BlenderCLI** files have no third part and show bark on the cuts.
+
 ## Unity
 
 1. In Package Manager choose **Install package from disk** and select `plugins/unity/package.json`. Keep the package and its `.meta` files together.

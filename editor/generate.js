@@ -3,7 +3,7 @@ import { nativePanel } from '../src/tree.js'
 import { paintSurface } from './paint/projection.js'
 import { partCache } from './part-cache.js'
 import TreeWorker from './worker.js?worker&inline'
-import { parts, partKey, prepare, hydrate, workerRecipe } from './parts.js'
+import { empty, parts, partKey, prepare, hydrate, workerRecipe } from './parts.js'
 import { ThreeJSTreeGen } from '../src/index.js'
 
 // One in-flight calculation and one replaceable request per independent part.
@@ -82,13 +82,14 @@ export function generator() {
     function inputFor(part) {
       if (!source.images) return source
       const { images, ...settings } = source
-      if (part === 'geometry' || (source.stemCount && part === 'bark')) return settings
+      if (part === 'geometry' || part === 'cut' || (source.stemCount && part === 'bark')) return settings
       settings.images = part === 'bark' ? { bark: images.bark } :
         { leaf: images.leaf, card: images.card, bark: source.stemCount && images.bark }
       return settings
     }
     const incoming = await Promise.all(
-      changed.map((part) => recent.get(part + ':' + keys[part]) ?? workers[part](keys[part], inputFor(part))),
+      changed.map((part) => empty(part, keys[part]) ? null :
+        recent.get(part + ':' + keys[part]) ?? workers[part](keys[part], inputFor(part))),
     )
     if (revision !== id) return null
     // Remove hits only after the revision wins. Superseded requests must
@@ -133,6 +134,7 @@ export function generator() {
           })
         }
       }
+      if (changed.includes('cut')) tree.setCutWood(prepared.cut)
     }
     for (const part of changed) {
       const old = cache[part]?.resource

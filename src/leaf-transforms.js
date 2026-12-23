@@ -4,6 +4,7 @@ import { InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
 // extras. Each row holds the original slot, pivot, rotation, width, length and kind.
 const stride = 11
 const kinds = ['leaf', 'shoot', 'organ']
+export const isOrgan = (rows, i) => kinds[rows?.[i * stride + 10]] === 'organ'
 
 export function leafRecorder() {
   let rows = new Float32Array(512 * stride)
@@ -39,7 +40,23 @@ export function leafRecorder() {
     rows[cursor + 10] = kinds.indexOf(kind)
     cursor += stride
   }
-  return { add, finish: () => rows.slice(0, cursor) }
+  return {
+    add,
+    // Foot of a leaf.
+    at: (i, out) => out.fromArray(rows, i * stride + 1),
+    kind: (i) => kinds[rows[i * stride + 10]],
+    // Keep the leaves that have a new place.
+    pick(places) {
+      cursor = 0
+      for (let i = 0; i < places.length; i++) {
+        if (places[i] < 0) continue
+        rows.copyWithin(cursor, i * stride, (i + 1) * stride)
+        rows[cursor] = places[i]
+        cursor += stride
+      }
+    },
+    finish: () => rows.slice(0, cursor),
+  }
 }
 
 export function toppleLeaves(rows, place, angle) {
@@ -59,10 +76,11 @@ export function reducedLeafWriter(source, geometry, count) {
   const target = new Float32Array(count * stride)
   geometry.leafFrames = target
   let cursor = 0
-  return (index, scale, support) => {
+  return (index, scale, support, shift) => {
     const start = index * stride
     for (let k = 0; k < stride; k++) target[cursor + k] = source[start + k]
     if (support) support.toArray(target, cursor + 1)
+    if (shift) for (let k = 0; k < 3; k++) target[cursor + 1 + k] += shift.getComponent(k)
     target[cursor + 8] *= scale
     target[cursor + 9] *= scale
     cursor += stride

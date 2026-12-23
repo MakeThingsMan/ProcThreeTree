@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { createForestModel } from '../src/forest/model.js'
+import { woodParts } from '../src/wood-parts.js'
 import { canvasFrom, exportGroup } from './export.js'
 import { tangentSpace } from './model-export.js'
 import { exportCutout } from './preferences.js'
@@ -126,7 +127,13 @@ function instances(root, part, entities) {
 
 function addTree(root, tree, entities, tints, lod) {
   if (lod?.mode === 'meshlets' && !root.userData.nanite)
-    tree = { name: tree.name, recipe: tree.recipe, bounds: tree.bounds, children: clusterParts(tree) }
+    tree = {
+      name: tree.name,
+      recipe: tree.recipe,
+      bounds: tree.bounds,
+      maps: tree.maps,
+      children: clusterParts(tree),
+    }
   const policy = lod && tree.reductions && levelPolicy(tree, lod)
   const materials = new Map()
   const levels = policy ? [tree, ...tree.reductions] : [tree]
@@ -154,6 +161,7 @@ function leafWindChannels(geometry) {
 function addLevel(root, tree, entities, tints, materials, policy, index) {
   const converted = exportGroup(tree, null, true, exportCutout(), materials)
   if (!converted.children.length) throw Error('Tree has no exportable geometry.')
+  const sources = woodParts(tree).filter((mesh) => mesh.geometry.index.count)
   for (const [partIndex, part] of converted.children.entries()) {
     const { geometry } = part
     // gltfGeometry may share attributes with the live tree.
@@ -171,8 +179,9 @@ function addLevel(root, tree, entities, tints, materials, policy, index) {
     mesh.userData.treeHeight = (tree.bounds ?? new T.Box3().setFromObject(tree)).getSize(
       new T.Vector3(),
     ).y
-    const cluster = tree.children[partIndex].userData
-    if (cluster.meshletCount) {
+    const cluster = sources[partIndex].userData
+    // Cut wood shares its clusters with the bark drawn just before it.
+    if (cluster.meshletCount && cluster !== sources[partIndex - 1]?.userData) {
       mesh.userData.firstMeshlet = cluster.firstMeshlet
       mesh.userData.meshletCount = cluster.meshletCount
     }

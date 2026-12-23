@@ -76,7 +76,7 @@ test('cut stools grow upright shoots, pruning adds lateral buds and rootstock sc
     ['Common Hazel', 0.19],
     ['English Oak', 2],
   ]) {
-    const p = { ...oak, species, cutHeight }
+    const p = { ...oak, species, cutHeight, cutBranches: 'clear' }
     assert.equal(grow({ ...p, regrowthYears: 0 }).leaves, 0)
     const young = grow({ ...p, regrowthYears: 1 })
     const mature = grow({ ...p, regrowthYears: 6 })

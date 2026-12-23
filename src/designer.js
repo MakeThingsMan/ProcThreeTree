@@ -81,12 +81,16 @@ export const cardLimits = {
   cardVariation: [0, 0.8],
   cardDistribution: [0, 1],
   cardDroop: [-1, 1],
-  cardLeaves: [5, 33],
+  cardLeaves: [5, 60],
 }
 export const designerLimits = {
   ...cardLimits,
-  cutHeight: [0, 8],
+  cutHeight: [0, 100],
+  cutAngle: [0, 45],
+  cutWeathering: [0, 1],
   regrowthYears: [0, 20],
+  leafLow: [0, 1],
+  leafHigh: [0, 1],
   heightCap: [0, 35],
   widthCap: [0, 35],
   depthCap: [0, 35],
@@ -149,6 +153,7 @@ export const integers = new Set([
 ])
 export const designerOptions = {
   branchCards: ['off', 'single', 'crossed'],
+  cutBranches: ['keep', 'clear'],
   barkType: [
     'furrowed',
     'paper',
@@ -247,9 +252,11 @@ export const barkKeys = (
   'weathering lichen scars barkTransition twigSmooth youngBark'
 ).split(' ')
 export const barkMapKeys = ['barkSource', 'grooveScale', 'grooveDepth', 'grainLean']
+// Only the end grain of sawn and broken wood depends on these.
+export const cutMapKeys = ['cutColour', 'cutWeathering']
 export const geometryKeys = [
   'cardAlignment', 'cardVariation', 'cardDistribution', 'cardDroop',
-  'cutHeight', 'regrowthYears', 'heightCap', 'widthCap', 'depthCap', 'vigour',
+  'cutHeight', 'cutAngle', 'cutBranches', 'regrowthYears', 'leafLow', 'leafHigh', 'heightCap', 'widthCap', 'depthCap', 'vigour',
   ...leafMapKeys.filter((k) => !['leafRoughness', 'veinWidth', 'venation'].includes(k)),
   'arrangement',
   'whorlSize',

@@ -14,14 +14,24 @@ const decodeNormal = `vec3 unfold(vec2 p){
 `
 export const captureVertex = `
 out vec2 tex;out vec3 N, tint,point;
+#ifdef CUT_WOOD
+in vec3 joint;out float ends;
+#endif
 void main(){
  tex=uv;N=normal;tint=color.rgb;point=position;
+ #ifdef CUT_WOOD
+ ends=joint.z;
+ #endif
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`
 export const captureFragment = `
 uniform sampler2D albedo,normals,orm;
 uniform bool leaf;
 uniform float captureCutoff,normalStrength,occlusion,leafOpacity;
+#ifdef CUT_WOOD
+uniform sampler2D cutAlbedo,cutNormals,cutOrm;
+in float ends;
+#endif
 in vec2 tex;in vec3 N,tint,point;
 layout(location=0) out vec4 baseOut;
 layout(location=1) out vec4 dataOut;
@@ -33,6 +43,13 @@ void main(){
  vec3 n=normalize(N);
  vec3 dx=dFdx(point),dy=dFdy(point);
  vec2 u=dFdx(tex),v=dFdy(tex);
+ #ifdef CUT_WOOD
+ if(ends<0.){
+  c=textureGrad(cutAlbedo,tex,u,v);
+  map=textureGrad(cutNormals,tex,u,v).xyz*2.-1.;
+  prop=textureGrad(cutOrm,tex,u,v).rg;
+ }
+ #endif
  vec3 tx=cross(dy,n),ty=cross(n,dx);
  vec3 t=tx*u.x+ty*v.x,b=tx*u.y+ty*v.y;
  float inv=inversesqrt(max(1e-9,max(dot(t,t),dot(b,b))));

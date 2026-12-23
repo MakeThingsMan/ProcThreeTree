@@ -3,17 +3,19 @@ import { isPatchMesh, plantKind } from '../src/plants/catalog.js'
 
 // Card anchors are retained for LOD generation, even when the base draw
 // replaces them with 3D surfaces. Exclude loose vertices from model files.
+// The rest keep their order, so rows of a branch still follow each other.
 export function visibleGeometry(source, faces = source.index.array) {
   const g = new BufferGeometry()
   const attrs = Object.entries(source.attributes)
-  if (!source.userData.refinedCards && faces === source.index.array) {
+  if (!source.userData.refinedCards && !source.partial && faces === source.index.array) {
     for (const [key, a] of attrs) g.setAttribute(key, a)
     return g.setIndex(source.index)
   }
   const ids = new Uint32Array(source.attributes.position.count)
   const index = faces
   let count = 0
-  for (const i of index) if (!ids[i]) ids[i] = ++count
+  for (const i of index) ids[i] = 1
+  for (let i = 0; i < ids.length; i++) if (ids[i]) ids[i] = ++count
   for (const [key, a] of attrs) {
     const n = a.itemSize
     const out = new a.array.constructor(count * n)

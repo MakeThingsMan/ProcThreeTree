@@ -3,9 +3,18 @@ import { Vector3 } from 'three'
 const ray = (a, r = 1, y = 0) => new Vector3(Math.cos(a) * r, y, Math.sin(a) * r)
 const turn = 2.39996
 
+// Whole compound leaves and small blades, for one value of the leaf size slider.
+export const caneBlade = {
+  'Common Ninebark': 0.49 / 0.4,
+  'American Elderberry': 1.37 / 0.4,
+  'Black Chokeberry': 0.47 / 0.4,
+  'Staghorn Sumac': 1.39 / 0.4,
+  Winterberry: 1,
+}
+
 // One basal cane per branch. All blades, including the LOD source for a
 // reproductive cluster, inherit a sampled point on the actual parent path.
-export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
+export function cane(p, trunk, i, a, { at, limb, blade, r, j, card, heads }) {
   const h = p.height,
     name = p.species
   const elder = name === 'American Elderberry',
@@ -14,10 +23,7 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
     bare = name === 'Winterberry',
     choke = name === 'Black Chokeberry'
   // Preserve the editor’s normalized blade slider while sizing whole compound leaves.
-  const lengthScale =
-    ({ 'Common Ninebark': 0.49, 'American Elderberry': 1.37, 'Black Chokeberry': 0.47, 'Staghorn Sumac': 1.39 }[
-      name
-    ] ?? 0.4) / 0.4
+  const lengthScale = caneBlade[name] ?? 1
   const spread = Math.sqrt((i + 0.5) / p.branches)
   // Ninebark opens into a fountain. Fruiting thickets stay more upright.
   const fountain = name === 'Common Ninebark'
@@ -93,6 +99,12 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
       )
     blade(anchor, axis.normalize(), side, length, path[0], 1.32, sumac ? 0.19 : 0.5, true, 0)
   }
+  const display = p.detail === 'closeup' && (choke || name === 'Common Ninebark')
+  const odds = display ? 0.97 : sumac ? 0.77 : choke ? 0.62 : elder ? -0.08 : 0.71
+  // Leaves stand along this part of every shoot. An elder leaves the end bare
+  // below its flat heads.
+  const first = sumac ? 0.64 : 0.12
+  const span = sumac ? 0.2 : elder ? 0.49 : choke ? 0.64 : 0.84
   function dress(path, angle) {
     if (!p.density) return
     if (bare && !p.season?.woodyId) {
@@ -104,7 +116,7 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
       Math.max(2, Math.round(p.density * (service ? 5 : elder ? 5 : sumac ? 12 : 13)))
     for (let k = 0; k < count; k++) {
       // Leave the end of the shoot bare below the upright fruit spike.
-      const t = (sumac ? 0.64 : 0.12) + ((sumac ? 0.2 : elder ? 0.49 : choke ? 0.64 : 0.84) * k) / count
+      const t = first + (span * k) / count
       const theta = angle + (elder ? (k * Math.PI) / 2 : k * turn) + 0.26 * j()
       for (let side = 0; side < (elder ? 2 : 1); side++) {
         const az = theta + side * Math.PI
@@ -113,10 +125,19 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
         blade(at(path, t), axis, ray(az + Math.PI / 2), length, path[0], 1.19 + 0.16 * j())
       }
     }
-    const display = p.detail === 'closeup' && (choke || name === 'Common Ninebark')
-    if (j() < (display ? 0.97 : sumac ? 0.77 : choke ? 0.62 : elder ? -0.08 : 0.71)) head(path, 1, angle)
+    if (j() < odds) head(path, 1, angle)
+  }
+  // Leaves along a stem go on the cards of short side shoots.
+  function clothe(path, angle, count) {
+    for (let k = 0; k < count; k++) {
+      const base = at(path, first + (span * (k + 0.5)) / count)
+      const end = ray(angle + k * turn, h * 0.085, h * (0.075 + 0.03 * j())).add(base)
+      card([base, base.clone().lerp(end, 0.5), end], 1.06)
+    }
+    if (j() < odds) head(path, 1, angle)
   }
   if (!card && !sumac && !bare) dress(stem, a)
+  if (card && heads) clothe(stem, a, 5)
   for (let k = 0; k < p.forks; k++) {
     const t = (sumac ? 0.58 : 0.22) + ((sumac ? 0.4 : 0.76) * (k + 0.5)) / p.forks
     const angle = a + (k % 2 ? 1 : -1) * (1.02 + 0.75 * r())
@@ -133,6 +154,7 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
       0.21,
     )
     if (!card) dress(fork, angle)
+    else if (heads) clothe(fork, angle, 2)
     const shoots = sumac ? 3 : service ? 7 : elder ? 3 : bare ? 2 : 4
     for (let m = 0; m < shoots; m++) {
       const az = angle + turn * m + r()
@@ -146,8 +168,11 @@ export function cane(p, trunk, i, a, { at, limb, blade, r, j, card }) {
         'terminal',
         sumac ? 0.32 : 0.045,
       )
-      if (card) card(twig, 1.12)
-      else dress(twig, az)
+      if (!card) dress(twig, az)
+      else {
+        card(elder ? [0, 0.25, 0.5].map((t) => (t ? at(twig, t) : twig[0])) : twig, 1.12)
+        if (heads && j() < odds) head(twig, 1, az)
+      }
     }
   }
 }

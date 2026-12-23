@@ -21,7 +21,7 @@ function charts(geometry, atlas, stem) {
     const a = indices[i],
       b = indices[i + 1],
       c = indices[i + 2]
-    if (!joint.getZ(a) && !joint.getZ(b) && !joint.getZ(c)) continue
+    if (!(joint.getZ(a) > 0 || joint.getZ(b) > 0 || joint.getZ(c) > 0)) continue
     const r = root(a)
     for (const id of [root(b), root(c)]) if (id !== r) parents.set(id, r)
     faces.push(i)
@@ -328,7 +328,7 @@ export function bakeCollars(geometry, material) {
     raster(geometry, p.faces, atlas, width, images, pixels)
   }
   for (let i = 0; i < indices.length; i += 3) {
-    if (joint.getZ(indices[i]) || joint.getZ(indices[i + 1]) || joint.getZ(indices[i + 2])) continue
+    if ([0, 1, 2].some((k) => joint.getZ(indices[i + k]) > 0)) continue
     sorted[base++] = indices[i]
     sorted[base++] = indices[i + 1]
     sorted[base++] = indices[i + 2]

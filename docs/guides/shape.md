@@ -1,14 +1,31 @@
 # Shape a tree
 
+## Cut the trunk
+
+Switch on **Shape → Cut trunk** (**Cut stems** on a shrub) to saw the plant through. Switch it off to get the whole plant back.
+
+- **Cut height** is in metres. **Cut angle** slants the cut by up to 45 degrees.
+- **Lower branches** keeps or removes the side branches below the cut.
+- **Years since cut** starts at zero with a fresh cut. After that, new shoots grow from just below it. Cut below 0.6 m for a coppice and higher for a pollard. A palm does not grow back.
+- **Inspect cut** moves the camera to the end grain.
+
+![A fresh oak stump, a slanted and weathered pine cut, a spruce with its lower branches, a cut hazel before and after three years, and a dead stub](../images/cut-trunk.webp)
+
+The cut shows bark, sapwood, heartwood and growth rings in the colours of the species. Dead stubs, pollards and storm damage show the same wood. Open **Material → Cut wood** to change the **Wood colour** and the **Weathering** of every cut on the tree.
+
+Models with cut wood export with a third mesh and texture named `cut`. For Unity, Unreal and Godot, [update the plugin](../engines/plugins.md#cut-wood) first. Drawn branches and uprooted trees have no cut control. To saw a tree into logs that fall and settle, use the [wood workshop](../scenes/wood.md).
+
+In code, use `createTree({ species: 'English Oak', cutHeight: 0.8, cutAngle: 10, cutBranches: 'clear', regrowthYears: 0, cutWeathering: 0.4 })`.
+
 ## Pruning and rootstock
 
-In **Shape → Pruning and rootstock**, set a positive **Cut height** below 0.6 m for coppice shoots, or a higher cut for pollard regrowth. **Years since cut** starts with a bare cut at zero. Return the cut height to zero for the original branching pattern. A drawn branch sketch takes priority over regrowth.
+Open **Shape → Pruning and rootstock** to hold the crown inside a volume or change the vigour of the tree.
 
 **Height cap**, **Width cap** and **Depth cap** are in metres. Zero leaves an axis unrestricted. Shoots near the limits grow more densely and the outer growth bends into the selected volume. A shallow depth and a higher cut can form a narrow screen. **Rootstock vigour** multiplies the growth target and stem radius. For a 6 m target, 0.5× gives a 3 m target. Choose the factor for your cultivar and site.
 
-The comparisons use Common Hazel cut at 0.19 m after three years, English Oak cut at 2.6 m after four years, Common Hazel capped at 2 m high by 3 m wide by 1.6 m deep, and Apple Tree at 0.55× vigour. Each pair shares its seed and camera.
+The pictures show a hazel coppice and an oak pollard after [cutting](#cut-the-trunk), a hazel clipped to a hedge with the caps, and an apple tree on dwarfing rootstock. Each pair shares its seed and camera.
 
-![Coppice, pollard, clipped hedge and dwarfing examples](../images/pruning-comparison.jpg)
+![Common Hazel, English Oak and Apple Tree before and after coppicing, pollarding, clipping and dwarfing](../images/pruning-comparison.jpg)
 
 ## Adjust the trunk and mesh
 
@@ -25,7 +42,7 @@ Open **Shape → Mesh & textures → Advanced mesh**. **Along curve** sets the n
 
 Open **Shape → Trunk → Noise and smoothing**. Use **Trunk noise** for bends, **Noise scale** for their frequency and **Path smooth** to soften them. **Tip radius** is the fraction of the branch base radius retained at its tip. Increasing it closes the wider ends in both full and reduced meshes.
 
-On a generated tree with woody branches, switch on **Dead stubs**. Set **Lowest on bole** and **Highest on bole** to position broken branches along the trunk. Adjust **Amount** for the count, **Length** for reach and **Thickness** for diameter. **Taper** makes higher stubs thinner; **Variation** varies thickness between stubs. Older recipes map **Scale** to **Length**. The **Human scale** button shows a 1.8 m figure in the viewport. The figure stays out of model exports.
+On a generated tree with woody branches, switch on **Dead stubs**. Set **Lowest on bole** and **Highest on bole** to position broken branches along the trunk. Adjust **Amount** for the count, **Length** for reach and **Thickness** for diameter. **Taper** makes higher stubs thinner; **Variation** varies thickness between stubs. The ends show [cut wood](#cut-the-trunk). Older recipes map **Scale** to **Length**. The **Human scale** button shows a 1.8 m figure in the viewport. The figure stays out of model exports.
 
 The same settings are available through `treegen_edit`. For example, select English Oak and pass `{"curveRes":1.25,"ringRes":1.1,"tipRadius":0.12,"deadStubs":{"amount":0.3,"low":0.1,"high":0.45,"length":0.6}}`. Call `treegen_controls` to check which fields apply to the selected model.
 

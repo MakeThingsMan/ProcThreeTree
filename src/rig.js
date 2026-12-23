@@ -2,6 +2,7 @@ import * as T from 'three'
 import { createMeshLOD, planTreeLODs } from './lod.js'
 import { isRigid } from './nature/catalog.js'
 import { proceduralModel } from './leaf-transforms.js'
+import { woodParts } from './wood-parts.js'
 
 // A path uses the original growth grid, after leaning, snowfall or toppling.
 // Skip the repeated seam vertex and the extra rings that blend a collar.
@@ -272,6 +273,7 @@ export function createTreeRig(tree, { maxBones = 64, profile = 'full' } = {}) {
       recipe: tree.recipe,
       stats: tree.stats,
       parameters: tree.parameters,
+      maps: tree.maps,
       children,
     }
   }
@@ -296,7 +298,8 @@ export function createTreeRig(tree, { maxBones = 64, profile = 'full' } = {}) {
   result.updateMatrixWorld(true)
   result.skeleton = new T.Skeleton(bones)
   result.bounds = new T.Box3()
-  for (const mesh of source.children) {
+  // Skinned materials carry no bark shader, so cut wood has a mesh of its own.
+  for (const mesh of woodParts(source)) {
     if (!mesh.geometry.index.count) continue
     let geometry = mesh.geometry
     if (!woody) {

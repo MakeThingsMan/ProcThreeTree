@@ -1,6 +1,5 @@
 import { Vector3 } from 'three'
 import { random } from '../rules.js'
-import { usesBranchCards } from './catalog.js'
 import { shrubStyles } from './shrub-styles.js'
 
 const { sin, cos, PI, abs, min, max, sqrt, floor, hypot, pow, exp } = Math
@@ -445,7 +444,7 @@ export function paintShrubBlooms(p, profile, buffers) {
   const { fruit, flower, both } = organs
   if (fruit) paint(2, fruit, fruit.show && fruit.colour && p.farmFruit === undefined ? fruit.colour : p.tips)
   if (flower) paint(both ? 3 : 2, flower, both ? flower.colour ?? p.season?.flower ?? p.tips : p.tips)
-  if (both || (p.branchCards && usesBranchCards(p))) return
+  if (both) return
   // The other tile is free for stalks, or a contrasting centre.
   const second = (fruit ?? flower).second
   if (second) paint(3, second, second.colour ?? p.tips)

@@ -161,7 +161,14 @@ export const isPatchMesh = (p) =>
 export const isTreeMesh = (p) =>
   !p.asset && p.detail === 'closeup' && !usesBranchCards(p) &&
   (!plantKind[p.species] || Object.hasOwn(woodyShrubs, p.species))
-export const usesBranchCards = (p) => p.branchCards === 'single' || p.branchCards === 'crossed'
+export const usesBranchCards = (p) =>
+  (p.branchCards === 'single' || p.branchCards === 'crossed') && !bareShoots(p)
+// Winterberry fruits, Pussy Willow opens its catkins and Golden Bell flowers on
+// bare wood. Only in leaf do they have shoots to show on a card.
+export const bareShoots = (p) =>
+  ['Winterberry', 'Pussy Willow'].includes(p.species)
+    ? !(p.season?.woodyId ?? p.phenology)
+    : p.species === 'Golden Bell' && (p.organ ?? 'native') === 'native'
 export const meshAtlas = (p) => isPatchMesh(p) || isTreeMesh(p)
 export const fruitShape = (s) => s === 'apple' || s === 'citrus'
 export const floweringShape = (s) =>

@@ -130,8 +130,9 @@ export function effectMaterials(uniforms) {
     if (
       pairs.length !== meshes.length ||
       pairs.some(
-        ({ source, colour, defines }, i) =>
+        ({ source, colour, defines, version }, i) =>
           meshes[i].material !== source ||
+          source.version !== version ||
           source.map !== colour.map ||
           source.defines !== defines ||
           source.opacity !== colour.opacity,
@@ -145,6 +146,7 @@ export function effectMaterials(uniforms) {
         return {
           source,
           shadow,
+          version: source.version,
           defines: source.defines,
           colour: impostor ? impostorMaterial(source, uniforms) : meshMaterial(mesh, uniforms, false),
           depth: impostor ? impostorMaterial(shadow, uniforms) : meshMaterial(mesh, uniforms, true),

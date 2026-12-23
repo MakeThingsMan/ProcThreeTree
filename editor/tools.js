@@ -49,12 +49,34 @@ const editable = {
     description:
       'Tree and shrub height response. Legacy scales canopies proportionally. Native gum blades keep their calibrated length in either mode.',
   },
+  cutHeight: {
+    ...number(...limits.cutHeight),
+    description: 'Saw the trunk or stems through at this height in metres. 0 leaves the plant whole.',
+  },
+  cutAngle: { ...number(...limits.cutAngle), description: 'Slant of the saw cut in degrees.' },
+  cutBranches: {
+    ...choice(options.cutBranches),
+    description: 'Keep or clear the side branches below the cut.',
+  },
+  regrowthYears: {
+    ...number(...limits.regrowthYears),
+    description: 'Years since the cut. 0 is a fresh cut, later new shoots grow below it.',
+  },
+  leafLow: {
+    ...number(...limits.leafLow),
+    description: 'Lowest leaves as a share of the plant height. 0 keeps all of them.',
+  },
+  leafHigh: {
+    ...number(...limits.leafHigh),
+    description: 'Highest leaves as a share of the plant height. 1 keeps all of them.',
+  },
   radius: number(0.002, limits.radius[1]),
   spread: number(0.01, 3),
   leaf: color,
   autumnColour: color,
   tips: color,
   bark: color,
+  cutColour: color,
   underside: color,
   variant: { type: 'string', maxLength: 40 },
   rootSite: {

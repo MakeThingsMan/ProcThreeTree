@@ -1,5 +1,6 @@
 import { presetHeight, random } from '../rules.js'
-import { floweringShape, fruitShape } from './catalog.js'
+import { floweringShape, fruitShape, plantKind } from './catalog.js'
+import { paintShrubShoot } from './shrub-shoot.js'
 import { paintSprig, sprigTwig } from './countries/new-zealand/giants-models.js'
 
 export const sprayWidth = 0.42
@@ -299,15 +300,18 @@ function sprayStamp({ albedo, orm, height, n }, width, length, rand, bark, targe
 
 // Keep the source blade in 0 and reserve 2 for separate blossoms, cones and fruit.
 const hasOrgans = (organ) => floweringShape(organ) || fruitShape(organ) || organ === 'cone'
+// Shrubs carry their own flowers and berries in front of the cards. These use
+// both organ tiles, one often for stalks or a contrasting centre.
+const ownBlooms = (p, organ) => plantKind[p.species] === 'shrub' && p.organ === 'native' && hasOrgans(organ)
 export function branchCardTiles(p, organ) {
   if (p.asset === 'nature') return [2, 3]
-  if (p.legacyBranchCards) return [1]
+  if (p.legacyBranchCards || ownBlooms(p, organ)) return [1]
   return hasOrgans(organ) ? [1, 3] : [1, 2, 3]
 }
 
 export function paintBranchCards(p, profile, buffers, organ) {
   const tiles = branchCardTiles(p, organ)
-  const flowering = hasOrgans(organ) && (p.development == null || p.development > 0.16)
+  const flowering = hasOrgans(organ) && !ownBlooms(p, organ) && (p.development == null || p.development > 0.16)
   for (const tile of tiles) paintBranchCard(p, profile, buffers, flowering, tile)
 }
 
@@ -315,6 +319,7 @@ function paintBranchCard(p, profile, buffers, flowering, tile) {
   const rand = random(p.seed + 73129 * tile)
   const gum = gumSprayScale(p, profile)
   const needles = profile.branchlet || profile.spruce || profile.pine
+  if (plantKind[p.species] === 'shrub') return paintShrubShoot(p, profile, buffers, tile, flowering)
   if (gum && !profile.twigs && !p.cardSplits) {
     // The same open branchlet as the leaf spray, on the card's leaf budget.
     // Bark-coloured twigs would show as a white skeleton on pale gums.

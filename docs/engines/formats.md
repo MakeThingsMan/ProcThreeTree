@@ -33,7 +33,7 @@ Open **Export → Misc** for **Leaf transforms** (JSON), **BlenderCLI** (.ptt), 
 
 ## Skeletal mesh
 
-Choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.23.0) for a tree or flexible plant. Inspect the joints, try pushing a branch and download a skinned GLB or glTF. Include a wind loop for ordinary animation playback or drive the bones in your engine. [Set up GPU instancing and contact in Three.js](../guides/skeletal-wind.md).
+Choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.24.0) for a tree or flexible plant. Inspect the joints, try pushing a branch and download a skinned GLB or glTF. Include a wind loop for ordinary animation playback or drive the bones in your engine. [Set up GPU instancing and contact in Three.js](../guides/skeletal-wind.md).
 
 ## Roblox Studio
 
@@ -78,6 +78,7 @@ Overlap measures the intersection of nontransparent pixels divided by their unio
 
 - **GLB or glTF** preserves vertex colours and standard materials. Keep vertex colours enabled. Foliage at 100% uses alpha masking. Lower [leaf opacity](../library/conifers.md#foliage-opacity) uses alpha blending. GLB is the easiest single file to move between tools.
 - **OBJ** needs the MTL and PNG files beside the OBJ. Use `leaf-opacity.png` as the opacity mask and the MTL `d` factor for the overall opacity. The diffuse texture has no transparency so readers that multiply the two maps preserve thin blades. The exporter bakes approximate tints for the 3D surfaces into the texture so importers can ignore vertex colours. Small gradients and fine texture detail can be lost. Set the foliage to double-sided with alpha clipping if your importer defaults to blended or opaque faces. The comparison uses a cutoff of 0.43.
+- **Cut trunks, dead stubs and broken branches** add a third mesh named `cut` with its own maps. [Update the engine plugins](plugins.md#cut-wood) before importing one.
 - **Mobile, Game and distant LODs** use simplified geometry, including cards. Use the LOD bundle to take several levels together. Wind, the custom bark shader and the editor lighting are runtime effects. Use **Export → Viewport** for a still of the current view.
 
 ## Reproduce the checks

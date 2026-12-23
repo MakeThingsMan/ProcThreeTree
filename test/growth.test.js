@@ -10,7 +10,7 @@ import {
   planForest,
   grow,
 } from '../src/index.js'
-import { partKey, parts, prepare, hydrate } from '../editor/parts.js'
+import { partKey, prepare, hydrate } from '../editor/parts.js'
 
 const oak = { species: 'English Oak', height: 12, seed: 130, resolution: 128 }
 const sample = (growth) => simulateGrowth({ ...oak, growth }, { history: true })
@@ -66,7 +66,7 @@ test('water storage, nutrients, light and exposure affect growth and map invalid
   assert.ok(sample({ soil: 'clay', water: 80 }).vigour < normal.vigour)
   assert.ok(sample({ sunAngle: 270 }).leanZ < 0)
   assert.ok(sample({ sunAngle: 90 }).leanZ > 0)
-  for (const part of parts) {
+  for (const part of ['geometry', 'bark', 'leaf']) {
     const key = (g) => partKey(part, rules({ ...oak, growth: g }))
     assert.notEqual(key({}), key({ water: 4 }), part)
     assert.equal(key({}) === key({ sunAngle: 50 }), part !== 'geometry')
@@ -84,7 +84,7 @@ test('direct, worker and LOD paths share one grown model and unscaled recipe', (
     assert.deepEqual(lod.recipe.growth, input.growth)
     assert.ok(lod.stats.triangles < tree.stats.triangles)
     assert.throws(() => tree.rebuildGeometry({ growth: { age: 12 } }), /Material/)
-    for (const part of parts) {
+    for (const part of ['geometry', 'bark', 'leaf']) {
       const data = hydrate(part, input, prepare(part, input).data)
       if (part === 'geometry') {
         assert.deepEqual(

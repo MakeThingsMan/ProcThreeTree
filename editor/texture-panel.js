@@ -1,5 +1,6 @@
 import { section } from './controls.js'
 import { channels, textureSettings } from '../src/texture-images.js'
+import { bareShoots } from '../src/plants/catalog.js'
 
 async function decode(file, limit) {
   const image = await createImageBitmap(file, { colorSpaceConversion: 'none' })
@@ -31,7 +32,7 @@ export function texturePanel(root, recipe, notify, change) {
     ['leaf', 'Leaf'],
     ['card', 'Branch card'],
   ]) {
-    if (target === 'card' && !recipe.branchCards) continue
+    if (target === 'card' && (!recipe.branchCards || bareShoots(recipe))) continue
     const maps = recipe.images?.[target] ?? {}
     const box = section(panel, name, 'Layers2')
     box.open = !!recipe.images?.[target]

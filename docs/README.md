@@ -25,12 +25,12 @@ Short step-by-step lessons. Start with your first tree.
 How each part of the tree editor works.
 
 - [The Studio workspace](guides/workspace.md): Arrange panels, compare two models, change the viewport scale and save or recover your work.
-- [Shape a tree](guides/shape.md): Change height, trunk, stems, mesh resolution and collision on a procedural tree.
+- [Shape a tree](guides/shape.md): Change height, trunk and stems, cut the trunk, prune the crown and set mesh resolution and collision.
 - [Draw branches](guides/draw-branches.md): Every control for drawing, bending and reconnecting branches by hand.
 - [Roots and root sites](guides/roots.md): Set root flare and surface roots, and fit roots to slopes, boulders or an imported mesh.
 - [Tree growth](guides/growth.md): Grow a tree from sapling to veteran and compare soil, water, light and wind.
 - [Bark and leaf materials](guides/materials.md): Adjust procedural bark, weathering, leaf shape, veins and colour.
-- [Leaf shapes and references](guides/foliage.md): How procedural leaf shapes are built and which botanical references they follow.
+- [Leaf shapes and references](guides/foliage.md): Branch cards, leaves by height, custom textures and the botanical references behind the leaf shapes.
 - [Custom leaves](guides/custom-leaves.md): Draw a leaf blade or import a GLB or OBJ leaf, and read stable leaf transforms.
 - [Shader graph](guides/shader-graph.md): Edit foliage, bark and vertex shaders with nodes, from realistic PBR to anime.
 - [Levels of detail and export](guides/levels.md): Build mesh LODs, choose an impostor and pick the right export for your project.

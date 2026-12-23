@@ -1,6 +1,7 @@
 import { strToU8, zlibSync } from 'fflate'
 import { createMeshLOD, createTreeColliders, planTreeLODs } from '../src/index.js'
 import { isRigid } from '../src/nature/catalog.js'
+import { woodParts } from '../src/wood-parts.js'
 import { visibleGeometry } from './model-export.js'
 import { exportCutout } from './preferences.js'
 
@@ -50,7 +51,7 @@ function part(mesh, chunks, includeWind) {
 }
 
 // Existing BlenderCLI and CityDriveTest readers consume this exact stream to EOF.
-// Never append wind attributes or LODs to it.
+// Never append wind attributes or LODs to it, or a third part for cut wood.
 export function ptt(model, profile = 'balanced') {
   const chunks = []
   const parts = []
@@ -74,7 +75,7 @@ export function enginePack(tree, options = {}, wind = {}) {
   const chunks = [],
     materials = [],
     levels = []
-  for (const mesh of tree.children) {
+  for (const mesh of woodParts(tree)) {
     if (!mesh.geometry.index.count) continue
     materials.push({
       name: mesh.name,
@@ -86,7 +87,7 @@ export function enginePack(tree, options = {}, wind = {}) {
     if (level.impostor) break
     const model = level.factor === 1 ? tree : createMeshLOD(tree, level.factor)
     try {
-      const parts = model.children
+      const parts = woodParts(model)
         .filter((m) => m.geometry.index.count)
         .map((m) => part(m, chunks, true))
       levels.push({ below: (level.below ?? 100) / 100, parts })

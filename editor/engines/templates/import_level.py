@@ -283,16 +283,18 @@ def dress(name, mesh):
         kind = source.get_name() if source else ""
         wanted = ("BaseColorTexture", "MetallicRoughnessTexture", "NormalTexture")
         found = {str(p) for p in graph.get_texture_parameter_names(source)} if source else set()
-        if kind not in ("bark", "leaf") or not found.issuperset(wanted):
+        if kind not in ("bark", "cut", "leaf") or not found.issuperset(wanted):
             ue.log_warning("Keeping the imported material on " + mesh.get_name())
             continue
         textures = {p: graph.get_material_instance_texture_parameter_value(source, p) for p in wanted}
-        if kind not in surfaces:
+        # Cut wood is bark with textures of its own.
+        look = "leaf" if kind == "leaf" else "bark"
+        if look not in surfaces:
             defaults.update(textures)
-            surfaces[kind] = surface(kind.capitalize(), leaf=kind == "leaf")
+            surfaces[look] = surface(look.capitalize(), leaf=look == "leaf")
         item = tools.create_asset(name + "_" + kind, base + "/Materials", ue.MaterialInstanceConstant,
                                   ue.MaterialInstanceConstantFactoryNew())
-        graph.set_material_instance_parent(item, surfaces[kind])
+        graph.set_material_instance_parent(item, surfaces[look])
         for parameter, texture in textures.items():
             graph.set_material_instance_texture_parameter_value(item, parameter, texture)
         graph.update_material_instance(item)

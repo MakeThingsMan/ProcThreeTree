@@ -2,7 +2,7 @@
 
 ## Paint bark and leaves
 
-[Open Mesh Paint](https://samg-coder.github.io/ProcThreeTree/?view=paint&v=2.23.0) or select **Paint** in Mesh. Choose the surface according to where you want a stroke to appear.
+[Open Mesh Paint](https://samg-coder.github.io/ProcThreeTree/?view=paint&v=2.24.0) or select **Paint** in Mesh. Choose the surface according to where you want a stroke to appear.
 
 | Surface | Where the stroke appears |
 | --- | --- |
@@ -48,6 +48,8 @@ The furrowed and plate finishes use the same seeded ridges for trunk displacemen
 
 Open **Material → Bark structure** to adjust the controls supported by the selected surface. **Restore species bark** keeps your leaf edits. For an example with raised strips, inspect [Paperbark Maple](https://samg-coder.github.io/ProcThreeTree/?view=bark&species=Paperbark+Maple).
 
+Trees with a sawn trunk, dead stubs or broken branches also have **Material → Cut wood**, with a **Wood colour** and **Weathering** of their own. [Cut a trunk](shape.md#cut-the-trunk)
+
 ### Leaf designer
 
 For autumn foliage, open **Material → Foliage** on an English Oak and set **Autumn progress** to 60%. The upper and outer leaves turn gold in patches before taking on the **Late colour**. Lower it to 0% to restore the original leaves. The same seed keeps the branches, leaf positions and wind unchanged.
@@ -66,7 +68,7 @@ Open [Workspace → Settings](https://samg-coder.github.io/ProcThreeTree/?view=s
 
 **Material** offers 25 bark types and 33 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame**, **Redbud**, **Raceme**, **Magnolia**, **Floss**, **Brush** and **Silk** profiles share the atlas between foliage and flowers. Adjust **Leaf colour** and **Flower colour** independently.
 
-**Export → PBR textures** includes the recipe, three maps each for bark and leaves, and a grayscale **bark-height.png**. Bright pixels represent raised bark. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. With mipmaps, 2048px bark and 512px foliage use about 68 MiB of GPU memory. Setting both to 2048px uses about 128 MiB before geometry or impostors.
+**Export → PBR textures** includes the recipe, three maps each for bark, leaves and any cut wood, and a grayscale **bark-height.png**. Bright pixels represent raised bark. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. With mipmaps, 2048px bark and 512px foliage use about 68 MiB of GPU memory. Setting both to 2048px uses about 128 MiB before geometry or impostors.
 
 ## How bark is generated
 

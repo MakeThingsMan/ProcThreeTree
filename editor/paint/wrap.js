@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Vector4 } from 'three'
 import { linear, srgb } from '../../src/foliage-mips.js'
+import { woodParts } from '../../src/wood-parts.js'
 import { gltfGeometry } from '../model-export.js'
 import { bakeCollars } from '../bark-bake.js'
 import { loadPaint, size } from './sheets.js'
@@ -66,6 +67,8 @@ export function composite(layers, x, y, z, colour, extend = false) {
 
 // Only allocate charts to faces touched by a visible painted pixel. Screen
 // barycentrics interpolate reciprocal eye distance, not linear distance.
+// A chart is a right triangle in the proportions of its face. Slivers in a
+// square one, as around the centre of a sawn end, would blur in the distance.
 function touched(g, layers) {
   const { position } = g.attributes,
     ids = g.index.array
@@ -103,16 +106,23 @@ function touched(g, layers) {
             r = 1 - s - t
           if (Math.min(s, t, r) < -1e-5 || !visible(layer, i, 1 / (r / a.w + s / b.w + t / c.w)))
             continue
-          const extent = Math.max(
-            8,
-            Math.min(size, Math.ceil(Math.max(Math.hypot(bx, by), Math.hypot(cx, cy)) * 1.5)),
-          )
-          parts.set(f, Math.max(parts.get(f) ?? 0, extent))
+          const edges = parts.get(f) ?? [0, 0, 0]
+          const opposite = [Math.hypot(cx - bx, cy - by), Math.hypot(cx, cy), Math.hypot(bx, by)]
+          parts.set(f, edges.map((edge, k) => Math.max(edge, opposite[k])))
           break scan
         }
     }
   }
-  return Array.from(parts, ([face, extent]) => ({ face, extent })).sort((a, b) => b.extent - a.extent)
+  const texels = (edge) => Math.max(8, Math.min(size, Math.ceil(edge * 1.5)))
+  return Array.from(parts, ([face, edges]) => {
+    const corner = edges.indexOf(Math.max(...edges))
+    return {
+      face,
+      corner,
+      width: texels(edges[(corner + 2) % 3]),
+      height: texels(edges[(corner + 1) % 3]),
+    }
+  }).sort((a, b) => b.height - a.height)
 }
 
 function pack(parts) {
@@ -122,8 +132,9 @@ function pack(parts) {
         y = 0,
         end = 0
       for (const p of parts) {
-        p.n = Math.max(3, Math.ceil(p.extent * scale))
-        const w = p.n + 2 * pad
+        p.w = Math.max(3, Math.ceil(p.width * scale))
+        p.h = Math.max(3, Math.ceil(p.height * scale))
+        const w = p.w + 2 * pad
         if (x + w > side) {
           x = 0
           y = end
@@ -131,7 +142,7 @@ function pack(parts) {
         p.x = x + pad
         p.y = y + pad
         x += w
-        end = Math.max(end, y + w, x > side ? side + 1 : 0)
+        end = Math.max(end, y + p.h + 2 * pad, x > side ? side + 1 : 0)
         if (end > side) break
       }
       if (end <= side) return side
@@ -152,8 +163,8 @@ function sample(image, u, v, repeat, colour) {
 
 function bake(mesh, layers) {
   const g = gltfGeometry(mesh.geometry)
-  const wood = mesh.name === 'bark'
-  const collars = wood && bakeCollars(g, mesh.material)
+  const wood = mesh.name !== 'leaf'
+  const collars = mesh.name === 'bark' && bakeCollars(g, mesh.material)
   const parts = touched(g, layers)
   if (!parts.length) return
   const side = pack(parts)
@@ -177,10 +188,8 @@ function bake(mesh, layers) {
   parts.sort((a, b) => a.face - b.face)
   let regular = 0
   for (const [j, p] of parts.entries()) {
-    const f = p.face,
-      a = ids[f],
-      b = ids[f + 1],
-      c = ids[f + 2]
+    const f = p.face
+    const [a, b, c] = [0, 1, 2].map((k) => ids[f + ((p.corner + k) % 3)])
     selected[f / 3] = 1
     const collar = f >= collarStart
     if (!collar) regular += 3
@@ -191,23 +200,25 @@ function bake(mesh, layers) {
           m = attr.itemSize
         attr.array.set(input.array.subarray(id * m, (id + 1) * m), (j * 3 + k) * m)
       }
+      const turn = (k - p.corner + 3) % 3
       uv.setXY(
         j * 3 + k,
-        (p.x + 0.5 + (k === 1 ? p.n - 1 : 0)) / side,
-        (p.y + 0.5 + (k === 2 ? p.n - 1 : 0)) / side,
+        (p.x + 0.5 + (turn === 1 ? p.w - 1 : 0)) / side,
+        (p.y + 0.5 + (turn === 2 ? p.h - 1 : 0)) / side,
       )
     }
     const tex = collar ? collars[0] : mesh.material.map.image
     const coords = collar ? uv1 : original
-    for (let y = -pad; y < p.n + pad; y++)
-      for (let x = -pad; x < p.n + pad; x++) {
+    const slope = p.h ** 2 / (p.w ** 2 + p.h ** 2)
+    for (let y = -pad; y < p.h + pad; y++)
+      for (let x = -pad; x < p.w + pad; x++) {
         // Extend each triangle into its gutter to prevent bilinear edge seams.
-        let s = clamp(x / (p.n - 1)),
-          t = clamp(y / (p.n - 1))
+        let s = clamp(x / (p.w - 1)),
+          t = clamp(y / (p.h - 1))
         if (s + t > 1) {
-          const over = (s + t - 1) / 2
-          s -= over
-          t -= over
+          const over = s + t - 1
+          s -= over * slope
+          t -= over * (1 - slope)
         }
         const r = 1 - s - t
         const read = (attr, k) =>
@@ -270,8 +281,10 @@ function bake(mesh, layers) {
 // Recipes retain the compressed sources so reopening or rebuilding can rebake.
 export function flatten(tree, layers = tree.paintSurface?.layers ?? loadPaint(tree.recipe.paint)) {
   const results = []
-  for (const mesh of tree.children) {
-    const visible = layers.filter((l) => l.target === mesh.name && l.visible && l.opacity && l.matrix)
+  for (const mesh of woodParts(tree)) {
+    // Paint on the bark runs on across its cut ends.
+    const target = mesh.name === 'cut' ? 'bark' : mesh.name
+    const visible = layers.filter((l) => l.target === target && l.visible && l.opacity && l.matrix)
     if (!visible.length || !mesh.geometry.index.count) continue
     const old = cache.get(mesh.geometry)
     const map = mesh.material.map

@@ -54,12 +54,15 @@ import {
 import { projectsPanel } from './recovery.js'
 import { epiphytePanel, epiphytesFromURL } from './epiphytes.js'
 import { deadStubPanel, deadStubsFromURL, supportsDeadStubs } from './dead-stubs.js'
+import { cutTrunkPanel, supportsCut } from './cut-trunk.js'
+import { partKey } from './parts.js'
 import { growthPanel, growthFromURL } from './growth.js'
 import {
   hasPatchMesh,
   isPatchMesh,
   isTreeMesh,
   usesBranchCards,
+  bareShoots,
   fruitShape,
   floweringShape,
 } from '../src/plants/catalog.js'
@@ -545,6 +548,8 @@ function barkButton() {
   if (button) button.innerHTML = svg('Focus') + (barkView === 'bark' ? 'Frame tree' : 'Inspect bark')
   const roots = $('inspectRoots')
   if (roots) roots.innerHTML = svg('Focus') + (barkView === 'roots' ? 'Frame tree' : 'Inspect roots')
+  const cut = $('inspectCut')
+  if (cut) cut.innerHTML = svg('Focus') + (barkView === 'cut' ? 'Frame tree' : 'Inspect cut')
 }
 function inspectWood(mode) {
   if (mode === 'roots') $('inspector').classList.remove('open')
@@ -556,10 +561,10 @@ function focusBark() {
   pair.close()
   if (!tree) return
   if (atlasView || baking || preview) meshMode()
-  const { barkFocus, forkFocus, rootFocus } = tree.children[0].geometry.userData
-  if (!barkFocus) return resetView()
+  const { barkFocus, forkFocus, rootFocus, cutFocus } = tree.children[0].geometry.userData
+  if (!barkFocus || (barkView === 'cut' && !cutFocus)) return resetView()
   if (barkView === 'join' && !forkFocus) barkView = 'bark'
-  const focus = barkView === 'join' ? forkFocus : barkFocus
+  const focus = { join: forkFocus, cut: cutFocus }[barkView] ?? barkFocus
   const view = new T.Vector3(0.24, 0.07, 1)
   if (barkView === 'join') {
     view.fromArray(focus, 4).applyAxisAngle(new T.Vector3(0, 1, 0), -1.08)
@@ -567,6 +572,12 @@ function focusBark() {
   }
   let r = focus[3]
   controls.target.fromArray(focus)
+  if (barkView === 'cut') {
+    // Look down on a stump from the front, and straight at the end of a branch.
+    const face = new T.Vector3().fromArray(focus, 4)
+    view.multiplyScalar(face.y > 0.6 ? 1.25 : 0.3).add(face)
+    r *= 1.35
+  }
   if (barkView === 'roots') {
     if (!rootFocus) return resetView()
     // Use the generated spread, including growth, flare and exposure.
@@ -793,7 +804,7 @@ function rebuild(fit = false) {
   stopBake()
   const sameSpecies = tree?.recipe.species === recipe.species
   const previousHeight = tree?.parameters.height
-  const focusKey = barkView === 'roots' ? 'rootFocus' : 'barkFocus'
+  const focusKey = { roots: 'rootFocus', cut: 'cutFocus' }[barkView] ?? 'barkFocus'
   const previousFocus = tree?.getObjectByName('bark').geometry.userData[focusKey]
   const snapshot = { ...recipe }
   busy(true)
@@ -1049,11 +1060,12 @@ function previews() {
   for (const container of document.querySelectorAll('.tiles')) {
     const maps = tree.maps[container.dataset.kind]
     container.replaceChildren()
+    if (!maps) continue
     for (const [k, name] of [
       ['albedo', 'Albedo'],
       ['normal', 'Normal'],
       ['orm', 'ORM'],
-      ...(container.dataset.kind === 'bark' || recipe.shader || recipe.images || recipe.paint?.textures?.length
+      ...(container.dataset.kind !== 'leaf' || recipe.shader || recipe.images || recipe.paint?.textures?.length
         ? [['height', 'Height']]
         : []),
     ]) {
@@ -1467,8 +1479,41 @@ function scenePanel(root) {
   }
 }
 
+// The lowest and highest leaves, as shares of the height. They may not cross.
+function leafRange(parent) {
+  const refresh = {}
+  for (const [key, title, other] of [
+    ['leafLow', 'Lowest leaves', 'leafHigh'],
+    ['leafHigh', 'Highest leaves', 'leafLow'],
+  ])
+    refresh[key] = slider(
+      parent,
+      title,
+      key,
+      1,
+      '%',
+      recipe,
+      plantLimits(recipe.species, key),
+      (v, done) => {
+        if (done && v !== recipe[key] && !pending) record()
+        recipe[key] = v
+        if (recipe.leafLow > recipe.leafHigh) {
+          recipe[other] = v
+          refresh[other]()
+        }
+        clearTimeout(pending)
+        if (done) rebuild()
+        else pending = setTimeout(() => rebuild(), 64)
+      },
+      record,
+      flush,
+      undefined,
+      100,
+    )
+}
+
 function cardControls(leaves) {
-  if (recipe.branchCards) {
+  if (recipe.branchCards && !bareShoots(recipe)) {
     choice(leaves, 'Branch cards', recipe.branchCards, [
       ['off', 'Off'],
       ['single', 'Single'],
@@ -1723,14 +1768,10 @@ function renderInspector() {
       const pruning = section(root, 'Pruning and rootstock', 'TreeDeciduous')
       pruning.open = false
       field(pruning, 'Rootstock vigour', 'vigour', 0.01, '×')
-      if (!sketch && recipe.habit !== 'uprooted') {
-        field(pruning, 'Cut height', 'cutHeight', 0.01, 'm')
-        field(pruning, 'Years since cut', 'regrowthYears', 0.1)
-      }
       field(pruning, 'Height cap', 'heightCap', 0.01, 'm')
       field(pruning, 'Width cap', 'widthCap', 0.01, 'm')
       field(pruning, 'Depth cap', 'depthCap', 0.01, 'm')
-      pruning.insertAdjacentHTML('beforeend', '<p>Zero disables a cut or cap. Cut below 0.6 m for coppice, higher for pollard.</p>')
+      pruning.insertAdjacentHTML('beforeend', '<p>Zero disables a cap.</p>')
     }
     const trunk = section(root, kind === 'shrub' ? 'Stems' : 'Trunk', 'TreeDeciduous')
     trunk.open = !!sketch?.trunk
@@ -1766,6 +1807,30 @@ function renderInspector() {
       field(variance, 'Noise scale', 'trunkNoiseScale')
       field(variance, 'Path smooth', 'trunkSmooth')
     }
+    const rebuildSoon = (done) => {
+      clearTimeout(pending)
+      if (done) return rebuild()
+      pending = setTimeout(() => rebuild(), 110)
+    }
+    if (supportsCut(recipe))
+      cutTrunkPanel(root, recipe, {
+        stems: kind === 'shrub',
+        begin: record,
+        commit: flush,
+        inspect: () => inspectWood('cut'),
+        change(done, turned) {
+          // Show the cut that was just made, and the whole plant once it is undone.
+          if (turned === 'on') {
+            barkView = 'cut'
+            plantFocus = false
+          }
+          if (turned) {
+            clearTimeout(pending)
+            rebuild(true)
+            barkButton()
+          } else rebuildSoon(done)
+        },
+      })
     if (canPlant(recipe)) {
       const roots = section(root, 'Roots', 'GitFork')
       roots.open = false
@@ -1824,6 +1889,7 @@ function renderInspector() {
           : ['leaf'],
       )
     field(leaves, 'Density', 'density')
+    if (recipe.leafLow != null) leafRange(leaves)
     cardControls(leaves)
     if (recipe.leafOpacity != null) field(leaves, 'Leaf opacity', 'leafOpacity', 1, '%')
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
@@ -1850,11 +1916,6 @@ function renderInspector() {
           pending = setTimeout(() => rebuild(true), 110)
         },
       })
-      const rebuildSoon = (done) => {
-        clearTimeout(pending)
-        if (done) return rebuild()
-        pending = setTimeout(() => rebuild(), 110)
-      }
       if (supportsDeadStubs(recipe))
         deadStubPanel(root, recipe, {
           begin: record,
@@ -1946,6 +2007,15 @@ function renderInspector() {
     barkButton()
     $('inspectBark').onclick = () => inspectWood('bark')
     $('inspectFork').onclick = () => inspectWood('join')
+    if (partKey('cut', recipe)) {
+      const cut = section(root, 'Cut wood', 'Axe')
+      cut.insertAdjacentHTML('beforeend', '<div class="tiles" data-kind="cut"></div>')
+      cut.insertAdjacentHTML('beforeend', '<div class="inspection"><button id="inspectCut"></button></div>')
+      $('inspectCut').onclick = () => inspectWood('cut')
+      tint(cut, 'Wood colour', 'cutColour')
+      field(cut, 'Weathering', 'cutWeathering')
+      barkButton()
+    }
     materialDesigner(root, wood, recipe, {
       field,
       tint,

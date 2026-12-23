@@ -1,3 +1,39 @@
+# TreeGen Studio 2.24.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.24.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.24.0/TreeGen-Engines.zip) · [Pictures of the cuts](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.24.0/docs/images/cut-trunk.webp)
+
+## Cut trunks
+
+**Shape → Cut trunk** saws a tree through at the height and angle you choose. On a shrub it is called **Cut stems**. Keep or remove the branches below the cut, and use **Years since cut** to let new shoots grow.
+
+- Every cut shows bark, sapwood, heartwood and growth rings in the colours of the species.
+- Dead stubs, pollards and storm damage show the same wood in place of the plain ends they had before.
+- **Material → Cut wood** sets the colour of the wood and how weathered it is.
+- A cut shrub now sprouts from all of its stems. Before, the new shoots came from one point.
+
+Exports, lower mesh levels and distant pictures include the wood. Only **BlenderCLI** files still show bark on the cuts. [Cutting guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.24.0/docs/guides/shape.md#cut-the-trunk)
+
+## Branch cards for shrubs
+
+**Shape → Foliage → Branch cards** now works on 228 shrubs. The cards take the leaf size, shape and colour of the shrub, and flowers and fruit stay separate models. Common Lilac goes from 68,536 to 22,016 triangles with crossed cards.
+
+## Leaves by height
+
+**Shape → Foliage** has two new sliders, **Lowest leaves** and **Highest leaves**. They remove the leaves, flowers and fruit below or above a height and leave the branches in place.
+
+## Fixes
+
+- Flowers keep their colour at the lower mesh levels.
+- Trees with branch cards no longer lose their fruit when you move through the calendar.
+- Painted textures in exported files are sharper and take less space.
+
+## Good to know
+
+- Files with cut wood hold a third part named `cut`. Update the Unity, Unreal or Godot plugin before you import one. Older plugins stop with an error.
+- Library models look the same as in 2.23.0. Saved recipes with a **Cut height** look different, and the control moved from **Pruning and rootstock** to **Cut trunk**.
+
+[Changes since 2.23.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.23.0...v2.24.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.24.0/SHA256SUMS)
+
 # TreeGen Studio 2.23.0
 
 [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.23.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.23.0/TreeGen-Engines.zip) · [New Zealand guide](https://samg-coder.github.io/ProcThreeTree/docs/library/new-zealand.html)
