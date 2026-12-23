@@ -39,6 +39,8 @@ Three.js projects can use `createHangingPlants`. [Hanging plants guide](https://
 
 ## Good to know
 
+- The README now says how you can use the plants you make: the MIT licence covers them, commercial games included, and credit is optional.
+- @maxkemal added a test that checks box hedges have leaves on all four sides.
 - Files with cut wood hold a third part named `cut`. Update the Unity, Unreal or Godot plugin before you import one. Older plugins stop with an error.
 - Library models look the same as in 2.23.0. Saved recipes with a **Cut height** look different, and the control moved from **Pruning and rootstock** to **Cut trunk**.
 
