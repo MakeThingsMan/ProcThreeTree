@@ -29,7 +29,8 @@ export function checkCountryPresets(shard) {
           assert.ok(mesh.geometry.attributes.normal.array.every(Number.isFinite), name)
           const weights = mesh.geometry.attributes.wind.array
           assert.equal(
-            weights.some((w, i) => i % 4 === 0 && w > 0 && weights[i + 3] > 0),
+            // A whole plant with one phase sways without leaf flutter.
+            weights.some((w, i) => i % 4 === 0 && w > 0 && (t.recipe.planes ? weights[i + 3] === 0 : weights[i + 3] > 0)),
             !['cactus', 'succulent'].includes(natureKind),
             name + ' wind',
           )

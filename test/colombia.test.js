@@ -133,7 +133,7 @@ test('Colombia presets round-trip and keep finite, rooted geometry, wind rigs an
       const foliage = lod.children[1].geometry
       const weights = foliage.attributes.wind.array
       assert.ok(
-        weights.some((w, i) => i % 4 === 0 && w > 0 && weights[i + 3] > 0),
+        weights.some((w, i) => i % 4 === 0 && w > 0 && (lod.recipe.planes ? weights[i + 3] === 0 : weights[i + 3] > 0)),
         species,
       )
       foliage.computeBoundingBox()

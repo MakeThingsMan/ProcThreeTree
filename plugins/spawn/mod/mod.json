@@ -1,0 +1,10 @@
+{
+  "name": "treegen",
+  "displayName": "TreeGen",
+  "description": "2,137 trees, plants, flowers and rocks to grow in your 3D world. Press T or the Trees button, search, and click the ground to place one. Change its form, seed, height and turn. Leaves move in the wind and trunks stop players. Builders can save the garden into the game.",
+  "tags": [],
+  "pictures": [
+    "cdn/value.496b7211c30ede948f85d8db920359e54fb47374c7901d603748d84898cd78ea.jpg"
+  ],
+  "visibility": "public"
+}
