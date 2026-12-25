@@ -461,6 +461,14 @@
      ]
     },
     {
+     "path": "spawn",
+     "title": "Spawn mod",
+     "description": "Build the TreeGen mod for games on spawn.co from this repository.",
+     "tags": [
+      "code"
+     ]
+    },
+    {
      "path": "live-bridge",
      "title": "Live bridge and local API",
      "description": "Send trees straight from Studio to an open engine editor and script Studio over HTTP.",

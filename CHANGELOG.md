@@ -1,3 +1,44 @@
+# TreeGen Studio 2.25.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.25.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.25.0/TreeGen-Engines.zip) · [Foliage guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.25.0/docs/guides/foliage.md)
+
+## Cards for palms, ferns and flowers
+
+- **Palms and tree ferns:** **Shape → Foliage → Branch cards** puts a whole frond on each card. Coconut Palm goes from 30,596 to 12,016 triangles.
+- **Small ferns and flowers:** set **Mesh detail** to **Close-up**, then turn on **Frond cards** or **Flower cards**. Oxeye Daisy goes from 79,600 to 240 triangles.
+
+## Lighter bushes
+
+With branch cards on, shrubs have a new choice, **Each card holds → A whole branch**. The cards sit straight on the main stems. Common Hazel goes from 15,846 to about 7,000 triangles.
+
+## Softer light on the crown
+
+**Shape → Foliage** has two new sliders for trees and shrubs. **Rounded shading** points the leaf normals away from the middle of the crown and hides the edges of cards. **Inner shade** sets how dark the leaves inside are. Exports keep both.
+
+## Wood
+
+- **Shape → Roots → Roots above ground** can be turned off, for example when your terrain covers the base.
+- **Material → Custom textures → Cut wood** takes your own images for cut and broken ends.
+
+## Engines
+
+- **Unity, Unreal and Godot:** new exports include a trunk collider. The setting is **LODs → Collision**, and your browser may remember **None** from before.
+- **Unreal:** when an import fails, the plugin now says why: an old plugin, a damaged file or a wrong file.
+- **Blender:** the add-on can start and stop the live bridge, also together with Blender. Switch it on in the add-on's preferences. [Blender guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.25.0/docs/engines/blender.md)
+- **Spawn:** TreeGen can now build a mod for Spawn games. [Spawn guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.25.0/docs/engines/spawn.md)
+
+## Fixes
+
+- Whole flowers and shrubs no longer bounce up and down in the wind.
+- Branch cards of small-leaved trees such as Hard Beech and Silver Birch show leaves at their real size.
+
+## Good to know
+
+- Library models look the same as in 2.24.0. Only trees with branch cards on look different.
+- Thanks to tobyplowy, Jinkel92, ofdrykkja and DeepD1ver for the reports and ideas.
+
+[Changes since 2.24.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.24.0...v2.25.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.25.0/SHA256SUMS)
+
 # TreeGen Studio 2.24.0
 
 [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.24.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.24.0/TreeGen-Engines.zip) · [Pictures of the cuts](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.24.0/docs/images/cut-trunk.webp)

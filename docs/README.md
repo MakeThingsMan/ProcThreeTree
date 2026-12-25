@@ -69,6 +69,7 @@ Unity, Unreal, Godot, Blender and file formats.
 - [Blender](engines/blender.md): Import editable procedural trees with packed materials into Blender.
 - [GIANTS Engine](engines/giants.md): Convert trees to Farming Simulator 25 .i3d files with LODs, collision and DDS textures.
 - [Scene exports](engines/scene-projects.md): What transfers when a scene is exported as a Unity, Unreal, Godot, Blender or web project.
+- [Spawn mod](engines/spawn.md): Build the TreeGen mod for games on spawn.co from this repository.
 - [Live bridge and local API](engines/live-bridge.md): Send trees straight from Studio to an open engine editor and script Studio over HTTP.
 - [Export formats and Roblox](engines/formats.md): Compare GLB, glTF, FBX, OBJ, USDZ, PLY, STL and Roblox exports of the same tree.
 - [Share textures between LODs](engines/shared-lods.md): Pack every mesh LOD of a tree into one GLB that shares its textures.
