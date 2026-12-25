@@ -10,6 +10,8 @@ The bridge opens Studio in a browser tab and imports a snapshot when your editor
    node scripts/bridge.js
    ```
 
+   Blender can [start and stop it for you](blender.md#start-the-bridge-with-blender).
+
 2. Leave it running and use the menu for your editor:
 
 | Editor | Menu | Actions in order |

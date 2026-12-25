@@ -15,7 +15,7 @@ export const defaults = Object.freeze({
   hysteresis: 8,
   format: 'glb',
   ...impostorDefaults,
-  collision: 'none',
+  collision: 'trunk',
 })
 
 export function plantProject(recipe, lod) {

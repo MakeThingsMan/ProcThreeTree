@@ -1,5 +1,6 @@
 import { section } from './controls.js'
 import { channels, textureSettings } from '../src/texture-images.js'
+import { partKey } from './parts.js'
 import { bareShoots } from '../src/plants/catalog.js'
 
 async function decode(file, limit) {
@@ -31,15 +32,19 @@ export function texturePanel(root, recipe, notify, change) {
     ['bark', 'Bark'],
     ['leaf', 'Leaf'],
     ['card', 'Branch card'],
+    ['cut', 'Cut wood'],
   ]) {
     if (target === 'card' && (!recipe.branchCards || bareShoots(recipe))) continue
+    if (target === 'cut' && !recipe.images?.cut && !partKey('cut', recipe)) continue
     const maps = recipe.images?.[target] ?? {}
     const box = section(panel, name, 'Layers2')
     box.open = !!recipe.images?.[target]
     if (target === 'card' && recipe.branchCards === 'off')
       box.insertAdjacentHTML('beforeend', '<p>Enable Branch cards in Shape to display this texture.</p>')
+    if (target === 'cut')
+      box.insertAdjacentHTML('beforeend', '<p>One image holds every cut end. Export the current maps first to see where each one sits.</p>')
     for (const [key, label] of Object.entries(channels)) {
-      if (target === 'bark' && key === 'opacity') continue
+      if ((target === 'bark' || target === 'cut') && key === 'opacity') continue
       const row = document.createElement('div')
       row.className = 'row field'
       row.textContent = label
@@ -61,7 +66,9 @@ export function texturePanel(root, recipe, notify, change) {
           const limit =
             target === 'bark' && !recipe.stemCount
               ? recipe.barkResolution || recipe.resolution
-              : recipe.resolution / 2
+              : target === 'cut'
+                ? recipe.resolution
+                : recipe.resolution / 2
           set(await decode(input.files[0], Math.min(limit, 2048)))
         } catch (error) {
           notify(error.message)

@@ -45,10 +45,16 @@ struct FTree
     TArray<FMaps> Materials;
     TArray<FLevel> Levels;
     TArray<FKSphylElem> Capsules;
+    // What to tell the user when the file can't be read.
+    FString Problem = TEXT("The file is damaged or incomplete. Export it again.");
 
     bool Read(const TArray<uint8>& Bytes)
     {
-        if (Bytes.Num() < 8 || FMemory::Memcmp(Bytes.GetData(), "TGE1", 4)) return false;
+        if (Bytes.Num() < 8 || FMemory::Memcmp(Bytes.GetData(), "TGE1", 4))
+        {
+            Problem = TEXT("This is not an engine file. In Studio choose Export > Engine plugins.");
+            return false;
+        }
         uint32 Size;
         FMemory::Memcpy(&Size, Bytes.GetData()+4, 4);
         if (Size > 1048576 || Size + 8 > uint32(Bytes.Num())) return false;
@@ -68,7 +74,11 @@ struct FTree
             if (!M || Materials.Num() >= 3) return false;
             auto& Mat = Materials.AddDefaulted_GetRef();
             Mat.Name = M->GetStringField(TEXT("name"));
-            if (Mat.Name != TEXT("bark") && Mat.Name != TEXT("cut") && Mat.Name != TEXT("leaf")) return false;
+            if (Mat.Name != TEXT("bark") && Mat.Name != TEXT("cut") && Mat.Name != TEXT("leaf"))
+            {
+                Problem = FString::Printf(TEXT("This plugin does not know the part '%s'. Update the TreeGen plugin in your project to the version of Studio that made the file."), *Mat.Name);
+                return false;
+            }
             Mat.Opacity = FMath::Clamp(M->GetNumberField(TEXT("opacity")), 0., 1.);
             const auto& Maps = M->GetArrayField(TEXT("maps"));
             if (Maps.Num() != 3) return false;
@@ -227,7 +237,7 @@ UObject* UTreeGenFactory::FactoryCreateFile(UClass*, UObject* Parent, FName Name
     FTree Tree;
     if (!FFileHelper::LoadFileToArray(Bytes, *File) || !Tree.Read(Bytes))
     {
-        Warn->Logf(ELogVerbosity::Error, TEXT("Invalid TreeGen file: %s"), *File);
+        Warn->Logf(ELogVerbosity::Error, TEXT("Could not import %s. %s"), *File, *Tree.Problem);
         return nullptr;
     }
     if (!Tree.Wind->GetBoolField(TEXT("rigid")) && !TreeGen::PrepareWindCollection())

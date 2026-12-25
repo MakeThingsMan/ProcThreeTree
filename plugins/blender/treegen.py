@@ -1,11 +1,15 @@
 """Install this file as a Blender add-on, or use it from Blender in background mode."""
 bl_info = {
     "name": "TreeGen Studio", "author": "SamG-Coder and contributors",
-    "version": (1, 0, 0), "blender": (4, 3, 0), "category": "Import-Export",
+    "version": (1, 1, 0), "blender": (4, 3, 0), "category": "Import-Export",
     "location": "File > Import and 3D View > Sidebar > TreeGen",
 }
+import atexit
 import json
+import os
+import shutil
 import struct
+import subprocess
 import sys
 import zlib
 from io import BytesIO
@@ -192,6 +196,131 @@ class TreeGenFetch(bpy.types.Operator):
             return {"CANCELLED"}
 
 
+# The local server of the live bridge. Only a process started here is ever stopped.
+server = None
+
+
+def bridge_running():
+    try:
+        with build_opener(ProxyHandler({})).open(STUDIO, timeout=.5) as response:
+            return b"TreeGen" in response.read(65536)
+    except OSError:
+        return False
+
+
+def find_kit(folder):
+    places = [Path(bpy.path.abspath(folder))] if folder else Path(__file__).resolve().parents
+    return next((p for p in places if (p/"scripts"/"bridge.js").is_file()), None)
+
+
+def find_node(path):
+    if path:
+        path = bpy.path.abspath(path)
+        return path if Path(path).is_file() else None
+    usual = [Path(os.environ.get("ProgramFiles", "C:/Program Files"))/"nodejs"/"node.exe",
+             Path("/opt/homebrew/bin/node"), Path("/usr/local/bin/node")]
+    return shutil.which("node") or next((str(p) for p in usual if p.is_file()), None)
+
+
+def start_bridge(prefs):
+    """Start the server unless one is running. Returns whether this call started it."""
+    global server
+    if server and server.poll() is None or bridge_running():
+        return False
+    kit = find_kit(prefs.kit)
+    if not kit:
+        raise RuntimeError("Choose the folder of the TreeGen engine kit in the add-on preferences. "
+                           "It holds the folders scripts and dist")
+    if not (kit/"dist"/"TreeGen.html").is_file():
+        raise RuntimeError("The engine kit has no dist/TreeGen.html. Extract the complete kit")
+    node = find_node(prefs.node)
+    if not node:
+        raise RuntimeError("Node.js was not found. Install version 20 or newer, or choose the program "
+                           "in the add-on preferences")
+    # The server also ends when this pipe closes, so it never outlives Blender.
+    server = subprocess.Popen([node, str(kit/"scripts"/"bridge.js"), "--attached"], cwd=kit,
+                              stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        server.wait(.7)
+    except subprocess.TimeoutExpired:
+        return True
+    lines = server.stderr.read(8192).decode("utf-8", "replace").splitlines()
+    stop_bridge()
+    raise RuntimeError(next((line for line in lines if "Error" in line), "The bridge could not start"))
+
+
+def stop_bridge():
+    global server
+    if server:
+        if server.poll() is None:
+            server.terminate()
+            try:
+                server.wait(3)
+            except subprocess.TimeoutExpired:
+                server.kill()
+        server.stdin.close()
+        server.stderr.close()
+    server = None
+
+
+def preferences():
+    addon = bpy.context.preferences.addons.get(__name__)
+    return addon and addon.preferences
+
+
+def start_with_blender():
+    prefs = preferences()
+    if prefs and prefs.auto_start:
+        try:
+            start_bridge(prefs)
+        except (OSError, RuntimeError) as error:
+            print("TreeGen bridge:", error)
+
+
+class TreeGenPreferences(bpy.types.AddonPreferences):
+    bl_idname = __name__
+    auto_start: bpy.props.BoolProperty(
+        name="Start the Studio bridge with Blender",
+        description="Run the local server while Blender is open, and stop it on exit")
+    kit: bpy.props.StringProperty(name="Engine kit folder", subtype="DIR_PATH",
+                                  description="The extracted kit, with the folders scripts and dist")
+    node: bpy.props.StringProperty(name="Node.js program", subtype="FILE_PATH",
+                                   description="Leave empty to find it by itself")
+
+    def draw(self, context):
+        self.layout.prop(self, "auto_start")
+        self.layout.prop(self, "kit")
+        self.layout.prop(self, "node")
+        if self.kit and not find_kit(self.kit):
+            self.layout.label(text="This folder has no scripts/bridge.js", icon="ERROR")
+
+
+class TreeGenBridgeStart(bpy.types.Operator):
+    bl_label = "Start bridge"
+    bl_idname = "wm.treegen_bridge_start"
+    bl_description = "Run the local server that connects Studio with Blender"
+
+    def execute(self, context):
+        try:
+            started = start_bridge(preferences())
+        except (OSError, RuntimeError) as error:
+            self.report({"ERROR"},str(error))
+            return {"CANCELLED"}
+        self.report({"INFO"},"Bridge started" if started else "A bridge is already running")
+        return {"FINISHED"}
+
+
+class TreeGenBridgeStop(bpy.types.Operator):
+    bl_label = "Stop bridge"
+    bl_idname = "wm.treegen_bridge_stop"
+    bl_description = "Stop the local server that this add-on started"
+
+    def execute(self, context):
+        stop_bridge()
+        return {"FINISHED"}
+
+
 class TreeGenPanel(bpy.types.Panel):
     bl_idname = "TREEGEN_PT_bridge"
     bl_label = "TreeGen Studio"
@@ -200,6 +329,10 @@ class TreeGenPanel(bpy.types.Panel):
     bl_category = "TreeGen"
 
     def draw(self, context):
+        if server and server.poll() is None:
+            self.layout.operator(TreeGenBridgeStop.bl_idname)
+        else:
+            self.layout.operator(TreeGenBridgeStart.bl_idname)
         self.layout.operator("wm.url_open",text="Open Studio").url=STUDIO
         self.layout.operator(TreeGenFetch.bl_idname)
 
@@ -208,16 +341,24 @@ def menu(self, context):
     self.layout.operator(TreeGenImport.bl_idname)
 
 
-classes = [TreeGenImport,TreeGenFetch,TreeGenPanel]
+classes = [TreeGenPreferences,TreeGenImport,TreeGenFetch,TreeGenBridgeStart,TreeGenBridgeStop,TreeGenPanel]
 
 
 def register():
     for cls in classes:
         bpy.utils.register_class(cls)
     bpy.types.TOPBAR_MT_file_import.append(menu)
+    atexit.register(stop_bridge)
+    # Let Blender finish loading first.
+    if not bpy.app.background:
+        bpy.app.timers.register(start_with_blender, first_interval=.5)
 
 
 def unregister():
+    if bpy.app.timers.is_registered(start_with_blender):
+        bpy.app.timers.unregister(start_with_blender)
+    atexit.unregister(stop_bridge)
+    stop_bridge()
     bpy.types.TOPBAR_MT_file_import.remove(menu)
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)

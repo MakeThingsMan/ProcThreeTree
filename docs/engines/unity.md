@@ -13,6 +13,7 @@ Tested with Unity 6000.6.7f1 in the Built-in, URP and HDRP pipelines. [Watch the
 The sample has three LODs and 22 collision capsules. The trunk stays rooted while the canopy moves.
 
 - **Grey or washed-out leaves:** use Linear colour space. Only albedo is sRGB.
+- **No colliders:** in Studio set **LODs → Collision** to **Trunk** or **Trunk + limbs**, then export the `.treegen` file again. The importer adds a CapsuleCollider for each capsule.
 - **No wind:** bind a Wind Zone, then check its Main value.
 
 [More fixes](../reference/troubleshooting.md) · [Material settings and tests](plugins.md#unity) · [Export a whole scene](scene-projects.md)

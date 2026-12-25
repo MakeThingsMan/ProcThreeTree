@@ -6,9 +6,17 @@ In **Shape → Foliage → Branch cards**, select **Single** to replace the fina
 
 For example, `createTree({ species: 'English Oak', branchCards: 'single', cardLeaves: 17 })` uses the tree's own foliage and bark colours. The cards share the leaf material and export with the mesh. Reduced mesh levels simplify the fold. Leaf transforms identify each surface as a `shoot`, not each painted leaf.
 
-The option applies to the entire recipe, including Close-up. Leave it **Off** for individual foliage or detailed flower geometry. Bare trees retain their twigs, and hand-drawn branches retain their support wood. Plants without branching shoots, such as palms, have no card control.
+The option applies to the entire recipe, including Close-up. Leave it **Off** for individual foliage or detailed flower geometry. Bare trees retain their twigs, and hand-drawn branches retain their support wood. Plants without branching shoots, such as succulents, have no card control.
 
 Shrubs have cards too. Each one shows a leafy shoot with the shrub's own leaf size, shape and colour. Flowers and fruit stay separate, in front of the leaves. Shrub cards start at 32 leaves and take up to 60. With crossed cards, Common Lilac goes from 68,536 to 22,016 triangles. Winterberry, Golden Bell and Pussy Willow flower or fruit on bare wood and offer cards once they are in leaf.
+
+For a lighter bush, set **Each card holds** to **A whole branch**. Only the main stems stay solid, and larger cards take the place of the side branches and their twigs. Common Hazel drops from 15,846 to about 7,000 triangles with single cards. Shrubs that show their own twigs, such as Pilu and Gugal, don't have this choice. In code, use `cardSpan: 'branch'`.
+
+### Palms, ferns and flowers
+
+Palms and tree ferns put a whole frond on each card. Coconut Palm goes from 30,596 to 12,016 triangles, and the fronds keep their curve. Fan palms use fewer, simpler blades instead of a flat picture.
+
+Small ferns and flowers have their own switch. Set **Mesh detail** to **Close-up**, then turn on **Frond cards** or **Flower cards**. TreeGen draws one plant from the side and its flower head from above, and stands the pictures on crossed cards. Oxeye Daisy goes from 79,600 to 240 triangles. Use it for plants seen from a few metres away. In code, use `createTree({ species: 'Oxeye Daisy', detail: 'closeup', patchCards: 'on' })`.
 
 ![Common Lilac without and with crossed cards, Bigleaf Hydrangea with crossed cards, and an English Oak with its lower or upper leaves removed](../images/shrub-cards.webp)
 
@@ -18,6 +26,14 @@ Shrubs have cards too. Each one shows a leafy shoot with the shrub's own leaf si
 
 ![Wide and narrow fans, an English Oak crown and crossed cards on Black Bamboo](../images/cards-comparison.jpg)
 
+## Light the crown as one mass
+
+**Rounded shading** bends the leaf normals away from the middle of the crown. At 0 every leaf or card catches the light on its own. Higher values give soft, even light across the crown and hide the edges of large cards. Try 0.6 to 0.8 with branch cards. The normals are part of the mesh, so every export has them.
+
+**Inner shade** sets how much darker the leaves inside the crown are. The value 1 is the usual look, 0 removes the shade and 2 deepens it.
+
+In code, use `leafRounding: 0.7` and `crownShade: 1.3`.
+
 ## Limit leaves by height
 
 Under **Shape → Foliage**, **Lowest leaves** and **Highest leaves** remove the leaves below or above a share of the plant's height. The branches stay. Flowers and fruit go with the leaves around them. The edge varies a little from branch to branch, so it does not look trimmed. To move the branches themselves, use **Crown start**.
@@ -26,7 +42,7 @@ In code, use `createTree({ species: 'English Oak', leafLow: 0.45, leafHigh: 1 })
 
 ## Custom textures
 
-Open **Material → Custom textures**, expand **Bark**, **Leaf** or **Branch card**, and import PNG, JPEG or WebP images. Supply a single blade or shoot on a transparent background, base at bottom centre. A separate grayscale opacity map overrides albedo alpha. Use **Remove** to restore a generated channel. Activate cards in Shape to see a card override.
+Open **Material → Custom textures**, expand **Bark**, **Leaf**, **Branch card** or **Cut wood**, and import PNG, JPEG or WebP images. Supply a single blade or shoot on a transparent background, base at bottom centre. A separate grayscale opacity map overrides albedo alpha. Use **Remove** to restore a generated channel. Activate cards in Shape to see a card override. **Cut wood** appears once the tree has a cut or broken end. Its image holds all the ends side by side, so export the current maps first and paint over them.
 
 - Albedo uses sRGB. Supply tangent-space normals and linear data maps. ORM stores occlusion in red, roughness in green and metalness in blue. Individual grayscale maps override those channels. Height occupies the fourth ORM channel.
 - Choose texture resolution before importing. Studio fits each image into a square at up to 2048 pixels, bounded by the current texture size or the half-width of an atlas tile. On bamboo, stems and blades share the leaf atlas.

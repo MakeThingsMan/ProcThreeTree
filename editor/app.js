@@ -13,7 +13,7 @@ import { connectStudio } from './tools.js'
 import { setupPickers } from './picker.js'
 import './picker.css'
 import { materialDesigner } from './designer.js'
-import { organShape } from '../src/designer.js'
+import { crownLight, organShape } from '../src/designer.js'
 import { supportsSurfaceRoots } from '../src/surface-roots.js'
 import { rootEditor, canPlant } from './root-editor.js'
 import { heading, organize, summaryValue } from './inspector.js'
@@ -25,6 +25,7 @@ import { formations } from '../src/rocks/catalog.js'
 import { comparison } from './compare.js'
 import './compare.css'
 import { resolveSpecies } from '../src/plants/names.js'
+import { hasBoughs } from '../src/plants/shrub-shoot.js'
 import { referenceFrame, relativePose, restorePose } from './framing.js'
 import './theme.css'
 import { setupThemes } from './themes.js'
@@ -59,6 +60,7 @@ import { partKey } from './parts.js'
 import { growthPanel, growthFromURL } from './growth.js'
 import {
   hasPatchMesh,
+  hasPatchCards,
   isPatchMesh,
   isTreeMesh,
   usesBranchCards,
@@ -1517,7 +1519,7 @@ function cardControls(leaves) {
     choice(leaves, 'Branch cards', recipe.branchCards, [
       ['off', 'Off'],
       ['single', 'Single'],
-      ['crossed', 'Crossed'],
+      ...(Object.hasOwn(recipe, 'cardSplits') ? [['crossed', 'Crossed']] : []),
     ], (mode) => {
       record()
       recipe.branchCards = mode
@@ -1525,15 +1527,25 @@ function cardControls(leaves) {
       rebuild()
     })
     if (recipe.branchCards === 'off') return
-    field(leaves, 'Leaves per card', 'cardLeaves', 1)
-    field(leaves, 'Fan width', 'cardFan')
-    field(leaves, 'Branch splits', 'cardSplits', 1)
-    field(leaves, 'Stem thickness', 'cardThickness')
-    field(leaves, 'Normal strength', 'cardRelief')
-    field(leaves, 'Tip alignment', 'cardAlignment')
-    field(leaves, 'Scale variation', 'cardVariation')
-    field(leaves, 'Tip clustering', 'cardDistribution')
-    field(leaves, 'Card droop', 'cardDroop')
+    if (hasBoughs(recipe.species))
+      choice(leaves, 'Each card holds', recipe.cardSpan ?? 'shoot', [['shoot', 'One shoot'], ['branch', 'A whole branch']], (span) => {
+        record()
+        if (span === 'branch') recipe.cardSpan = span
+        else delete recipe.cardSpan
+        rebuild()
+      })
+    // A palm's card is one frond, without any twigs to arrange.
+    const frond = !Object.hasOwn(recipe, 'cardSplits')
+    for (const [title, key, step] of [
+      ...(frond ? [] : [['Leaves per card', 'cardLeaves', 1], ['Fan width', 'cardFan'], ['Branch splits', 'cardSplits', 1]]),
+      ['Stem thickness', 'cardThickness'],
+      ['Normal strength', 'cardRelief'],
+      ...(frond ? [] : [
+        ['Tip alignment', 'cardAlignment'], ['Scale variation', 'cardVariation'],
+        ['Tip clustering', 'cardDistribution'], ['Card droop', 'cardDroop'],
+      ]),
+    ])
+      field(leaves, title, key, step)
   }
 }
 
@@ -1745,6 +1757,13 @@ function renderInspector() {
               : 'Flower patch',
         'Leaf',
       )
+      if (hasPatchCards(recipe.species) && isPatchMesh(recipe))
+        choice(patch, kind === 'fern' ? 'Frond cards' : 'Flower cards', recipe.patchCards ?? 'off', [['off', 'Off'], ['on', 'On']], (v) => {
+          record()
+          if (v === 'on') recipe.patchCards = v
+          else delete recipe.patchCards
+          rebuild(true)
+        })
       if (kind === 'flower') inspection(patch, ['bloom'])
       if (kind === 'fern') {
         inspection(patch, ['frond'])
@@ -1845,7 +1864,16 @@ function renderInspector() {
       )
       field(roots, 'Root flare', 'flare')
       const standard = kind === 'tree' && supportsSurfaceRoots(recipe.species, recipe.habit)
-      if (!recipe.rootSite && standard) field(roots, 'Surface roots', 'surfaceRoots')
+      if (!recipe.rootSite && standard) {
+        choice(roots, 'Roots above ground', recipe.baseRoots ?? 'on', [['on', 'On'], ['off', 'Off']], (v) => {
+          record()
+          if (v === 'off') recipe.baseRoots = v
+          else delete recipe.baseRoots
+          inspector()
+          rebuild()
+        })
+        if (!recipe.baseRoots) field(roots, 'Surface roots', 'surfaceRoots')
+      }
       roots.insertAdjacentHTML(
         'beforeend',
         '<button id="siteLauncher">' +
@@ -1894,6 +1922,10 @@ function renderInspector() {
     if (recipe.leafOpacity != null) field(leaves, 'Leaf opacity', 'leafOpacity', 1, '%')
     field(leaves, 'Leaf scale', 'leafSize', 0.01)
     field(leaves, 'Droop', 'droop')
+    if (!recipe.asset && !recipe.planes) {
+      field(leaves, 'Rounded shading', 'leafRounding', 0.01, '', recipe, crownLight.leafRounding, 0)
+      field(leaves, 'Inner shade', 'crownShade', 0.01, '', recipe, crownLight.crownShade, 1)
+    }
     if (!recipe.asset && !recipe.planes) {
       const custom = document.createElement('button')
       custom.id = 'customLeaves'

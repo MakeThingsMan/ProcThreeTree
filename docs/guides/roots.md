@@ -4,6 +4,8 @@
 
 Choose a tree, open **Shape → Roots** and select **Inspect roots**. **Root flare** controls the widening at the foot of the trunk. **Surface roots** sets how far the roots extend along the ground. Start at zero to see the compact base, then increase it to 0.8 to see the same roots spread and fork. The seed determines which roots stay nearly flush with the ground. **Frame tree** returns to the full tree.
 
+Set **Roots above ground** to **Off** for a trunk without any root geometry, for example when a terrain or your own mesh covers the base. An English Oak saves 1,440 triangles at full detail. The branches stay the same. In code, use `baseRoots: 'off'`.
+
 Compare **River Red Gum** (0.27) with **Moreton Bay Fig** (0.84) to see how root spread and buttresses interact. To open a specific inspection, append `?species=River+Red+Gum&view=roots&surfaceRoots=0.27` to the editor URL. With no value supplied, the roots view uses 0.8.
 
 The recipe saves both settings. Roots share the bark mesh, stay pinned in the wind rig and carry through to mesh LODs and exports. With no site, the generator uses flat ground at Y = 0 and keeps the preset’s usual root system.

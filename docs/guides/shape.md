@@ -52,7 +52,7 @@ MiloAchille contributed the trunk controls and [human scale reference](https://g
 
 ## Tree collision
 
-Open **LODs → Collision** on an individual tree. Choose **Trunk** for ground movement or **Trunk + limbs** for a few major branches. Use the capsule button to download just the JSON. The same settings apply to GLB, glTF, OBJ ZIP and the LOD bundle. Collision is off by default. See [the capsule format](../reference/threejs.md#tree-collision) for engine integration.
+Open **LODs → Collision** on an individual tree. Choose **Trunk** for ground movement or **Trunk + limbs** for a few major branches. Use the capsule button to download just the JSON. The same settings apply to GLB, glTF, OBJ ZIP and the LOD bundle. New projects start with **Trunk**. A browser that already remembers **None** keeps it until you change it. See [the capsule format](../reference/threejs.md#tree-collision) for engine integration.
 
 ## Tree growth
 

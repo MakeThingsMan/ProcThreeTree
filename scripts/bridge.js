@@ -106,6 +106,8 @@ export function bridge(html = readFileSync(new URL('../dist/TreeGen.html', impor
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  // An editor that started this server holds its input open. Stop when it closes.
+  if (process.argv.includes('--attached')) process.stdin.on('end', () => process.exit()).on('error', () => process.exit()).resume()
   bridge().listen(47831, '127.0.0.1', () =>
     console.log('TreeGen bridge ready. Open Studio from your editor.'),
   )

@@ -168,7 +168,7 @@ export class ThreeJSTreeGen extends T.Group {
           'shape',
           'variant',
           ...(this.recipe.frondWidth ? ['frondWidth', 'frondArch', 'unfurl'] : []),
-          ...(this.recipe.planes ? ['density', 'variation'] : []),
+          ...(this.recipe.planes ? ['density', 'variation', 'patchCards'] : []),
           'leaf',
           'tips',
           'bark',
@@ -212,7 +212,7 @@ export class ThreeJSTreeGen extends T.Group {
     ]) {
       const isLeaf = kind === 'leaf'
       const panel = isLeaf ? nativePanel(p) : ''
-      const needles = isLeaf && (!!foliage.userData.coniferShoots || ['kanuka', 'rangiora'].includes(foliageProfile(p).marks) || shootFaces(p))
+      const needles = isLeaf && (!!foliage.userData.coniferShoots || ['kanuka', 'rangiora'].includes(foliageProfile(p).marks) || shootFaces(p)) && !p.leafRounding
       const maps = (this.maps[kind] = prepared[kind] ?? generateMaps(this.recipe, kind))
       const material = new T.MeshStandardMaterial({
         name: kind,

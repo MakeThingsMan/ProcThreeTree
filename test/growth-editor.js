@@ -112,7 +112,7 @@ window.addEventListener('load', async () => {
   check(el('saveColliders') && (await save()).lod.collision === 'branches', 'Collider setting')
   el('undo').click()
   await idle()
-  check((await save()).lod.collision === 'none', 'LOD undo')
+  check((await save()).lod.collision === 'trunk', 'LOD undo')
   el('redo').click()
   await idle()
   el('shapeTab').click()
